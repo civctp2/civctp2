@@ -321,6 +321,7 @@ private:
     sint32 m_mapFullResolution;
     sint32 m_mouseScrollIntervalMs;
     sint32 m_keyboardScrollSteps;
+    sint32 m_recordReplay;
 
     static const sint32 k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS = 20;
     static const sint32 k_DEFAULT_KEYBOARD_SCROLL_STEPS = 5;
@@ -841,6 +842,7 @@ public:
         return m_keyboardScrollSteps > 0 && m_keyboardScrollSteps <= k_MAX_KEYBOARD_SCROLL_STEPS
             ? m_keyboardScrollSteps : k_DEFAULT_KEYBOARD_SCROLL_STEPS;
     }
+    BOOL   IsRecordReplay() const               { return m_recordReplay; }
     BOOL GetShowEnemyHealth()                   { return m_showEnemyHealth; } //emod3
     BOOL GetDebugAI()                           { return m_debugai; }   //emod3
 
