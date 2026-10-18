@@ -3098,6 +3098,17 @@ str_profile_SpreadStarts                        "Don't Start A Civ Right Next To
 str_profile_FairStarts                          "Fair Starts"                                      # New maps: starts spread over the land by its value, weak ones topped up with goods
 str_profile_MapFullResolution                   "Draw Map At Full Screen Resolution"           # Under an interface enlarged by a smaller game resolution
 str_profile_RecordReplay                        "Record Map Timelapse"                         # REPLAY-<leader> beside the autosaves; ctp/tools/replay.py
+str_ldl_REPLAY_TITLE                            "MAP TIMELAPSE"
+str_ldl_REPLAY_BUTTON                           "Timelapse"
+str_ldl_REPLAY_PLAY                             "Play"
+str_ldl_REPLAY_PAUSE                            "Pause"
+str_ldl_REPLAY_BACK                             "<"
+str_ldl_REPLAY_FORWARD                          ">"
+str_ldl_REPLAY_ROUND                            "Round %d / %d"
+str_ldl_REPLAY_CIVS                             "Civilization"
+str_ldl_REPLAY_CITIES                           "Cities"
+str_ldl_REPLAY_NONE                             "No timelapse recorded for this game yet (Record Map Timelapse, Ctrl+P)."
+str_ldl_Timelapse                               "Map Timelapse"
 str_profile_AutoSwitchTabs                      "Auto-Switch Control Panel Tab"
 str_profile_AutoRenameCities                    "Enable Rename City When Creating City"
 str_profile_AutoOpenCityWindow                  "Open Build Manager When Creating City"
