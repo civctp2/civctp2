@@ -2758,6 +2758,9 @@ void CtpAi::SpendGoldToRushBuy(const PLAYER_INDEX player)
 		rush_buy.first = city.CD()->HowMuchLonger();
 		if(rush_buy.first > 1)
 		{
+			// A city that never finishes is 0x7fffffff turns away; adding to that
+			// overflowed and wrapped it to the front of the list
+			rush_buy.first = std::min<sint32>(rush_buy.first, 0x7fffffff - 2);
 			rush_buy.first +=
 				(sint32) ceil(1.0 - MapAnalysis::GetMapAnalysis().GetThreatRank(city.CD()) * threat_bonus);
 			rush_buy.second = city.m_id;
