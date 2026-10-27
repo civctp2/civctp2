@@ -3472,3 +3472,10 @@ str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
 # ctp2-redux: diplomatic advisor (diplomacy window)
 str_ldl_DiplomaticAdvisor	"外交顧問"
 str_ldl_DiplomaticAdvisorNone	"現在、外交に関するアドバイスはありません。"
+
+# ctp2-redux: direct multiplayer connection (netshell server window)
+str_ldl_DIRECT_CONNECT_LABEL"直接接続（ホストのアドレス、例: 192.168.1.5:21157）："
+str_ldl_DIRECT_JOIN"参加"
+str_ldl_DIRECT_HOST"ゲームをホスト"
+str_ldl_DIRECT_YOUR_ADDRESS"あなたのアドレス："
+str_ldl_DIRECT_NO_CONTACT"ホストが見つかりません"

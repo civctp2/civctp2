@@ -3282,3 +3282,10 @@ str_tbl_ldl_AINoSinking_Off			"Les navires AI peuvent couler"			# AI ships don't
 # ctp2-redux: diplomatic advisor (diplomacy window)
 str_ldl_DiplomaticAdvisor	"CONSEILLER DIPLOMATIQUE"
 str_ldl_DiplomaticAdvisorNone	"Je n'ai aucun conseil diplomatique à vous donner pour le moment."
+
+# ctp2-redux: direct multiplayer connection (netshell server window)
+str_ldl_DIRECT_CONNECT_LABEL"Connexion directe (adresse de l'hôte, ex. 192.168.1.5:21157) :"
+str_ldl_DIRECT_JOIN"Rejoindre"
+str_ldl_DIRECT_HOST"Héberger la partie"
+str_ldl_DIRECT_YOUR_ADDRESS"Votre adresse :"
+str_ldl_DIRECT_NO_CONTACT"Hôte introuvable"

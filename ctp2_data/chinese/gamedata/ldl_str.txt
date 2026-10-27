@@ -3282,3 +3282,10 @@ str_tbl_ldl_AINoSinking_Off			"AI船只沉没 - 关"				# AI ships don't sink
 # ctp2-redux: diplomatic advisor (diplomacy window)
 str_ldl_DiplomaticAdvisor	"外交顾问"
 str_ldl_DiplomaticAdvisorNone	"我目前没有外交方面的建议给你。"
+
+# ctp2-redux: direct multiplayer connection (netshell server window)
+str_ldl_DIRECT_CONNECT_LABEL"直接连接（主机地址，例如 192.168.1.5:21157）："
+str_ldl_DIRECT_JOIN"加入"
+str_ldl_DIRECT_HOST"主持游戏"
+str_ldl_DIRECT_YOUR_ADDRESS"你的地址："
+str_ldl_DIRECT_NO_CONTACT"未找到主机"
