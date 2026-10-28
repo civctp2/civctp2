@@ -6,6 +6,7 @@
 #   pwsh tools/mptest.ps1 -Turns 50 -AIPlayers 3
 #   pwsh tools/mptest.ps1 -Asan                # client with AddressSanitizer
 #   pwsh tools/mptest.ps1 -Show                # watch the two windows
+#   pwsh tools/mptest.ps1 -AnetLog             # network library with logging (dp.log)
 #
 # Needs the game data in the working copy (ctp2_data, Scenarios) and a
 # Final-SDL x64 build (tools/win-build.ps1). Exit code 0 = passed.
@@ -20,6 +21,7 @@ param(
     [int]$TimeoutMinutes = 30,
     [switch]$Asan,
     [switch]$Show,
+    [switch]$AnetLog,
     [string]$Port = '21157'
 )
 
@@ -47,6 +49,17 @@ function Prepare-Instance([string]$name) {
 
 $hostDir   = Prepare-Instance 'autotest_host'
 $clientDir = Prepare-Instance 'autotest_client'
+
+# network library with logging: both write dp.log next to the exe
+if ($AnetLog) {
+    $anetDll = Join-Path $root 'ctp2_code\libs\anet\x64\anet2l.dll'
+    if (-not (Test-Path $anetDll)) { throw "No logging network library at $anetDll (anet.vcxproj, configuration Logging)" }
+    foreach ($d in $hostDir, $clientDir) {
+        Copy-Item $anetDll (Join-Path $d 'anet2.dll') -Force
+        Set-Content -Path (Join-Path $d 'dp.ini') -Encoding ascii -Value @('[Debug]', 'All=1', 'ToLog=1', 'Logfile=dp.log')
+        Remove-Item (Join-Path $d 'dp.log') -ErrorAction SilentlyContinue
+    }
+}
 
 $clientExe = 'ctp2.exe'
 if ($Asan) {
