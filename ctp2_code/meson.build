@@ -118,6 +118,7 @@ incdir += include_directories(
 
 main_sources = [
 	'ctp/ctp2_utils/appstrings.cpp',
+	'ctp/ctp2_utils/autotest.cpp',
 	'ctp/ctp2_utils/c3cmdline.cpp',
 	'ctp/ctp2_utils/c3debug.cpp',
 	'ctp/ctp2_utils/c3errors.cpp',
