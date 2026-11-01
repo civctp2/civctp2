@@ -480,7 +480,10 @@ void aui_SDLUI::SetMapLayer(aui_Surface *mix, const RECT *mixRect,
 			SDL_TEXTUREACCESS_STREAMING, width, height);
 		if (!m_mapTexture)
 		{
+#if !defined(WIN32)
+			// VS claims std::cerr is not there even so the right file is included
 			std::cerr << "SDL map texture: " << SDL_GetError() << std::endl;
+#endif
 			DestroyMapLayer();
 			return;
 		}
@@ -497,7 +500,10 @@ void aui_SDLUI::SetMapLayer(aui_Surface *mix, const RECT *mixRect,
 			SDL_TEXTUREACCESS_STREAMING, m_width, m_height);
 		if (!m_uiTexture)
 		{
+#if !defined(WIN32)
+			// VS claims std::cerr is not there even so the right file is included
 			std::cerr << "SDL interface texture: " << SDL_GetError() << std::endl;
+#endif
 			DestroyMapLayer();
 			return;
 		}
@@ -581,7 +587,10 @@ void aui_SDLUI::UpdateMapLayer(const RECT *rect)
 	if (SDL_UpdateTexture(m_mapTexture, &dest,
 		buffer + r.top * pitch + r.left * sizeof(uint16), pitch) < 0)
 	{
+#if !defined(WIN32)
+		// VS claims std::cerr is not there even so the right file is included
 		std::cerr << "SDL error: " << SDL_GetError() << std::endl;
+#endif
 	}
 
 	m_mapMix->Unlock(buffer);
