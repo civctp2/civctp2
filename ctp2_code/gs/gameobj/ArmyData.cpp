@@ -8952,8 +8952,36 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 				// memory). The subsequent MoveUnits() call, when it does
 				// run, still works correctly on an already-inserted unit -
 				// it just removes and re-inserts at the same position.
+				// Confirmed (beach assault, 2026-11-07): when to_pt is still
+				// foreign-occupied at this point, the enemy garrison there
+				// hasn't actually been cleared yet - MoveIntoForeigner()
+				// above didn't resolve combat; the real attack only runs
+				// later, through this army's own queued UNIT_ORDER_MOVE_TO
+				// below (ArmyMoveEvent's usual attack pipeline). Registering
+				// a surviving unit into to_pt right now, before that attack
+				// has run, puts our own unit in the same CellUnitList as
+				// the defenders it's about to fight - a playtest caught it
+				// misidentified as one of its own attack's *defenders*
+				// (ctp2combat.cpp's roster listed it at defender[11], army
+				// matching the attacker's own). It also independently
+				// overflowed k_MAX_ARMY_SIZE once another unit from the
+				// same stack had already been wrongly inserted this way,
+				// tripping CellUnitList::Insert's own unconditional Assert.
+				// Skip the immediate insert for this case entirely and let
+				// the queued attack-then-move order put the unit there once
+				// the tile is actually won and cleared.
+				bool stillForeignOccupied = IsOccupiedByForeigner(to_pt);
+
 				for(sint32 i = 0; i < debark.Num(); i++)
 				{
+					if(stillForeignOccupied)
+					{
+						DPRINTF(k_DBG_GAMESTATE,
+						    ("ArmyData::FinishUnloadOrder: skipping immediate InsertUnit for debarking unit 0x%lx at (%d,%d) - still foreign-occupied, deferring to its own queued attack order\n",
+						     debark[i].m_id, to_pt.x, to_pt.y));
+						continue;
+					}
+
 					// UnitData::UnloadCargo already committed this
 					// passenger's position to to_pt via
 					// SetPosAndNothingElse() before this runs - if
@@ -8964,12 +8992,20 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 					// Unit::SetPosition's own diagnostic (see
 					// citydata_setcurrentgarrison_overflow memory) - a
 					// separate path to the same symptom, since this call
-					// bypasses Unit::SetPosition entirely.
-					if(!g_theWorld->InsertUnit(to_pt, debark[i]))
+					// bypasses Unit::SetPosition entirely. Checked ourselves
+					// first so this already-understood, tolerated rejection
+					// doesn't also trip CellUnitList::Insert's own Assert.
+					if(g_theWorld->GetCell(to_pt)->GetNumUnits() >= k_MAX_ARMY_SIZE)
 					{
 						DPRINTF(k_DBG_GAMESTATE,
-						    ("ArmyData::FinishUnloadOrder: InsertUnit rejected for debarking unit 0x%lx at (%d,%d) - cell already at k_MAX_ARMY_SIZE=%d, unit not in CellUnitList\n",
+						    ("ArmyData::FinishUnloadOrder: skipping InsertUnit for debarking unit 0x%lx at (%d,%d) - cell already at k_MAX_ARMY_SIZE=%d, unit not in CellUnitList\n",
 						     debark[i].m_id, to_pt.x, to_pt.y, k_MAX_ARMY_SIZE));
+					}
+					else if(!g_theWorld->InsertUnit(to_pt, debark[i]))
+					{
+						DPRINTF(k_DBG_GAMESTATE,
+						    ("ArmyData::FinishUnloadOrder: InsertUnit rejected for debarking unit 0x%lx at (%d,%d), unit not in CellUnitList\n",
+						     debark[i].m_id, to_pt.x, to_pt.y));
 					}
 				}
 
