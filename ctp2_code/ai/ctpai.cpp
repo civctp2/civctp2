@@ -2820,7 +2820,18 @@ void CtpAi::ExpellAdjacentUnits(const Army & army)
 			&&  g_player[playerId]
 			&& !g_player[playerId]->HasAllianceWith(adj_army->GetOwner())
 			){
-				g_gevManager->AddEvent( GEV_INSERT_Tail,
+				// Was GEV_INSERT_Tail - on a busy turn (hundreds of pending
+				// events) that could delay GEV_ExpelOrder past this army's
+				// own order-processing pass for the turn, pushing the whole
+				// expel chain (UNIT_ORDER_EXPEL -> GEV_GetExpelledOrder ->
+				// UNIT_ORDER_EXPEL_TO) into next turn instead. By then the
+				// victim's precomputed return destination can have changed
+				// hands, tripping ExecuteTeleportOrder's foreign-occupied
+				// block (see foreign_tile_sharing_root_cause memory,
+				// 2026-11-08 analysis). AfterCurrent runs it promptly
+				// instead, so the whole chain has a much better chance of
+				// resolving within this same turn.
+				g_gevManager->AddEvent( GEV_INSERT_AfterCurrent,
 				                        GEV_ExpelOrder,
 				                        GEA_Army, army.m_id,
 				                        GEA_MapPoint, adj,
