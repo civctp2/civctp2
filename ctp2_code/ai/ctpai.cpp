@@ -1606,32 +1606,44 @@ void CtpAi::MakeRoomForNewUnits(const PLAYER_INDEX playerId)
 		{
 
 			Army    move_army;
+			Army    fallback_army;
 			sint32  min_size = k_MAX_ARMY_SIZE;
 			for (j = 0; j < garrison.Num(); j++)
 			{
-				if (garrison.Access(j).GetArmy().Num() < min_size)
+				Army candidate = garrison.Access(j).GetArmy();
+				if (fallback_army.m_id == 0x0)
 				{
-					min_size = garrison.Access(j).GetArmy().Num();
-					move_army = garrison.Access(j).GetArmy();
+					fallback_army = candidate;
+				}
+				if (candidate.Num() < min_size)
+				{
+					min_size = candidate.Num();
+					move_army = candidate;
 				}
 			}
 
 			if (move_army.m_id == 0x0)
 			{
-				// Can happen if every unit in the garrison belongs to a
-				// single army whose own size is already >= k_MAX_ARMY_SIZE
-				// (e.g. grown past the cap via repeated grouping) - there
-				// is then no smaller sub-army left to relocate. Log each
-				// garrison army's id/size to confirm.
+				// Every army garrisoned here is already at k_MAX_ARMY_SIZE
+				// (e.g. repeated grouping merged the whole garrison into
+				// one maxed-out stack, as seen in a playtest: 12 garrison
+				// units, all the same single army) - there's no smaller
+				// candidate to prefer, but relocating one is still the
+				// whole point of this function, so fall back to whichever
+				// garrisoned army we saw first instead of giving up.
+				// garrison.Num() >= k_MAX_ARMY_SIZE (the condition that got
+				// us into this block) guarantees at least one iteration
+				// above, so fallback_army is always set here.
+				move_army = fallback_army;
+				Assert(move_army.m_id != 0x0);
+
 				for (j = 0; j < garrison.Num(); j++)
 				{
 					DPRINTF(k_DBG_AI,
-						("\tMakeRoomForNewUnits: no army smaller than k_MAX_ARMY_SIZE (%d) - player %d, city %s at (%d,%d), garrison unit %d: army 0x%lx, army.Num()=%d\n",
+						("\tMakeRoomForNewUnits: no army smaller than k_MAX_ARMY_SIZE (%d), falling back to the first one seen - player %d, city %s at (%d,%d), garrison unit %d: army 0x%lx, army.Num()=%d\n",
 						 k_MAX_ARMY_SIZE, playerId, city.GetName(), pos.x, pos.y,
 						 j, garrison.Access(j).GetArmy().m_id, garrison.Access(j).GetArmy().Num()));
 				}
-				Assert(0);
-				continue;
 			}
 
 			for (j = 0; j < NOWHERE; j++)
