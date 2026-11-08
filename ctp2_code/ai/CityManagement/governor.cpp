@@ -302,6 +302,7 @@ Governor::Governor(PLAYER_INDEX const & playerId)
 	m_neededFreight             (0),
 	m_tileImprovementGoals      (),
 	m_cityTileImpGoals          (),
+	m_tradeDistanceCache        (),
 	m_canBuildLandSettlers      (false),
 	m_canBuildSeaSettlers       (false)
 { ; }
@@ -330,6 +331,7 @@ Governor::Governor(Governor const & copyme)
 	m_neededFreight             (copyme.m_neededFreight),
 	m_tileImprovementGoals      (),
 	m_cityTileImpGoals          (),
+	m_tradeDistanceCache        (),
 	m_canBuildLandSettlers      (copyme.m_canBuildLandSettlers),
 	m_canBuildSeaSettlers       (copyme.m_canBuildSeaSettlers)
 {
@@ -341,9 +343,10 @@ Governor::Governor(Governor const & copyme)
 	          copyme.m_tileImprovementGoals.end(),
 	          std::back_inserter(m_tileImprovementGoals)
 	         );
-	// m_cityTileImpGoals deliberately left empty, unlike the above - it's
-	// pure scratch space local to one PlaceTileImprovements call, never
-	// holding meaningful state between calls.
+	// m_cityTileImpGoals/m_tradeDistanceCache deliberately left empty,
+	// unlike the above - both are pure scratch space local to one call
+	// (PlaceTileImprovements / ManageGoodsTradeRoutes respectively),
+	// never holding meaningful state between calls.
 }
 
 //----------------------------------------------------------------------------
@@ -366,6 +369,7 @@ Governor::~Governor()
 	UnitCountVector().swap(m_currentUnitCount);
 	TiGoalQueue().swap(m_tileImprovementGoals);
 	TiGoalQueue().swap(m_cityTileImpGoals);
+	std::vector<std::vector<sint32> >().swap(m_tradeDistanceCache);
 }
 
 void Governor::SetPlayerId(const PLAYER_INDEX &playerId)
@@ -5858,9 +5862,39 @@ void Governor::ManageGoodsTradeRoutes()
 	{
 		totalRoutes += city_list->Access(i).CD()->GetTradeSourceList()->Num(); // apparently there is no GetTotalRoutes() or similar, see e.g. https://github.com/civctp2/civctp2/blob/8ed4659c7075e856b9ba72e02e21facf0329ce26/ctp2_code/ui/interface/trademanager.cpp#L539
 	}
+
+	// The trade distance from a source city to a destination (an A* path)
+	// doesn't depend on which good is being traded, so cache it per
+	// (source city, destination) instead of recomputing it once per good.
+	// One inner vector per player index (destinations are only ever
+	// looked up through g_player[op]->m_all_cities, there's no single
+	// combined city list to index into instead), each grown to that
+	// player's own current city count - a Governor member so these
+	// buffers are grown once and reused call after call, not every
+	// source city.
+	if (static_cast<sint32>(m_tradeDistanceCache.size()) < k_MAX_PLAYERS)
+	{
+		m_tradeDistanceCache.resize(k_MAX_PLAYERS);
+	}
+	for (sint32 op = 0; op < k_MAX_PLAYERS; op++)
+	{
+		sint32 opCityCount = g_player[op] ? g_player[op]->m_all_cities->Num() : 0;
+		if (static_cast<sint32>(m_tradeDistanceCache[op].size()) < opCityCount)
+		{
+			m_tradeDistanceCache[op].resize(opCityCount);
+		}
+	}
+
 	for (sint32 i = 0; i < cityCount; i++)
 	{
 		Unit & city = city_list->Access(i);
+
+		// Fresh per source city - a cached distance is only valid from
+		// this one source city, not the previous one.
+		for (sint32 op = 0; op < k_MAX_PLAYERS; op++)
+		{
+			std::fill(m_tradeDistanceCache[op].begin(), m_tradeDistanceCache[op].end(), -1);
+		}
 
 		for (sint32 g = 0; g < g_theResourceDB->NumRecords(); g++)
 		{
@@ -5921,7 +5955,8 @@ void Governor::ManageGoodsTradeRoutes()
 							continue;
 
 						const sint32 price = tradeutil_GetTradeValue(m_playerId, destCity, g); // # of gold
-						const sint32 cost = tradeutil_GetTradeDistance(city, destCity); // # of caravans
+						sint32 & cachedCost = m_tradeDistanceCache[op][d];
+						const sint32 cost = (cachedCost >= 0) ? cachedCost : (cachedCost = tradeutil_GetTradeDistance(city, destCity)); // # of caravans
 						const double valuePerCaravan = static_cast<double>(price) / cost; // cost = tradeutil_GetAccurateTradeDistance returns > 1.0
 
 						if (valuePerCaravan > bestValuePerCaravan) // determine best offer (and its cost) that would be available, to set goal for # of caravans (m_neededFreight)

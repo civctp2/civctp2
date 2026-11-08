@@ -461,6 +461,16 @@ private:
 	/// buffer is grown once and reused turn after turn, city after city,
 	/// instead of being allocated and freed from empty every single time.
 	TiGoalQueue         m_cityTileImpGoals;
+	/// Scratch buffer for ManageGoodsTradeRoutes: the trade distance from
+	/// the current source city to each candidate destination, one inner
+	/// vector per player index (destinations are only ever looked up
+	/// through g_player[op]->m_all_cities, there's no single combined
+	/// city list to index into instead) and re-filled with -1 ("not yet
+	/// computed") once per source city. A Governor member rather than a
+	/// local so these buffers are grown once and reused call after call,
+	/// city after city - the distance doesn't depend on which good is
+	/// being traded, so this avoids recomputing an A* path once per good.
+	std::vector<std::vector<sint32> > m_tradeDistanceCache;
 	bool                m_canBuildLandSettlers;
 	bool                m_canBuildSeaSettlers;
 };
