@@ -395,8 +395,10 @@ sint32 Governor::ComputeBestGovernment() const
 			continue;
 
 		bool obsolete = false;
-		for(sint32 i = 0; i < rec->GetNumObsoleteAdvance(); i++){
-			if(player_ptr->HasAdvance(rec->GetObsoleteAdvance(i)->GetIndex())){
+		for(sint32 i = 0; i < rec->GetNumObsoleteAdvance(); i++)
+		{
+			if(player_ptr->HasAdvance(rec->GetObsoleteAdvance(i)->GetIndex()))
+			{
 				obsolete = true;
 				break;
 			}
@@ -836,7 +838,8 @@ void Governor::OptimizeSliders(SlidersSetting & sliders_setting) const
 			sliders_setting = food_sliders_setting;
 			slider_tests = food_slider_tests;
 		}
-		else{
+		else
+		{
 			// the values aren't satisfying we have to select one other setting.
 			// Real equal need a better solution
 			if(valueProd >= value
@@ -862,20 +865,25 @@ void Governor::OptimizeSliders(SlidersSetting & sliders_setting) const
 				sliders_setting = food_sliders_setting;
 				slider_tests = food_slider_tests;
 			}
-			else{
-				if(!FoodSliderReachedMin(sliders_setting)){
+			else
+			{
+				if(!FoodSliderReachedMin(sliders_setting))
+				{
 					sliders_setting = food_sliders_setting;
 					slider_tests = food_slider_tests;
 				}
-				else if(!ProdSliderReachedMin(sliders_setting)){
+				else if(!ProdSliderReachedMin(sliders_setting))
+				{
 					sliders_setting = prod_sliders_setting;
 					slider_tests = prod_slider_tests;
 				}
-				else if(!GoldSliderReachedMin(sliders_setting)){
+				else if(!GoldSliderReachedMin(sliders_setting))
+				{
 					sliders_setting = gold_sliders_setting;
 					slider_tests = gold_slider_tests;
 				}
-				else{
+				else
+				{
 					Assert(false);
 					break;
 				}
@@ -1560,12 +1568,14 @@ sint32 Governor::ScoreGrowthImprovement(TiGoal & goal, const MapPoint & pos, sin
 		strategy.GetImproveSmallCityGrowthBonus(bonus);
 		goal.utility += bonus * (1.0 - growth_rank);
 	}
-	else if(growth_rank < 0.2){
+	else if(growth_rank < 0.2)
+	{
 		strategy.GetImproveSmallCityGrowthBonus(bonus);
 		goal.utility +=  bonus * (1.0 - growth_rank);
 	}
 
-	if(g_theWorld->IsGood(pos)){
+	if(g_theWorld->IsGood(pos))
+	{
 		strategy.GetImproveGoodBonus(bonus);
 		goal.utility += bonus;
 	}
@@ -2028,7 +2038,8 @@ void Governor::ScoreFallbackTerraform(TiGoal & goal, const MapPoint & pos, sint3
 		}
 		else if(terrain_type == terrainutil_GetDesert())
 		{
-			if(player_ptr->CanCreateImprovement(terrainutil_GetTerraformGrasslandImprovement(), pos, false)){
+			if(player_ptr->CanCreateImprovement(terrainutil_GetTerraformGrasslandImprovement(), pos, false))
+			{
 				strategy.GetImproveGrowthBonus(bonus);
 				if(elem)
 					bonus += elem->GetImproveGrowthBonus();
@@ -2618,7 +2629,8 @@ void Governor::GetBestTerraformImprovement(const MapPoint & pos, sint32 & food_i
 
 	double pwCosts;
 	sint32 i;
-	for(i = 0; i < g_theTerrainDB->NumRecords(); ++i){
+	for(i = 0; i < g_theTerrainDB->NumRecords(); ++i)
+	{
 		toRec = g_theTerrainDB->Get(i);
 
 		if(!player_ptr->HasAdvance(toRec->GetAddAdvanceIndex()))
@@ -2632,7 +2644,8 @@ void Governor::GetBestTerraformImprovement(const MapPoint & pos, sint32 & food_i
 		tmp_bonus_prod = static_cast<double>(cell->GetShieldsFromTerrain((sint8)i) - cell->GetShieldsFromTerrain());
 		tmp_bonus_gold = static_cast<double>(cell->GetGoldFromTerrain((sint8)i) - cell->GetGoldFromTerrain());
 
-		if(pwPerBonus){
+		if(pwPerBonus)
+		{
 			pwCosts = static_cast<double>(fromRec->GetTransformRemovePtr()->GetMaterials()
 			                              + toRec->GetTransformAddPtr()->GetMaterials());
 
@@ -2674,13 +2687,16 @@ void Governor::GetBestTerraformImprovement(const MapPoint & pos, sint32 & food_i
 		if(!rec->GetTerraformTerrainIndex(ter))
 			continue;
 
-		if(food_ter == ter){
+		if(food_ter == ter)
+		{
 			food_imp = i;
 		}
-		if(prod_ter == ter){
+		if(prod_ter == ter)
+		{
 			prod_imp = i;
 		}
-		if(gold_ter == ter){
+		if(gold_ter == ter)
+		{
 			gold_imp = i;
 		}
 	}
@@ -2871,7 +2887,8 @@ void Governor::AssignPopulation(CityData *city, bool hasAllAdvances) const
 	sint32 max_workers = g_theCitySizeDB->Get(size_index)->GetMaxWorkers();
 	sint32 minSpecialists = 0;
 
-	if(max_workers < city->WorkerCount() + city->SlaveCount()){
+	if(max_workers < city->WorkerCount() + city->SlaveCount())
+	{
 		minSpecialists = (city->WorkerCount() + city->SlaveCount()) - max_workers;
 	}
 #endif
@@ -2938,7 +2955,8 @@ void Governor::AssignPopulation(CityData *city, bool hasAllAdvances) const
 
 	count = static_cast<sint32>(ceil(specialists * pop_assignment->GetLaborerPercent()));
 	count = (count <= laborers) ? count : laborers;
-	if(count > city->WorkerCount()){
+	if(count > city->WorkerCount())
+	{
 		count = city->WorkerCount();
 	}
 
@@ -3431,7 +3449,8 @@ sint32 Governor::ComputeMinimumWorkers(CityData *city,
 		){
 			farmers += workers;
 		}
-		else{
+		else
+		{
 			farmersMaxReached = true;
 		}
 
@@ -3440,7 +3459,8 @@ sint32 Governor::ComputeMinimumWorkers(CityData *city,
 		){
 			laborers += workers;
 		}
-		else{
+		else
+		{
 			laborersMaxReached = true;
 		}
 
@@ -3449,7 +3469,8 @@ sint32 Governor::ComputeMinimumWorkers(CityData *city,
 		){
 			merchants += workers;
 		}
-		else{
+		else
+		{
 			merchantsMaxReached = true;
 		}
 
@@ -3832,10 +3853,12 @@ sint32 Governor::ComputeMinimumWorkers(CityData *city,
 
 			workers_needed += static_cast<sint32>(ceil(utilization_needed *
 									(part_rec->GetMaxWorkers() - workers_needed)));
-			if(WorkersNeeded < workers_needed){
+			if(WorkersNeeded < workers_needed)
+			{
 				WorkersNeeded = workers_needed;
 			}
-			if(workers_needed > 0){
+			if(workers_needed > 0)
+			{
 				minScie = workers_needed;
 			}
 			notScienceFound = false;
@@ -5831,9 +5854,10 @@ void Governor::ManageGoodsTradeRoutes()
 
 	UnitDynamicArray * city_list = player_ptr->GetAllCitiesList();
 	sint32             cityCount = city_list ? city_list->Num() : 0;
-	for (sint32 i = 0; i < cityCount; i++) {
-	    totalRoutes += city_list->Access(i).CD()->GetTradeSourceList()->Num(); // apparently there is no GetTotalRoutes() or similar, see e.g. https://github.com/civctp2/civctp2/blob/8ed4659c7075e856b9ba72e02e21facf0329ce26/ctp2_code/ui/interface/trademanager.cpp#L539
-	    }
+	for (sint32 i = 0; i < cityCount; i++)
+	{
+		totalRoutes += city_list->Access(i).CD()->GetTradeSourceList()->Num(); // apparently there is no GetTotalRoutes() or similar, see e.g. https://github.com/civctp2/civctp2/blob/8ed4659c7075e856b9ba72e02e21facf0329ce26/ctp2_code/ui/interface/trademanager.cpp#L539
+	}
 	for (sint32 i = 0; i < cityCount; i++)
 	{
 		Unit & city = city_list->Access(i);
@@ -5879,7 +5903,8 @@ void Governor::ManageGoodsTradeRoutes()
 							continue;
 					}
 
-					for (sint32 d = 0; d < g_player[op]->m_all_cities->Num(); d++) { // check all cities if suitabel for trading
+					for (sint32 d = 0; d < g_player[op]->m_all_cities->Num(); d++) // check all cities if suitabel for trading
+					{
 						Unit destCity = g_player[op]->m_all_cities->Access(d);
 
 						if(!(destCity.GetVisibility() & (1 << m_playerId))) // city not visible/known
@@ -5935,7 +5960,8 @@ void Governor::ManageGoodsTradeRoutes()
 						GEA_TradeRoute, curDestRoute.m_id,
 						GEA_Int, CAUSE_KILL_TRADE_ROUTE_BETTER_OFFER,
 						GEA_End);
-					if(g_network.IsClient()) {
+					if(g_network.IsClient())
+					{
 						g_network.SendAction(new NetAction(NET_ACTION_CANCEL_TRADE_ROUTE, (uint32)curDestRoute));
 					}
 				}
