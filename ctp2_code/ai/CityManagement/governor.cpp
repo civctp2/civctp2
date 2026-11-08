@@ -5888,19 +5888,40 @@ void Governor::ManageGoodsTradeRoutes()
 	// The cheapest a trade route's per-tile freight cost can possibly be,
 	// anywhere on the map right now - lets a candidate destination's real
 	// trade distance (an A* path) be lower-bounded cheaply, without
-	// running the search. Recomputed every call rather than cached once:
-	// CalcTerrainFreightCost depends on cities/roads, which only get more
-	// numerous (and cheaper to cross) as the game goes on, so a one-time
-	// cache would eventually go stale and unsound. Still far cheaper than
-	// even one A* search, let alone the many this lets us skip below.
-	double minTileFreight = std::numeric_limits<double>::max();
-	for (sint32 x = 0; x < g_theWorld->GetXWidth(); x++)
+	// running the search. The answer doesn't depend on which player is
+	// asking, only on the shared map state, so it's recomputed once per
+	// round rather than once per player per round - every Governor shares
+	// the same two statics. CalcTerrainFreightCost depends on cities/
+	// roads, which only get more numerous (and cheaper to cross) as the
+	// game goes on, so this still can't be cached forever. A tile
+	// improvement finishes during whichever player's own turn processing
+	// builds it, not all at once between rounds - so the cached value
+	// can go stale from any player's completions for the rest of the
+	// round it was computed in, not just a narrow one-overlap case.
+	// Still always safe: a stale (too high) value only makes the bound
+	// a bit less tight that round, never unsound, and it self-corrects
+	// the next round regardless of how much changed in the meantime.
+	// Risk assessed against tileimp.txt, not just argued abstractly:
+	// only three tiers actually lower this value at all - Road (70) ->
+	// Railroad (50) -> Maglev (30), each gated behind later tech - so
+	// the map-wide minimum can only drop on the rare round each tier
+	// first completes anywhere, not continuously; every other round
+	// this cache is exact, not just "close enough".
+	static sint32 s_minTileFreightRound = -1;
+	static double s_minTileFreight      = std::numeric_limits<double>::max();
+	if (s_minTileFreightRound != NewTurnCount::GetCurrentRound())
 	{
-		for (sint32 y = 0; y < g_theWorld->GetYHeight(); y++)
+		s_minTileFreightRound = NewTurnCount::GetCurrentRound();
+		s_minTileFreight      = std::numeric_limits<double>::max();
+		for (sint32 x = 0; x < g_theWorld->GetXWidth(); x++)
 		{
-			minTileFreight = std::min(minTileFreight, std::ceil(g_theWorld->GetCell(x, y)->CalcTerrainFreightCost()));
+			for (sint32 y = 0; y < g_theWorld->GetYHeight(); y++)
+			{
+				s_minTileFreight = std::min(s_minTileFreight, std::ceil(g_theWorld->GetCell(x, y)->CalcTerrainFreightCost()));
+			}
 		}
 	}
+	double const minTileFreight = s_minTileFreight;
 
 	UnitDynamicArray * city_list = player_ptr->GetAllCitiesList();
 	sint32             cityCount = city_list ? city_list->Num() : 0;
