@@ -202,25 +202,11 @@ namespace
 	double const            VALUE_FREE_LUNCH 	        =
 		std::numeric_limits<double>::max();
 
-	// A candidate buyer city for one good, for Governor::ManageGoodsTradeRoutes - lets the real
-	// (expensive, A*-based) trade distance be skipped for an offer that can't win even at its
-	// cheapest possible cost. Idea from an upstream patch by Brian Malley (bmalley); reworked
-	// here to use this branch's own m_tradeDistanceCache instead of a per-call std::unordered_map.
-	struct GoodsOffer
-	{
-		Unit    m_city;
-		sint32  m_op;                 // the city's owner, and its index into m_tradeDistanceCache
-		sint32  m_d;                  // the city's own index into m_tradeDistanceCache[m_op]
-		sint32  m_index;              // its place in the order offers were compared in
-		sint32  m_price;              // gold
-		sint32  m_minCost;            // caravans, at least
-		double  m_maxValuePerCaravan; // m_price / m_minCost - an upper bound on the real value
-
-		bool operator < (const GoodsOffer & other) const
-		{
-			return m_maxValuePerCaravan > other.m_maxValuePerCaravan;
-		}
-	};
+	// Idea (lower-bound a candidate buyer's cost to skip the real A*-based trade distance search
+	// for one that can't win anyway) from an upstream patch by Brian Malley (bmalley); reworked
+	// to use this branch's own m_tradeDistanceCache instead of a per-call std::unordered_map, and
+	// Governor::GoodsOffer (governor.h, next to TiGoal) instead of a type local to this file, so
+	// the candidate list itself can be a reused Governor member instead of a per-good local.
 
 	// Whether an offer replaces the one held: a higher value, or the same value from an offer
 	// compared earlier. Comparing in order with a plain > picks the same one, so this preserves
@@ -332,6 +318,7 @@ Governor::Governor(PLAYER_INDEX const & playerId)
 	m_tileImprovementGoals      (),
 	m_cityTileImpGoals          (),
 	m_tradeDistanceCache        (),
+	m_goodsOffers               (),
 	m_canBuildLandSettlers      (false),
 	m_canBuildSeaSettlers       (false)
 { ; }
@@ -361,6 +348,7 @@ Governor::Governor(Governor const & copyme)
 	m_tileImprovementGoals      (),
 	m_cityTileImpGoals          (),
 	m_tradeDistanceCache        (),
+	m_goodsOffers               (),
 	m_canBuildLandSettlers      (copyme.m_canBuildLandSettlers),
 	m_canBuildSeaSettlers       (copyme.m_canBuildSeaSettlers)
 {
@@ -372,9 +360,9 @@ Governor::Governor(Governor const & copyme)
 	          copyme.m_tileImprovementGoals.end(),
 	          std::back_inserter(m_tileImprovementGoals)
 	         );
-	// m_cityTileImpGoals/m_tradeDistanceCache deliberately left empty,
-	// unlike the above - both are pure scratch space local to one call
-	// (PlaceTileImprovements / ManageGoodsTradeRoutes respectively),
+	// m_cityTileImpGoals/m_tradeDistanceCache/m_goodsOffers deliberately
+	// left empty, unlike the above - all three are pure scratch space
+	// local to one call (PlaceTileImprovements / ManageGoodsTradeRoutes),
 	// never holding meaningful state between calls.
 }
 
@@ -399,6 +387,7 @@ Governor::~Governor()
 	TiGoalQueue().swap(m_tileImprovementGoals);
 	TiGoalQueue().swap(m_cityTileImpGoals);
 	std::vector<std::vector<sint32> >().swap(m_tradeDistanceCache);
+	std::vector<GoodsOffer>().swap(m_goodsOffers);
 }
 
 void Governor::SetPlayerId(const PLAYER_INDEX &playerId)
@@ -5985,8 +5974,11 @@ void Governor::ManageGoodsTradeRoutes()
 				// The cities that could buy good g, with a lower bound on each one's cost: freight
 				// costs at least the cheapest tile's (less 5% for an orthogonal step) for each
 				// step of the straight-line distance - so an upper bound on its value per caravan,
-				// without running the real (A*-based) trade distance search.
-				std::vector<GoodsOffer> offers;
+				// without running the real (A*-based) trade distance search. m_goodsOffers is a
+				// Governor member (governor.h) rather than a local so its heap buffer is grown
+				// once and reused good after good, city after city, instead of being allocated
+				// and freed from empty every single good.
+				m_goodsOffers.clear();
 				for (sint32 op = 1; op < k_MAX_PLAYERS; op++) // determine player offering highest price for good g
 				{
 					if (m_playerId != op) // skip all players not awailable for trading
@@ -6025,21 +6017,21 @@ void Governor::ManageGoodsTradeRoutes()
 						offer.m_city  = destCity;
 						offer.m_op    = op;
 						offer.m_d     = d;
-						offer.m_index = static_cast<sint32>(offers.size());
+						offer.m_index = static_cast<sint32>(m_goodsOffers.size());
 						offer.m_price = tradeutil_GetTradeValue(m_playerId, destCity, g); // # of gold
 						const double minFreight = 0.999 * 0.95 * minTileFreight *
 						    city.RetPos().NormalizedDistance(destCity.RetPos());
 						offer.m_minCost = std::min(DISTANCE_UNKNOWN,
 						    static_cast<sint32>(std::round(std::max<double>(tradeutil_GetNetTradeCosts(minFreight), 1.0))));
 						offer.m_maxValuePerCaravan = static_cast<double>(offer.m_price) / offer.m_minCost;
-						offers.push_back(offer);
+						m_goodsOffers.push_back(offer);
 					}
 				}
 
 				// Best offers first, so the real trade distance search can be skipped for an
 				// offer that couldn't win even at its lowest possible cost. Ties go to the
 				// earlier offer, same as when they were compared in their original order.
-				std::stable_sort(offers.begin(), offers.end());
+				std::stable_sort(m_goodsOffers.begin(), m_goodsOffers.end());
 
 				Unit maxCity;
 				double bestValuePerCaravan = 0.0;
@@ -6048,9 +6040,9 @@ void Governor::ManageGoodsTradeRoutes()
 				sint32 maxIndex = 0;
 				sint32 maxCost = 0;
 				sint32 maxNeededFreight = 0;
-				for (size_t o = 0; o < offers.size(); o++)
+				for (size_t o = 0; o < m_goodsOffers.size(); o++)
 				{
-					const GoodsOffer & offer = offers[o];
+					const GoodsOffer & offer = m_goodsOffers[o];
 					const bool mayBeBest = Beats(offer.m_maxValuePerCaravan, offer.m_index, bestValuePerCaravan, bestIndex);
 					const bool mayBeMax  = Beats(offer.m_maxValuePerCaravan, offer.m_index, maxValuePerCaravan, maxIndex)
 					                    && (offer.m_minCost < total_freight - totalRoutes);

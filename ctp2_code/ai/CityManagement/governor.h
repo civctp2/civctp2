@@ -406,6 +406,26 @@ private:
 	static CityPairList s_CityPairList;
 	bool IsInCityPairList(sint32 city, sint32 neighborCity) const;
 
+	// A candidate buyer city for one good, for ManageGoodsTradeRoutes - lets the real (A*-based)
+	// trade distance search be skipped for an offer that can't win even at its cheapest possible
+	// cost. A nested type (like TiGoal above) rather than an anonymous-namespace one in the .cpp,
+	// so m_goodsOffers below can be a Governor member instead of a per-good local.
+	struct GoodsOffer
+	{
+		Unit    m_city;
+		sint32  m_op;                 // the city's owner, and its index into m_tradeDistanceCache
+		sint32  m_d;                  // the city's own index into m_tradeDistanceCache[m_op]
+		sint32  m_index;              // its place in the order offers were compared in
+		sint32  m_price;              // gold
+		sint32  m_minCost;            // caravans, at least
+		double  m_maxValuePerCaravan; // m_price / m_minCost - an upper bound on the real value
+
+		bool operator < (const GoodsOffer & other) const
+		{
+			return m_maxValuePerCaravan > other.m_maxValuePerCaravan;
+		}
+	};
+
 	bool FindBestTileImprovement(const MapPoint &pos, TiGoal &goal) const;
 
 	// Each returns the tile's added food/production/gold from that
@@ -471,6 +491,13 @@ private:
 	/// city after city - the distance doesn't depend on which good is
 	/// being traded, so this avoids recomputing an A* path once per good.
 	std::vector<std::vector<sint32> > m_tradeDistanceCache;
+	/// Scratch buffer for ManageGoodsTradeRoutes: the candidate buyer
+	/// cities for the good currently being considered. A Governor member
+	/// rather than a per-good local (same reasoning as
+	/// m_tileImprovementGoals/m_cityTileImpGoals above) - cleared and
+	/// refilled once per good instead of being allocated and freed from
+	/// empty every single good, source city, and turn.
+	std::vector<GoodsOffer> m_goodsOffers;
 	bool                m_canBuildLandSettlers;
 	bool                m_canBuildSeaSettlers;
 };
