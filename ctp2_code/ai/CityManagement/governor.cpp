@@ -131,6 +131,7 @@
 #include "AdvanceRecord.h"
 #include "AgreementMatrix.h"
 #include <algorithm>
+#include <cmath>
 #include "ArmyData.h"
 #include "BuildingBuildListRecord.h"
 #include "BuildingRecord.h"
@@ -200,6 +201,34 @@ namespace
 	/// Value for a trade route not requiring caravans (should not occur)
 	double const            VALUE_FREE_LUNCH 	        =
 		std::numeric_limits<double>::max();
+
+	// A candidate buyer city for one good, for Governor::ManageGoodsTradeRoutes - lets the real
+	// (expensive, A*-based) trade distance be skipped for an offer that can't win even at its
+	// cheapest possible cost. Idea from an upstream patch by Brian Malley (bmalley); reworked
+	// here to use this branch's own m_tradeDistanceCache instead of a per-call std::unordered_map.
+	struct GoodsOffer
+	{
+		Unit    m_city;
+		sint32  m_op;                 // the city's owner, and its index into m_tradeDistanceCache
+		sint32  m_d;                  // the city's own index into m_tradeDistanceCache[m_op]
+		sint32  m_index;              // its place in the order offers were compared in
+		sint32  m_price;              // gold
+		sint32  m_minCost;            // caravans, at least
+		double  m_maxValuePerCaravan; // m_price / m_minCost - an upper bound on the real value
+
+		bool operator < (const GoodsOffer & other) const
+		{
+			return m_maxValuePerCaravan > other.m_maxValuePerCaravan;
+		}
+	};
+
+	// Whether an offer replaces the one held: a higher value, or the same value from an offer
+	// compared earlier. Comparing in order with a plain > picks the same one, so this preserves
+	// the original loop's tie-breaking exactly.
+	bool Beats(double value, sint32 index, double heldValue, sint32 heldIndex)
+	{
+		return value > heldValue || (value == heldValue && value > 0.0 && index < heldIndex);
+	}
 }
 
 Governor::GovernorVector    Governor::s_theGovernors;
@@ -5856,6 +5885,23 @@ void Governor::ManageGoodsTradeRoutes()
 
 	m_neededFreight = 0;
 
+	// The cheapest a trade route's per-tile freight cost can possibly be,
+	// anywhere on the map right now - lets a candidate destination's real
+	// trade distance (an A* path) be lower-bounded cheaply, without
+	// running the search. Recomputed every call rather than cached once:
+	// CalcTerrainFreightCost depends on cities/roads, which only get more
+	// numerous (and cheaper to cross) as the game goes on, so a one-time
+	// cache would eventually go stale and unsound. Still far cheaper than
+	// even one A* search, let alone the many this lets us skip below.
+	double minTileFreight = std::numeric_limits<double>::max();
+	for (sint32 x = 0; x < g_theWorld->GetXWidth(); x++)
+	{
+		for (sint32 y = 0; y < g_theWorld->GetYHeight(); y++)
+		{
+			minTileFreight = std::min(minTileFreight, std::ceil(g_theWorld->GetCell(x, y)->CalcTerrainFreightCost()));
+		}
+	}
+
 	UnitDynamicArray * city_list = player_ptr->GetAllCitiesList();
 	sint32             cityCount = city_list ? city_list->Num() : 0;
 	for (sint32 i = 0; i < cityCount; i++)
@@ -5915,16 +5961,16 @@ void Governor::ManageGoodsTradeRoutes()
 					curDestRoute.m_id = 0;
 				}
 
-				Unit maxCity;
-				double bestValuePerCaravan = 0.0;
-				double maxValuePerCaravan = 0.0;
-				sint32 maxCost = 0;
-				sint32 maxNeededFreight = 0;
+				// The cities that could buy good g, with a lower bound on each one's cost: freight
+				// costs at least the cheapest tile's (less 5% for an orthogonal step) for each
+				// step of the straight-line distance - so an upper bound on its value per caravan,
+				// without running the real (A*-based) trade distance search.
+				std::vector<GoodsOffer> offers;
 				for (sint32 op = 1; op < k_MAX_PLAYERS; op++) // determine player offering highest price for good g
 				{
 					if (m_playerId != op) // skip all players not awailable for trading
 					{
-						if (!g_player[op]) // player gone/dead 
+						if (!g_player[op]) // player gone/dead
 							continue;
 
 						if (!player_ptr->HasContactWith(op)) // player not yet known
@@ -5954,23 +6000,64 @@ void Governor::ManageGoodsTradeRoutes()
 						    curDestRoute->GetDestination().m_id == destCity.m_id) // exclude standing trade route destination
 							continue;
 
-						const sint32 price = tradeutil_GetTradeValue(m_playerId, destCity, g); // # of gold
-						sint32 & cachedCost = m_tradeDistanceCache[op][d];
-						const sint32 cost = (cachedCost >= 0) ? cachedCost : (cachedCost = tradeutil_GetTradeDistance(city, destCity)); // # of caravans
-						const double valuePerCaravan = static_cast<double>(price) / cost; // cost = tradeutil_GetAccurateTradeDistance returns > 1.0
+						GoodsOffer offer;
+						offer.m_city  = destCity;
+						offer.m_op    = op;
+						offer.m_d     = d;
+						offer.m_index = static_cast<sint32>(offers.size());
+						offer.m_price = tradeutil_GetTradeValue(m_playerId, destCity, g); // # of gold
+						const double minFreight = 0.999 * 0.95 * minTileFreight *
+						    city.RetPos().NormalizedDistance(destCity.RetPos());
+						offer.m_minCost = std::min(DISTANCE_UNKNOWN,
+						    static_cast<sint32>(std::round(std::max<double>(tradeutil_GetNetTradeCosts(minFreight), 1.0))));
+						offer.m_maxValuePerCaravan = static_cast<double>(offer.m_price) / offer.m_minCost;
+						offers.push_back(offer);
+					}
+				}
 
-						if (valuePerCaravan > bestValuePerCaravan) // determine best offer (and its cost) that would be available, to set goal for # of caravans (m_neededFreight)
-						{
-							maxNeededFreight = cost;
-							bestValuePerCaravan = valuePerCaravan;
-						}
+				// Best offers first, so the real trade distance search can be skipped for an
+				// offer that couldn't win even at its lowest possible cost. Ties go to the
+				// earlier offer, same as when they were compared in their original order.
+				std::stable_sort(offers.begin(), offers.end());
 
-						if ((valuePerCaravan > maxValuePerCaravan) && (cost < total_freight - totalRoutes)) // determine best offer that can be afforded (considering all currently available (used + unused) trade-units); - 1 for each existing trade route (lost when cancelling)
-						{
-							maxValuePerCaravan = valuePerCaravan;
-							maxCity = destCity;
-							maxCost = cost; // needed for bookkeeping concerning unused_freight when creating new routes
-						}
+				Unit maxCity;
+				double bestValuePerCaravan = 0.0;
+				double maxValuePerCaravan = 0.0;
+				sint32 bestIndex = 0;
+				sint32 maxIndex = 0;
+				sint32 maxCost = 0;
+				sint32 maxNeededFreight = 0;
+				for (size_t o = 0; o < offers.size(); o++)
+				{
+					const GoodsOffer & offer = offers[o];
+					const bool mayBeBest = Beats(offer.m_maxValuePerCaravan, offer.m_index, bestValuePerCaravan, bestIndex);
+					const bool mayBeMax  = Beats(offer.m_maxValuePerCaravan, offer.m_index, maxValuePerCaravan, maxIndex)
+					                    && (offer.m_minCost < total_freight - totalRoutes);
+					if (!mayBeBest && !mayBeMax)
+					{
+						// Offers are sorted by upper-bound value descending, and the two running
+						// bests only ever grow, so no offer further down the list could fare any
+						// better either.
+						break;
+					}
+
+					sint32 & cachedCost = m_tradeDistanceCache[offer.m_op][offer.m_d];
+					const sint32 cost = (cachedCost >= 0) ? cachedCost : (cachedCost = tradeutil_GetTradeDistance(city, offer.m_city)); // # of caravans
+					const double valuePerCaravan = static_cast<double>(offer.m_price) / cost; // cost = tradeutil_GetAccurateTradeDistance returns > 1.0
+
+					if (Beats(valuePerCaravan, offer.m_index, bestValuePerCaravan, bestIndex)) // determine best offer (and its cost) that would be available, to set goal for # of caravans (m_neededFreight)
+					{
+						maxNeededFreight = cost;
+						bestValuePerCaravan = valuePerCaravan;
+						bestIndex = offer.m_index;
+					}
+
+					if (Beats(valuePerCaravan, offer.m_index, maxValuePerCaravan, maxIndex) && (cost < total_freight - totalRoutes)) // determine best offer that can be afforded (considering all currently available (used + unused) trade-units); - 1 for each existing trade route (lost when cancelling)
+					{
+						maxValuePerCaravan = valuePerCaravan;
+						maxIndex = offer.m_index;
+						maxCity = offer.m_city;
+						maxCost = cost; // needed for bookkeeping concerning unused_freight when creating new routes
 					}
 				} // determined player offering highest price for good g
 
