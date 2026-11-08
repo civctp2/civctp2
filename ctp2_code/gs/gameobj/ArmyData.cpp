@@ -9440,9 +9440,34 @@ bool ArmyData::ExecuteTeleportOrder(Order *order)
 		    ("ArmyData::ExecuteTeleportOrder: army 0x%lx (player %d) teleport to (%d,%d) blocked - already occupied by foreign player %d\n",
 		     m_id, m_owner, order->m_point.x, order->m_point.y,
 		     g_theWorld->GetCell(order->m_point)->UnitArmy()->GetOwner()));
-		bool teleportTargetOccupiedByForeigner = false;
-		Assert(teleportTargetOccupiedByForeigner);
-		return true;
+
+		// The destination is usually a nearest-friendly-city pick that was
+		// computed earlier (e.g. ArmyData::Expel's NearestFriendlyCityWith
+		// Room call) and can go stale by the time this order actually
+		// executes, if the owner loses that same tile to whoever's now
+		// blocking it in the meantime (confirmed: an expelled spy's own
+		// return city got captured by the very civ that expelled it, one
+		// turn after the destination was picked). Look for a still-valid
+		// destination fresh, right now, instead of just giving up - same
+		// search ArmyData::Expel itself uses.
+		MapPoint newPos;
+		if
+		(
+		    m_nElements > 0
+		&&  m_array[0].NearestFriendlyCityWithRoom(newPos, m_nElements, Army(m_id))
+		&& !IsOccupiedByForeigner(newPos)
+		){
+			DPRINTF(k_DBG_GAMESTATE,
+			    ("ArmyData::ExecuteTeleportOrder: army 0x%lx (player %d) retrying teleport at a freshly found destination (%d,%d) instead\n",
+			     m_id, m_owner, newPos.x, newPos.y));
+			order->m_point = newPos;
+		}
+		else
+		{
+			bool teleportTargetOccupiedByForeigner = false;
+			Assert(teleportTargetOccupiedByForeigner);
+			return true;
+		}
 	}
 
 	UpdateZOCForRemoval();
