@@ -1064,14 +1064,22 @@ Unit Player::InsertUnitReference(const Unit &u,  const CAUSE_NEW_ARMY cause,
 	// ORIGINAL (Vandals) owner's list. CityData::CleanupUprising also calls
 	// this on the NEW civilisation's Player when a slave revolt actually
 	// forms a new civ, and that player's m_all_units has never seen this
-	// unit before. Comparing against the unit's current owner tells apart
-	// "this is the same list it was already inserted into" (skip, avoid a
-	// duplicate) from "this is a different player's list" (insert for real -
-	// otherwise the unit ends up in no player's m_all_units at all once
-	// UnitData::ResetUnitOwner() removes it from the old owner's list, while
-	// still being reachable via its Army/City, leaving stale vision-added
-	// state that nothing ever cleans up).
-	if(cause != CAUSE_NEW_ARMY_UPRISING || u.GetOwner() != m_owner)
+	// unit before - inserting unconditionally would double it up in the
+	// original owner's own list (it's the exact same Player object when
+	// si == m_owner can't happen here, but CleanupUprising's sa[i] loop
+	// calls this before sa[i].ResetUnitOwner() runs, so u.GetOwner() still
+	// reads the pre-transfer owner at that point).
+	//
+	// A second caller reaches the same ambiguity the other way around:
+	// UnitData::ResetUnitOwner() (CleanupUprising's *leftover*-unit loop,
+	// for units standing on the tile that aren't part of the slave army)
+	// sets m_owner = new_owner before calling this - so by the time this
+	// runs, u.GetOwner() already equals new_owner, same as this player's
+	// own m_owner, every time, no matter whether the unit was actually
+	// ever inserted here. Comparing owners can't tell the two callers'
+	// "already inserted"/"not yet inserted" cases apart - test the actual
+	// list instead:
+	if(!m_all_units->IsPresent(u))
 	    m_all_units->Insert(u);
 
 	if(cause != CAUSE_NEW_ARMY_NETWORK) {
