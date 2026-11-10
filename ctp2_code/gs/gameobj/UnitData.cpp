@@ -5373,7 +5373,10 @@ void UnitData::UnsetIsInTransport()
 
 void UnitData::SetIsProfessional(bool on)
 {
-	SetFlag(k_UDF_IS_PROFESSIONAL);
+	if (on)
+		SetFlag(k_UDF_IS_PROFESSIONAL);
+	else
+		ClearFlag(k_UDF_IS_PROFESSIONAL);
 	ENQUEUE();
 }
 
