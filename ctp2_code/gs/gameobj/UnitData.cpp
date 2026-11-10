@@ -411,6 +411,12 @@ void UnitData::SetPos(const MapPoint &p, bool &left_map)
 		ClearFlag(k_UDF_IS_ENTRENCHED);
 	}
 
+	// Reaching this (the real, full position-setter) at all means this
+	// unit just went through an actual move/registration, regardless of
+	// why k_UDF_IS_BEACH_ASSAULTING might have been set - see its own
+	// comment (UnitData.h) and ArmyData::FinishUnloadOrder's setter.
+	ClearFlag(k_UDF_IS_BEACH_ASSAULTING);
+
 	RemoveUnitVision();
 
 	UndoVision();

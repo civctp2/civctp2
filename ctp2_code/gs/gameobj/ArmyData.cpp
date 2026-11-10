@@ -8979,6 +8979,13 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 						DPRINTF(k_DBG_GAMESTATE,
 						    ("ArmyData::FinishUnloadOrder: skipping immediate InsertUnit for debarking unit 0x%lx at (%d,%d) - still foreign-occupied, deferring to its own queued attack order\n",
 						     debark[i].m_id, to_pt.x, to_pt.y));
+						// Marks "disembarked in the data model, not yet actually
+						// registered anywhere" - so RemoveAllReferences doesn't
+						// assert if this unit dies (loses the deferred fight)
+						// before ever reaching a real SetPos. Cleared there
+						// unconditionally once the unit does go through one -
+						// see k_UDF_IS_BEACH_ASSAULTING's own comment (UnitData.h).
+						debark[i].AccessData()->SetFlag(k_UDF_IS_BEACH_ASSAULTING);
 						continue;
 					}
 
