@@ -164,7 +164,10 @@ Scheduler::Scheduler()
     m_playerId              (-1),
     m_neededAgentStrength   (),
     m_goals                 (),
-    m_generic_goals         ()
+    m_generic_goals         (),
+    m_committed_agents      (0),
+    m_total_agents          (0),
+    m_out_of_transports     (false)
 {
 	m_goals_of_type.resize  (g_theGoalDB->NumRecords());
 	m_generic_goals.reserve (g_theGoalDB->NumRecords());
@@ -186,7 +189,13 @@ Scheduler::Scheduler(const Scheduler &scheduler)
     m_playerId              (scheduler.m_playerId),
     m_neededAgentStrength   (scheduler.m_neededAgentStrength),
     m_goals                 (),
-    m_generic_goals         ()
+    m_generic_goals         (),
+    // Match_Resources' own transient per-pass state - never meaningfully
+    // copyable between two Scheduler instances, reset at the top of every
+    // Match_Resources call regardless.
+    m_committed_agents      (0),
+    m_total_agents          (0),
+    m_out_of_transports     (false)
 {
 	m_goals_of_type.resize  (g_theGoalDB->NumRecords());
 	m_generic_goals.reserve (g_theGoalDB->NumRecords());
@@ -669,9 +678,6 @@ namespace
 //////////////////////////////////////////////////////////////////////////
 bool Scheduler::Process_Goal_Match
 (
-    Goal_List::iterator & goal_iter,
-    size_t               & committed_agents,
-    bool                 & out_of_transports,
     const bool             move_armies
 #if defined(_DEBUG) || defined(USE_LOGGING)
     , sint32             & count
@@ -682,7 +688,7 @@ bool Scheduler::Process_Goal_Match
 #endif
 )
 {
-	Goal_ptr goal_ptr        = static_cast<Goal_ptr>(*goal_iter);
+	Goal_ptr goal_ptr        = static_cast<Goal_ptr>(*m_goal_iter);
 	Utility     oldMatchValue   = goal_ptr->Get_Matching_Value();
 
 #if defined(_DEBUG) || defined(USE_LOGGING)
@@ -731,7 +737,7 @@ bool Scheduler::Process_Goal_Match
 		goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
 
 		// Actually should be checked in the next cycle, but there still seems to be something wrong.
-		goal_iter = m_goals.erase(goal_iter);
+		m_goal_iter = m_goals.erase(m_goal_iter);
 
 		return true;
 	}
@@ -740,7 +746,7 @@ bool Scheduler::Process_Goal_Match
 	{
 		goal_ptr->Set_Matching_Value(newMatchValue);
 
-		Goal_List::iterator tmp_goal_iter = goal_iter;
+		Goal_List::iterator tmp_goal_iter = m_goal_iter;
 		++tmp_goal_iter;
 
 		if(tmp_goal_iter != m_goals.end())
@@ -759,7 +765,7 @@ bool Scheduler::Process_Goal_Match
 				//or use a decrement
 				// Sort the goal list, move iterator increment herein back
 				goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
-				goal_iter = Reprioritize_Goal(goal_iter);
+				m_goal_iter = Reprioritize_Goal(m_goal_iter);
 				return true;
 			}
 		}
@@ -782,7 +788,7 @@ bool Scheduler::Process_Goal_Match
 				("\t\tGOAL_FAILED Not enough transporters (goal: %x)\n", goal_ptr));
 
 			Rollback_Matches_For_Goal(goal_ptr);
-			goal_iter++;
+			m_goal_iter++;
 #if defined(_DEBUG)
 			loopCount++;
 #endif
@@ -790,7 +796,7 @@ bool Scheduler::Process_Goal_Match
 		}
 	}
 
-	committed_agents += goal_ptr->Get_Agent_Count();
+	m_committed_agents += goal_ptr->Get_Agent_Count();
 
 	if(goal_ptr->Get_Agent_Count() == 0)
 	{
@@ -807,7 +813,7 @@ bool Scheduler::Process_Goal_Match
 						goal_ptr));
 		}
 
-		goal_iter++;
+		m_goal_iter++;
 #if defined(_DEBUG)
 		loopCount++;
 #endif
@@ -839,7 +845,7 @@ bool Scheduler::Process_Goal_Match
 			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 				("\t\tGOAL_COMPLETE (goal: %x agent: %x)\n", goal_ptr));
 
-			committed_agents -= goal_ptr->Get_Agent_Count();
+			m_committed_agents -= goal_ptr->Get_Agent_Count();
 #if 0
 			if(!goal_ptr->Is_Single_Agent())
 			{
@@ -862,14 +868,14 @@ bool Scheduler::Process_Goal_Match
 		case GOAL_NEEDS_TRANSPORT:
 		{
 			// Optimization: If we have previously failed to get a transport, then skip trying to get a transport now:
-			if (!out_of_transports)
+			if (!m_out_of_transports)
 			{
 				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 					("\t\tGOAL_NEEDS_TRANSPORT (goal: %x)\n", goal_ptr));
 
 				if(!Add_Transport_Matches_For_Goal(goal_ptr))
 				{
-					out_of_transports = true; // record the fact we could not find a transport
+					m_out_of_transports = true; // record the fact we could not find a transport
 					AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 						("\t\t **NO transporters found. Failing.\n"));
 				}
@@ -877,11 +883,11 @@ bool Scheduler::Process_Goal_Match
 				{
 					AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 						("\t\t Transporters found.\n"));
-					committed_agents -= goal_ptr->Get_Agent_Count();
+					m_committed_agents -= goal_ptr->Get_Agent_Count();
 					goal_ptr->Rollback_All_Agents(); // No we don't want to report this to the build list
 					return true;
 				}
-			} // if out_of_transports is true, we just fail like in the original code
+			} // if m_out_of_transports is true, we just fail like in the original code
 		}
 		case GOAL_FAILED:
 		case GOAL_FAILED_TOO_EXPENSIVE:
@@ -915,13 +921,13 @@ bool Scheduler::Process_Goal_Match
 			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 				("%s (goal: %x)\n", buffer, goal_ptr));
 #endif
-			committed_agents -= goal_ptr->Get_Agent_Count();
+			m_committed_agents -= goal_ptr->Get_Agent_Count();
 			Rollback_Matches_For_Goal(goal_ptr);
 
 			break;
 		}
 	}
-	goal_iter++;
+	m_goal_iter++;
 #if defined(_DEBUG)
 	loopCount++;
 #endif
@@ -954,13 +960,19 @@ bool Scheduler::Process_Goal_Match
 //////////////////////////////////////////////////////////////////////////
 void Scheduler::Match_Resources(const bool move_armies)
 {
-	bool out_of_transports = false; // this tells us if we have run out of available transports or not
+	// m_goal_iter/m_committed_agents/m_total_agents/m_out_of_transports are
+	// Scheduler members (not locals) so Process_Goal_Match can be called
+	// from a chain of separate ProcessGoal events later without losing
+	// them between dispatches (see scheduler_process_cycles_replacement_idea
+	// memory) - still reset here at the top of every call for now, same as
+	// when they were locals, so behavior is unchanged.
+	m_out_of_transports = false; // this tells us if we have run out of available transports or not
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	sint32 count = 0;
 #endif
 
-	size_t committed_agents = 0;
-	size_t total_agents     = m_agents.size();
+	m_committed_agents = 0;
+	m_total_agents     = m_agents.size();
 
 #if defined(_DEBUG)
 	int loopCount = 0;
@@ -968,13 +980,13 @@ void Scheduler::Match_Resources(const bool move_armies)
 #endif
 
 	//It is best not to iterate using a for loop, as items may be erased as we go through
-	Goal_List::iterator goal_iter = m_goals.begin();
-	while(goal_iter != m_goals.end())
+	m_goal_iter = m_goals.begin();
+	while(m_goal_iter != m_goals.end())
 	{
-		if(committed_agents >= total_agents)
+		if(m_committed_agents >= m_total_agents)
 		{
 #if defined(_DEBUG) || defined(USE_LOGGING)
-			if(committed_agents > total_agents)
+			if(m_committed_agents > m_total_agents)
 			{
 				// Diagnostic: every agent should appear on at most one
 				// goal's m_agents list at a time, so committed_agents
@@ -1019,12 +1031,12 @@ void Scheduler::Match_Resources(const bool move_armies)
 			}
 #endif
 
-			Assert(committed_agents == total_agents);
+			Assert(m_committed_agents == m_total_agents);
 
 			break;
 		}
 
-		if (!Process_Goal_Match(goal_iter, committed_agents, out_of_transports, move_armies
+		if (!Process_Goal_Match(move_armies
 #if defined(_DEBUG) || defined(USE_LOGGING)
 		    , count
 #endif
@@ -1051,9 +1063,9 @@ void Scheduler::Match_Resources(const bool move_armies)
 			break;
 	}
 
-	Assert(committed_agents_test == committed_agents);
+	Assert(committed_agents_test == m_committed_agents);
 
-	if(committed_agents_test == committed_agents)
+	if(committed_agents_test == m_committed_agents)
 		return;
 
 	size_t committed_agents_not_counted = 0;
@@ -1069,7 +1081,7 @@ void Scheduler::Match_Resources(const bool move_armies)
 		}
 	}
 
-	Assert(committed_agents_test + committed_agents_not_counted == committed_agents);
+	Assert(committed_agents_test + committed_agents_not_counted == m_committed_agents);
 #endif
 }
 

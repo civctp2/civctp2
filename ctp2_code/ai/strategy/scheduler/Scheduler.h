@@ -227,18 +227,18 @@ private:
 	// The per-goal body of Match_Resources' own loop, factored out so it
 	// can later become the body of a per-goal scheduler event instead of
 	// an inline loop iteration (see scheduler_process_cycles_replacement_idea
-	// memory). Advances/erases/repositions goal_iter itself, matching the
+	// memory). Advances/erases/repositions m_goal_iter itself, matching the
 	// original loop's own continue/goal_iter++ control flow exactly -
 	// returns false only for the "first BAD_UTILITY goal in the sorted
 	// list, stop matching entirely" case; every other outcome returns true
-	// with goal_iter left correctly positioned for the caller's next
+	// with m_goal_iter left correctly positioned for the caller's next
 	// iteration (including unchanged, when the original code would have
-	// retried the same goal without advancing).
+	// retried the same goal without advancing). m_goal_iter/m_committed_agents/
+	// m_out_of_transports are members rather than parameters because they
+	// need to survive across what will eventually become separate chained
+	// ProcessGoal events rather than one Match_Resources call frame.
 	bool Process_Goal_Match
 	(
-	    Goal_List::iterator & goal_iter,
-	    size_t               & committed_agents,
-	    bool                 & out_of_transports,
 	    const bool             move_armies
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	    , sint32             & count
@@ -261,6 +261,17 @@ private:
 	Squad_Strength               m_neededAgentStrength;
 	Goal_List                    m_goals;
 	Goal_Vector                  m_generic_goals;
+
+	// Match_Resources' own per-pass state, pulled out of that function's
+	// stack frame into members so Process_Goal_Match can be called from a
+	// chain of separate ProcessGoal events later without losing them
+	// between dispatches (see scheduler_process_cycles_replacement_idea
+	// memory). Still reset at the top of every Match_Resources call for
+	// now, same as when they were locals - no behavior change yet.
+	Goal_List::iterator          m_goal_iter;
+	size_t                       m_committed_agents;
+	size_t                       m_total_agents;
+	bool                         m_out_of_transports;
 
 	static sint32 m_contactCachedPlayer;
 	static uint32 m_contactCache;
