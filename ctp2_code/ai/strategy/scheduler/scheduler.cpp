@@ -633,6 +633,19 @@ void Scheduler::Sort_Goals()
 #endif
 }
 
+namespace
+{
+	// Re-matching recomputes every goal's value each cycle purely from
+	// which agents are still free, so two near-tied goals sharing the same
+	// one or two agents can otherwise evict each other's already-committed
+	// agent over noise-level score changes (observed: two
+	// GOAL_ESTABLISH_EMBASSY goals endlessly swapping the same two
+	// diplomats back and forth on <0.2% deltas, with neither unit ever
+	// actually moving). Require a decisive lead before a competing goal is
+	// allowed to bump an already-committed agent.
+	double const k_MatchValueReprioritizeMargin = 0.02;
+}
+
 //////////////////////////////////////////////////////////////////////////
 //
 //  Match_Resources
@@ -657,20 +670,6 @@ void Scheduler::Sort_Goals()
 //     excess agents to donor agents.
 //
 //////////////////////////////////////////////////////////////////////////
-
-namespace
-{
-	// Re-matching recomputes every goal's value each cycle purely from
-	// which agents are still free, so two near-tied goals sharing the same
-	// one or two agents can otherwise evict each other's already-committed
-	// agent over noise-level score changes (observed: two
-	// GOAL_ESTABLISH_EMBASSY goals endlessly swapping the same two
-	// diplomats back and forth on <0.2% deltas, with neither unit ever
-	// actually moving). Require a decisive lead before a competing goal is
-	// allowed to bump an already-committed agent.
-	double const k_MatchValueReprioritizeMargin = 0.02;
-}
-
 void Scheduler::Match_Resources(const bool move_armies)
 {
 	bool out_of_transports = false; // this tells us if we have run out of available transports or not
