@@ -168,6 +168,13 @@ Scheduler::Scheduler()
     m_committed_agents      (0),
     m_total_agents          (0),
     m_out_of_transports     (false)
+#if defined(_DEBUG) || defined(USE_LOGGING)
+    , m_count               (0)
+#endif
+#if defined(_DEBUG)
+    , m_loopCount           (0)
+    , m_loopCountBadUtility (-1)
+#endif
 {
 	m_goals_of_type.resize  (g_theGoalDB->NumRecords());
 	m_generic_goals.reserve (g_theGoalDB->NumRecords());
@@ -196,6 +203,13 @@ Scheduler::Scheduler(const Scheduler &scheduler)
     m_committed_agents      (0),
     m_total_agents          (0),
     m_out_of_transports     (false)
+#if defined(_DEBUG) || defined(USE_LOGGING)
+    , m_count               (0)
+#endif
+#if defined(_DEBUG)
+    , m_loopCount           (0)
+    , m_loopCountBadUtility (-1)
+#endif
 {
 	m_goals_of_type.resize  (g_theGoalDB->NumRecords());
 	m_generic_goals.reserve (g_theGoalDB->NumRecords());
@@ -676,17 +690,7 @@ namespace
 //  transporter was actually found).
 //
 //////////////////////////////////////////////////////////////////////////
-bool Scheduler::Process_Goal_Match
-(
-    const bool             move_armies
-#if defined(_DEBUG) || defined(USE_LOGGING)
-    , sint32             & count
-#endif
-#if defined(_DEBUG)
-    , int                & loopCount
-    , int                & loopCountBadUtility
-#endif
-)
+bool Scheduler::Process_Goal_Match()
 {
 	Goal_ptr goal_ptr        = static_cast<Goal_ptr>(*m_goal_iter);
 	Utility     oldMatchValue   = goal_ptr->Get_Matching_Value();
@@ -705,8 +709,8 @@ bool Scheduler::Process_Goal_Match
 	AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
 	AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 			("[%d] Starting to match resources to %s: %x (x=%d,y=%d), match %d, %s\n",
-				count, g_theGoalDB->Get(goal_ptr->Get_Goal_Type())->GetNameText(), goal_ptr, pos.x, pos.y, oldMatchValue, Goal::GetTargetName(pos)));
-	count++;
+				m_count, g_theGoalDB->Get(goal_ptr->Get_Goal_Type())->GetNameText(), goal_ptr, pos.x, pos.y, oldMatchValue, Goal::GetTargetName(pos)));
+	m_count++;
 #endif
 
 	if(oldMatchValue == Goal::BAD_UTILITY)
@@ -718,7 +722,7 @@ bool Scheduler::Process_Goal_Match
 		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
 		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
 #if defined(_DEBUG)
-		loopCountBadUtility = loopCount;
+		m_loopCountBadUtility = m_loopCount;
 #endif
 		// Assuming that the list is still sorted,
 		// and the following has only Goal::BAD_UTILITY
@@ -790,7 +794,7 @@ bool Scheduler::Process_Goal_Match
 			Rollback_Matches_For_Goal(goal_ptr);
 			m_goal_iter++;
 #if defined(_DEBUG)
-			loopCount++;
+			m_loopCount++;
 #endif
 			return true;
 		}
@@ -815,12 +819,15 @@ bool Scheduler::Process_Goal_Match
 
 		m_goal_iter++;
 #if defined(_DEBUG)
-		loopCount++;
+		m_loopCount++;
 #endif
 		return true;
 	}
 
-	GOAL_RESULT result = move_armies ? goal_ptr->Execute_Task() : GOAL_IN_PROGRESS;
+	// g_player[m_playerId]->IsRobot() is a trivial inline accessor - cheap
+	// enough to just re-derive here instead of threading a move_armies
+	// parameter/member through from Match_Resources.
+	GOAL_RESULT result = g_player[m_playerId]->IsRobot() ? goal_ptr->Execute_Task() : GOAL_IN_PROGRESS;
 
 	switch (result)
 	{
@@ -929,7 +936,7 @@ bool Scheduler::Process_Goal_Match
 	}
 	m_goal_iter++;
 #if defined(_DEBUG)
-	loopCount++;
+	m_loopCount++;
 #endif
 	return true;
 }
@@ -958,25 +965,26 @@ bool Scheduler::Process_Goal_Match
 //     excess agents to donor agents.
 //
 //////////////////////////////////////////////////////////////////////////
-void Scheduler::Match_Resources(const bool move_armies)
+void Scheduler::Match_Resources()
 {
-	// m_goal_iter/m_committed_agents/m_total_agents/m_out_of_transports are
-	// Scheduler members (not locals) so Process_Goal_Match can be called
-	// from a chain of separate ProcessGoal events later without losing
-	// them between dispatches (see scheduler_process_cycles_replacement_idea
-	// memory) - still reset here at the top of every call for now, same as
-	// when they were locals, so behavior is unchanged.
+	// m_goal_iter/m_committed_agents/m_total_agents/m_out_of_transports/
+	// m_count/m_loopCount/m_loopCountBadUtility are Scheduler members (not
+	// locals) so Process_Goal_Match can be called from a chain of separate
+	// ProcessGoal events later without losing them between dispatches (see
+	// scheduler_process_cycles_replacement_idea memory) - still reset here
+	// at the top of every call for now, same as when they were locals, so
+	// behavior is unchanged.
 	m_out_of_transports = false; // this tells us if we have run out of available transports or not
 #if defined(_DEBUG) || defined(USE_LOGGING)
-	sint32 count = 0;
+	m_count = 0;
 #endif
 
 	m_committed_agents = 0;
 	m_total_agents     = m_agents.size();
 
 #if defined(_DEBUG)
-	int loopCount = 0;
-	int loopCountBadUtility = -1;
+	m_loopCount = 0;
+	m_loopCountBadUtility = -1;
 #endif
 
 	//It is best not to iterate using a for loop, as items may be erased as we go through
@@ -1036,14 +1044,7 @@ void Scheduler::Match_Resources(const bool move_armies)
 			break;
 		}
 
-		if (!Process_Goal_Match(move_armies
-#if defined(_DEBUG) || defined(USE_LOGGING)
-		    , count
-#endif
-#if defined(_DEBUG)
-		    , loopCount, loopCountBadUtility
-#endif
-		    ))
+		if (!Process_Goal_Match())
 		{
 			break;
 		}
@@ -1051,15 +1052,15 @@ void Scheduler::Match_Resources(const bool move_armies)
 
 #if defined(_DEBUG)
 	size_t committed_agents_test = 0;
-	loopCount = 0;
+	m_loopCount = 0;
 	Goal_List::iterator goal_iter2 = m_goals.begin();
 	for (; goal_iter2 != m_goals.end(); ++goal_iter2)
 	{
 		Goal_ptr goal_ptr        = static_cast<Goal_ptr>(*goal_iter2);
 		committed_agents_test   += goal_ptr->Get_Agent_Count();
 
-		loopCount++;
-		if (loopCount == loopCountBadUtility)
+		m_loopCount++;
+		if (m_loopCount == m_loopCountBadUtility)
 			break;
 	}
 

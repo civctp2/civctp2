@@ -156,7 +156,7 @@ public:
 
 	void Sort_Goals();
 
-	void Match_Resources(const bool move_armies);
+	void Match_Resources();
 
 	void Add_New_Goal(const Goal & new_goal);
 
@@ -234,20 +234,14 @@ private:
 	// with m_goal_iter left correctly positioned for the caller's next
 	// iteration (including unchanged, when the original code would have
 	// retried the same goal without advancing). m_goal_iter/m_committed_agents/
-	// m_out_of_transports are members rather than parameters because they
-	// need to survive across what will eventually become separate chained
-	// ProcessGoal events rather than one Match_Resources call frame.
-	bool Process_Goal_Match
-	(
-	    const bool             move_armies
-#if defined(_DEBUG) || defined(USE_LOGGING)
-	    , sint32             & count
-#endif
-#if defined(_DEBUG)
-	    , int                & loopCount
-	    , int                & loopCountBadUtility
-#endif
-	);
+	// m_out_of_transports/the debug-only counters are members rather than
+	// parameters because they need to survive across what will eventually
+	// become separate chained ProcessGoal events rather than one
+	// Match_Resources call frame. move_armies itself isn't threaded through
+	// at all (not a parameter, not a member) - g_player[m_playerId]->IsRobot()
+	// is a trivial inline accessor, cheap enough to just re-derive wherever
+	// it's needed instead of caching/passing it.
+	bool Process_Goal_Match();
 
 	bool Add_Transport_Matches_For_Goal(const Goal_ptr & goal_ptr);
 
@@ -272,6 +266,18 @@ private:
 	size_t                       m_committed_agents;
 	size_t                       m_total_agents;
 	bool                         m_out_of_transports;
+
+	// Match_Resources'/Process_Goal_Match's own debug/logging-only
+	// counters, same member-ification reasoning as the four above. Using
+	// sint32, not int, to match this codebase's convention (int wasn't
+	// used anywhere else in this file).
+#if defined(_DEBUG) || defined(USE_LOGGING)
+	sint32                       m_count;
+#endif
+#if defined(_DEBUG)
+	sint32                       m_loopCount;
+	sint32                       m_loopCountBadUtility;
+#endif
 
 	static sint32 m_contactCachedPlayer;
 	static uint32 m_contactCache;
