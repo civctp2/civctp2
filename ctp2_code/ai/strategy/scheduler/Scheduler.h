@@ -251,6 +251,14 @@ private:
 	// need a transporter, or got one - caller should keep going.
 	bool Commit_Transporters_For_Goal(const Goal_ptr & goal_ptr);
 
+	// The switch over Execute_Task()'s result - the last part of
+	// Process_Goal_Match's own per-goal body, factored out separately
+	// (see scheduler_process_cycles_replacement_idea memory). Always
+	// returns true, except it still advances m_goal_iter/m_loopCount
+	// itself (or leaves them unchanged for the GOAL_NEEDS_TRANSPORT
+	// retry-same-goal sub-case) before doing so.
+	bool Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESULT result);
+
 	// The other cross-goal check in Match_Resources' own loop, factored
 	// out for the same reason as Process_Goal_Match above - whether every
 	// agent is already committed (nothing left to match this pass), with

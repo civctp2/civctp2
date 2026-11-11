@@ -859,6 +859,29 @@ bool Scheduler::Process_Goal_Match()
 	// parameter/member through from Match_Resources.
 	GOAL_RESULT result = g_player[m_playerId]->IsRobot() ? goal_ptr->Execute_Task() : GOAL_IN_PROGRESS;
 
+	return Dispatch_Goal_Result(goal_ptr, result);
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//  Dispatch_Goal_Result
+//
+//  The switch over Execute_Task()'s result - the last part of
+//  Process_Goal_Match's own per-goal body, factored out separately (see
+//  scheduler_process_cycles_replacement_idea memory). Every case either
+//  falls through to the shared m_goal_iter/m_loopCount advance at the
+//  bottom, or - GOAL_NEEDS_TRANSPORT's "transporters found, retry this
+//  same goal" sub-case - returns early without advancing, same as
+//  Commit_Transporters_For_Goal's own early-return shape.
+//
+//  Always returns true (never signals "stop the whole Match_Resources
+//  loop") - kept as a bool return anyway so Process_Goal_Match can just
+//  forward it, matching the calling convention every other per-goal
+//  helper already uses.
+//
+//////////////////////////////////////////////////////////////////////////
+bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESULT result)
+{
 	switch (result)
 	{
 		case GOAL_ALREADY_MOVED:
