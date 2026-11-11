@@ -249,6 +249,14 @@ private:
 	// the overcount diagnostic/Assert as a side effect when checking true.
 	bool All_Agents_Committed();
 
+	// The debug-only post-pass consistency check that used to be the tail
+	// end of Match_Resources itself, factored out for the same reason -
+	// needs to be callable once matching runs as a chain of ProcessGoal
+	// events, from whatever recognizes the chain just reached its end.
+#if defined(_DEBUG)
+	void Verify_Committed_Agents();
+#endif
+
 	bool Add_Transport_Matches_For_Goal(const Goal_ptr & goal_ptr);
 
 	bool GetArmyDetachState(const Army & army) const;

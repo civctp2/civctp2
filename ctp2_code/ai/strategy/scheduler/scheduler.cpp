@@ -1078,6 +1078,30 @@ void Scheduler::Match_Resources()
 	}
 
 #if defined(_DEBUG)
+	Verify_Committed_Agents();
+#endif
+}
+
+#if defined(_DEBUG)
+//////////////////////////////////////////////////////////////////////////
+//
+//  Verify_Committed_Agents
+//
+//  The post-pass debug consistency check that used to be the tail end of
+//  Match_Resources itself - re-sums every goal's own Get_Agent_Count()
+//  (up to the point the main loop stopped matching, tracked via
+//  m_loopCountBadUtility) and Asserts it matches m_committed_agents, the
+//  running total Process_Goal_Match maintained along the way. Factored
+//  out for the same reason as Process_Goal_Match/All_Agents_Committed
+//  (see scheduler_process_cycles_replacement_idea memory): once matching
+//  itself runs as a chain of separate ProcessGoal events, whatever
+//  recognizes "the chain just reached the end" needs to be able to call
+//  this same check, not just a line falling off the bottom of one
+//  function.
+//
+//////////////////////////////////////////////////////////////////////////
+void Scheduler::Verify_Committed_Agents()
+{
 	size_t committed_agents_test = 0;
 	m_loopCount = 0;
 	Goal_List::iterator goal_iter2 = m_goals.begin();
@@ -1110,8 +1134,8 @@ void Scheduler::Match_Resources()
 	}
 
 	Assert(committed_agents_test + committed_agents_not_counted == m_committed_agents);
-#endif
 }
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
 //
