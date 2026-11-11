@@ -224,6 +224,31 @@ private:
 
 	Goal_List::iterator Reprioritize_Goal(Goal_List::iterator &goal_iter);
 
+	// The per-goal body of Match_Resources' own loop, factored out so it
+	// can later become the body of a per-goal scheduler event instead of
+	// an inline loop iteration (see scheduler_process_cycles_replacement_idea
+	// memory). Advances/erases/repositions goal_iter itself, matching the
+	// original loop's own continue/goal_iter++ control flow exactly -
+	// returns false only for the "first BAD_UTILITY goal in the sorted
+	// list, stop matching entirely" case; every other outcome returns true
+	// with goal_iter left correctly positioned for the caller's next
+	// iteration (including unchanged, when the original code would have
+	// retried the same goal without advancing).
+	bool Process_Goal_Match
+	(
+	    Goal_List::iterator & goal_iter,
+	    size_t               & committed_agents,
+	    bool                 & out_of_transports,
+	    const bool             move_armies
+#if defined(_DEBUG) || defined(USE_LOGGING)
+	    , sint32             & count
+#endif
+#if defined(_DEBUG)
+	    , int                & loopCount
+	    , int                & loopCountBadUtility
+#endif
+	);
+
 	bool Add_Transport_Matches_For_Goal(const Goal_ptr & goal_ptr);
 
 	bool GetArmyDetachState(const Army & army) const;

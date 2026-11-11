@@ -648,6 +648,288 @@ namespace
 
 //////////////////////////////////////////////////////////////////////////
 //
+//  Process_Goal_Match
+//
+//  The per-goal body of Match_Resources' own loop - processes exactly one
+//  goal's resource matching/execution step. Factored out of that loop so
+//  it can later become the body of a per-goal scheduler event instead of
+//  an inline loop iteration (see scheduler_process_cycles_replacement_idea
+//  memory); for now Match_Resources still calls it from a plain while
+//  loop, with behavior unchanged.
+//
+//  Advances/erases/repositions goal_iter itself, matching the original
+//  loop's own continue/goal_iter++ control flow exactly - returns false
+//  only for the "first BAD_UTILITY goal in the sorted list, stop matching
+//  entirely" case; every other outcome returns true with goal_iter left
+//  correctly positioned for the caller's next iteration (including
+//  unchanged, when the original code would have retried the same goal
+//  without advancing - the GOAL_NEEDS_TRANSPORT branch below, once a
+//  transporter was actually found).
+//
+//////////////////////////////////////////////////////////////////////////
+bool Scheduler::Process_Goal_Match
+(
+    Goal_List::iterator & goal_iter,
+    size_t               & committed_agents,
+    bool                 & out_of_transports,
+    const bool             move_armies
+#if defined(_DEBUG) || defined(USE_LOGGING)
+    , sint32             & count
+#endif
+#if defined(_DEBUG)
+    , int                & loopCount
+    , int                & loopCountBadUtility
+#endif
+)
+{
+	Goal_ptr goal_ptr        = static_cast<Goal_ptr>(*goal_iter);
+	Utility     oldMatchValue   = goal_ptr->Get_Matching_Value();
+
+#if defined(_DEBUG) || defined(USE_LOGGING)
+	// Guards against a dead *army* target, but a city-targeting goal
+	// (e.g. GOAL_BOMBARD/GOAL_PILLAGE) has m_target_army.m_id == 0 and
+	// so passed this check unconditionally even with its city already
+	// destroyed - Get_Target_Pos() then hit its own Assert(pos.IsValid())
+	// once the city died. Add the equivalent check for the city target.
+	bool const hasValidTarget =
+	        (goal_ptr->Get_Target_Army().m_id == 0 || goal_ptr->Get_Target_Army().IsValid()) &&
+	        (goal_ptr->Get_Target_City().m_id == 0 || goal_ptr->Get_Target_City().IsValid());
+	MapPoint pos = hasValidTarget ? goal_ptr->Get_Target_Pos() : MapPoint(-1, -1);
+	AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
+	AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
+	AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+			("[%d] Starting to match resources to %s: %x (x=%d,y=%d), match %d, %s\n",
+				count, g_theGoalDB->Get(goal_ptr->Get_Goal_Type())->GetNameText(), goal_ptr, pos.x, pos.y, oldMatchValue, Goal::GetTargetName(pos)));
+	count++;
+#endif
+
+	if(oldMatchValue == Goal::BAD_UTILITY)
+	{
+		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+				("\t\tGOAL (goal: %x) -- First goal with bad utility - stop matching\n",
+					goal_ptr));
+
+		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
+		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
+#if defined(_DEBUG)
+		loopCountBadUtility = loopCount;
+#endif
+		// Assuming that the list is still sorted,
+		// and the following has only Goal::BAD_UTILITY
+		return false;
+	}
+
+	Utility newMatchValue = goal_ptr->Compute_Matching_Value(false);
+
+	if(newMatchValue == Goal::BAD_UTILITY)
+	{
+		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+			("\t\tGOAL (goal: %x)(agent count: %d) -- Goal with bad utility, removing goal from queue, maybe next turn.\n",
+					goal_ptr, goal_ptr->Get_Agent_Count()));
+
+		// City garrison problem
+		goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
+
+		// Actually should be checked in the next cycle, but there still seems to be something wrong.
+		goal_iter = m_goals.erase(goal_iter);
+
+		return true;
+	}
+
+	if(newMatchValue != oldMatchValue)
+	{
+		goal_ptr->Set_Matching_Value(newMatchValue);
+
+		Goal_List::iterator tmp_goal_iter = goal_iter;
+		++tmp_goal_iter;
+
+		if(tmp_goal_iter != m_goals.end())
+		{
+			Utility nextMatchValue = static_cast<Goal_ptr>(*tmp_goal_iter)->Get_Matching_Value();
+			Utility const oldMatchValueAbs = (oldMatchValue < 0) ? -oldMatchValue : oldMatchValue;
+			Utility const margin =
+			    static_cast<Utility>(oldMatchValueAbs * k_MatchValueReprioritizeMargin);
+			if(newMatchValue < nextMatchValue - margin)
+			{
+				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+				    ("\t\tGOAL (goal: %x)(agent count: %d) -- Match value change (old: %d, new: %d): Rollback agents and reprioritize goal.\n",
+				        goal_ptr, goal_ptr->Get_Agent_Count(),
+				        oldMatchValue, newMatchValue));
+				// http://www.cplusplus.com/reference/stl/list/splice.html
+				//or use a decrement
+				// Sort the goal list, move iterator increment herein back
+				goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
+				goal_iter = Reprioritize_Goal(goal_iter);
+				return true;
+			}
+		}
+	}
+
+	goal_ptr->Commit_Agents();
+
+	// Needs to be reconsidered
+	if(goal_ptr->Needs_Transporter())
+	{
+		// Be careful here
+		sint16 transNum = goal_ptr->Get_Transporters_Num();
+		goal_ptr->Commit_Transport_Agents();
+
+		if(goal_ptr->Get_Transporters_Num() < 1
+		|| transNum == goal_ptr->Get_Transporters_Num()
+		){
+			// Has to be modified for partial transport
+			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+				("\t\tGOAL_FAILED Not enough transporters (goal: %x)\n", goal_ptr));
+
+			Rollback_Matches_For_Goal(goal_ptr);
+			goal_iter++;
+#if defined(_DEBUG)
+			loopCount++;
+#endif
+			return true;
+		}
+	}
+
+	committed_agents += goal_ptr->Get_Agent_Count();
+
+	if(goal_ptr->Get_Agent_Count() == 0)
+	{
+		if(goal_ptr->GetSubGoalCount() == 0)
+		{
+			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+					("\t\tGOAL (goal: %x) -- No agents were committed, maybe next time. Continuing...\n",
+						goal_ptr));
+		}
+		else
+		{
+			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+					("\t\tGOAL (goal: %x) -- Only agents for subgoal were committed, nothing more to do here. Continuing...\n",
+						goal_ptr));
+		}
+
+		goal_iter++;
+#if defined(_DEBUG)
+		loopCount++;
+#endif
+		return true;
+	}
+
+	GOAL_RESULT result = move_armies ? goal_ptr->Execute_Task() : GOAL_IN_PROGRESS;
+
+	switch (result)
+	{
+		case GOAL_ALREADY_MOVED:
+		{
+
+			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+				("\t\tGOAL_ALREADY_MOVED (goal: %x)\n", goal_ptr));
+
+			break;
+		}
+		case GOAL_IN_PROGRESS:
+		{
+			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+				("\t\tGOAL_IN_PROGRESS (goal: %x)\n", goal_ptr));
+
+			break;
+		}
+
+		case GOAL_COMPLETE:
+		{
+			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+				("\t\tGOAL_COMPLETE (goal: %x agent: %x)\n", goal_ptr));
+
+			committed_agents -= goal_ptr->Get_Agent_Count();
+#if 0
+			if(!goal_ptr->Is_Single_Agent())
+			{
+			}
+#endif
+			if(goal_ptr->IsTimeToRemove())
+			{
+				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+					("\t\tGOAL_COMPLETE (goal: %x) -- Removing matches for goal.\n",
+					goal_ptr));
+				Remove_Matches_For_Goal(goal_ptr);
+			}
+			else
+			{
+				Rollback_Matches_For_Goal(goal_ptr);
+			}
+
+			break;
+		}
+		case GOAL_NEEDS_TRANSPORT:
+		{
+			// Optimization: If we have previously failed to get a transport, then skip trying to get a transport now:
+			if (!out_of_transports)
+			{
+				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+					("\t\tGOAL_NEEDS_TRANSPORT (goal: %x)\n", goal_ptr));
+
+				if(!Add_Transport_Matches_For_Goal(goal_ptr))
+				{
+					out_of_transports = true; // record the fact we could not find a transport
+					AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+						("\t\t **NO transporters found. Failing.\n"));
+				}
+				else
+				{
+					AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+						("\t\t Transporters found.\n"));
+					committed_agents -= goal_ptr->Get_Agent_Count();
+					goal_ptr->Rollback_All_Agents(); // No we don't want to report this to the build list
+					return true;
+				}
+			} // if out_of_transports is true, we just fail like in the original code
+		}
+		case GOAL_FAILED:
+		case GOAL_FAILED_TOO_EXPENSIVE:
+		case GOAL_FAILED_UNGROUP:
+		case GOAL_FAILED_RALLY:
+		case GOAL_FAILED_NEEDS_TRANSPORT:
+		{
+#if defined(_DEBUG) || defined(USE_LOGGING)
+			char buffer[255];
+			sprintf(buffer, "\t\tGOAL_FAILED");
+			switch(result)
+			{
+				case GOAL_FAILED:
+					break;
+				case GOAL_FAILED_TOO_EXPENSIVE:
+					strcat(buffer, "_TOO_EXPENSIVE");
+					break;
+				case GOAL_FAILED_UNGROUP:
+					strcat(buffer, "_UNGROUP");
+					break;
+				case GOAL_FAILED_RALLY:
+					strcat(buffer, "_RALLY");
+					break;
+				case GOAL_FAILED_NEEDS_TRANSPORT:
+					strcat(buffer, "_TRANSPORT");
+					break;
+				default:
+					break;
+			}
+
+			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+				("%s (goal: %x)\n", buffer, goal_ptr));
+#endif
+			committed_agents -= goal_ptr->Get_Agent_Count();
+			Rollback_Matches_For_Goal(goal_ptr);
+
+			break;
+		}
+	}
+	goal_iter++;
+#if defined(_DEBUG)
+	loopCount++;
+#endif
+	return true;
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
 //  Match_Resources
 //
 //  When: Goals need to be executed (CtpAi_ProcessMatchesEvent)
@@ -742,249 +1024,17 @@ void Scheduler::Match_Resources(const bool move_armies)
 			break;
 		}
 
-		Goal_ptr goal_ptr        = static_cast<Goal_ptr>(*goal_iter);
-		Utility     oldMatchValue   = goal_ptr->Get_Matching_Value();
-
+		if (!Process_Goal_Match(goal_iter, committed_agents, out_of_transports, move_armies
 #if defined(_DEBUG) || defined(USE_LOGGING)
-		// Guards against a dead *army* target, but a city-targeting goal
-		// (e.g. GOAL_BOMBARD/GOAL_PILLAGE) has m_target_army.m_id == 0 and
-		// so passed this check unconditionally even with its city already
-		// destroyed - Get_Target_Pos() then hit its own Assert(pos.IsValid())
-		// once the city died. Add the equivalent check for the city target.
-		bool const hasValidTarget =
-		        (goal_ptr->Get_Target_Army().m_id == 0 || goal_ptr->Get_Target_Army().IsValid()) &&
-		        (goal_ptr->Get_Target_City().m_id == 0 || goal_ptr->Get_Target_City().IsValid());
-		MapPoint pos = hasValidTarget ? goal_ptr->Get_Target_Pos() : MapPoint(-1, -1);
-		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
-		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
-		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-				("[%d] Starting to match resources to %s: %x (x=%d,y=%d), match %d, %s\n",
-					count, g_theGoalDB->Get(goal_ptr->Get_Goal_Type())->GetNameText(), goal_ptr, pos.x, pos.y, oldMatchValue, Goal::GetTargetName(pos)));
-		count++;
+		    , count
 #endif
-
-		if(oldMatchValue == Goal::BAD_UTILITY)
-		{
-			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-					("\t\tGOAL (goal: %x) -- First goal with bad utility - stop matching\n",
-						goal_ptr));
-
-			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
-			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1, ("\n"));
 #if defined(_DEBUG)
-			loopCountBadUtility = loopCount;
+		    , loopCount, loopCountBadUtility
 #endif
-			// Assuming that the list is still sorted,
-			// and the following has only Goal::BAD_UTILITY
+		    ))
+		{
 			break;
 		}
-
-		Utility newMatchValue = goal_ptr->Compute_Matching_Value(false);
-
-		if(newMatchValue == Goal::BAD_UTILITY)
-		{
-			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-				("\t\tGOAL (goal: %x)(agent count: %d) -- Goal with bad utility, removing goal from queue, maybe next turn.\n",
-						goal_ptr, goal_ptr->Get_Agent_Count()));
-
-			// City garrison problem
-			goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
-
-			// Actually should be checked in the next cycle, but there still seems to be something wrong.
-			goal_iter = m_goals.erase(goal_iter);
-
-			continue;
-		}
-
-		if(newMatchValue != oldMatchValue)
-		{
-			goal_ptr->Set_Matching_Value(newMatchValue);
-
-			Goal_List::iterator tmp_goal_iter = goal_iter;
-			++tmp_goal_iter;
-
-			if(tmp_goal_iter != m_goals.end())
-			{
-				Utility nextMatchValue = static_cast<Goal_ptr>(*tmp_goal_iter)->Get_Matching_Value();
-				Utility const oldMatchValueAbs = (oldMatchValue < 0) ? -oldMatchValue : oldMatchValue;
-				Utility const margin =
-				    static_cast<Utility>(oldMatchValueAbs * k_MatchValueReprioritizeMargin);
-				if(newMatchValue < nextMatchValue - margin)
-				{
-					AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-					    ("\t\tGOAL (goal: %x)(agent count: %d) -- Match value change (old: %d, new: %d): Rollback agents and reprioritize goal.\n",
-					        goal_ptr, goal_ptr->Get_Agent_Count(),
-					        oldMatchValue, newMatchValue));
-					// http://www.cplusplus.com/reference/stl/list/splice.html
-					//or use a decrement
-					// Sort the goal list, move iterator increment herein back
-					goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
-					goal_iter = Reprioritize_Goal(goal_iter);
-					continue;
-				}
-			}
-		}
-
-		goal_ptr->Commit_Agents();
-
-		// Needs to be reconsidered
-		if(goal_ptr->Needs_Transporter())
-		{
-			// Be careful here
-			sint16 transNum = goal_ptr->Get_Transporters_Num();
-			goal_ptr->Commit_Transport_Agents();
-
-			if(goal_ptr->Get_Transporters_Num() < 1
-			|| transNum == goal_ptr->Get_Transporters_Num()
-			){
-				// Has to be modified for partial transport
-				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-					("\t\tGOAL_FAILED Not enough transporters (goal: %x)\n", goal_ptr));
-
-				Rollback_Matches_For_Goal(goal_ptr);
-				goal_iter++;
-#if defined(_DEBUG)
-				loopCount++;
-#endif
-				continue;
-			}
-		}
-
-		committed_agents += goal_ptr->Get_Agent_Count();
-
-		if(goal_ptr->Get_Agent_Count() == 0)
-		{
-			if(goal_ptr->GetSubGoalCount() == 0)
-			{
-				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-						("\t\tGOAL (goal: %x) -- No agents were committed, maybe next time. Continuing...\n",
-							goal_ptr));
-			}
-			else
-			{
-				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-						("\t\tGOAL (goal: %x) -- Only agents for subgoal were committed, nothing more to do here. Continuing...\n",
-							goal_ptr));
-			}
-
-			goal_iter++;
-#if defined(_DEBUG)
-			loopCount++;
-#endif
-			continue;
-		}
-
-		GOAL_RESULT result = move_armies ? goal_ptr->Execute_Task() : GOAL_IN_PROGRESS;
-
-		switch (result)
-		{
-			case GOAL_ALREADY_MOVED:
-			{
-
-				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-					("\t\tGOAL_ALREADY_MOVED (goal: %x)\n", goal_ptr));
-
-				break;
-			}
-			case GOAL_IN_PROGRESS:
-			{
-				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-					("\t\tGOAL_IN_PROGRESS (goal: %x)\n", goal_ptr));
-
-				break;
-			}
-
-			case GOAL_COMPLETE:
-			{
-				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-					("\t\tGOAL_COMPLETE (goal: %x agent: %x)\n", goal_ptr));
-
-				committed_agents -= goal_ptr->Get_Agent_Count();
-#if 0
-				if(!goal_ptr->Is_Single_Agent())
-				{
-				}
-#endif
-				if(goal_ptr->IsTimeToRemove())
-				{
-					AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-						("\t\tGOAL_COMPLETE (goal: %x) -- Removing matches for goal.\n",
-						goal_ptr));
-					Remove_Matches_For_Goal(goal_ptr);
-				}
-				else
-				{
-					Rollback_Matches_For_Goal(goal_ptr);
-				}
-
-				break;
-			}
-			case GOAL_NEEDS_TRANSPORT:
-			{
-				// Optimization: If we have previously failed to get a transport, then skip trying to get a transport now:
-				if (!out_of_transports)
-				{
-					AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-						("\t\tGOAL_NEEDS_TRANSPORT (goal: %x)\n", goal_ptr));
-
-					if(!Add_Transport_Matches_For_Goal(goal_ptr))
-					{
-						out_of_transports = true; // record the fact we could not find a transport
-						AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-							("\t\t **NO transporters found. Failing.\n"));
-					}
-					else
-					{
-						AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-							("\t\t Transporters found.\n"));
-						committed_agents -= goal_ptr->Get_Agent_Count();
-						goal_ptr->Rollback_All_Agents(); // No we don't want to report this to the build list
-						continue;
-					}
-				} // if out_of_transports is true, we just fail like in the original code
-			}
-			case GOAL_FAILED:
-			case GOAL_FAILED_TOO_EXPENSIVE:
-			case GOAL_FAILED_UNGROUP:
-			case GOAL_FAILED_RALLY:
-			case GOAL_FAILED_NEEDS_TRANSPORT:
-			{
-#if defined(_DEBUG) || defined(USE_LOGGING)
-				char buffer[255];
-				sprintf(buffer, "\t\tGOAL_FAILED");
-				switch(result)
-				{
-					case GOAL_FAILED:
-						break;
-					case GOAL_FAILED_TOO_EXPENSIVE:
-						strcat(buffer, "_TOO_EXPENSIVE");
-						break;
-					case GOAL_FAILED_UNGROUP:
-						strcat(buffer, "_UNGROUP");
-						break;
-					case GOAL_FAILED_RALLY:
-						strcat(buffer, "_RALLY");
-						break;
-					case GOAL_FAILED_NEEDS_TRANSPORT:
-						strcat(buffer, "_TRANSPORT");
-						break;
-					default:
-						break;
-				}
-
-				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-					("%s (goal: %x)\n", buffer, goal_ptr));
-#endif
-				committed_agents -= goal_ptr->Get_Agent_Count();
-				Rollback_Matches_For_Goal(goal_ptr);
-
-				break;
-			}
-		}
-		goal_iter++;
-#if defined(_DEBUG)
-		loopCount++;
-#endif
 	}
 
 #if defined(_DEBUG)
