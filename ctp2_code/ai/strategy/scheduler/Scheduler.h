@@ -243,6 +243,14 @@ private:
 	// it's needed instead of caching/passing it.
 	bool Process_Goal_Match();
 
+	// Part of Process_Goal_Match's own per-goal body, factored out
+	// separately (see scheduler_process_cycles_replacement_idea memory).
+	// Returns true when the goal failed for lack of transporters -
+	// m_goal_iter/m_loopCount are already advanced in that case, caller
+	// must return true immediately. Returns false when the goal didn't
+	// need a transporter, or got one - caller should keep going.
+	bool Commit_Transporters_For_Goal(const Goal_ptr & goal_ptr);
+
 	// The other cross-goal check in Match_Resources' own loop, factored
 	// out for the same reason as Process_Goal_Match above - whether every
 	// agent is already committed (nothing left to match this pass), with

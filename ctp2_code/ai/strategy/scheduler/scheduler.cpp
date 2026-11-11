@@ -671,6 +671,54 @@ namespace
 
 //////////////////////////////////////////////////////////////////////////
 //
+//  Commit_Transporters_For_Goal
+//
+//  Needs to be reconsidered (pre-existing TODO, carried over from
+//  Process_Goal_Match). Part of that function's own per-goal body,
+//  factored out separately for the same reason (see
+//  scheduler_process_cycles_replacement_idea memory) - a goal that needs
+//  a transporter either gets one committed here, or fails (rolled back,
+//  m_goal_iter advanced) right away, before Process_Goal_Match goes on
+//  to count this goal's committed agents or dispatch its task.
+//
+//  Returns true when the goal failed for lack of transporters - caller
+//  (Process_Goal_Match) must return true immediately in that case,
+//  m_goal_iter/m_loopCount are already advanced. Returns false when the
+//  goal didn't need a transporter at all, or got one committed
+//  successfully - caller should keep going with this same goal.
+//
+//////////////////////////////////////////////////////////////////////////
+bool Scheduler::Commit_Transporters_For_Goal(const Goal_ptr & goal_ptr)
+{
+	if(!goal_ptr->Needs_Transporter())
+	{
+		return false;
+	}
+
+	// Be careful here
+	sint16 transNum = goal_ptr->Get_Transporters_Num();
+	goal_ptr->Commit_Transport_Agents();
+
+	if(goal_ptr->Get_Transporters_Num() < 1
+	|| transNum == goal_ptr->Get_Transporters_Num()
+	){
+		// Has to be modified for partial transport
+		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+			("\t\tGOAL_FAILED Not enough transporters (goal: %x)\n", goal_ptr));
+
+		Rollback_Matches_For_Goal(goal_ptr);
+		m_goal_iter++;
+#if defined(_DEBUG)
+		m_loopCount++;
+#endif
+		return true;
+	}
+
+	return false;
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
 //  Process_Goal_Match
 //
 //  The per-goal body of Match_Resources' own loop - processes exactly one
@@ -777,27 +825,9 @@ bool Scheduler::Process_Goal_Match()
 
 	goal_ptr->Commit_Agents();
 
-	// Needs to be reconsidered
-	if(goal_ptr->Needs_Transporter())
+	if (Commit_Transporters_For_Goal(goal_ptr))
 	{
-		// Be careful here
-		sint16 transNum = goal_ptr->Get_Transporters_Num();
-		goal_ptr->Commit_Transport_Agents();
-
-		if(goal_ptr->Get_Transporters_Num() < 1
-		|| transNum == goal_ptr->Get_Transporters_Num()
-		){
-			// Has to be modified for partial transport
-			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-				("\t\tGOAL_FAILED Not enough transporters (goal: %x)\n", goal_ptr));
-
-			Rollback_Matches_For_Goal(goal_ptr);
-			m_goal_iter++;
-#if defined(_DEBUG)
-			m_loopCount++;
-#endif
-			return true;
-		}
+		return true;
 	}
 
 	m_committed_agents += goal_ptr->Get_Agent_Count();
