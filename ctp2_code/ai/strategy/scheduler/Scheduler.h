@@ -243,6 +243,12 @@ private:
 	// it's needed instead of caching/passing it.
 	bool Process_Goal_Match();
 
+	// The other cross-goal check in Match_Resources' own loop, factored
+	// out for the same reason as Process_Goal_Match above - whether every
+	// agent is already committed (nothing left to match this pass), with
+	// the overcount diagnostic/Assert as a side effect when checking true.
+	bool All_Agents_Committed();
+
 	bool Add_Transport_Matches_For_Goal(const Goal_ptr & goal_ptr);
 
 	bool GetArmyDetachState(const Army & army) const;
