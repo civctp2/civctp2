@@ -671,6 +671,102 @@ namespace
 
 //////////////////////////////////////////////////////////////////////////
 //
+//  Erase_Goal_If_Bad_Utility
+//
+//  Part of Process_Goal_Match's own per-goal body, factored out
+//  separately (see scheduler_process_cycles_replacement_idea memory).
+//  newMatchValue is the goal's own Compute_Matching_Value(false) result,
+//  passed in rather than recomputed here - unlike the other per-goal
+//  helpers, this one doesn't call back into the goal itself to get it,
+//  since Process_Goal_Match still needs the same value afterward for
+//  Reprioritize_Goal_If_Outranked.
+//
+//  Returns true when the goal had bad utility and was erased from
+//  m_goals (m_goal_iter already repositioned by the erase) - caller
+//  must return true immediately. Returns false otherwise, when the
+//  goal should keep being processed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool Scheduler::Erase_Goal_If_Bad_Utility(const Goal_ptr & goal_ptr, const Utility newMatchValue)
+{
+	if(newMatchValue != Goal::BAD_UTILITY)
+	{
+		return false;
+	}
+
+	AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+		("\t\tGOAL (goal: %x)(agent count: %d) -- Goal with bad utility, removing goal from queue, maybe next turn.\n",
+				goal_ptr, goal_ptr->Get_Agent_Count()));
+
+	// City garrison problem
+	goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
+
+	// Actually should be checked in the next cycle, but there still seems to be something wrong.
+	m_goal_iter = m_goals.erase(m_goal_iter);
+
+	return true;
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//  Reprioritize_Goal_If_Outranked
+//
+//  Part of Process_Goal_Match's own per-goal body, factored out
+//  separately (see scheduler_process_cycles_replacement_idea memory).
+//  oldMatchValue/newMatchValue are passed in rather than recomputed,
+//  same reasoning as Erase_Goal_If_Bad_Utility above. Whenever the two
+//  differ, the goal's own Matching_Value is updated unconditionally
+//  (regardless of what follows) - only the reprioritize-and-stop outcome
+//  is conditional on there being a next goal that's since pulled decisively
+//  ahead (by more than k_MatchValueReprioritizeMargin).
+//
+//  Returns true when the goal's agents were rolled back and the goal
+//  reprioritized (m_goal_iter repositioned by Reprioritize_Goal) -
+//  caller must return true immediately. Returns false otherwise, when
+//  the goal should keep being processed (including when its Matching_Value
+//  was still updated along the way).
+//
+//////////////////////////////////////////////////////////////////////////
+bool Scheduler::Reprioritize_Goal_If_Outranked(const Goal_ptr & goal_ptr, const Utility oldMatchValue, const Utility newMatchValue)
+{
+	if(newMatchValue == oldMatchValue)
+	{
+		return false;
+	}
+
+	goal_ptr->Set_Matching_Value(newMatchValue);
+
+	Goal_List::iterator tmp_goal_iter = m_goal_iter;
+	++tmp_goal_iter;
+
+	if(tmp_goal_iter == m_goals.end())
+	{
+		return false;
+	}
+
+	Utility nextMatchValue = static_cast<Goal_ptr>(*tmp_goal_iter)->Get_Matching_Value();
+	Utility const oldMatchValueAbs = (oldMatchValue < 0) ? -oldMatchValue : oldMatchValue;
+	Utility const margin =
+	    static_cast<Utility>(oldMatchValueAbs * k_MatchValueReprioritizeMargin);
+	if(newMatchValue >= nextMatchValue - margin)
+	{
+		return false;
+	}
+
+	AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
+	    ("\t\tGOAL (goal: %x)(agent count: %d) -- Match value change (old: %d, new: %d): Rollback agents and reprioritize goal.\n",
+	        goal_ptr, goal_ptr->Get_Agent_Count(),
+	        oldMatchValue, newMatchValue));
+	// http://www.cplusplus.com/reference/stl/list/splice.html
+	//or use a decrement
+	// Sort the goal list, move iterator increment herein back
+	goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
+	m_goal_iter = Reprioritize_Goal(m_goal_iter);
+	return true;
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
 //  Commit_Transporters_For_Goal
 //
 //  Needs to be reconsidered (pre-existing TODO, carried over from
@@ -779,48 +875,14 @@ bool Scheduler::Process_Goal_Match()
 
 	Utility newMatchValue = goal_ptr->Compute_Matching_Value(false);
 
-	if(newMatchValue == Goal::BAD_UTILITY)
+	if (Erase_Goal_If_Bad_Utility(goal_ptr, newMatchValue))
 	{
-		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-			("\t\tGOAL (goal: %x)(agent count: %d) -- Goal with bad utility, removing goal from queue, maybe next turn.\n",
-					goal_ptr, goal_ptr->Get_Agent_Count()));
-
-		// City garrison problem
-		goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
-
-		// Actually should be checked in the next cycle, but there still seems to be something wrong.
-		m_goal_iter = m_goals.erase(m_goal_iter);
-
 		return true;
 	}
 
-	if(newMatchValue != oldMatchValue)
+	if (Reprioritize_Goal_If_Outranked(goal_ptr, oldMatchValue, newMatchValue))
 	{
-		goal_ptr->Set_Matching_Value(newMatchValue);
-
-		Goal_List::iterator tmp_goal_iter = m_goal_iter;
-		++tmp_goal_iter;
-
-		if(tmp_goal_iter != m_goals.end())
-		{
-			Utility nextMatchValue = static_cast<Goal_ptr>(*tmp_goal_iter)->Get_Matching_Value();
-			Utility const oldMatchValueAbs = (oldMatchValue < 0) ? -oldMatchValue : oldMatchValue;
-			Utility const margin =
-			    static_cast<Utility>(oldMatchValueAbs * k_MatchValueReprioritizeMargin);
-			if(newMatchValue < nextMatchValue - margin)
-			{
-				AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
-				    ("\t\tGOAL (goal: %x)(agent count: %d) -- Match value change (old: %d, new: %d): Rollback agents and reprioritize goal.\n",
-				        goal_ptr, goal_ptr->Get_Agent_Count(),
-				        oldMatchValue, newMatchValue));
-				// http://www.cplusplus.com/reference/stl/list/splice.html
-				//or use a decrement
-				// Sort the goal list, move iterator increment herein back
-				goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
-				m_goal_iter = Reprioritize_Goal(m_goal_iter);
-				return true;
-			}
-		}
+		return true;
 	}
 
 	goal_ptr->Commit_Agents();

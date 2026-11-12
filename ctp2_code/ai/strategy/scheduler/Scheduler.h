@@ -245,6 +245,25 @@ private:
 
 	// Part of Process_Goal_Match's own per-goal body, factored out
 	// separately (see scheduler_process_cycles_replacement_idea memory).
+	// newMatchValue is passed in (Process_Goal_Match's own
+	// Compute_Matching_Value(false) result) rather than recomputed, since
+	// it's still needed afterward by Reprioritize_Goal_If_Outranked.
+	// Returns true when the goal had bad utility and was erased from
+	// m_goals - caller must return true immediately. Returns false
+	// otherwise.
+	bool Erase_Goal_If_Bad_Utility(const Goal_ptr & goal_ptr, const Utility newMatchValue);
+
+	// Part of Process_Goal_Match's own per-goal body, factored out
+	// separately (see scheduler_process_cycles_replacement_idea memory).
+	// oldMatchValue/newMatchValue passed in, same reasoning as
+	// Erase_Goal_If_Bad_Utility above. Returns true when the goal's
+	// agents were rolled back and the goal reprioritized - caller must
+	// return true immediately. Returns false otherwise (including when
+	// the goal's Matching_Value was still updated along the way).
+	bool Reprioritize_Goal_If_Outranked(const Goal_ptr & goal_ptr, const Utility oldMatchValue, const Utility newMatchValue);
+
+	// Part of Process_Goal_Match's own per-goal body, factored out
+	// separately (see scheduler_process_cycles_replacement_idea memory).
 	// Returns true when the goal failed for lack of transporters -
 	// m_goal_iter/m_loopCount are already advanced in that case, caller
 	// must return true immediately. Returns false when the goal didn't
