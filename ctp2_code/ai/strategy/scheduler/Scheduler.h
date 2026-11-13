@@ -292,6 +292,20 @@ private:
 	// need a transporter, or got one - caller should keep going.
 	bool Commit_Transporters_For_Goal(const Goal_ptr & goal_ptr);
 
+	// Once Execute_Task() has given all of this goal's orders, tail-queue
+	// a GEV_BeginTurnExecute for each of the goal's committed agents, so
+	// those orders actually run (ArmyData::ExecuteOrders, via that
+	// event) before the next goal in the ProcessGoal chain is matched -
+	// not just once per whole cycle at GEV_FinishMatches. Order-giving
+	// events (GEV_MoveOrder etc.) only ever call AddOrders, queuing onto
+	// the army's own order list without doing anything - this is what
+	// makes them actually happen. GEV_INSERT_Tail always appends to the
+	// very end of the event list, so regardless of whether a given
+	// order-giving event used Tail or AfterCurrent, it was queued earlier
+	// than this call and is guaranteed to be processed first (see
+	// scheduler_process_cycles_replacement_idea memory).
+	void Queue_Execute_Orders_For_Goal(const Goal_ptr & goal_ptr);
+
 	// The switch over Execute_Task()'s result - the last part of
 	// Process_Goal_Match's own per-goal body, factored out separately
 	// (see scheduler_process_cycles_replacement_idea memory). Always

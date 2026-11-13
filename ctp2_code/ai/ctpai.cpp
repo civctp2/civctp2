@@ -728,6 +728,16 @@ STDEHANDLER(CtpAi_FinishMatchesEvent)
 	Player *    player_ptr = g_player[playerId];
 	Scheduler & scheduler  = Scheduler::GetScheduler(playerId);
 
+	// Orders no longer need a blanket per-army GEV_BeginTurnExecute pass
+	// here - Scheduler::Queue_Execute_Orders_For_Goal already queues one
+	// for every committed agent right after its own goal gives orders
+	// (see scheduler_process_cycles_replacement_idea memory). Any army
+	// that got no goal this cycle has nothing queued in m_orders to
+	// execute anyway; anything still queued after this player's matching
+	// is fully done (e.g. DisbandObsoleteArmies' own disband order,
+	// below) is still caught by GameEventManager::EndTurnRequest's own
+	// per-army catch-all pass, called further down.
+
 	// Modified by Martin Gühmann so that this can be exposed to const.txt
 	if ( cycle < g_theConstDB->Get(0)->GetMaxMatchListCycles() + diff_cycles || Scheduler::s_needAnotherCycle)
 	{
@@ -756,17 +766,6 @@ STDEHANDLER(CtpAi_FinishMatchesEvent)
 			scheduler.DisbandObsoleteArmies(count);
 
 			CtpAi::ExecuteOpportunityActions(playerId);
-		}
-
-		if(player_ptr->IsRobot() &&
-		   (!g_network.IsClient() || g_network.IsLocalPlayer(playerId)))
-		{
-			for(sint32 i = 0; i < player_ptr->m_all_armies->Num(); i++)
-			{
-				g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_BeginTurnExecute,
-									   GEA_Army, player_ptr->m_all_armies->Access(i).m_id,
-									   GEA_End);
-			}
 		}
 
 		if (playerId != NewTurnCount::GetStopPlayer())

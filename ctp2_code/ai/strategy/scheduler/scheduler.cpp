@@ -920,9 +920,37 @@ bool Scheduler::Process_Goal_Match()
 	// g_player[m_playerId]->IsRobot() is a trivial inline accessor - cheap
 	// enough to just re-derive here instead of threading a move_armies
 	// parameter/member through from Match_Resources.
-	GOAL_RESULT result = g_player[m_playerId]->IsRobot() ? goal_ptr->Execute_Task() : GOAL_IN_PROGRESS;
+	bool const isRobot = g_player[m_playerId]->IsRobot();
+	GOAL_RESULT result = isRobot ? goal_ptr->Execute_Task() : GOAL_IN_PROGRESS;
+
+	if (isRobot)
+	{
+		Queue_Execute_Orders_For_Goal(goal_ptr);
+	}
 
 	return Dispatch_Goal_Result(goal_ptr, result);
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//  Queue_Execute_Orders_For_Goal
+//
+//  See Scheduler.h for why this exists. GEV_INSERT_Tail here always
+//  lands after every order-giving event Execute_Task() just queued for
+//  this goal's agents (whether those used Tail or AfterCurrent) and
+//  before the next GEV_ProcessGoal, which CtpAi_ProcessGoalEvent only
+//  queues once this whole call returns.
+//
+//////////////////////////////////////////////////////////////////////////
+void Scheduler::Queue_Execute_Orders_For_Goal(const Goal_ptr & goal_ptr)
+{
+	const Agent_List & agents = goal_ptr->Get_Agents();
+	for(Agent_List::const_iterator agent_iter = agents.begin(); agent_iter != agents.end(); ++agent_iter)
+	{
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
+		                       GEA_Army, (*agent_iter)->Get_Army().m_id,
+		                       GEA_End);
+	}
 }
 
 //////////////////////////////////////////////////////////////////////////
