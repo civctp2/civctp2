@@ -156,7 +156,29 @@ public:
 
 	void Sort_Goals();
 
-	void Match_Resources();
+	// No longer loops itself - resets the per-pass state and queues the
+	// first GEV_ProcessGoal (see scheduler_process_cycles_replacement_idea
+	// memory). cycle is only ever forwarded into that event's own args
+	// (threaded from one GEV_ProcessGoal to the next by the event layer,
+	// same as GEV_ProcessMatches already does) - it's turn/cycle
+	// bookkeeping for whoever reacts once the chain ends, not scheduler
+	// state, so it isn't stored as a member.
+	void Match_Resources(const sint32 cycle);
+
+	// One step of the chain Match_Resources now kicks off instead of
+	// looping itself (see scheduler_process_cycles_replacement_idea
+	// memory): matches/dispatches a single goal, same as one iteration of
+	// the old Match_Resources while-loop body. Returns true when the
+	// caller (the GEV_ProcessGoal handler) should queue another
+	// GEV_ProcessGoal to continue the chain; false when the match list is
+	// exhausted or every agent is already committed, in which case this
+	// call has already run the debug-only Verify_Committed_Agents check
+	// and the chain has ended - the caller should queue GEV_FinishMatches
+	// instead (GEV_INSERT_Tail, so it runs after anything the match pass
+	// itself queued) rather than CtpAi_ProcessMatchesEvent continuing
+	// straight on after the (now effectively immediate) Match_Resources
+	// call.
+	bool Process_Goal_Step();
 
 	void Add_New_Goal(const Goal & new_goal);
 

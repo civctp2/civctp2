@@ -81,6 +81,7 @@
 #include "ArmyData.h"
 #include "citydata.h"
 #include "World.h"
+#include "GameEventUser.h"
 
 namespace
 {
@@ -1155,15 +1156,14 @@ bool Scheduler::All_Agents_Committed()
 //     excess agents to donor agents.
 //
 //////////////////////////////////////////////////////////////////////////
-void Scheduler::Match_Resources()
+void Scheduler::Match_Resources(const sint32 cycle)
 {
 	// m_goal_iter/m_committed_agents/m_total_agents/m_out_of_transports/
 	// m_count/m_loopCount/m_loopCountBadUtility are Scheduler members (not
 	// locals) so Process_Goal_Match can be called from a chain of separate
-	// ProcessGoal events later without losing them between dispatches (see
+	// ProcessGoal events without losing them between dispatches (see
 	// scheduler_process_cycles_replacement_idea memory) - still reset here
-	// at the top of every call for now, same as when they were locals, so
-	// behavior is unchanged.
+	// at the top of every call, same as when they were locals.
 	m_out_of_transports = false; // this tells us if we have run out of available transports or not
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	m_count = 0;
@@ -1179,22 +1179,42 @@ void Scheduler::Match_Resources()
 
 	//It is best not to iterate using a for loop, as items may be erased as we go through
 	m_goal_iter = m_goals.begin();
-	while(m_goal_iter != m_goals.end())
-	{
-		if (All_Agents_Committed())
-		{
-			break;
-		}
 
-		if (!Process_Goal_Match())
-		{
-			break;
-		}
+	// No longer loops itself - kicks off the chain of GEV_ProcessGoal
+	// events instead; CtpAi_ProcessGoalEvent calls Process_Goal_Step once
+	// per dispatch and re-queues itself (GEV_INSERT_Tail) until the chain
+	// ends on its own.
+	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ProcessGoal,
+	                       GEA_Player, m_playerId,
+	                       GEA_Int, cycle,
+	                       GEA_End);
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//  Process_Goal_Step
+//
+//  One step of the chain Match_Resources now kicks off instead of
+//  looping itself. Mirrors the old Match_Resources while-loop body
+//  exactly: stop (return false) when every agent is already committed,
+//  or when Process_Goal_Match itself says to stop (first BAD_UTILITY
+//  goal reached); otherwise match/dispatch one goal and return true so
+//  the caller queues another GEV_ProcessGoal.
+//
+//////////////////////////////////////////////////////////////////////////
+bool Scheduler::Process_Goal_Step()
+{
+	if (m_goal_iter == m_goals.end() ||
+	    All_Agents_Committed()       ||
+	    !Process_Goal_Match())
+	{
+#if defined(_DEBUG)
+		Verify_Committed_Agents();
+#endif
+		return false;
 	}
 
-#if defined(_DEBUG)
-	Verify_Committed_Agents();
-#endif
+	return true;
 }
 
 #if defined(_DEBUG)

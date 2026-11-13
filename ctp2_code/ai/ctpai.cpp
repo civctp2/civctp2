@@ -642,12 +642,8 @@ STDEHANDLER(CtpAi_ProcessMatchesEvent)
 		return GEV_HD_Continue;
 
 	cycle++;
-	sint32 diff_cycles = 0;
-	if (g_theGameSettings->GetDifficulty() == (g_theDifficultyDB->NumRecords() - 1))
-		diff_cycles = 2;
 
-	Player *    player_ptr  = g_player[playerId];
-	sint32      round       = player_ptr->GetCurRound();
+	sint32      round       = g_player[playerId]->GetCurRound();
 	time_t      t1          = GetTickCount();
 	Scheduler & scheduler   = Scheduler::GetScheduler(playerId);
 
@@ -666,15 +662,71 @@ STDEHANDLER(CtpAi_ProcessMatchesEvent)
 	scheduler.Sort_Goal_Matches_If_Necessary();
 	DPRINTF(k_DBG_AI, ("//  elapsed time = %d ms\n", (GetTickCount() - t1)));
 
-	t1 = GetTickCount();
 	DPRINTF(k_DBG_AI, (LOG_SECTION_START));
 	DPRINTF(k_DBG_AI, ("// PROCESS MATCHES -- Turn %d\n", round));
 	DPRINTF(k_DBG_AI, ("//                    Cycle %d\n", cycle));
 	DPRINTF(k_DBG_AI, ("//                    Player %d\n", playerId));
 
-	scheduler.Match_Resources();
+	// Match_Resources only kicks off the GEV_ProcessGoal chain and
+	// returns right away now - there is nothing left here to time or to
+	// follow up on synchronously; see CtpAi_FinishMatchesEvent for what
+	// used to run immediately after this call.
+	scheduler.Match_Resources(cycle);
 
-	DPRINTF(k_DBG_AI, ("//  elapsed time = %d ms\n", (GetTickCount() - t1)));
+	return GEV_HD_Continue;
+}
+
+STDEHANDLER(CtpAi_ProcessGoalEvent)
+{
+	PLAYER_INDEX playerId;
+	sint32       cycle;
+
+	if (!args->GetPlayer(0, playerId))
+		return GEV_HD_Continue;
+
+	if (!args->GetInt(0, cycle))
+		return GEV_HD_Continue;
+
+	Scheduler & scheduler = Scheduler::GetScheduler(playerId);
+
+	if (scheduler.Process_Goal_Step())
+	{
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ProcessGoal,
+							   GEA_Player, playerId,
+							   GEA_Int, cycle,
+							   GEA_End);
+	}
+	else
+	{
+		// Tail-inserted rather than called inline here, so it's
+		// guaranteed to run after anything the match pass itself queued
+		// (agent move orders, etc.) rather than racing it.
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_FinishMatches,
+							   GEA_Player, playerId,
+							   GEA_Int, cycle,
+							   GEA_End);
+	}
+
+	return GEV_HD_Continue;
+}
+
+STDEHANDLER(CtpAi_FinishMatchesEvent)
+{
+	PLAYER_INDEX    playerId;
+	sint32          cycle;
+
+	if (!args->GetPlayer(0, playerId))
+		return GEV_HD_Continue;
+
+	if (!args->GetInt(0, cycle))
+		return GEV_HD_Continue;
+
+	sint32 diff_cycles = 0;
+	if (g_theGameSettings->GetDifficulty() == (g_theDifficultyDB->NumRecords() - 1))
+		diff_cycles = 2;
+
+	Player *    player_ptr = g_player[playerId];
+	Scheduler & scheduler  = Scheduler::GetScheduler(playerId);
 
 	// Modified by Martin Gühmann so that this can be exposed to const.txt
 	if ( cycle < g_theConstDB->Get(0)->GetMaxMatchListCycles() + diff_cycles || Scheduler::s_needAnotherCycle)
@@ -889,6 +941,14 @@ void CtpAi::InitializeEvents()
 	g_gevManager->AddCallback(GEV_ProcessMatches,
 		GEV_PRI_Primary,
 		&s_CtpAi_ProcessMatchesEvent);
+
+	g_gevManager->AddCallback(GEV_ProcessGoal,
+		GEV_PRI_Primary,
+		&s_CtpAi_ProcessGoalEvent);
+
+	g_gevManager->AddCallback(GEV_FinishMatches,
+		GEV_PRI_Primary,
+		&s_CtpAi_FinishMatchesEvent);
 
 	g_gevManager->AddCallback(GEV_CaptureCity,
 		GEV_PRI_Pre,

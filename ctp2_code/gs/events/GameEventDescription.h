@@ -292,6 +292,8 @@ GameEventDescription g_eventDescriptions[] =
 	EVENT(StartNegotiations,          "After computing motivations, select new proposals", "%P")
 	EVENT(BeginScheduler,             "Match all armies with goals.","%P")
 	EVENT(ProcessMatches,             "Perform one pass through match list, executing matches.","%P%i")
+	EVENT(ProcessGoal,                "Process one goal match from the scheduler's match list.","%P%i")
+	EVENT(FinishMatches,              "Finish one pass through the match list, after every goal has been processed.","%P%i")
 
 	EVENT(NewNegotiationEvent,        "A new negotiation history event has been added", "%P%P")
 
