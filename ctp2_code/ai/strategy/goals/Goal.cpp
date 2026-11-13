@@ -4906,6 +4906,26 @@ bool Goal::RallyComplete() const
 	return true;
 }
 
+bool Goal::Has_Executable_Agent() const
+{
+	for
+	(
+	    Agent_List::const_iterator agent_iter  = m_agents.begin();
+	                               agent_iter != m_agents.end();
+	                             ++agent_iter
+	)
+	{
+		Agent_ptr agent_ptr = (Agent_ptr) *agent_iter;
+
+		if(!agent_ptr->Get_Is_Dead() && agent_ptr->Get_Can_Be_Executed())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void Goal::GroupTroops()
 {
 	// Maybe sort the agent list by id
@@ -5389,6 +5409,16 @@ bool Goal::RallyTroops()
 	else
 	{
 		rallyAgent->WaitHere(Get_Target_Pos(rallyAgent->Get_Army()));
+
+		// Waiting is all this agent will ever do here - nothing else in
+		// this function gives it a fresh order once it's chosen as the
+		// rally anchor, so there is nothing left for it to do this pass.
+		// The main loop below would eventually catch this itself (its
+		// own unconditional agent_ptr == rallyAgent check), but setting
+		// it here directly means a caller checking Get_Can_Be_Executed()
+		// between this point and the loop (or if the loop below is ever
+		// changed) doesn't see a stale "still executable" rallyAgent.
+		rallyAgent->Set_Can_Be_Executed(false);
 	}
 
 	Squad_Strength strength = m_current_attacking_strength;
@@ -5413,7 +5443,17 @@ bool Goal::RallyTroops()
 			continue;
 		}
 
-		if(!agent_ptr->CanMove()
+		// CanMove() alone isn't enough to tell "nothing left to do this
+		// turn" - it reflects whether the unit TYPE/army is capable of
+		// moving at all, not whether any movement points actually remain
+		// right now. GotoGoalTaskSolution below still happily re-gives a
+		// fresh (no-op) move order every single call regardless of
+		// remaining points, which would otherwise leave this agent
+		// looking "executable" forever within one cycle's chain.
+		double curMovePoints;
+		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
+
+		if((!agent_ptr->CanMove() || curMovePoints <= 0.0)
 		&& !agent_ptr->Get_Army()->HasCargo()
 		||  agent_ptr == rallyAgent
 		){

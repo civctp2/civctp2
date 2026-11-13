@@ -988,6 +988,25 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 				("\t\tGOAL_IN_PROGRESS (goal: %x)\n", goal_ptr));
 
+			// Still rallying, and at least one committed agent genuinely
+			// has something left to group or move this pass (not just
+			// nominally mid-rally with nobody actually able to act, e.g.
+			// every committed agent garrison-needed) - retry this same
+			// goal right away instead of advancing to the next one. The
+			// Queue_Execute_Orders_For_Goal call just above has already
+			// run this goal's just-given orders, so the retry sees real,
+			// post-move positions and can make further progress itself,
+			// rather than waiting for a whole new scheduler cycle.
+			// Has_Executable_Agent() is what keeps this from looping
+			// forever: Set_Can_Be_Executed(false) only ever gets cleared
+			// again once per outer cycle (Reset_Agent_Execution), so the
+			// set of agents it can see true for only shrinks within one
+			// cycle's chain.
+			if (goal_ptr->Get_Sub_Task() == SUB_TASK_RALLY && goal_ptr->Has_Executable_Agent())
+			{
+				return true;
+			}
+
 			break;
 		}
 

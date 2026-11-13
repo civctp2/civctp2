@@ -195,6 +195,19 @@ public:
 
     void Set_Sub_Task(const SUB_TASK_TYPE & sub_task);
 
+    // True when at least one non-dead committed agent still has
+    // Get_Can_Be_Executed() set - i.e. there is genuinely still
+    // something this goal could move or group this pass, as opposed to
+    // merely still being mid-rally (Get_Sub_Task() == SUB_TASK_RALLY)
+    // with nobody actually able to act (e.g. every committed agent
+    // garrison-needed). Set_Can_Be_Executed(false) is only ever cleared
+    // again by Scheduler::Reset_Agent_Execution, once per outer
+    // GEV_ProcessMatches cycle - so within one cycle's chain, the set of
+    // agents this can see true for only shrinks, never grows, which is
+    // what makes retrying a still-rallying goal without advancing the
+    // scheduler's own iterator safe to terminate.
+    bool Has_Executable_Agent() const;
+
 
     const Unit & Get_Target_City() const;
 
