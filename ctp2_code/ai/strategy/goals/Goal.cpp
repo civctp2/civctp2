@@ -4466,9 +4466,24 @@ bool Goal::GotoTransportTaskSolution(Agent_ptr the_army, Agent_ptr the_transport
 			        delete[] myString;
 		}
 
-		if (found && FollowPathToTask(the_army, the_transport, dest_pos, found_path) )
+		if (found)
 		{
-			return true;
+			if (found_path.GetMovesRemaining() == 0)
+			{
+				// Same reasoning as SUB_TASK_TRANSPORT_TO_BOARD's own
+				// GetMovesRemaining() == 0 case just above - calling
+				// FollowPathToTask here would just give a fresh, useless
+				// order every retry (it has no movement-points gate of
+				// its own). Disable instead and report waiting, same as
+				// that case already does for the_transport.
+				the_army->Set_Can_Be_Executed(false);
+				return true;
+			}
+
+			if (FollowPathToTask(the_army, the_transport, dest_pos, found_path))
+			{
+				return true;
+			}
 		}
 	/*	else
 		{
