@@ -5530,7 +5530,28 @@ bool Goal::RallyTroops()
 	if(rallyAgent->Get_Army()->Num() >= k_MAX_ARMY_SIZE)
 	{
 		MapPoint rallyAgentGoalPos = Get_Target_Pos(rallyAgent->Get_Army());
-		GotoGoalTaskSolution(rallyAgent, rallyAgentGoalPos);
+
+		// Same zero-distance no-op hazard as the per-agent loop below
+		// (see its own comment) - this call has no Get_Can_Be_Executed()
+		// guard at all, so once rallyAgent has already arrived this
+		// would re-issue a no-op order every single retry pass forever.
+		// Observed as the exact same infinite loop (army 0xd0000069,
+		// turn 50) even after that other fix. A rallyAgent still
+		// actually travelling (real move, real points spent) is left
+		// alone here - the existing movement-points valve in the loop
+		// below is what correctly disables it once those run out; only
+		// the already-arrived, zero-distance case (which that valve
+		// can never catch - see its own comment) needs disabling here.
+		if(rallyAgent->Get_Pos() == rallyAgentGoalPos)
+		{
+			// Same idiom as the WaitHere branch below - also posts the
+			// "waiting" text on the map, not just a silent disable.
+			rallyAgent->WaitHere(rallyAgentGoalPos);
+		}
+		else
+		{
+			GotoGoalTaskSolution(rallyAgent, rallyAgentGoalPos);
+		}
 	}
 	else
 	{
@@ -5603,7 +5624,27 @@ bool Goal::RallyTroops()
 			// point. Just this army's own size, not IsArmyPosFilled()/
 			// IsOneArmyAtPos() - see GotoGoalTaskSolution's comment.
 			MapPoint agentGoalPos = Get_Target_Pos(agent_ptr->Get_Army());
-			GotoGoalTaskSolution(agent_ptr, agentGoalPos);
+
+			// agentGoalPos, not rallyPos - the "already there" check
+			// above doesn't catch this agent once it's reached ITS OWN
+			// goal rather than the rally point. Same zero-distance
+			// no-op hazard as the rallyAgent full-stack branch above:
+			// once arrived, GotoGoalTaskSolution's no-op re-order never
+			// spends a movement point, so without this check it would
+			// repeat every single retry pass forever. An agent still
+			// actually travelling (real move, real points spent) is
+			// left alone - the movement-points valve above is what
+			// correctly disables it once those run out.
+			if(agent_ptr->Get_Pos() == agentGoalPos)
+			{
+				// Same idiom as rallyAgent's own WaitHere branch above -
+				// also posts the "waiting" text on the map.
+				agent_ptr->WaitHere(agentGoalPos);
+			}
+			else
+			{
+				GotoGoalTaskSolution(agent_ptr, agentGoalPos);
+			}
 			continue;
 		}
 
