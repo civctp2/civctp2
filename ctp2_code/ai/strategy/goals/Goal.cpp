@@ -5579,7 +5579,16 @@ bool Goal::RallyTroops()
 		double curMovePoints;
 		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
 
-		if((!agent_ptr->CanMove() || curMovePoints <= 0.0)
+		// An agent already sitting at rallyPos never spends a single
+		// movement point on GotoGoalTaskSolution's no-op re-order
+		// (nothing to cross), so curMovePoints alone never catches this
+		// case - it would stay "executable" every single retry pass of
+		// a goal still in progress because some other agent isn't at
+		// rallyPos yet (same idiom as Has_Agent_Still_Rallying()'s own
+		// Get_Pos() == Get_Target_Pos() check). Observed as an infinite
+		// loop: the same no-op ORDER_MOVE logged forever, same turn.
+		if(agent_ptr->Get_Pos() == rallyPos
+		|| (!agent_ptr->CanMove() || curMovePoints <= 0.0)
 		&& !agent_ptr->Get_Army()->HasCargo()
 		||  agent_ptr == rallyAgent
 		){
