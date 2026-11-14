@@ -111,6 +111,7 @@ public:
 
     void Rollback_Agent(Agent_ptr agent_ptr);
     void Rollback_Emptied_Transporters();
+    void Remove_Dead_Agents();
 
     bool Is_Execute_Incrementally() const;
 

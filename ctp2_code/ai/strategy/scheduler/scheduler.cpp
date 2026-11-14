@@ -838,6 +838,17 @@ bool Scheduler::Commit_Transporters_For_Goal(const Goal_ptr & goal_ptr)
 bool Scheduler::Process_Goal_Match()
 {
 	Goal_ptr goal_ptr        = static_cast<Goal_ptr>(*m_goal_iter);
+
+	// No event runs during Process_Goal_Match()/Execute_Task() itself -
+	// it's plain synchronous C++ - but whatever ran in between this
+	// goal's previous GEV_ProcessGoal dispatch and this one (e.g. some
+	// other goal's cargo finishing MoveIntoTransport) can leave an
+	// agent THIS goal still holds pointing at an Army that's gone
+	// (Agent::Get_Is_Dead()). Scoped to just this one goal's own
+	// m_agents/m_matches, not Scheduler::Process_Agent_Changes()'s
+	// scheduler-wide, once-per-outer-cycle sweep.
+	goal_ptr->Remove_Dead_Agents();
+
 	Utility     oldMatchValue   = goal_ptr->Get_Matching_Value();
 
 #if defined(_DEBUG) || defined(USE_LOGGING)

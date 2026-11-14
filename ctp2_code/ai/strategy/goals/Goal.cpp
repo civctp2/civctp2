@@ -1368,6 +1368,41 @@ void Goal::Rollback_Emptied_Transporters()
 	}
 }
 
+// No event runs during Process_Goal_Step()/Execute_Task() itself - it's
+// plain synchronous C++ - but whatever ran in between two GEV_ProcessGoal
+// dispatches for this goal (e.g. some other goal's cargo finishing
+// MoveIntoTransport) can leave an agent this goal still holds - in
+// m_agents (a committed transport/cargo, scanned live by e.g.
+// FindTransporters()) or m_matches (an uncommitted candidate, Commit_Agents()
+// does not clear it out of there) - pointing at an Army that's gone
+// (Agent::Get_Is_Dead()). Scoped to just this one goal's own two lists,
+// unlike Scheduler::Process_Agent_Changes() which walks every agent and
+// every goal and only runs once per outer cycle.
+void Goal::Remove_Dead_Agents()
+{
+	Agent_List::iterator agent_iter = m_agents.begin();
+	while (agent_iter != m_agents.end())
+	{
+		if((*agent_iter)->Get_Is_Dead())
+		{
+			Rollback_Agent(agent_iter); // increases the agent iterator
+			continue;
+		}
+		++agent_iter;
+	}
+
+	Plan_List::iterator match_iter = m_matches.begin();
+	while (match_iter != m_matches.end())
+	{
+		if(match_iter->Get_Agent()->Get_Is_Dead())
+		{
+			match_iter = m_matches.erase(match_iter);
+			continue;
+		}
+		++match_iter;
+	}
+}
+
 bool Goal::Can_Transport_Any_Width_Need(Agent* agent)
 {
 	for
