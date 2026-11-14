@@ -208,6 +208,18 @@ public:
     // scheduler's own iterator safe to terminate.
     bool Has_Executable_Agent() const;
 
+    // True once RallyTroops() has made at least one genuine attempt
+    // for the goal's *current* set of committed agents (GetRallyAgent()
+    // found someone to work with - not just "the function was called").
+    // Reset to false by Rollback_All_Agents(), so a full wipe-and-
+    // recommit always starts this honestly at false again. Replaces the
+    // old per-agent Num() > 1 || HasCargo() test (Compute_Matching_Value's
+    // BAD_UTILITY exemption, Commited_Agents_Need_Orders) - that tested a
+    // static property of the army that can already be true the moment
+    // it's first committed, with no connection to whether *this* goal's
+    // own rallying ever did anything.
+    bool Get_Rally_Attempted() const { return m_rally_attempted; }
+
     // True when at least one non-dead committed agent (other than the
     // current rally anchor, GetRallyAgent() - its own job is to wait or
     // go straight to the goal, never to move toward the rally point
@@ -332,6 +344,7 @@ private:
     GOAL_TYPE                         m_goal_type;
     sint8                             m_playerId;
     bool                              m_needs_sorting;
+    bool                              m_rally_attempted;
 
 #if 0
 public:

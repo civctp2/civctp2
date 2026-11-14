@@ -167,7 +167,8 @@ Goal::Goal()
     m_sub_task                      (SUB_TASK_GOAL),
     m_goal_type                     (GOAL_TYPE_NULL),
     m_playerId                      (PLAYER_UNASSIGNED),
-    m_needs_sorting                 (false)
+    m_needs_sorting                 (false),
+    m_rally_attempted               (false)
 {
 }
 
@@ -186,7 +187,8 @@ Goal::Goal(const Goal &goal)
     m_sub_task                      (goal.m_sub_task),
     m_goal_type                     (goal.m_goal_type),
     m_playerId                      (goal.m_playerId),
-    m_needs_sorting                 (goal.m_needs_sorting)
+    m_needs_sorting                 (goal.m_needs_sorting),
+    m_rally_attempted               (goal.m_rally_attempted)
 {
 }
 
@@ -206,6 +208,7 @@ Goal& Goal::operator= (const Goal &goal)
 	m_agents                     = goal.m_agents;
 	m_combinedUtility            = goal.m_combinedUtility;
 	m_needs_sorting              = goal.m_needs_sorting;
+	m_rally_attempted            = goal.m_rally_attempted;
 	m_target_pos                 = goal.m_target_pos;
 	m_target_city                = goal.m_target_city;
 	m_target_army                = goal.m_target_army;
@@ -1021,34 +1024,18 @@ Utility Goal::Recompute_Matching_Value(Plan_List & matches, const bool update)
 	// over multiple turns via their own RallyComplete()/Is_Satisfied() gate
 	// in Execute_Task, so being under-strength mid-rally shouldn't wipe
 	// every already-committed agent and start over from zero - but only
-	// once the rally has visibly started: an agent whose army already has
-	// more than one unit has already had some grouping happen, and an
-	// agent whose army HasCargo() is actively carrying units toward the
-	// target. A goal that has only ever picked up a single, still-idle,
-	// not-yet-loaded unit hasn't made any real progress; holding onto that
-	// unit indefinitely would just take it away from other uses (e.g.
-	// defense) for nothing.
-	bool rallyInProgress = false;
-	if (goal_record->GetRallyFirst())
-	{
-		for
-		(
-		    Agent_List::const_iterator agent_iter  = m_agents.begin();
-		                               agent_iter != m_agents.end();
-		                             ++agent_iter
-		)
-		{
-			Agent_ptr agent_ptr = (Agent_ptr) *agent_iter;
-			if (agent_ptr->Get_Is_Dead())
-				continue;
-
-			if (agent_ptr->Get_Army()->Num() > 1 || agent_ptr->Get_Army()->HasCargo())
-			{
-				rallyInProgress = true;
-				break;
-			}
-		}
-	}
+	// once the rally has visibly started. Get_Rally_Attempted() (not a
+	// per-agent Num() > 1 || HasCargo() test - that tested a static
+	// property of the army that can already be true the moment it's
+	// first committed, with no connection to whether this goal's own
+	// rallying ever actually did anything, see
+	// scheduler_process_cycles_replacement_idea memory) is true once
+	// RallyTroops() has made a genuine attempt with the current set of
+	// committed agents. A goal that hasn't gotten that far yet hasn't
+	// made any real progress; holding onto its agents indefinitely
+	// would just take them away from other uses (e.g. defense) for
+	// nothing.
+	bool rallyInProgress = goal_record->GetRallyFirst() && Get_Rally_Attempted();
 
 	if
 	  (
@@ -1151,26 +1138,10 @@ bool Goal::Commited_Agents_Need_Orders() const
 	// (Scheduler::Raw_Prioritize_Goals) responds to a true return here by
 	// rolling back every committed agent, which would otherwise scatter an
 	// in-progress rally on every raw-priority pass. Once the rally has
-	// visibly started (same criteria as the BAD_UTILITY exemption in
-	// Recompute_Matching_Value), don't treat idle waiting as needing orders.
-	bool rallyInProgress = false;
-	if (g_theGoalDB->Get(m_goal_type)->GetRallyFirst())
-	{
-		for
-		(
-		    Plan_List::const_iterator   match_iter  = m_matches.begin();
-		                                match_iter != m_matches.end();
-		                              ++match_iter
-		)
-		{
-			if(match_iter->Get_Agent()->Has_Goal(this)
-			&& (match_iter->Get_Agent()->Get_Army()->Num() > 1 || match_iter->Get_Agent()->Get_Army()->HasCargo())
-			){
-				rallyInProgress = true;
-				break;
-			}
-		}
-	}
+	// visibly started (same Get_Rally_Attempted() criteria as the
+	// BAD_UTILITY exemption in Recompute_Matching_Value), don't treat
+	// idle waiting as needing orders.
+	bool rallyInProgress = g_theGoalDB->Get(m_goal_type)->GetRallyFirst() && Get_Rally_Attempted();
 
 	if (rallyInProgress)
 		return false;
@@ -1194,6 +1165,12 @@ bool Goal::Commited_Agents_Need_Orders() const
 
 void Goal::Rollback_All_Agents()
 {
+	// A full wipe - whatever rally progress m_rally_attempted was
+	// protecting is gone with the agents it was committed for; the next
+	// set that gets matched in hasn't been attempted yet and should say
+	// so honestly, not inherit a stale true from before this rollback.
+	m_rally_attempted = false;
+
 	if(m_agents.size() == 0)
 		return;
 
@@ -5496,6 +5473,10 @@ bool Goal::RallyTroops()
 	{
 		return true;
 	}
+
+	// A genuine attempt, not just "the function ran" - see
+	// Get_Rally_Attempted()'s own comment.
+	m_rally_attempted = true;
 
 	MapPoint     rallyPos = rallyAgent->Get_Army()->HasCargo() ? MoveToTarget(rallyAgent) : MoveOutOfCity(rallyAgent);
 	             rallyPos = MoveAwayFromTargetCity(rallyAgent);
