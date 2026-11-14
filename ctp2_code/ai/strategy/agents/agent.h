@@ -123,6 +123,18 @@ public:
 
 	bool CanMove() const { return m_army.IsValid() && m_army->CanMove(); };
 
+	// CanMove() only asks whether this army can move SOMEWHERE (any of
+	// the 8 neighbors) - not whether it can actually afford the specific
+	// next step of whatever path it's already following. A unit that
+	// already moved earlier this turn and is now short of the exact
+	// terrain cost ahead (e.g. 200 without a road, needs a road to drop
+	// that to 50) has CanMove()==true and CurMinMovementPoints()>0 every
+	// single retry pass, yet the real move keeps failing silently -
+	// ArmyMoveEvent's own IsMovePointsEnough(newPos) check (same one
+	// used here) refuses it without spending anything. Returns true
+	// (nothing to judge) when there's no queued move order to check.
+	bool Can_Afford_Next_Move() const;
+
 	// Shared A* solver (PATH_TYPE_TRANSPORT) behind all transport-related
 	// task pathfinding below - it doesn't itself know or care whether the
 	// mover is empty, being picked up, or already loaded.

@@ -1039,3 +1039,19 @@ bool Agent::HasMovePoints() const
 	m_army->CurMinMovementPoints(movePoints);
 	return movePoints >= 1.0;
 }
+
+bool Agent::Can_Afford_Next_Move() const
+{
+	const Order * order = m_army->GetOrder(0);
+	if(!order || order->m_order != UNIT_ORDER_MOVE || !order->m_path || order->m_path->IsEndDir())
+		return true;
+
+	WORLD_DIRECTION dir;
+	order->m_path->GetCurrentDir(dir);
+
+	MapPoint nextPos;
+	if(!Get_Pos().GetNeighborPosition(dir, nextPos))
+		return true;
+
+	return m_army->IsMovePointsEnough(nextPos);
+}

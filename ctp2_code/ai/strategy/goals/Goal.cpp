@@ -4989,11 +4989,17 @@ bool Goal::Has_Agent_Still_Rallying() const
 
 		// Same condition RallyTroops' own loop uses to decide an agent
 		// is genuinely done for the turn (not just done for now) -
-		// mirrored here, not reinvented.
+		// mirrored here, not reinvented. CanMove()/curMovePoints alone
+		// both stay "yes, can move" forever for an agent that already
+		// moved once this turn and is now short of the exact terrain
+		// cost ahead - Can_Afford_Next_Move() checks the real next step
+		// of its actual queued path, same primitive the real move
+		// execution (ArmyMoveEvent) itself uses to silently refuse it.
 		double curMovePoints;
 		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
 
-		if((agent_ptr->CanMove() && curMovePoints > 0.0) || agent_ptr->Get_Army()->HasCargo())
+		if((agent_ptr->CanMove() && curMovePoints > 0.0 && agent_ptr->Can_Afford_Next_Move())
+		|| agent_ptr->Get_Army()->HasCargo())
 		{
 			return true;
 		}
@@ -5039,7 +5045,11 @@ bool Goal::Has_Agent_Still_Boarding() const
 		double curMovePoints;
 		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
 
-		if((agent_ptr->CanMove() && curMovePoints > 0.0) || agent_ptr->Get_Army()->HasCargo())
+		// Same Can_Afford_Next_Move() reasoning as Has_Agent_Still_Rallying()
+		// above - CanMove()/curMovePoints alone can't tell "still has
+		// points" apart from "has points but can't afford the next step".
+		if((agent_ptr->CanMove() && curMovePoints > 0.0 && agent_ptr->Can_Afford_Next_Move())
+		|| agent_ptr->Get_Army()->HasCargo())
 		{
 			return true;
 		}
@@ -5608,8 +5618,20 @@ bool Goal::RallyTroops()
 		// rallyPos yet (same idiom as Has_Agent_Still_Rallying()'s own
 		// Get_Pos() == Get_Target_Pos() check). Observed as an infinite
 		// loop: the same no-op ORDER_MOVE logged forever, same turn.
+		//
+		// Separately: curMovePoints > 0 doesn't mean this agent can
+		// actually afford the specific next step of its own path - a
+		// unit that already moved once this turn and is now short of
+		// the exact terrain cost ahead (road vs. no road, say 50 vs.
+		// 200) gets a real, non-trivial GotoGoalTaskSolution order every
+		// pass that silently fails (ArmyMoveEvent's own
+		// IsMovePointsEnough(newPos) check refuses it) without spending
+		// anything - curMovePoints stays pinned forever. Observed as the
+		// exact same infinite loop even with the rallyPos check above in
+		// place (army 0xd0000069, turn 50, rallyPos 4 tiles away).
+		// Can_Afford_Next_Move() checks that real next step directly.
 		if(agent_ptr->Get_Pos() == rallyPos
-		|| (!agent_ptr->CanMove() || curMovePoints <= 0.0)
+		|| (!agent_ptr->CanMove() || curMovePoints <= 0.0 || !agent_ptr->Can_Afford_Next_Move())
 		&& !agent_ptr->Get_Army()->HasCargo()
 		||  agent_ptr == rallyAgent
 		){
