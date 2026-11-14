@@ -886,6 +886,27 @@ bool Scheduler::Process_Goal_Match()
 		return true;
 	}
 
+	// Unconditional, every call (first visit and every retry alike) -
+	// an agent disabled while deciding one sub-task (the rally anchor,
+	// a move already given, an ungroup order) only ever meant "nothing
+	// more to decide for THAT sub-task", not "done for the rest of this
+	// cycle". Resetting here, before Execute_Task() runs, is what lets
+	// an agent whose sub-task just completed this same chain (rally/
+	// transport/ungroup -> SUB_TASK_GOAL) actually be reconsidered for
+	// its real order, instead of staying skipped by every
+	// Get_Can_Be_Executed() check until next cycle's
+	// Reset_Agent_Execution(). Safe to do unconditionally: the cheap,
+	// already-correct per-agent checks (movement points, rally anchor
+	// identity, GotoGoalTaskSolution's own CheckValidDestination early-
+	// out for an agent already on a valid path) immediately re-disable
+	// anyone with genuinely nothing left, before any real pathfinding
+	// work happens - this doesn't reintroduce the wasted-recomputation
+	// problem those checks exist to avoid. Has_Agent_Still_Rallying()/
+	// Has_Agent_Still_Boarding() don't rely on this flag at all (they
+	// read live position/movement state directly), so resetting it
+	// here doesn't affect their own termination safety either.
+	goal_ptr->Set_Can_Be_Executed(true);
+
 	goal_ptr->Commit_Agents();
 
 	if (Commit_Transporters_For_Goal(goal_ptr))
@@ -988,29 +1009,58 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 				("\t\tGOAL_IN_PROGRESS (goal: %x)\n", goal_ptr));
 
-			// Still rallying, or still rendezvousing a transport with its
-			// cargo (same two-party convergence shape as rallying - the
-			// transport and the cargo are both committed agents of this
-			// same goal, each moving toward the other's boarding point),
-			// and at least one committed agent genuinely has something
-			// left to do this pass (not just nominally mid-rally/boarding
-			// with nobody actually able to act, e.g. every committed
-			// agent garrison-needed) - retry this same goal right away
+			// Still rallying, still rendezvousing a transport with its
+			// cargo, or still ungrouping (all the same shape - at least
+			// one committed agent has something left to do before this
+			// goal can move on) - retry this same goal right away
 			// instead of advancing to the next one. The
 			// Queue_Execute_Orders_For_Goal call just above has already
 			// run this goal's just-given orders, so the retry sees real,
-			// post-move positions and can make further progress itself,
-			// rather than waiting for a whole new scheduler cycle.
-			// Has_Executable_Agent() is what keeps this from looping
-			// forever: Set_Can_Be_Executed(false) only ever gets cleared
-			// again once per outer cycle (Reset_Agent_Execution), so the
-			// set of agents it can see true for only shrinks within one
-			// cycle's chain.
-			if ((goal_ptr->Get_Sub_Task() == SUB_TASK_RALLY ||
-			     goal_ptr->Get_Sub_Task() == SUB_TASK_TRANSPORT_TO_BOARD ||
-			     goal_ptr->Get_Sub_Task() == SUB_TASK_CARGO_TO_BOARD) &&
-			    goal_ptr->Has_Executable_Agent())
+			// post-move/post-ungroup state and can make further progress
+			// itself, rather than waiting for a whole new scheduler cycle.
+			//
+			// SUB_TASK_RALLY uses Has_Agent_Still_Rallying(),
+			// TRANSPORT_TO_BOARD/CARGO_TO_BOARD use Has_Agent_Still_Boarding() -
+			// both computed fresh each call from each agent's own live
+			// position vs. its own Agent::Get_Target_Pos(), plus
+			// movement points, not from Get_Can_Be_Executed(). That flag
+			// only means
+			// "already given a decision this pass" and doesn't reset at
+			// sub-task boundaries, so it isn't the right tool for this
+			// question (see scheduler_process_cycles_replacement_idea
+			// memory).
+			//
+			// SUB_TASK_UNGROUP still uses Has_Executable_Agent() for
+			// now, not yet converted to the same live-state approach
+			// (ungrouping isn't about position, so the same pattern
+			// doesn't directly apply - UnGroupComplete() already
+			// resolves within one retry regardless). That flag keeps
+			// this from looping forever: Set_Can_Be_Executed(false)
+			// only ever gets cleared again once per outer cycle
+			// (Reset_Agent_Execution), so the set of agents it can see
+			// true for only shrinks within one cycle's chain.
+			if ((goal_ptr->Get_Sub_Task() == SUB_TASK_RALLY &&
+			     goal_ptr->Has_Agent_Still_Rallying()) ||
+			    ((goal_ptr->Get_Sub_Task() == SUB_TASK_TRANSPORT_TO_BOARD ||
+			      goal_ptr->Get_Sub_Task() == SUB_TASK_CARGO_TO_BOARD) &&
+			     goal_ptr->Has_Agent_Still_Boarding()) ||
+			    (goal_ptr->Get_Sub_Task() == SUB_TASK_UNGROUP &&
+			     goal_ptr->Has_Executable_Agent()))
 			{
+				// Undo the m_committed_agents += goal_ptr->Get_Agent_Count()
+				// this same call already did back in Process_Goal_Match -
+				// the retry's own Commit_Agents()/+= will count this
+				// goal's agents again from scratch (same agents, or more
+				// if the goal can now take on additional ones), so without
+				// this the goal's already-committed agents would get
+				// counted again on top of themselves on every retry,
+				// inflating m_committed_agents past m_total_agents within
+				// a few iterations. Unlike GOAL_NEEDS_TRANSPORT's own
+				// identical-looking subtraction just below, deliberately
+				// NOT paired with Rollback_All_Agents() here - these
+				// agents are legitimately still committed and mid-task,
+				// not being released back to the general pool.
+				m_committed_agents -= goal_ptr->Get_Agent_Count();
 				return true;
 			}
 

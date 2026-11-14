@@ -4941,6 +4941,101 @@ bool Goal::Has_Executable_Agent() const
 	return false;
 }
 
+bool Goal::Has_Agent_Still_Rallying() const
+{
+	// The anchor's own job (wait here, or go straight to the goal if its
+	// own stack is already full) never involves moving to the rally
+	// point - RallyTroops' own main loop excludes it from this exact
+	// question the same way (agent_ptr == rallyAgent), so re-derive it
+	// here too rather than treating it like a regular mover.
+	Agent_ptr rallyAgent = GetRallyAgent();
+
+	for
+	(
+	    Agent_List::const_iterator agent_iter  = m_agents.begin();
+	                               agent_iter != m_agents.end();
+	                             ++agent_iter
+	)
+	{
+		Agent_ptr agent_ptr = (Agent_ptr) *agent_iter;
+
+		if(agent_ptr->Get_Is_Dead() || agent_ptr == rallyAgent)
+		{
+			continue;
+		}
+
+		if(agent_ptr->Get_Pos() == agent_ptr->Get_Target_Pos())
+		{
+			// Already at the real, reachable endpoint of whatever order
+			// it was last given - nothing left for this one to move
+			// toward right now. Per-agent rather than a single shared
+			// rally point, since that point can itself shift mid-pass
+			// (an overflow split retargets the split-off remainder to a
+			// new point of its own).
+			continue;
+		}
+
+		// Same condition RallyTroops' own loop uses to decide an agent
+		// is genuinely done for the turn (not just done for now) -
+		// mirrored here, not reinvented.
+		double curMovePoints;
+		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
+
+		if((agent_ptr->CanMove() && curMovePoints > 0.0) || agent_ptr->Get_Army()->HasCargo())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool Goal::Has_Agent_Still_Boarding() const
+{
+	for
+	(
+	    Agent_List::const_iterator agent_iter  = m_agents.begin();
+	                               agent_iter != m_agents.end();
+	                             ++agent_iter
+	)
+	{
+		Agent_ptr agent_ptr = (Agent_ptr) *agent_iter;
+
+		if(agent_ptr->Get_Is_Dead() || agent_ptr->Get_Army()->Num() == 0)
+		{
+			continue;
+		}
+
+		if(agent_ptr->Get_Pos() == agent_ptr->Get_Target_Pos())
+		{
+			// Already at the real, reachable endpoint of whatever order
+			// it was last given. Per-agent rather than a single shared
+			// rendezvous point: covers the transport once it reaches
+			// the rendezvous, the cargo once boarded (its position then
+			// tracks wherever the transport is), and - the reason this
+			// isn't just a single goal-level point - a cargo unit that
+			// can't yet occupy a water rendezvous tile until the
+			// transport is actually there. Its Get_Target_Pos() tracks
+			// the real reachable endpoint of its last order (e.g. the
+			// coast), not the far-side boarding tile, so it correctly
+			// reads as "arrived" once it's as close as it can currently
+			// get, instead of comparing against an unreachable exact
+			// point forever.
+			continue;
+		}
+
+		double curMovePoints;
+		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
+
+		if((agent_ptr->CanMove() && curMovePoints > 0.0) || agent_ptr->Get_Army()->HasCargo())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void Goal::GroupTroops()
 {
 	// Maybe sort the agent list by id
@@ -5712,7 +5807,11 @@ bool Goal::UnGroupTroops()
 
 		if (!agent1_ptr->Get_Is_Dead())
 		{
-			if (agent1_ptr->Get_Army().Num() > 1)
+			// Agent::Ungroup_Order() asserts Get_Can_Be_Executed() as a
+			// precondition, same as every other order-giving primitive -
+			// GroupTroops()'s own calls to UnloadCargo()/Group_With()
+			// already guard it this way, this call site was missing it.
+			if (agent1_ptr->Get_Army().Num() > 1 && agent1_ptr->Get_Can_Be_Executed())
 			{
 				agent1_ptr->Ungroup_Order();
 			}
