@@ -5017,9 +5017,17 @@ bool Goal::Has_Agent_Still_Rallying() const
 		// HasCargo() alone isn't earned unless it's actually somewhere
 		// its cargo could disembark right now - see RallyTroops' own
 		// comment (same fix, same army 0xd0000065/turn 63 evidence).
-		if((agent_ptr->CanMove() && curMovePoints > 0.0 && agent_ptr->Get_Can_Be_Executed())
-		|| (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter()))
-		{
+		// Get_Can_Be_Executed() gates BOTH branches, not just the move
+		// one - RallyTroops' valve already folds its own equivalent
+		// cargo exemption together with noProgressSinceLastCheck (see
+		// its own comment, army 0xd00003fa/turn 170), so trusting that
+		// one verdict covers this function's cargo branch too, instead
+		// of this function granting the SAME exemption all over again
+		// independently of whatever RallyTroops just decided.
+		if(agent_ptr->Get_Can_Be_Executed()
+		&& (  (agent_ptr->CanMove() && curMovePoints > 0.0)
+		   || (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter()))
+		){
 			return true;
 		}
 	}
@@ -5083,9 +5091,15 @@ bool Goal::Has_Agent_Still_Boarding() const
 
 		// Same HasCargo()-needs-CargoCanEnter() fix as RallyTroops' own
 		// valve - a stranded carrier with nowhere to unload isn't
-		// earning the exemption just by carrying cargo.
+		// earning the exemption just by carrying cargo. Also gate the
+		// cargo branch on !noProgressSinceLastCheck, same as
+		// RallyTroops' own valve now does (see its comment, army
+		// 0xd00003fa/turn 170) - a carrier stuck mid-transit was
+		// getting exempted here too just because CargoCanEnter()
+		// happened to be true for its current, not-yet-arrived
+		// position.
 		if((agent_ptr->CanMove() && curMovePoints > 0.0 && !noProgressSinceLastCheck)
-		|| (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter()))
+		|| (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter() && !noProgressSinceLastCheck))
 		{
 			return true;
 		}
@@ -5722,8 +5736,23 @@ bool Goal::RallyTroops()
 		// and noProgressSinceLastCheck correctly true throughout) - the
 		// blanket HasCargo() exemption was the only thing still saving
 		// it from the disable below.
+		// noProgressSinceLastCheck already proves this agent's last
+		// attempt achieved nothing, regardless of cargo status - a
+		// stuck-mid-transit carrier (e.g. ZOC/terrain-blocked, nowhere
+		// near rallyPos yet) was getting exempted here just because
+		// CargoCanEnter() happened to be true for its CURRENT (wrong,
+		// not-yet-arrived) position, even though nothing about its
+		// cargo is actually being acted on. Confirmed via a playtest
+		// diagnostic: army 0xd00003fa, pos (54,86) vs. rallyPos
+		// (61,77), cur/last both 300.0000, noProgress correctly true,
+		// yet hasCargo+cargoCanEnter kept exempting it forever. The
+		// exemption's real intent (a transport genuinely out of its
+		// own points but with cargo that could still disembark) is
+		// unaffected - that case never sets noProgressSinceLastCheck
+		// in the first place unless it's ALSO stuck, in which case it
+		// shouldn't be exempt either.
 		bool const stillHasCargoBusiness =
-		    agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter();
+		    agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter() && !noProgressSinceLastCheck;
 
 		if(agent_ptr->Get_Pos() == rallyPos
 		|| (!agent_ptr->CanMove() || curMovePoints <= 0.0 || noProgressSinceLastCheck)
