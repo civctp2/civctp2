@@ -2326,6 +2326,23 @@ bool Scheduler::Add_Transport_Matches_For_Goal
 	)
 	{
 		Agent* agent = (*agent_iter);
+
+		// This loop walks Scheduler::m_agents - the scheduler-wide pool,
+		// not this goal's own (already Remove_Dead_Agents()-cleaned)
+		// m_agents/m_matches - looking for transport candidates. An
+		// agent here can die between one GEV_ProcessGoal dispatch and
+		// the next (progressive execution) the same way any other
+		// candidate scan can; Scheduler::Process_Agent_Changes() only
+		// sweeps this list once per outer cycle, not every dispatch.
+		// Observed as a SIGSEGV (ArmyData::CanMoveIntoThisTransport,
+		// via Can_Transport_Any_Width_Need dereferencing
+		// agent->Get_Army() for a just-deleted army, army 0xd00000b7)
+		// turn 69.
+		if(agent->Get_Is_Dead())
+		{
+			continue;
+		}
+
 		if ( (k_Goal_SquadClass_CanTransport_Bit & agent->Get_Squad_Class()) !=
 			  k_Goal_SquadClass_CanTransport_Bit )
 			  continue;
