@@ -5050,17 +5050,28 @@ bool Goal::Has_Agent_Still_Boarding() const
 		double curMovePoints;
 		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
 
-		// Has_Agent_Still_Rallying() now also guards against an agent
-		// that has points but can't afford its own next step's terrain
-		// cost (see its own comment) - that fix is RallyTroops-specific
-		// (it's the one tracking the agent's own move-points reading
-		// across passes), and this sub-task's order-giving is a
-		// different code path (GotoTransportTaskSolution et al.) not
-		// audited for the same gap, so left as-is rather than reusing
-		// Get_Can_Be_Executed() here without knowing it means the same
-		// thing in that path.
-		if((agent_ptr->CanMove() && curMovePoints > 0.0)
-		|| agent_ptr->Get_Army()->HasCargo())
+		// Confirmed via a playtest diagnostic to hit the exact same gap
+		// as Has_Agent_Still_Rallying() (see its own comment) - a ZOC
+		// "Move Failure" (CanMoveIntoCell) or an unaffordable next step
+		// both leave curMovePoints unchanged without ever advancing
+		// Get_Pos(), and CanMove()/curMovePoints alone can't tell that
+		// apart from genuinely still progressing. This sub-task's own
+		// order-giving (GotoTransportTaskSolution et al.) isn't audited
+		// closely enough to reuse Get_Can_Be_Executed() the way
+		// RallyTroops' valve does, but there's only one reader/writer
+		// of Get_Last_Move_Points() for this sub-task (this function
+		// alone, once per pass) so comparing and recording it directly
+		// here, with no intermediate step, is safe.
+		bool const noProgressSinceLastCheck =
+		    agent_ptr->Get_Last_Move_Points() >= 0.0
+		 && agent_ptr->Get_Last_Move_Points() == curMovePoints;
+		agent_ptr->Set_Last_Move_Points(curMovePoints);
+
+		// Same HasCargo()-needs-CargoCanEnter() fix as RallyTroops' own
+		// valve - a stranded carrier with nowhere to unload isn't
+		// earning the exemption just by carrying cargo.
+		if((agent_ptr->CanMove() && curMovePoints > 0.0 && !noProgressSinceLastCheck)
+		|| (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter()))
 		{
 			return true;
 		}
