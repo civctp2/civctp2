@@ -4992,14 +4992,19 @@ bool Goal::Has_Agent_Still_Rallying() const
 		// mirrored here, not reinvented. CanMove()/curMovePoints alone
 		// both stay "yes, can move" forever for an agent that already
 		// moved once this turn and is now short of the exact terrain
-		// cost ahead - Can_Afford_Next_Move() checks the real next step
-		// of its actual queued path, same primitive the real move
-		// execution (ArmyMoveEvent) itself uses to silently refuse it.
+		// cost ahead, so they can't be recomputed independently here -
+		// Get_Can_Be_Executed() instead trusts RallyTroops' own, richer
+		// verdict (it just ran, same pass, moments ago, and compares
+		// this agent's own move-points reading across passes to catch
+		// exactly this case - see its own comment).
 		double curMovePoints;
 		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
 
-		if((agent_ptr->CanMove() && curMovePoints > 0.0 && agent_ptr->Can_Afford_Next_Move())
-		|| agent_ptr->Get_Army()->HasCargo())
+		// HasCargo() alone isn't earned unless it's actually somewhere
+		// its cargo could disembark right now - see RallyTroops' own
+		// comment (same fix, same army 0xd0000065/turn 63 evidence).
+		if((agent_ptr->CanMove() && curMovePoints > 0.0 && agent_ptr->Get_Can_Be_Executed())
+		|| (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter()))
 		{
 			return true;
 		}
@@ -5045,10 +5050,16 @@ bool Goal::Has_Agent_Still_Boarding() const
 		double curMovePoints;
 		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
 
-		// Same Can_Afford_Next_Move() reasoning as Has_Agent_Still_Rallying()
-		// above - CanMove()/curMovePoints alone can't tell "still has
-		// points" apart from "has points but can't afford the next step".
-		if((agent_ptr->CanMove() && curMovePoints > 0.0 && agent_ptr->Can_Afford_Next_Move())
+		// Has_Agent_Still_Rallying() now also guards against an agent
+		// that has points but can't afford its own next step's terrain
+		// cost (see its own comment) - that fix is RallyTroops-specific
+		// (it's the one tracking the agent's own move-points reading
+		// across passes), and this sub-task's order-giving is a
+		// different code path (GotoTransportTaskSolution et al.) not
+		// audited for the same gap, so left as-is rather than reusing
+		// Get_Can_Be_Executed() here without knowing it means the same
+		// thing in that path.
+		if((agent_ptr->CanMove() && curMovePoints > 0.0)
 		|| agent_ptr->Get_Army()->HasCargo())
 		{
 			return true;
@@ -5629,10 +5640,35 @@ bool Goal::RallyTroops()
 		// anything - curMovePoints stays pinned forever. Observed as the
 		// exact same infinite loop even with the rallyPos check above in
 		// place (army 0xd0000069, turn 50, rallyPos 4 tiles away).
-		// Can_Afford_Next_Move() checks that real next step directly.
+		// Can't inspect the failed order itself after the fact (its own
+		// companion GEV_ClearOrders always beats the next retry pass to
+		// it - confirmed via a playtest diagnostic), so compare this
+		// reading against its own value as of the last check instead -
+		// unchanged while not yet arrived means that last attempt
+		// demonstrably achieved nothing. One pass of lag the first time
+		// this starts (sentinel/first reading can't be "unchanged" yet),
+		// not an infinite one.
+		bool const noProgressSinceLastCheck =
+		    agent_ptr->Get_Last_Move_Points() >= 0.0
+		 && agent_ptr->Get_Last_Move_Points() == curMovePoints;
+		agent_ptr->Set_Last_Move_Points(curMovePoints);
+
+		// HasCargo() alone exempted a transport from ever being judged
+		// stuck, on the assumption it might still have cargo-related
+		// business (unloading) left even with 0 move points - but that
+		// exemption is only actually earned while it's somewhere its
+		// cargo could disembark right now; otherwise it's just dead
+		// weight. Observed as an infinite loop in its own right (army
+		// 0xd0000065, turn 63, 10000+ retries, both curMovePoints<=0.0
+		// and noProgressSinceLastCheck correctly true throughout) - the
+		// blanket HasCargo() exemption was the only thing still saving
+		// it from the disable below.
+		bool const stillHasCargoBusiness =
+		    agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter();
+
 		if(agent_ptr->Get_Pos() == rallyPos
-		|| (!agent_ptr->CanMove() || curMovePoints <= 0.0 || !agent_ptr->Can_Afford_Next_Move())
-		&& !agent_ptr->Get_Army()->HasCargo()
+		|| (!agent_ptr->CanMove() || curMovePoints <= 0.0 || noProgressSinceLastCheck)
+		&& !stillHasCargoBusiness
 		||  agent_ptr == rallyAgent
 		){
 			agent_ptr->Set_Can_Be_Executed(false);

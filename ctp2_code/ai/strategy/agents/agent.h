@@ -123,17 +123,25 @@ public:
 
 	bool CanMove() const { return m_army.IsValid() && m_army->CanMove(); };
 
-	// CanMove() only asks whether this army can move SOMEWHERE (any of
-	// the 8 neighbors) - not whether it can actually afford the specific
-	// next step of whatever path it's already following. A unit that
-	// already moved earlier this turn and is now short of the exact
-	// terrain cost ahead (e.g. 200 without a road, needs a road to drop
-	// that to 50) has CanMove()==true and CurMinMovementPoints()>0 every
-	// single retry pass, yet the real move keeps failing silently -
-	// ArmyMoveEvent's own IsMovePointsEnough(newPos) check (same one
-	// used here) refuses it without spending anything. Returns true
-	// (nothing to judge) when there's no queued move order to check.
-	bool Can_Afford_Next_Move() const;
+	// CanMove()/CurMinMovementPoints() alone can't tell "still has
+	// usable points" apart from "has points, but every attempt to use
+	// them keeps failing" - e.g. a unit that already moved once this
+	// turn and is now short of the exact terrain cost of the one step
+	// it actually needs (a road dropping 200 to 50, say). The real move
+	// execution (ArmyMoveEvent's own IsMovePointsEnough(newPos) check)
+	// then silently refuses it without spending anything, so
+	// CurMinMovementPoints() stays pinned forever - the order itself
+	// can't be inspected after the fact either, since PerformOrderHere
+	// queues its own companion GEV_ClearOrders right behind it, which
+	// fires before the next retry pass ever gets to look (confirmed via
+	// a playtest diagnostic: GetOrder(0) always NULL by then). Comparing
+	// the points reading itself against its own value as of the last
+	// check does: unchanged across two passes while not yet arrived
+	// means the last attempt demonstrably achieved nothing. Sentinel
+	// (negative) means "nothing recorded yet" so the very first check
+	// can't false-positive as stuck.
+	double Get_Last_Move_Points() const { return m_last_move_points; }
+	void Set_Last_Move_Points(const double & points) { m_last_move_points = points; }
 
 	// Shared A* solver (PATH_TYPE_TRANSPORT) behind all transport-related
 	// task pathfinding below - it doesn't itself know or care whether the
@@ -233,6 +241,7 @@ private:
 	sint32         m_playerId;
 	sint32         m_targetOrder;
 	MapPoint       m_targetPos;
+	double         m_last_move_points;
 	SQUAD_CLASS    m_squad_class;
 	sint16         m_agent_type;
 	bool           m_can_be_executed;

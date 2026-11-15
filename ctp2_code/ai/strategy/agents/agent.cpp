@@ -78,6 +78,7 @@ Agent::Agent()
     m_playerId          (PLAYER_UNASSIGNED),
     m_targetOrder       (OrderRecord::INDEX_INVALID),
     m_targetPos         (),
+    m_last_move_points  (-1.0),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -94,6 +95,7 @@ Agent::Agent(const Army & army)
     m_playerId          (army->GetOwner()),
     m_targetOrder       (OrderRecord::INDEX_INVALID),
     m_targetPos         (),
+    m_last_move_points  (-1.0),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -145,6 +147,7 @@ Agent::Agent(const Agent & an_Original)
     m_playerId          (an_Original.m_playerId),
     m_targetOrder       (an_Original.m_targetOrder),
     m_targetPos         (an_Original.m_targetPos),
+    m_last_move_points  (an_Original.m_last_move_points),
     m_squad_class       (an_Original.m_squad_class),
     m_agent_type        (an_Original.m_agent_type),
     m_can_be_executed   (true),                            // Bound to a goal, which is just a reference
@@ -1040,18 +1043,3 @@ bool Agent::HasMovePoints() const
 	return movePoints >= 1.0;
 }
 
-bool Agent::Can_Afford_Next_Move() const
-{
-	const Order * order = m_army->GetOrder(0);
-	if(!order || order->m_order != UNIT_ORDER_MOVE || !order->m_path || order->m_path->IsEndDir())
-		return true;
-
-	WORLD_DIRECTION dir;
-	order->m_path->GetCurrentDir(dir);
-
-	MapPoint nextPos;
-	if(!Get_Pos().GetNeighborPosition(dir, nextPos))
-		return true;
-
-	return m_army->IsMovePointsEnough(nextPos);
-}
