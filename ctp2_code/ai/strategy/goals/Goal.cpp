@@ -4744,7 +4744,21 @@ bool Goal::GotoGoalTaskSolution(Agent_ptr the_army, MapPoint & goal_pos)
 	     &&   g_theWorld->IsOnSameContinent(goal_pos, the_army->Get_Pos())
 	     &&   the_army->Get_Army()->Num() + g_theWorld->GetCell(goal_pos)->GetNumUnits() > k_MAX_ARMY_SIZE)
 	{
-		the_army->UnloadCargo();
+		// Same cargo-no-progress hazard as RallyTroops' own UnloadCargo()
+		// call (see Agent::Get_Last_Cargo_Num()'s comment) - cargo that
+		// boarded this same turn can't be unloaded this same turn, and
+		// this call has no Get_Can_Be_Executed() guard at all, so it
+		// would otherwise retry every single pass forever.
+		sint32 const cargoNum = the_army->Get_Army()->GetCargoNum();
+		bool const cargoNoProgressSinceLastCheck =
+		    the_army->Get_Last_Cargo_Num() >= 0
+		 && the_army->Get_Last_Cargo_Num() == cargoNum;
+		the_army->Set_Last_Cargo_Num(cargoNum);
+
+		if(!cargoNoProgressSinceLastCheck)
+		{
+			the_army->UnloadCargo();
+		}
 	}
 	else
 	{
@@ -5128,11 +5142,29 @@ void Goal::GroupTroops()
 
 			if(agent1_ptr->Get_Pos() == agent2_ptr->Get_Pos())
 			{
-				if(agent1_ptr->CargoCanEnter())
+				// Same cargo-no-progress hazard as RallyTroops' own
+				// UnloadCargo() call (see Agent::Get_Last_Cargo_Num()'s
+				// comment) - cargo that boarded this same turn can't be
+				// unloaded this same turn. Tracked and recorded for
+				// both agents regardless of which branch below actually
+				// ends up taken, same as RallyTroops' own single check.
+				sint32 const cargoNum1 = agent1_ptr->Get_Army()->GetCargoNum();
+				bool const agent1NoProgress =
+				    agent1_ptr->Get_Last_Cargo_Num() >= 0
+				 && agent1_ptr->Get_Last_Cargo_Num() == cargoNum1;
+				agent1_ptr->Set_Last_Cargo_Num(cargoNum1);
+
+				sint32 const cargoNum2 = agent2_ptr->Get_Army()->GetCargoNum();
+				bool const agent2NoProgress =
+				    agent2_ptr->Get_Last_Cargo_Num() >= 0
+				 && agent2_ptr->Get_Last_Cargo_Num() == cargoNum2;
+				agent2_ptr->Set_Last_Cargo_Num(cargoNum2);
+
+				if(agent1_ptr->CargoCanEnter() && !agent1NoProgress)
 				{
 					agent1_ptr->UnloadCargo();
 				}
-				else if(agent2_ptr->CargoCanEnter())
+				else if(agent2_ptr->CargoCanEnter() && !agent2NoProgress)
 				{
 					agent2_ptr->UnloadCargo();
 				}
@@ -5548,10 +5580,26 @@ bool Goal::RallyTroops()
 	MapPoint     rallyPos = rallyAgent->Get_Army()->HasCargo() ? MoveToTarget(rallyAgent) : MoveOutOfCity(rallyAgent);
 	             rallyPos = MoveAwayFromTargetCity(rallyAgent);
 
+	// Cargo that boarded its transport this same turn genuinely cannot
+	// be unloaded again this same turn (confirmed by the user - a real
+	// game rule) - ExecuteUnloadOrder's own checks then silently refuse
+	// every single call, consuming nothing, and (same as every other
+	// case this session) Set_Can_Be_Executed(false) alone doesn't stop
+	// the retry since Process_Goal_Match resets it every pass. Compare
+	// GetCargoNum() against its own value as of the last check, same
+	// idiom as the move-points comparison above/below - see
+	// Get_Last_Cargo_Num()'s own comment.
+	sint32 const cargoNum = rallyAgent->Get_Army()->GetCargoNum();
+	bool const cargoNoProgressSinceLastCheck =
+	    rallyAgent->Get_Last_Cargo_Num() >= 0
+	 && rallyAgent->Get_Last_Cargo_Num() == cargoNum;
+	rallyAgent->Set_Last_Cargo_Num(cargoNum);
+
 	if(rallyPos == rallyAgent->Get_Pos()
 	&& rallyAgent->Get_Army()->HasCargo()
 	&& rallyAgent->CargoCanEnter()
 	&& rallyAgent->Get_Can_Be_Executed()
+	&& !cargoNoProgressSinceLastCheck
 	){
 		rallyAgent->UnloadCargo();
 	}

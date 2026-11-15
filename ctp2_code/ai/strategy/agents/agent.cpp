@@ -79,6 +79,7 @@ Agent::Agent()
     m_targetOrder       (OrderRecord::INDEX_INVALID),
     m_targetPos         (),
     m_last_move_points  (-1.0),
+    m_last_cargo_num    (-1),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -96,6 +97,7 @@ Agent::Agent(const Army & army)
     m_targetOrder       (OrderRecord::INDEX_INVALID),
     m_targetPos         (),
     m_last_move_points  (-1.0),
+    m_last_cargo_num    (-1),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -148,6 +150,7 @@ Agent::Agent(const Agent & an_Original)
     m_targetOrder       (an_Original.m_targetOrder),
     m_targetPos         (an_Original.m_targetPos),
     m_last_move_points  (an_Original.m_last_move_points),
+    m_last_cargo_num    (an_Original.m_last_cargo_num),
     m_squad_class       (an_Original.m_squad_class),
     m_agent_type        (an_Original.m_agent_type),
     m_can_be_executed   (true),                            // Bound to a goal, which is just a reference

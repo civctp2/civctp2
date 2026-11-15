@@ -143,6 +143,21 @@ public:
 	double Get_Last_Move_Points() const { return m_last_move_points; }
 	void Set_Last_Move_Points(const double & points) { m_last_move_points = points; }
 
+	// Same idiom as Get/Set_Last_Move_Points(), for UnloadCargo()'s own
+	// retry-in-place hazard: cargo that boarded its transport this same
+	// turn genuinely cannot be unloaded again this same turn (confirmed
+	// by the user - a real game rule, not a bug), so
+	// ExecuteUnloadOrder's own max_debark-style checks silently refuse
+	// it every single call, consuming nothing. CargoCanEnter() can't
+	// catch this - it's a pure terrain/movement-type compatibility
+	// check, unrelated to occupancy or turn timing. Comparing this
+	// army's own GetCargoNum() reading against its value as of the
+	// last check catches it the same way, regardless of the exact
+	// reason the attempt failed. Sentinel (negative) means "nothing
+	// recorded yet".
+	sint32 Get_Last_Cargo_Num() const { return m_last_cargo_num; }
+	void Set_Last_Cargo_Num(const sint32 & cargoNum) { m_last_cargo_num = cargoNum; }
+
 	// Shared A* solver (PATH_TYPE_TRANSPORT) behind all transport-related
 	// task pathfinding below - it doesn't itself know or care whether the
 	// mover is empty, being picked up, or already loaded.
@@ -242,6 +257,7 @@ private:
 	sint32         m_targetOrder;
 	MapPoint       m_targetPos;
 	double         m_last_move_points;
+	sint32         m_last_cargo_num;
 	SQUAD_CLASS    m_squad_class;
 	sint16         m_agent_type;
 	bool           m_can_be_executed;
