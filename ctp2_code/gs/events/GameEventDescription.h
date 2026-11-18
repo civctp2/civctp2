@@ -294,6 +294,7 @@ GameEventDescription g_eventDescriptions[] =
 	EVENT(ProcessMatches,             "Perform one pass through match list, executing matches.","%P%i")
 	EVENT(ProcessGoal,                "Process one goal match from the scheduler's match list.","%P%i")
 	EVENT(FinishMatches,              "Finish one pass through the match list, after every goal has been processed.","%P%i")
+	EVENT(ReconsiderGoal,             "Give one already-committed goal another look, outside the main match-list pass (e.g. after one of its own agents revealed something new mid-execution).","%a")
 
 	EVENT(NewNegotiationEvent,        "A new negotiation history event has been added", "%P%P")
 

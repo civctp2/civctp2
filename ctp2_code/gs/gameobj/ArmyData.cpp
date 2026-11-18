@@ -8284,7 +8284,17 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 				{
 					ClearOrders();
 					m_addOrdersAI = false;
-					Scheduler::s_needAnotherCycle = true;
+
+					// Used to just set Scheduler::s_needAnotherCycle,
+					// restarting this whole player's entire match-list
+					// pass from the top. Queuing this instead gives just
+					// the one goal that owns this army (if any, re-
+					// derived fresh when the event actually fires, not
+					// captured here) another look - see
+					// scheduler_process_cycles_replacement_idea memory.
+					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ReconsiderGoal,
+					                       GEA_Army, Army(m_id),
+					                       GEA_End);
 				}
 			}
 

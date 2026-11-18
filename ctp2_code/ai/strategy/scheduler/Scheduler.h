@@ -180,6 +180,17 @@ public:
 	// call.
 	bool Process_Goal_Step();
 
+	// Gives one already-committed goal another look outside the main
+	// m_goal_iter-driven pass - e.g. via GEV_ReconsiderGoal, queued when
+	// one of its own agents reveals something new mid-execution (see
+	// scheduler_process_cycles_replacement_idea memory). Does NOT touch
+	// m_goal_iter or m_committed_agents - this goal's commitment
+	// accounting was already settled by whichever Process_Goal_Match()
+	// call originally committed it; this only lets it reconsider the
+	// order it already gave, via the same Execute_Goal_Orders() path
+	// Process_Goal_Match() itself uses for that part.
+	void Reconsider_Goal(const Goal_ptr & goal_ptr);
+
 	void Add_New_Goal(const Goal & new_goal);
 
 	void Associate_Goals_With_Sub_Goals();
@@ -217,8 +228,6 @@ public:
 	void ResetTransport();
 
 	Sorted_Goal_List GetGoalsOfType(const GOAL_TYPE & type) { return m_goals_of_type[type]; };
-
-	static bool                  s_needAnotherCycle;
 
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	void PrintAllGoals() const;
@@ -291,6 +300,18 @@ private:
 	// must return true immediately. Returns false when the goal didn't
 	// need a transporter, or got one - caller should keep going.
 	bool Commit_Transporters_For_Goal(const Goal_ptr & goal_ptr);
+
+	// The part of Process_Goal_Match's own per-goal body that's safe to
+	// run again for an ALREADY-committed goal, outside the main
+	// m_goal_iter-driven pass (see Reconsider_Goal, public above) -
+	// gives the goal its decision (Execute_Task()) and queues whatever
+	// orders came of it. Caller's responsibility that
+	// goal_ptr->Get_Agent_Count() > 0 first (same precondition
+	// Execute_Task() itself asserts) - Process_Goal_Match() already
+	// guarantees this via its own commitment bookkeeping;
+	// Reconsider_Goal() checks it explicitly since it skips that
+	// bookkeeping entirely.
+	GOAL_RESULT Execute_Goal_Orders(const Goal_ptr & goal_ptr);
 
 	// Once Execute_Task() has given all of this goal's orders, tail-queue
 	// a GEV_BeginTurnExecute for each of the goal's committed agents, so

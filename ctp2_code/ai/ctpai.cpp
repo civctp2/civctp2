@@ -621,7 +621,6 @@ STDEHANDLER(CtpAi_BeginSchedulerEvent)
 	scheduler.Sort_Goals();
 	DPRINTF(k_DBG_AI, ("//  elapsed time = %d ms\n", (GetTickCount() - t1)));
 
-	Scheduler::s_needAnotherCycle = false;
 	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ProcessMatches,
 						   GEA_Player, playerId,
 						   GEA_Int, 0,
@@ -721,10 +720,6 @@ STDEHANDLER(CtpAi_FinishMatchesEvent)
 	if (!args->GetInt(0, cycle))
 		return GEV_HD_Continue;
 
-	sint32 diff_cycles = 0;
-	if (g_theGameSettings->GetDifficulty() == (g_theDifficultyDB->NumRecords() - 1))
-		diff_cycles = 2;
-
 	Player *    player_ptr = g_player[playerId];
 	Scheduler & scheduler  = Scheduler::GetScheduler(playerId);
 
@@ -738,53 +733,90 @@ STDEHANDLER(CtpAi_FinishMatchesEvent)
 	// below) is still caught by GameEventManager::EndTurnRequest's own
 	// per-army catch-all pass, called further down.
 
-	// Modified by Martin Gühmann so that this can be exposed to const.txt
-	if ( cycle < g_theConstDB->Get(0)->GetMaxMatchListCycles() + diff_cycles || Scheduler::s_needAnotherCycle)
+	// A single Match_Resources pass through the sorted goal list is
+	// sufficient - a goal can only ever free agents for *lower*-ranked
+	// goals (a higher-ranked one already took whatever it needed/
+	// preferred before a later, lower-ranked goal could fail and roll
+	// anything back), and those still get their turn as m_goal_iter
+	// keeps moving forward within this same pass. The old repeat here
+	// (re-walking the whole list from the top, up to
+	// GetMaxMatchListCycles() + diff_cycles times) bought nothing a
+	// single forward pass doesn't already get right, and multiplied
+	// every per-agent failure (including any path-failure dialog) by
+	// however many cycles ran - observed directly: a genuinely stuck
+	// ship's ~58 failed goal matches repeated identically on cycle 2,
+	// cycle 3, etc. Scheduler::s_needAnotherCycle's own job (something
+	// changed mid-pass, take another look) is now GEV_ReconsiderGoal,
+	// queued right where s_needAnotherCycle used to be set
+	// (ArmyData.cpp's reveal-during-move handling) - scoped to just the
+	// one goal whose agent revealed something, not a global restart.
+	// See scheduler_process_cycles_replacement_idea memory.
+	if(player_ptr->IsRobot())
 	{
-		Scheduler::s_needAnotherCycle = false;
-		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ProcessMatches,
-							   GEA_Player, playerId,
-							   GEA_Int, cycle,
-							   GEA_End);
-	}
-	else
-	{
-		if(player_ptr->IsRobot())
+		if (player_ptr->GetGaiaController() &&
+			player_ptr->GetGaiaController()->CanStartCountdown())
 		{
-			if (player_ptr->GetGaiaController() &&
-				player_ptr->GetGaiaController()->CanStartCountdown())
-			{
-				player_ptr->GetGaiaController()->StartCountdown();
-			}
-
-			const StrategyRecord & strategy =
-				Diplomat::GetDiplomat(playerId).GetCurrentStrategy();
-
-			sint32 count;
-			strategy.GetDisbandArmyCount(count);
-
-			scheduler.DisbandObsoleteArmies(count);
-
-			CtpAi::ExecuteOpportunityActions(playerId);
+			player_ptr->GetGaiaController()->StartCountdown();
 		}
 
-		if (playerId != NewTurnCount::GetStopPlayer())
+		const StrategyRecord & strategy =
+			Diplomat::GetDiplomat(playerId).GetCurrentStrategy();
+
+		sint32 count;
+		strategy.GetDisbandArmyCount(count);
+
+		scheduler.DisbandObsoleteArmies(count);
+
+		CtpAi::ExecuteOpportunityActions(playerId);
+	}
+
+	if (playerId != NewTurnCount::GetStopPlayer())
+	{
+		Assert(playerId == g_selected_item->GetCurPlayer());
+		if (playerId == g_selected_item->GetCurPlayer())
 		{
-			Assert(playerId == g_selected_item->GetCurPlayer());
-			if (playerId == g_selected_item->GetCurPlayer())
+			if(!g_network.IsActive() || g_network.IsLocalPlayer(playerId))
 			{
-				if(!g_network.IsActive() || g_network.IsLocalPlayer(playerId))
+				if(!g_network.IsClient() ||
+					(g_network.IsClient() && player_ptr->IsRobot()))
 				{
-					if(!g_network.IsClient() ||
-						(g_network.IsClient() && player_ptr->IsRobot()))
-					{
-						DPRINTF(k_DBG_GAMESTATE, ("AI End turn, %d\n", playerId));
-						g_gevManager->EndTurnRequest();
-					}
+					DPRINTF(k_DBG_GAMESTATE, ("AI End turn, %d\n", playerId));
+					g_gevManager->EndTurnRequest();
 				}
 			}
 		}
 	}
+
+	return GEV_HD_Continue;
+}
+
+STDEHANDLER(CtpAi_ReconsiderGoalEvent)
+{
+	// Replaces Scheduler::s_needAnotherCycle's old job (something changed
+	// mid-pass, take another look) - queued right where that flag used to
+	// be set (ArmyData.cpp, when a move reveals a unit), scoped to just
+	// the one goal whose agent did the revealing, instead of restarting
+	// the whole match-list pass. Re-derives the agent's current goal
+	// fresh here rather than capturing a Goal_ptr at the point the event
+	// was queued - same "look up by id, don't trust a potentially-stale
+	// reference" discipline as Goal::Remove_Dead_Agents() and
+	// Scheduler::Add_Transport_Matches_For_Goal's own dead-agent check
+	// (see scheduler_process_cycles_replacement_idea memory) - whatever
+	// ran between queueing this event and it actually firing could have
+	// changed or ended this agent's commitment entirely.
+	Army army;
+	if (!args->GetArmy(0, army) || !army.IsValid())
+		return GEV_HD_Continue;
+
+	Agent * agent = army->GetAgent();
+	if (agent == NULL)
+		return GEV_HD_Continue;
+
+	Goal_ptr goal_ptr = agent->Get_Goal();
+	if (goal_ptr == NULL)
+		return GEV_HD_Continue;
+
+	Scheduler::GetScheduler(army->GetOwner()).Reconsider_Goal(goal_ptr);
 
 	return GEV_HD_Continue;
 }
@@ -948,6 +980,10 @@ void CtpAi::InitializeEvents()
 	g_gevManager->AddCallback(GEV_FinishMatches,
 		GEV_PRI_Primary,
 		&s_CtpAi_FinishMatchesEvent);
+
+	g_gevManager->AddCallback(GEV_ReconsiderGoal,
+		GEV_PRI_Primary,
+		&s_CtpAi_ReconsiderGoalEvent);
 
 	g_gevManager->AddCallback(GEV_CaptureCity,
 		GEV_PRI_Pre,

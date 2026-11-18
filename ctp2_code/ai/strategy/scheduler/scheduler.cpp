@@ -124,8 +124,6 @@ uint32 Scheduler::m_neutralRegardCache        =  0;
 sint32 Scheduler::m_allyRegardCachedPlayer    = -1;
 uint32 Scheduler::m_allyRegardCache           =  0;
 
-bool   Scheduler::s_needAnotherCycle          =  false;
-
 void Scheduler::ResizeAll(const PLAYER_INDEX & newMaxPlayerId)
 {
 	s_theSchedulers.resize(newMaxPlayerId);
@@ -949,9 +947,23 @@ bool Scheduler::Process_Goal_Match()
 		return true;
 	}
 
-	// g_player[m_playerId]->IsRobot() is a trivial inline accessor - cheap
-	// enough to just re-derive here instead of threading a move_armies
-	// parameter/member through from Match_Resources.
+	GOAL_RESULT result = Execute_Goal_Orders(goal_ptr);
+
+	return Dispatch_Goal_Result(goal_ptr, result);
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//  Execute_Goal_Orders
+//
+//  See its own declaration comment in Scheduler.h. g_player[m_playerId]->
+//  IsRobot() is a trivial inline accessor - cheap enough to just re-derive
+//  here instead of threading a move_armies parameter/member through from
+//  Match_Resources.
+//
+//////////////////////////////////////////////////////////////////////////
+GOAL_RESULT Scheduler::Execute_Goal_Orders(const Goal_ptr & goal_ptr)
+{
 	bool const isRobot = g_player[m_playerId]->IsRobot();
 	GOAL_RESULT result = isRobot ? goal_ptr->Execute_Task() : GOAL_IN_PROGRESS;
 
@@ -960,7 +972,27 @@ bool Scheduler::Process_Goal_Match()
 		Queue_Execute_Orders_For_Goal(goal_ptr);
 	}
 
-	return Dispatch_Goal_Result(goal_ptr, result);
+	return result;
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//  Reconsider_Goal
+//
+//  See its own declaration comment in Scheduler.h.
+//
+//////////////////////////////////////////////////////////////////////////
+void Scheduler::Reconsider_Goal(const Goal_ptr & goal_ptr)
+{
+	goal_ptr->Remove_Dead_Agents();
+
+	if (goal_ptr->Get_Agent_Count() == 0)
+	{
+		return;
+	}
+
+	goal_ptr->Set_Can_Be_Executed(true);
+	Execute_Goal_Orders(goal_ptr);
 }
 
 //////////////////////////////////////////////////////////////////////////
