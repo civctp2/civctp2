@@ -417,6 +417,26 @@ void Goal::Rollback_Agent(Agent_List::iterator & agent_iter)
 
 	Assert(agent_ptr);
 
+	// TEMP DIAGNOSTIC (2026-11-18) - every path that releases an agent
+	// from a goal funnels through here (both Rollback_Agent overloads).
+	// Catching cargo state at the exact moment of release, to find
+	// whether a transport still carrying this goal's cargo ever gets
+	// rolled back while loaded - a Navajoa GOAL_GARRISON goal was seen
+	// releasing a Karavelle with 3 units still aboard, which then got
+	// picked up fresh (not stolen) by an unrelated GOAL_DEFEND goal and
+	// stranded the cargo when it ran out of movement en route.
+	if(agent_ptr->Get_Army().IsValid())
+	{
+		sint32 cargoTransports = 0, cargoMax = 0, cargoEmpty = 0;
+		agent_ptr->Get_Army()->GetCargo(cargoTransports, cargoMax, cargoEmpty);
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("ROLLBACKDIAG goal %x goal_type %d player %d army 0x%lx pos (%d,%d) hasCargo %d cargoNum %d max %d empty %d\n",
+		     this, m_goal_type, m_playerId, agent_ptr->Get_Army().m_id,
+		     agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+		     agent_ptr->Get_Army()->HasCargo(), agent_ptr->Get_Army()->GetCargoNum(),
+		     cargoMax, cargoEmpty));
+	}
+
 	if(!agent_ptr->Get_Is_Dead()
 	&&  g_player[m_playerId]
 	&&  g_player[m_playerId]->IsRobot()
@@ -5024,6 +5044,16 @@ bool Goal::Has_Agent_Still_Rallying() const
 		// one verdict covers this function's cargo branch too, instead
 		// of this function granting the SAME exemption all over again
 		// independently of whatever RallyTroops just decided.
+		// TEMP DIAGNOSTIC (2026-11-18) - find out which branch/agent
+		// keeps this goal "in progress" forever with no outer cycle
+		// cap to ever interrupt it.
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("RALLYSTILLDIAG goal %x army 0x%lx pos (%d,%d) target (%d,%d) canMove %d cur %.4f hasCargo %d cargoCanEnter %d canExec %d\n",
+		     this, agent_ptr->Get_Army().m_id, agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+		     agent_ptr->Get_Target_Pos().x, agent_ptr->Get_Target_Pos().y,
+		     agent_ptr->CanMove(), curMovePoints, agent_ptr->Get_Army()->HasCargo(),
+		     agent_ptr->CargoCanEnter(), agent_ptr->Get_Can_Be_Executed()));
+
 		if(agent_ptr->Get_Can_Be_Executed()
 		&& (  (agent_ptr->CanMove() && curMovePoints > 0.0)
 		   || (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter()))
@@ -5098,6 +5128,17 @@ bool Goal::Has_Agent_Still_Boarding() const
 		// getting exempted here too just because CargoCanEnter()
 		// happened to be true for its current, not-yet-arrived
 		// position.
+		// TEMP DIAGNOSTIC (2026-11-18) - find out which branch/agent
+		// keeps this goal "in progress" forever with no outer cycle
+		// cap to ever interrupt it.
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("BOARDDIAG goal %x army 0x%lx pos (%d,%d) target (%d,%d) canMove %d cur %.4f last %.4f noProgress %d hasCargo %d cargoCanEnter %d canExec %d\n",
+		     this, agent_ptr->Get_Army().m_id, agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+		     agent_ptr->Get_Target_Pos().x, agent_ptr->Get_Target_Pos().y,
+		     agent_ptr->CanMove(), curMovePoints, agent_ptr->Get_Last_Move_Points(),
+		     noProgressSinceLastCheck, agent_ptr->Get_Army()->HasCargo(), agent_ptr->CargoCanEnter(),
+		     agent_ptr->Get_Can_Be_Executed()));
+
 		if((agent_ptr->CanMove() && curMovePoints > 0.0 && !noProgressSinceLastCheck)
 		|| (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter() && !noProgressSinceLastCheck))
 		{

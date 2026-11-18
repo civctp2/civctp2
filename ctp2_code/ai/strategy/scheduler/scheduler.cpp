@@ -1082,13 +1082,24 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			// only ever gets cleared again once per outer cycle
 			// (Reset_Agent_Execution), so the set of agents it can see
 			// true for only shrinks within one cycle's chain.
-			if ((goal_ptr->Get_Sub_Task() == SUB_TASK_RALLY &&
-			     goal_ptr->Has_Agent_Still_Rallying()) ||
-			    ((goal_ptr->Get_Sub_Task() == SUB_TASK_TRANSPORT_TO_BOARD ||
+			bool const stillRallying = goal_ptr->Get_Sub_Task() == SUB_TASK_RALLY &&
+			     goal_ptr->Has_Agent_Still_Rallying();
+			bool const stillBoarding = (goal_ptr->Get_Sub_Task() == SUB_TASK_TRANSPORT_TO_BOARD ||
 			      goal_ptr->Get_Sub_Task() == SUB_TASK_CARGO_TO_BOARD) &&
-			     goal_ptr->Has_Agent_Still_Boarding()) ||
-			    (goal_ptr->Get_Sub_Task() == SUB_TASK_UNGROUP &&
-			     goal_ptr->Has_Executable_Agent()))
+			     goal_ptr->Has_Agent_Still_Boarding();
+			bool const stillUngrouping = goal_ptr->Get_Sub_Task() == SUB_TASK_UNGROUP &&
+			     goal_ptr->Has_Executable_Agent();
+
+			// TEMP DIAGNOSTIC (2026-11-18) - a goal can now loop forever
+			// with no outer cycle cap to ever interrupt it. Find out
+			// which sub_task/check is keeping this one "in progress"
+			// forever with zero order-giving activity logged.
+			DPRINTF(k_DBG_GAMESTATE,
+			    ("NOCAPDIAG goal %x sub_task %d rallying %d boarding %d ungrouping %d agents %zu\n",
+			     goal_ptr, (int)goal_ptr->Get_Sub_Task(), stillRallying, stillBoarding, stillUngrouping,
+			     goal_ptr->Get_Agent_Count()));
+
+			if (stillRallying || stillBoarding || stillUngrouping)
 			{
 				// Undo the m_committed_agents += goal_ptr->Get_Agent_Count()
 				// this same call already did back in Process_Goal_Match -
