@@ -790,14 +790,22 @@ bool Scheduler::Commit_Transporters_For_Goal(const Goal_ptr & goal_ptr)
 		return false;
 	}
 
-	// Be careful here
-	sint16 transNum = goal_ptr->Get_Transporters_Num();
 	goal_ptr->Commit_Transport_Agents();
 
-	if(goal_ptr->Get_Transporters_Num() < 1
-	|| transNum == goal_ptr->Get_Transporters_Num()
-	){
-		// Has to be modified for partial transport
+	// Used to also fail (and Rollback_Matches_For_Goal -> Rollback_All_
+	// Agents()) whenever this call didn't add a NEW transporter
+	// (transNum == Get_Transporters_Num()), even when the goal already
+	// had nonzero transport capacity committed from an earlier retry -
+	// e.g. a transporter that already has this goal's own cargo boarded.
+	// That unconditionally discarded the existing, perfectly good
+	// commitment just because no ADDITIONAL transporter was found this
+	// round, stranding its cargo once the now-"free" transporter got
+	// picked up by an unrelated goal. Only truly fail when the goal ends
+	// this call with no transport capacity at all - this is the "partial
+	// transport" case the old "Has to be modified" comment already
+	// flagged as unhandled; now partial is the kept case, not discarded.
+	if(goal_ptr->Get_Transporters_Num() < 1)
+	{
 		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 			("\t\tGOAL_FAILED Not enough transporters (goal: %x)\n", goal_ptr));
 
@@ -1164,8 +1172,22 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 				{
 					AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 						("\t\t Transporters found.\n"));
+					// Used to Rollback_All_Agents() here, meant to let the
+					// retry's Commit_Agents() re-evaluate which cargo should
+					// board now that a transporter exists (e.g. a different,
+					// closer cargo candidate) - but nothing actually
+					// implements that re-evaluation, so the rollback only
+					// ever threw away whatever was already correctly
+					// committed, including a transporter that already has
+					// this goal's own cargo boarded from an earlier retry -
+					// which then got freed into the general agent pool and
+					// picked up by an unrelated goal, stranding its cargo.
+					// Commit_Agents() already skips any agent that
+					// Has_Any_Goal(), so just leaving the existing commitment
+					// alone and letting the retry add the new transporter on
+					// top of it is enough - still need to undo this pass's
+					// own += before the retry's Commit_Agents() repeats it.
 					m_committed_agents -= goal_ptr->Get_Agent_Count();
-					goal_ptr->Rollback_All_Agents(); // No we don't want to report this to the build list
 					return true;
 				}
 			} // if m_out_of_transports is true, we just fail like in the original code
@@ -1202,8 +1224,19 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 				("%s (goal: %x)\n", buffer, goal_ptr));
 #endif
+			// keepLoadedTransports=true: these five results all mean
+			// something localized went wrong (one agent's path failed,
+			// the goal over-committed, etc.), not that the goal itself
+			// is invalid - unlike GOAL_COMPLETE's own rollback (goal's
+			// target died/became unavailable, nothing left to protect).
+			// A transport that already has this goal's own cargo
+			// boarded shouldn't be set loose over a failure elsewhere -
+			// see Rollback_All_Agents()'s own comment and
+			// scheduler_process_cycles_replacement_idea memory (the
+			// Navajoa GOAL_GARRISON cargo-stranding case).
 			m_committed_agents -= goal_ptr->Get_Agent_Count();
-			Rollback_Matches_For_Goal(goal_ptr);
+			Rollback_Matches_For_Goal(goal_ptr, true);
+			m_committed_agents += goal_ptr->Get_Agent_Count();
 
 			break;
 		}
@@ -1869,6 +1902,16 @@ void Scheduler::Raw_Prioritize_Goals()
 							|| goal_ptr->Commited_Agents_Need_Orders()
 							)
 					{
+						// This goal is still the winning priority - a full,
+						// honest per-turn reevaluation, by design (the user's
+						// framing: the goal should stay free to pick other
+						// units, including a different transporter, and
+						// should arrive at the same conclusion most of the
+						// time if nothing relevant changed; if it doesn't,
+						// that's a separate bug in the matching/scoring
+						// itself to chase if actually observed, not
+						// something to paper over here by exempting loaded
+						// transports from reconsideration).
 						goal_ptr->Rollback_All_Agents();
 					}
 				}
@@ -2317,7 +2360,8 @@ void Scheduler::Remove_Invalid_Matches_For_Agent
 
 void Scheduler::Rollback_Matches_For_Goal
 (
-    const Goal_ptr & goal
+    const Goal_ptr & goal,
+    bool keepLoadedTransports
 )
 {
 #if defined(_DEBUG) || defined(USE_LOGGING)
@@ -2347,7 +2391,7 @@ void Scheduler::Rollback_Matches_For_Goal
 	AI_DPRINTF(log,  m_playerId, goalType, -1, ("\t%d agents to roll back for Goal %x, %s.\n", goal->Get_Agent_Count(), goal, g_theGoalDB->Get(goalType)->GetNameText()));
 #endif
 
-	goal->Rollback_All_Agents();
+	goal->Rollback_All_Agents(keepLoadedTransports);
 }
 
 bool Scheduler::Add_Transport_Matches_For_Goal

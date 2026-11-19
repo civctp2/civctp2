@@ -1183,7 +1183,7 @@ bool Goal::Commited_Agents_Need_Orders() const
 	return false;
 }
 
-void Goal::Rollback_All_Agents()
+void Goal::Rollback_All_Agents(bool keepLoadedTransports)
 {
 	// A full wipe - whatever rally progress m_rally_attempted was
 	// protecting is gone with the agents it was committed for; the next
@@ -1210,14 +1210,27 @@ void Goal::Rollback_All_Agents()
 	// negative before this loop even started).
 	Recompute_Current_Attacking_Strength();
 
-	Agent_List::iterator agent_iter;
-	for
-	(
-	      agent_iter  = m_agents.begin();
-	      agent_iter != m_agents.end();
-	      Rollback_Agent(agent_iter)
-	)
+	Agent_List::iterator agent_iter = m_agents.begin();
+	while (agent_iter != m_agents.end())
 	{
+		Agent_ptr agent_ptr = *agent_iter;
+
+		if (keepLoadedTransports && !agent_ptr->Get_Is_Dead() && agent_ptr->Get_Army()->HasCargo())
+		{
+			++agent_iter;
+			continue;
+		}
+
+		Rollback_Agent(agent_iter); // increases the agent iterator
+	}
+
+	if (keepLoadedTransports)
+	{
+		// Some agents were deliberately kept committed (already-loaded
+		// transports) - m_current_attacking_strength still legitimately
+		// reflects their contribution, so the "every agent is gone"
+		// invariant below doesn't apply to this call.
+		return;
 	}
 
 	if (!m_current_attacking_strength.NothingNeeded())
