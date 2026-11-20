@@ -5849,8 +5849,36 @@ bool Goal::RallyTroops()
 			// actually needs one AND losing this agent would drop the
 			// count to zero, not merely below what was originally needed.
 			strength -= agent_ptr->Get_Squad_Strength();
-			if(strength.HasEnough(m_current_needed_strength)
-			&& (m_current_needed_strength.Get_Transport() <= 0 || strength.Get_Transport() >= 1))
+
+			// No reason to abort the whole rally over losing this one
+			// agent if some other already-committed agent qualifies to
+			// go without grouping (e.g. a unit got bombed away last
+			// turn, but the rest of the stack is already at the city) -
+			// same helper Execute_Task()'s own hastogowithoutgrouping
+			// check uses, just not gated behind GetNeverSatisfied()
+			// here: being next to the target with enough strength on
+			// its own makes the overall shortfall moot regardless of
+			// goal type.
+			bool canGoWithoutGrouping = false;
+			for
+			(
+			    Agent_List::const_iterator check_iter  = m_agents.begin();
+			                               check_iter != m_agents.end();
+			                             ++check_iter
+			)
+			{
+				Agent_ptr check_ptr = (Agent_ptr) *check_iter;
+
+				if(!check_ptr->Get_Is_Dead() && CanGoWithoutGrouping(check_ptr))
+				{
+					canGoWithoutGrouping = true;
+					break;
+				}
+			}
+
+			if(canGoWithoutGrouping
+			|| (strength.HasEnough(m_current_needed_strength)
+			 && (m_current_needed_strength.Get_Transport() <= 0 || strength.Get_Transport() >= 1)))
 			{
 				continue;
 			}
