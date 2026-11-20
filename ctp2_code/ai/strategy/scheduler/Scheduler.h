@@ -251,9 +251,7 @@ private:
 	void Remove_Matches_For_Agent( const Agent_ptr & agent );
 	void Remove_Invalid_Matches_For_Agent(const Agent_ptr & agent);
 
-	// keepLoadedTransports forwards to Goal::Rollback_All_Agents() - see
-	// its own comment.
-	void Rollback_Matches_For_Goal(const Goal_ptr & goal_ptr, bool keepLoadedTransports = false);
+	void Rollback_Matches_For_Goal(const Goal_ptr & goal_ptr);
 
 	Goal_List::iterator Reprioritize_Goal(Goal_List::iterator &goal_iter);
 

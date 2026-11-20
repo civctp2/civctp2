@@ -162,14 +162,7 @@ public:
 
     bool CanGoalBeReevaluated() const;
     bool Commited_Agents_Need_Orders() const;
-    // keepLoadedTransports: skip rolling back any non-dead agent that
-    // currently HasCargo() - a transport already ferrying this goal's own
-    // cargo shouldn't be set loose into the general agent pool just
-    // because some OTHER, unrelated agent's task failed (one agent's
-    // path failure, over-commitment, etc.) - see
-    // scheduler_process_cycles_replacement_idea memory. Default false
-    // keeps every existing call site's behavior unchanged.
-    void Rollback_All_Agents(bool keepLoadedTransports = false);
+    void Rollback_All_Agents();
     void Commit_Agents();
     void Commit_Transport_Agents();
     void Remove_Matches();

@@ -1224,19 +1224,8 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 				("%s (goal: %x)\n", buffer, goal_ptr));
 #endif
-			// keepLoadedTransports=true: these five results all mean
-			// something localized went wrong (one agent's path failed,
-			// the goal over-committed, etc.), not that the goal itself
-			// is invalid - unlike GOAL_COMPLETE's own rollback (goal's
-			// target died/became unavailable, nothing left to protect).
-			// A transport that already has this goal's own cargo
-			// boarded shouldn't be set loose over a failure elsewhere -
-			// see Rollback_All_Agents()'s own comment and
-			// scheduler_process_cycles_replacement_idea memory (the
-			// Navajoa GOAL_GARRISON cargo-stranding case).
 			m_committed_agents -= goal_ptr->Get_Agent_Count();
-			Rollback_Matches_For_Goal(goal_ptr, true);
-			m_committed_agents += goal_ptr->Get_Agent_Count();
+			Rollback_Matches_For_Goal(goal_ptr);
 
 			break;
 		}
@@ -2360,8 +2349,7 @@ void Scheduler::Remove_Invalid_Matches_For_Agent
 
 void Scheduler::Rollback_Matches_For_Goal
 (
-    const Goal_ptr & goal,
-    bool keepLoadedTransports
+    const Goal_ptr & goal
 )
 {
 #if defined(_DEBUG) || defined(USE_LOGGING)
@@ -2391,7 +2379,7 @@ void Scheduler::Rollback_Matches_For_Goal
 	AI_DPRINTF(log,  m_playerId, goalType, -1, ("\t%d agents to roll back for Goal %x, %s.\n", goal->Get_Agent_Count(), goal, g_theGoalDB->Get(goalType)->GetNameText()));
 #endif
 
-	goal->Rollback_All_Agents(keepLoadedTransports);
+	goal->Rollback_All_Agents();
 }
 
 bool Scheduler::Add_Transport_Matches_For_Goal
