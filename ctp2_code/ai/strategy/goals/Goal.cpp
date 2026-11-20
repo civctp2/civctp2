@@ -5838,9 +5838,19 @@ bool Goal::RallyTroops()
 		// Send units to rally position
 		if(!GotoGoalTaskSolution(agent_ptr, rallyPos))
 		{
-			// @ToDo: Check for transports, too.
+			// HasEnough() doesn't look at Get_Transport() at all (see
+			// Squad_Strength::HasEnough()), so losing this agent could
+			// silently drop the goal's transport capacity to zero without
+			// ever being caught here. Since partial transport is now
+			// accepted (Scheduler::Commit_Transporters_For_Goal only
+			// requires at least one transporter, not full capacity - see
+			// scheduler_process_cycles_replacement_idea memory), the bar
+			// here is the same: only abort over transport if the goal
+			// actually needs one AND losing this agent would drop the
+			// count to zero, not merely below what was originally needed.
 			strength -= agent_ptr->Get_Squad_Strength();
-			if(strength.HasEnough(m_current_needed_strength))
+			if(strength.HasEnough(m_current_needed_strength)
+			&& (m_current_needed_strength.Get_Transport() <= 0 || strength.Get_Transport() >= 1))
 			{
 				continue;
 			}
