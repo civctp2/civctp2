@@ -304,6 +304,14 @@ private:
 
     bool RallyComplete() const;
 
+    // True if agent_ptr is already at or next to its own target and
+    // carries enough of the goal's strength on its own (more than 2/3 of
+    // a full stack, or more than the goal's currently tracked unit count)
+    // that it doesn't need to wait for the rest of the goal's agents to
+    // group up with it first. Shared by Execute_Task()'s
+    // hastogowithoutgrouping check and RallyTroops()'s own abort check.
+    bool CanGoWithoutGrouping(const Agent_ptr & agent_ptr) const;
+
     MapPoint MoveToTarget(Agent_ptr rallyAgent);
     MapPoint MoveOutOfCity(Agent_ptr rallyAgent);
     MapPoint MoveTransportOutOfCity(Agent_ptr transport, Agent_ptr cargo);

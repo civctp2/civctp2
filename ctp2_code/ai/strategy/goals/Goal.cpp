@@ -3013,6 +3013,20 @@ Utility Goal::Compute_Raw_Priority()
 	return m_raw_priority;
 }
 
+bool Goal::CanGoWithoutGrouping(const Agent_ptr & agent_ptr) const
+{
+	// Add this condition to avoid that a 12 units army with SEIGE goal retreat
+	// at 1 tile near the city, because it has left 1 unit and has to group with
+	// another one. I Think it is better to go on an seige the city (if there is
+	// more than 2/3 left, if more than 8 units).
+	MapPoint const target_pos  = Get_Target_Pos(agent_ptr->Get_Army());
+	MapPoint const current_pos = agent_ptr->Get_Pos();
+
+	return MapPoint::GetSquaredDistance(target_pos, current_pos) <= 1
+	    && (agent_ptr->Get_Army()->Num() > (2*k_MAX_ARMY_SIZE/3)
+	     || agent_ptr->Get_Army()->Num() > m_current_attacking_strength.Get_Unit_Count());
+}
+
 GOAL_RESULT Goal::Execute_Task()
 {
 	if(IsTotallyComplete())
@@ -3062,22 +3076,8 @@ GOAL_RESULT Goal::Execute_Task()
 		{
 			Agent_ptr    agent_ptr       = (Agent_ptr) *agent_iter;
 
-			// Add this condition to avoid that a 12 units army with SEIGE goal retreat
-			// at 1 tile near the city, because it has left 1 unit and has to group with
-			// another one. I Think it is better to go on an seige the city (if there is
-			// more than 2/3 left, if more than 8 units).
 			/// @ToDo: Reconsider NeverSatisfied
-			MapPoint     target__pos     = Get_Target_Pos(agent_ptr->Get_Army());
-			MapPoint     current_pos     = agent_ptr->Get_Pos();
-
-			if
-			  (
-			      MapPoint::GetSquaredDistance(target__pos, current_pos) <= 1
-			   && (
-			           agent_ptr->Get_Army()->Num() > (2*k_MAX_ARMY_SIZE/3)
-			        || agent_ptr->Get_Army()->Num() > m_current_attacking_strength.Get_Unit_Count()
-			      )
-			  )
+			if(CanGoWithoutGrouping(agent_ptr))
 			{
 				hastogowithoutgrouping = true;
 				break;
