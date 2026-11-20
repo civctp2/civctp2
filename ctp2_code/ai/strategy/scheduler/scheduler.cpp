@@ -1191,6 +1191,20 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 					return true;
 				}
 			} // if m_out_of_transports is true, we just fail like in the original code
+
+			// Reached either because this call's own search just failed,
+			// or because an earlier goal already proved the pool empty
+			// this pass (m_out_of_transports) and this one's search was
+			// skipped entirely. Either way, if this goal already has at
+			// least one transporter committed (partial transport,
+			// possibly already loaded with cargo from an earlier retry),
+			// don't let "couldn't find one MORE" fail the whole goal and
+			// roll back what it already has - leave it for a later turn
+			// instead, same as if nothing more needed doing this pass.
+			if(goal_ptr->Get_Transporters_Num() >= 1)
+			{
+				break;
+			}
 		}
 		case GOAL_FAILED:
 		case GOAL_FAILED_TOO_EXPENSIVE:

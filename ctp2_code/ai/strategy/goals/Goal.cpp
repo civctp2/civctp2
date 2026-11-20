@@ -3167,10 +3167,30 @@ GOAL_RESULT Goal::Execute_Task()
 
 			if(!GotoGoalTaskSolution(agent_ptr, pos))
 			{
-				if(Needs_Transporter() && Get_Transporters_Num() < 1)
+				// Partial transport is now accepted (Scheduler::Commit_
+				// Transporters_For_Goal only requires at least one
+				// transporter, not full capacity), but Needs_Transporter()
+				// can still be true afterward (more cargo still wants a
+				// ride) - check it first, regardless of how many
+				// transporters are already committed, so the goal keeps
+				// actively searching for more via Dispatch_Goal_Result's
+				// GOAL_NEEDS_TRANSPORT case (Add_Transport_Matches_For_Goal
+				// is only ever called from there) instead of settling
+				// permanently for whatever it happened to find first.
+				if(Needs_Transporter())
 				{
 					Set_Needs_Transporter(agent_ptr);
 					return GOAL_NEEDS_TRANSPORT;
+				}
+				else if(Get_Transporters_Num() >= 1)
+				{
+					// Doesn't need any more transport, but already has at
+					// least one committed (possibly already loaded with
+					// cargo from an earlier retry) - this one straggler's
+					// own path failure is unrelated to transport, so leave
+					// it for a later retry instead of failing the whole
+					// goal and rolling back what's already working.
+					continue;
 				}
 				else
 				{
