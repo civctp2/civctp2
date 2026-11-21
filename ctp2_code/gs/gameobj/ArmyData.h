@@ -182,6 +182,7 @@ public:
     bool IsEntrenched() const;
     bool IsEntrenching() const;
     bool CanEntrench() const;
+    bool CargoCanEntrench() const;
     void Entrench();
     void Detrench();
     bool CanPatrol() const;

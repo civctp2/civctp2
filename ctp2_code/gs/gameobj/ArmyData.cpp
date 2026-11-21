@@ -1072,6 +1072,29 @@ bool ArmyData::CanEntrench() const
 	return true;
 }
 
+// Returns true if this army has cargo and every cargo unit can entrench.
+// A loaded transport's own hull is what sits in m_array, but it's the
+// cargo that actually fights/garrisons (see Compute_Squad_Class's
+// CharacterizeCargo switch) - so an OnlyFortifiable goal should judge a
+// loaded transport by its cargo, not by the hull's own CanEntrench.
+bool ArmyData::CargoCanEntrench() const
+{
+	for(sint32 i = 0; i < m_nElements; i++)
+	{
+		UnitDynamicArray const * cargo = m_array[i].AccessData()->GetCargoList();
+
+		if (cargo)
+		{
+			for(sint32 j = 0; j < cargo->Num(); j++)
+			{
+				if (!cargo->Access(j)->CanEntrench())
+					return false;
+			}
+		}
+	}
+	return true;
+}
+
 // Entrench (fortify) this army
 void ArmyData::Entrench()
 {

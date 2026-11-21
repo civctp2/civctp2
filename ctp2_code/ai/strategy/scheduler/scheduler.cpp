@@ -2270,7 +2270,12 @@ void Scheduler::Add_New_Matches_For_Goal
 		if(hasInField && g_theWorld->HasCity(agent->Get_Army()->RetPos()))
 			continue;
 
-		if(g_theGoalDB->Get(type)->GetOnlyFortifiable() && !agent->Get_Army()->CanEntrench())
+		if
+		  (
+		       g_theGoalDB->Get(type)->GetOnlyFortifiable()
+		   && !agent->Get_Army()->CanEntrench()
+		   && !(agent->Get_Army()->HasCargo() && agent->Get_Army()->CargoCanEntrench())
+		  )
 			continue;
 
 		goal_ptr->Add_Match(agent, update_match_value);
@@ -2305,7 +2310,12 @@ void Scheduler::Add_New_Matches_For_Agent
 		if(g_theGoalDB->Get(i)->GetInField() && g_theWorld->HasCity(agent->Get_Army()->RetPos()))
 			continue;
 
-		if(g_theGoalDB->Get(i)->GetOnlyFortifiable() && !agent->Get_Army()->CanEntrench())
+		if
+		  (
+		       g_theGoalDB->Get(i)->GetOnlyFortifiable()
+		   && !agent->Get_Army()->CanEntrench()
+		   && !(agent->Get_Army()->HasCargo() && agent->Get_Army()->CargoCanEntrench())
+		  )
 			continue;
 
 		for
