@@ -244,7 +244,14 @@ private:
 	    const bool       update_match_value = true
 	);
 
-	void Add_New_Matches_For_Agent(const Agent_ptr & agent);
+	// exemptGoal: skip the Get_Matches_Num()==0 check for this one goal
+	// specifically (still added as a match even if its own match list is
+	// currently empty) - for the goal the agent was just committed to
+	// before a squad-class change evicted it, so it's not permanently
+	// excluded from ever being reconsidered for its own ongoing mission
+	// just because its match list happened to be empty at that exact
+	// moment. See scheduler_process_cycles_replacement_idea memory.
+	void Add_New_Matches_For_Agent(const Agent_ptr & agent, const Goal_ptr & exemptGoal = NULL);
 
 	void Remove_Matches_For_Goal( const Goal_ptr & goal );
 

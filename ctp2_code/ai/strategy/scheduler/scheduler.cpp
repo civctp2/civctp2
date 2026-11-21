@@ -434,8 +434,20 @@ void Scheduler::Process_Agent_Changes()
 		if(old_class != new_class)
 		{
 			AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, -1, -1,("Squad Class for agent %9x (%9x) change, replace matches\n", theAgent, theAgent->Get_Army().m_id));
+
+			// A squad-class change can be the direct, expected result of
+			// this agent fulfilling its OWN current goal (e.g. a
+			// transport boarding cargo - see Agent::Compute_Squad_Class(),
+			// which characterizes a loaded army by its cargo's stats
+			// instead of its own) - save which goal that was before
+			// Remove_Matches_For_Agent() evicts it, so Add_New_Matches_
+			// For_Agent() can still offer it back to that same goal even
+			// if that goal's own match list happens to be empty right
+			// now (its Get_Matches_Num()==0 skip exists to avoid
+			// reconsidering a dormant goal, which this one isn't).
+			Goal_ptr previousGoal = theAgent->Get_Goal();
 			Remove_Matches_For_Agent(theAgent);
-			Add_New_Matches_For_Agent(theAgent);
+			Add_New_Matches_For_Agent(theAgent, previousGoal);
 		}
 		else
 		{
@@ -2274,7 +2286,8 @@ void Scheduler::Add_New_Matches_For_Goal
 //////////////////////////////////////////////////////////////////////////////////////////////
 void Scheduler::Add_New_Matches_For_Agent
 (
-    const Agent_ptr & agent
+    const Agent_ptr & agent,
+    const Goal_ptr & exemptGoal
 )
 {
 	SQUAD_CLASS squad_class = agent->Get_Squad_Class();
@@ -2301,7 +2314,7 @@ void Scheduler::Add_New_Matches_For_Agent
 		                     goal_iter != goal_list.end();
 		                   ++goal_iter
 		){
-			if(goal_iter->second->Get_Matches_Num() == 0)
+			if(goal_iter->second->Get_Matches_Num() == 0 && goal_iter->second != exemptGoal)
 				continue;
 
 			if(goal_iter->second->IsInvalid())
