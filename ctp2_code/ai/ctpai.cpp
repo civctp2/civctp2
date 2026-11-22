@@ -816,6 +816,19 @@ STDEHANDLER(CtpAi_ReconsiderGoalEvent)
 	if (goal_ptr == NULL)
 		return GEV_HD_Continue;
 
+	// The reveal-during-move handler that queued this event (ArmyData.cpp,
+	// MoveUnits) set m_addOrdersAI false specifically to stop this same
+	// move loop from re-adding an order to itself - but AutoAddOrders/
+	// AutoAddOrdersWrongTurn/AddOrders all check that same flag for a
+	// robot player, so it also silently drops the fresh order this event
+	// exists to give. That flag otherwise only gets reset by
+	// Scheduler::Process_Agent_Changes()'s once-per-outer-cycle sweep, not
+	// per GEV_ReconsiderGoal firing - without resetting it here, the
+	// reconsideration below is a no-op and the army sits idle with
+	// movement points left until the next cycle (observed in-game: a
+	// ship stops on revealing a unit and never resumes that turn).
+	army->SetAICanAddOrders();
+
 	Scheduler::GetScheduler(army->GetOwner()).Reconsider_Goal(goal_ptr);
 
 	return GEV_HD_Continue;
