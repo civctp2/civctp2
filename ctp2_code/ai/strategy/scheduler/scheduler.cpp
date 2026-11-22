@@ -1620,7 +1620,19 @@ void Scheduler::Add_New_Agent(const Agent_ptr & new_agent)
 		new_agent->Compute_Squad_Class();
 		Add_Agent(new_agent);
 
-		Add_New_Matches_For_Agent(new_agent);
+		// A brand-new agent can already be hard-committed to a goal here -
+		// see Agent::Agent's one-shot "transfer goal" hint, consumed before
+		// Add_New_Agent is ever called, for cargo debarked from a transport
+		// that was working a goal. Matching it against every other goal
+		// below is exactly what let a different, needier goal poach it the
+		// same cycle (Commit_Agent_Common only blocks a steal while the
+		// agent still has a goal, and matching doesn't check that at all) -
+		// its goal already decided its fate, so leave it out of the
+		// free-for-all entirely instead of letting it compete.
+		if(!new_agent->Has_Any_Goal())
+		{
+			Add_New_Matches_For_Agent(new_agent);
+		}
 	}
 }
 

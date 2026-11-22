@@ -852,6 +852,38 @@ STDEHANDLER(CtpAi_TransportLoaded)
 	return GEV_HD_Continue;
 }
 
+// Runs Post (after ArmyFinishUnloadEvent has already physically moved the
+// cargo off the transport) so a transport that just delivered everything
+// its own goal needed is released from that goal right away, instead of
+// waiting for the once-a-turn Scheduler::Rollback_Emptied_Transporters()
+// sweep. That sweep runs once, early in the next turn - too late once a
+// different goal has already boarded a brand-new passenger onto this same
+// still-"committed" transport within the current turn (observed: the
+// transport's own goal, unaware its cargo now belongs elsewhere, just sees
+// "I'm at my target, unload" again next turn and dumps the new passenger
+// right back out, over and over). Reuses Rollback_Emptied_Transporters()'s
+// own Pretest_Bid-based "still needed" check rather than duplicating it.
+STDEHANDLER(CtpAi_FinishUnloadEvent)
+{
+	Army transportArmy;
+	if(!args->GetArmy(0, transportArmy)) return GEV_HD_Continue;
+
+	if(!transportArmy.IsValid())
+		return GEV_HD_Continue;
+
+	Agent * agent = transportArmy->GetAgent();
+	if(agent == NULL)
+		return GEV_HD_Continue;
+
+	Goal_ptr goal = agent->Get_Goal();
+	if(goal != NULL)
+	{
+		goal->Rollback_Emptied_Transporters();
+	}
+
+	return GEV_HD_Continue;
+}
+
 STDEHANDLER(CtpAi_ImprovementComplete) // Not regenerated after reload
 {
 	sint32 owner;
@@ -1025,6 +1057,10 @@ void CtpAi::InitializeEvents()
 	g_gevManager->AddCallback(GEV_MoveIntoTransport,
 		GEV_PRI_Pre,
 		&s_CtpAi_TransportLoaded);
+
+	g_gevManager->AddCallback(GEV_FinishUnload,
+		GEV_PRI_Post,
+		&s_CtpAi_FinishUnloadEvent);
 
 	g_gevManager->AddCallback(GEV_ImprovementComplete,
 		GEV_PRI_Post,
