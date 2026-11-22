@@ -2480,13 +2480,23 @@ bool Scheduler::Add_Transport_Matches_For_Goal
 		sint32 max        = 0;
 		sint32 empty      = 0;
 
-		if(!agent->Has_Any_Goal())
+		// A ship already committed to this same goal, still with spare
+		// cargo capacity, is heading to the exact same destination as
+		// whatever's being ferried for it already - safe to top off with
+		// another passenger instead of leaving that capacity unused and
+		// making the next waiting agent hunt for its own, separately
+		// scarce, fully-empty ship. A ship committed to a DIFFERENT goal
+		// is excluded as before (via Has_Any_Goal() below) - it really
+		// could go somewhere else, so it's not safe to assume here.
+		bool const alreadyOursWithRoom = agent->Get_Goal() == goal_ptr;
+
+		if(!agent->Has_Any_Goal() || alreadyOursWithRoom)
 		{
 			agent->Get_Army()->GetCargo(transports, max, empty);
 		}
 
 		if(empty > 0
-		&& max == empty // Must be empty otherwise the reansporter would go somewhere else or is already in the agent list
+		&& (max == empty || alreadyOursWithRoom) // fully empty for a new ship; already ours needs only spare room
 		&& goal_ptr->CanReachTargetContinent(agent)
 		&& goal_ptr->Add_Transport_Match(agent)
 		){
