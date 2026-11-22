@@ -3179,6 +3179,16 @@ GOAL_RESULT Goal::Execute_Task()
 				// permanently for whatever it happened to find first.
 				if(Needs_Transporter())
 				{
+					// Which agent gets flagged here is whichever m_agents
+					// happens to iterate to first this pass - see if that's
+					// a different agent turn to turn even when the
+					// top-ranked candidates' own scores barely move (the
+					// "boat changes its mind" investigation).
+					AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, agent_ptr->Get_Army().m_id,
+					    ("\t\tSet_Needs_Transporter: goal %x (%s) flags agent %9x (%9x) at (%d,%d) for ride to (%d,%d)\n",
+					     this, g_theGoalDB->Get(m_goal_type)->GetNameText(), agent_ptr, agent_ptr->Get_Army().m_id,
+					     agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y, pos.x, pos.y));
+
 					Set_Needs_Transporter(agent_ptr);
 					return GOAL_NEEDS_TRANSPORT;
 				}

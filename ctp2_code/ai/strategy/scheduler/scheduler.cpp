@@ -2494,6 +2494,18 @@ bool Scheduler::Add_Transport_Matches_For_Goal
 		}
 	}
 
+	// Add_Transport_Match/Add_Match just push_back'd onto the end of
+	// m_matches, unsorted - but Commit_Transport_Agents() (and
+	// Commit_Agents()) walk m_matches from the front and break on the
+	// first BAD_UTILITY/Cannot_Be_Used entry, which assumes the list is
+	// still sorted. Without re-sorting here, a newly-matched transporter
+	// sitting past an earlier BAD_UTILITY candidate (routine for a goal
+	// whose initial Add_New_Matches_For_Goal seeding pulled in most of
+	// the scheduler's whole agent pool) would never be reached, so it
+	// never actually gets committed despite being "matched" - leaving it
+	// free for the next unrelated goal to match it too, instead of using it.
+	goal_ptr->Sort_Matches_If_Necessary();
+
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	if(match_added)
 	{
