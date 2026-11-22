@@ -864,20 +864,7 @@ Utility Goal::Mark_For_Garrison(Plan_List & matches)
 			("\t\t[%3d] Ressources missing for goal %s\n", count, g_theGoalDB->Get(m_goal_type)->GetNameText()));
 	}
 
-	if(CtpAiDebug::DebugLogCheck(m_playerId, -1, -1))
-	{
-		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\n"));
-		projected_strength          .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Projected Strength:          ");
-		m_current_needed_strength   .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Needed Strength:             ");
-		Squad_Strength strength;
-		strength.Set_Pos_Strength(Get_Target_Pos());
-		strength                    .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Pos Strength:         ");
-		Squad_Strength grid_strength;
-		grid_strength.Set_Enemy_Grid_Strength(Get_Target_Pos(), m_playerId);
-		grid_strength               .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Enemy Grid Strength:  ");
-		grid_strength.Set_Allied_Grid_Strength(Get_Target_Pos(), m_playerId);
-		grid_strength               .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Allied Grid Strength: ");
-	}
+	Log_Strength_Debug_Info(projected_strength);
 #endif
 
 	if(count == 0)
@@ -1024,20 +1011,7 @@ Utility Goal::Recompute_Matching_Value(Plan_List & matches, const bool update)
 		           ("\t\t[%3d] Ressources missing for goal %s\n", count, g_theGoalDB->Get(m_goal_type)->GetNameText()));
 	}
 
-	if(CtpAiDebug::DebugLogCheck(m_playerId, -1, -1))
-	{
-		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\n"));
-		projected_strength          .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Projected Strength:          ");
-		m_current_needed_strength   .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Needed Strength:             ");
-		Squad_Strength strength;
-		strength.Set_Pos_Strength(Get_Target_Pos());
-		strength                    .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Pos Strength:         ");
-		Squad_Strength grid_strength;
-		grid_strength.Set_Enemy_Grid_Strength(Get_Target_Pos(), m_playerId);
-		grid_strength               .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Enemy Grid Strength:  ");
-		grid_strength.Set_Allied_Grid_Strength(Get_Target_Pos(), m_playerId);
-		grid_strength               .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Allied Grid Strength: ");
-	}
+	Log_Strength_Debug_Info(projected_strength);
 #endif
 
 	// RallyFirst goals (e.g. GOAL_SEIGE) are designed to accumulate force
@@ -1090,6 +1064,35 @@ Utility Goal::Recompute_Matching_Value(Plan_List & matches, const bool update)
 		           combinedUtility : m_raw_priority;
 	}
 }
+
+#if defined(_DEBUG) || defined(USE_LOGGING)
+void Goal::Log_Strength_Debug_Info(const Squad_Strength & projected_strength) const
+{
+	if(CtpAiDebug::DebugLogCheck(m_playerId, -1, -1))
+	{
+		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\n"));
+		projected_strength           .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Projected Strength:          ");
+		m_current_needed_strength    .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Needed Strength:             ");
+		// The real, actually-committed total (unlike projected_strength,
+		// which Mark_For_Garrison only ever builds by skipping every
+		// Get_Needs_Cargo() match - so it never reflects transport
+		// capacity/need at all). This is the Squad_Strength that
+		// Needs_Transporter() actually compares m_current_needed_strength
+		// against, so logging it here is what lets a caller elsewhere
+		// (e.g. right where Needs_Transporter() is checked in
+		// Execute_Task()) see the real numbers behind that decision.
+		m_current_attacking_strength .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Current Attacking Strength:  ");
+		Squad_Strength strength;
+		strength.Set_Pos_Strength(Get_Target_Pos());
+		strength                     .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Pos Strength:         ");
+		Squad_Strength grid_strength;
+		grid_strength.Set_Enemy_Grid_Strength(Get_Target_Pos(), m_playerId);
+		grid_strength                .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Enemy Grid Strength:  ");
+		grid_strength.Set_Allied_Grid_Strength(Get_Target_Pos(), m_playerId);
+		grid_strength                .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Allied Grid Strength: ");
+	}
+}
+#endif
 
 Utility Goal::Get_Matching_Value() const
 {
@@ -3188,6 +3191,13 @@ GOAL_RESULT Goal::Execute_Task()
 					    ("\t\tSet_Needs_Transporter: goal %x (%s) flags agent %9x (%9x) at (%d,%d) for ride to (%d,%d)\n",
 					     this, g_theGoalDB->Get(m_goal_type)->GetNameText(), agent_ptr, agent_ptr->Get_Army().m_id,
 					     agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y, pos.x, pos.y));
+
+					// No separate "projected" value exists at this call
+					// site (unlike Mark_For_Garrison's own walk) - pass
+					// the real committed total for both so the Needed vs
+					// Current Attacking Strength lines show what
+					// Needs_Transporter() itself just compared.
+					Log_Strength_Debug_Info(m_current_attacking_strength);
 
 					Set_Needs_Transporter(agent_ptr);
 					return GOAL_NEEDS_TRANSPORT;

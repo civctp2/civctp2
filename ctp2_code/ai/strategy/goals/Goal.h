@@ -154,6 +154,14 @@ public:
     Utility Get_Matching_Value() const;
     void    Set_Matching_Value(Utility combinedUtility);
     Utility Mark_For_Garrison(Plan_List & matches);
+    // Dumps projected/needed/current-attacking strength plus the target's
+    // own pos/enemy-grid/allied-grid strength - factored out of
+    // Mark_For_Garrison so the same breakdown can be logged from any other
+    // call site (e.g. right where Needs_Transporter() is actually checked)
+    // instead of only at Mark_For_Garrison's own projected_strength walk,
+    // which skips every Get_Needs_Cargo() match and so never reflects
+    // transport capacity/need at all.
+    void Log_Strength_Debug_Info(const Squad_Strength & projected_strength) const;
     const char* GetTargetName() const { return GetTargetName(Get_Target_Pos()); }
     static const char* GetTargetName(const MapPoint & pos);
 
