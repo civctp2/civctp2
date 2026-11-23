@@ -1306,29 +1306,74 @@ bool Scheduler::All_Agents_Committed()
 		// compiles out entirely without _DEBUG/USE_LOGGING - guard
 		// the whole block, not just the DPRINTF, so a release
 		// build never pays for the search either.
-		for(Goal_List::iterator outer_iter = m_goals.begin(); outer_iter != m_goals.end(); ++outer_iter)
+		//
+		// Walks m_goals_of_type (every goal that exists) rather than
+		// m_goals (only this cycle's max_eval/max_exec survivors,
+		// rebuilt fresh by Prune_Goals() before this chain even starts -
+		// see scheduler_committed_agents_overcount memory). A goal
+		// Prune_Goals() dropped this cycle but that still holds
+		// previously-committed agents (Remove_Matches_For_Goal only
+		// rolls those back when Get_Matches_Num() > 0) would otherwise
+		// be invisible to this search on either side of a real
+		// double-booking - this scan can't miss it just because one of
+		// the two goals involved isn't in m_goals this pass.
+		for(size_t goal_type = 0; goal_type < m_goals_of_type.size(); ++goal_type)
 		{
-			Goal_ptr outer_goal = static_cast<Goal_ptr>(*outer_iter);
-			const Agent_List & outer_agents = outer_goal->Get_Agents();
-
-			for(Agent_List::const_iterator agent_iter = outer_agents.begin(); agent_iter != outer_agents.end(); ++agent_iter)
+			for(Sorted_Goal_Iter outer_iter = m_goals_of_type[goal_type].begin(); outer_iter != m_goals_of_type[goal_type].end(); ++outer_iter)
 			{
-				sint32 goalsContaining = 0;
-				for(Goal_List::iterator inner_iter = m_goals.begin(); inner_iter != m_goals.end(); ++inner_iter)
-				{
-					const Agent_List & inner_agents = static_cast<Goal_ptr>(*inner_iter)->Get_Agents();
-					goalsContaining += static_cast<sint32>(
-						std::count(inner_agents.begin(), inner_agents.end(), *agent_iter));
-				}
+				Goal_ptr outer_goal = outer_iter->second;
+				const Agent_List & outer_agents = outer_goal->Get_Agents();
 
-				if(goalsContaining > 1)
+				for(Agent_List::const_iterator agent_iter = outer_agents.begin(); agent_iter != outer_agents.end(); ++agent_iter)
 				{
-					DPRINTF(k_DBG_SQUAD_STRENGTH,
-					    ("Scheduler::Match_Resources: OVERCOUNT - player %d army 0x%lx is committed on %d goals' agent lists simultaneously (seen on goal_type %d, goal %x)\n",
-					     m_playerId, (*agent_iter)->Get_Army().m_id, goalsContaining,
-					     outer_goal->Get_Goal_Type(), outer_goal));
+					sint32 goalsContaining = 0;
+					for(size_t inner_type = 0; inner_type < m_goals_of_type.size(); ++inner_type)
+					{
+						for(Sorted_Goal_Iter inner_iter = m_goals_of_type[inner_type].begin(); inner_iter != m_goals_of_type[inner_type].end(); ++inner_iter)
+						{
+							const Agent_List & inner_agents = inner_iter->second->Get_Agents();
+							goalsContaining += static_cast<sint32>(
+								std::count(inner_agents.begin(), inner_agents.end(), *agent_iter));
+						}
+					}
+
+					if(goalsContaining > 1)
+					{
+						DPRINTF(k_DBG_SQUAD_STRENGTH,
+						    ("Scheduler::Match_Resources: OVERCOUNT - player %d army 0x%lx is committed on %d goals' agent lists simultaneously (seen on goal_type %d, goal %x, in m_goals this pass: %d)\n",
+						     m_playerId, (*agent_iter)->Get_Army().m_id, goalsContaining,
+						     outer_goal->Get_Goal_Type(), outer_goal,
+						     static_cast<sint32>(std::count(m_goals.begin(), m_goals.end(), outer_goal))));
+					}
 				}
 			}
+		}
+
+		// Second, independent check: every goal is rolled back (m_agents
+		// emptied) at the very start of the turn in Raw_Prioritize_Goals()
+		// now that NoRollback no longer exempts any goal from it - so
+		// m_committed_agents should be a complete, accurate running sum of
+		// Get_Agent_Count() summed across every goal actually visited this
+		// Match_Resources pass, with nothing left over from before it
+		// started. If this fresh re-sum (over every goal that exists, not
+		// just this pass's m_goals survivors) still doesn't match
+		// m_committed_agents, the bug is arithmetic drift in some +=/-=
+		// call site, not a double-booked agent the search above would
+		// have already caught. If it does match, the live total simply
+		// grew past the stale m_total_agents snapshot - see Add_New_Agent.
+		{
+			size_t freshSum = 0;
+			for(size_t goal_type = 0; goal_type < m_goals_of_type.size(); ++goal_type)
+			{
+				for(Sorted_Goal_Iter iter = m_goals_of_type[goal_type].begin(); iter != m_goals_of_type[goal_type].end(); ++iter)
+				{
+					freshSum += iter->second->Get_Agent_Count();
+				}
+			}
+
+			DPRINTF(k_DBG_SQUAD_STRENGTH,
+			    ("Scheduler::All_Agents_Committed: OVERCOUNT DIAG - player %d m_committed_agents %zu m_total_agents %zu m_agents.size() %zu fresh_resum_all_goals %zu\n",
+			     m_playerId, m_committed_agents, m_total_agents, m_agents.size(), freshSum));
 		}
 	}
 #endif

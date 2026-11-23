@@ -3767,9 +3767,25 @@ bool Goal::IsInvalid() const
 	      )
 	  )
 	{
-		if(!g_theArmyPool->IsValid(m_target_army))
+		// TEMP DIAGNOSTIC (2026-11-23) - a GOAL_ATTACK instance was seen
+		// asserting Get_Target_Pos()'s own, separate dead-army check
+		// (same underlying g_theArmyPool->IsValid() call on the same
+		// m_target_army) dozens of turns in a row, meaning this branch
+		// must be returning false (valid) every single time despite the
+		// target being genuinely dead by then - this should be
+		// impossible given both checks compute the identical thing with
+		// nothing in between. Logging every value this branch actually
+		// sees to find out which premise is wrong. See
+		// transport_cargo_pingpong_fix memory.
+		bool const poolValid = g_theArmyPool->IsValid(m_target_army);
+		sint32 const num = poolValid ? m_target_army->Num() : -1;
+		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, m_goal_type, m_target_army.m_id,
+		    ("\tGoal::IsInvalid: army-branch goal %x army 0x%lx poolValid %d num %d\n",
+		     this, m_target_army.m_id, poolValid, num));
+
+		if(!poolValid)
 			return true;
-		else if(m_target_army->Num() <= 0)
+		else if(num <= 0)
 			return true;
 		else
 			return false;
