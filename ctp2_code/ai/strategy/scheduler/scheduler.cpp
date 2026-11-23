@@ -709,12 +709,6 @@ bool Scheduler::Erase_Goal_If_Bad_Utility(const Goal_ptr & goal_ptr, const Utili
 		("\t\tGOAL (goal: %x)(agent count: %d) -- Goal with bad utility, removing goal from queue, maybe next turn.\n",
 				goal_ptr, goal_ptr->Get_Agent_Count()));
 
-	// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-	// Rollback_All_Agents() just below releases whatever this goal
-	// currently holds without any matching m_committed_agents -= here -
-	// if Get_Agent_Count() is non-zero, suspect this as the drift source.
-	DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG Erase_Goal_If_Bad_Utility: goal %x goal_type %d had %zu agents (NOT subtracted from m_committed_agents %zu)\n", goal_ptr, goal_ptr->Get_Goal_Type(), goal_ptr->Get_Agent_Count(), m_committed_agents));
-
 	// City garrison problem
 	goal_ptr->Rollback_All_Agents(); // Just roll back but don't report to the build list
 
@@ -774,11 +768,6 @@ bool Scheduler::Reprioritize_Goal_If_Outranked(const Goal_ptr & goal_ptr, const 
 	    ("\t\tGOAL (goal: %x)(agent count: %d) -- Match value change (old: %d, new: %d): Rollback agents and reprioritize goal.\n",
 	        goal_ptr, goal_ptr->Get_Agent_Count(),
 	        oldMatchValue, newMatchValue));
-	// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-	// Same suspicion as Erase_Goal_If_Bad_Utility's own COMMITDIAG line -
-	// Rollback_All_Agents() just below has no matching m_committed_agents
-	// -= here either.
-	DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG Reprioritize_Goal_If_Outranked: goal %x goal_type %d had %zu agents (NOT subtracted from m_committed_agents %zu)\n", goal_ptr, goal_ptr->Get_Goal_Type(), goal_ptr->Get_Agent_Count(), m_committed_agents));
 	// http://www.cplusplus.com/reference/stl/list/splice.html
 	//or use a decrement
 	// Sort the goal list, move iterator increment herein back
@@ -979,8 +968,6 @@ bool Scheduler::Process_Goal_Match()
 	// matches any of Dispatch_Goal_Result's own retry conditions.
 	size_t const preCommitCount = goal_ptr->Get_Agent_Count();
 	m_committed_agents += preCommitCount;
-	// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-	DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG +%zu (Process_Goal_Match normal) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 
 	if(goal_ptr->Get_Agent_Count() == 0)
 	{
@@ -1191,8 +1178,6 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 				// agents are legitimately still committed and mid-task,
 				// not being released back to the general pool.
 				m_committed_agents -= preCommitCount;
-				// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-				DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_IN_PROGRESS retry) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 				return true;
 			}
 
@@ -1224,8 +1209,6 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			// Get_Agent_Count() re-read) is exactly right - post-rollback
 			// truth is 0 contribution either way.
 			m_committed_agents -= preCommitCount;
-			// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-			DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_COMPLETE) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 #if 0
 			if(!goal_ptr->Is_Single_Agent())
 			{
@@ -1279,8 +1262,6 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 					// top of it is enough - still need to undo this pass's
 					// own += before the retry's Commit_Agents() repeats it.
 					m_committed_agents -= preCommitCount;
-					// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-					DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_NEEDS_TRANSPORT retry) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 					return true;
 				}
 			} // if m_out_of_transports is true, we just fail like in the original code
@@ -1341,8 +1322,6 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			// goal's agents regardless, so undoing the original add in
 			// full (preCommitCount) is exactly right.
 			m_committed_agents -= preCommitCount;
-			// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-			DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_FAILED* result %d) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, (int)result, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 			Rollback_Matches_For_Goal(goal_ptr);
 
 			break;
@@ -1520,8 +1499,6 @@ void Scheduler::Match_Resources(const sint32 cycle)
 
 	m_committed_agents = 0;
 	m_total_agents     = m_agents.size();
-	// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-	DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG ==== Match_Resources reset: player %d m_total_agents %zu ====\n", m_playerId, m_total_agents));
 
 #if defined(_DEBUG)
 	m_loopCount = 0;

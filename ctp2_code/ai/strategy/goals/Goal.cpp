@@ -429,12 +429,37 @@ void Goal::Rollback_Agent(Agent_List::iterator & agent_iter)
 	{
 		sint32 cargoTransports = 0, cargoMax = 0, cargoEmpty = 0;
 		agent_ptr->Get_Army()->GetCargo(cargoTransports, cargoMax, cargoEmpty);
-		DPRINTF(k_DBG_GAMESTATE,
+		bool const hasCargo = agent_ptr->Get_Army()->HasCargo();
+		DPRINTF(k_DBG_SCHEDULER,
 		    ("ROLLBACKDIAG goal %x goal_type %d player %d army 0x%lx pos (%d,%d) hasCargo %d cargoNum %d max %d empty %d\n",
 		     this, m_goal_type, m_playerId, agent_ptr->Get_Army().m_id,
 		     agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
-		     agent_ptr->Get_Army()->HasCargo(), agent_ptr->Get_Army()->GetCargoNum(),
+		     hasCargo, agent_ptr->Get_Army()->GetCargoNum(),
 		     cargoMax, cargoEmpty));
+
+		// TEMP DIAGNOSTIC (2026-11-23) - ROLLBACKDIAG above only ever
+		// confirmed the mechanism (a loaded transport losing its goal)
+		// still happens, not whether it actually strands the cargo the
+		// original 2026-11-18 comment described. The real signature of
+		// that: this transport still carrying cargo, but with no
+		// movement left to carry it anywhere THIS turn, at the exact
+		// moment it also loses the goal that was steering it - the
+		// combination most likely to leave that cargo sitting wherever
+		// it happens to be, picked up fresh by whatever goal wants the
+		// hull next, without regard for the passenger still aboard.
+		if(hasCargo)
+		{
+			double curMovePoints = 0.0;
+			agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
+			if(curMovePoints <= 0.0)
+			{
+				DPRINTF(k_DBG_SCHEDULER,
+				    ("STRANDDIAG goal %x goal_type %d player %d army 0x%lx pos (%d,%d) cargoNum %d out of movement at the exact moment it lost its goal\n",
+				     this, m_goal_type, m_playerId, agent_ptr->Get_Army().m_id,
+				     agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+				     agent_ptr->Get_Army()->GetCargoNum()));
+			}
+		}
 	}
 
 	if(!agent_ptr->Get_Is_Dead()
@@ -3783,30 +3808,9 @@ bool Goal::IsInvalid() const
 	      )
 	  )
 	{
-		// TEMP DIAGNOSTIC (2026-11-23) - a GOAL_ATTACK/GOAL_HARASS
-		// instance was seen asserting Get_Target_Pos()'s own, separate
-		// dead-army check (same underlying g_theArmyPool->IsValid() call
-		// on the same m_target_army) dozens of turns in a row, meaning
-		// this branch must be returning false (valid) every single time
-		// despite the target being genuinely dead by then - this should
-		// be impossible given both checks compute the identical thing
-		// with nothing in between. Logging every value this branch
-		// actually sees to find out which premise is wrong. Plain
-		// DPRINTF on k_DBG_SCHEDULER (already in the live mask set
-		// at civ3_main.cpp:1507), not AI_DPRINTF - every occurrence so
-		// far has hit a player (3, 4, 9) outside AI_DPRINTF's own extra
-		// debug-player filter (CtpAiDebug::DebugLogCheck), which would
-		// otherwise silently drop this regardless of channel. See
-		// transport_cargo_pingpong_fix memory.
-		bool const poolValid = g_theArmyPool->IsValid(m_target_army);
-		sint32 const num = poolValid ? m_target_army->Num() : -1;
-		DPRINTF(k_DBG_SCHEDULER,
-		    ("Goal::IsInvalid: army-branch player %d goal_type %d goal %x army 0x%lx poolValid %d num %d\n",
-		     m_playerId, m_goal_type, this, m_target_army.m_id, poolValid, num));
-
-		if(!poolValid)
+		if(!g_theArmyPool->IsValid(m_target_army))
 			return true;
-		else if(num <= 0)
+		else if(m_target_army->Num() <= 0)
 			return true;
 		else
 			return false;
