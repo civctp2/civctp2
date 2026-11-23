@@ -1371,7 +1371,19 @@ void Goal::Rollback_Emptied_Transporters()
 		const MapPoint pos     = agent_ptr->Get_Target_Pos();
 		MapPoint goalPos(-1,-1);
 
-		if(Get_Target_Army().m_id == 0 || Get_Target_Army().IsValid())
+		// Mirrors Get_Target_Pos()'s own two branches - a dead target ARMY
+		// was already guarded here, but a dead target CITY wasn't (e.g.
+		// this goal's city was captured/destroyed): Get_Target_Pos() would
+		// still get called below, hit its own dead-city fallback
+		// (pos.x=pos.y=-1), trip its Assert(pos.IsValid()), and return that
+		// invalid pos straight into Pretest_Bid's CanEnter(point) check,
+		// tripping CellUnitList::CanEnter's own Assert(point.IsValid()) too
+		// - confirmed via a playtest log burst of both asserts repeating
+		// many times once this function started getting called right
+		// after every transport delivery instead of just once a turn. See
+		// transport_cargo_pingpong_fix memory.
+		if((Get_Target_Army().m_id == 0 || Get_Target_Army().IsValid())
+		&& (Get_Target_City().m_id == 0 || Get_Target_City().IsValid()))
 		{
 			goalPos = Get_Target_Pos();
 		}
