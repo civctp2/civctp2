@@ -1620,6 +1620,23 @@ void Scheduler::Add_New_Agent(const Agent_ptr & new_agent)
 		new_agent->Compute_Squad_Class();
 		Add_Agent(new_agent);
 
+		// m_total_agents is only ever snapshotted once, at the top of
+		// Match_Resources (m_agents.size() at that instant) - but the
+		// GEV_ProcessGoal chain it kicks off can run for a while, and a
+		// transport delivering cargo mid-chain (GEV_CreatedArmy ->
+		// AddAgentForArmy -> here) adds a genuinely new agent to m_agents
+		// that stale snapshot never counted. If that new agent then gets
+		// committed to a goal this same chain, Process_Goal_Match's own
+		// m_committed_agents += goal_ptr->Get_Agent_Count() bookkeeping
+		// pushes m_committed_agents past m_total_agents - not because any
+		// agent is double-booked on two goals (the overcount diagnostic in
+		// All_Agents_Committed() finds nothing, since it only checks for
+		// exactly that), but because the total itself was never updated.
+		// Keeping it in lockstep here fixes the invariant at its source
+		// instead of only ever detecting the symptom. See
+		// scheduler_committed_agents_overcount memory.
+		++m_total_agents;
+
 		// A brand-new agent can already be hard-committed to a goal here -
 		// see Agent::Agent's one-shot "transfer goal" hint, consumed before
 		// Add_New_Agent is ever called, for cargo debarked from a transport
