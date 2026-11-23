@@ -964,9 +964,23 @@ bool Scheduler::Process_Goal_Match()
 		return true;
 	}
 
-	m_committed_agents += goal_ptr->Get_Agent_Count();
+	// Captured once, right alongside the += it mirrors, and threaded
+	// through to Dispatch_Goal_Result instead of letting every subtract
+	// there re-read Get_Agent_Count() fresh - Execute_Goal_Orders() (via
+	// Execute_Task(), e.g. its own "no transporter reachable, release
+	// this agent" path - see transport_cargo_pingpong_fix memory) can
+	// change this goal's agent count directly with no scheduler-level
+	// accounting of its own. A subtract that re-reads the (now smaller)
+	// current count only undoes part of what was actually added,
+	// leaking the difference into m_committed_agents permanently -
+	// confirmed via COMMITDIAG tracing: a goal committing 1 agent that
+	// then got released this same call left a +1 with no matching -1
+	// anywhere, every time, since its sub_task (SUB_TASK_GOAL) never
+	// matches any of Dispatch_Goal_Result's own retry conditions.
+	size_t const preCommitCount = goal_ptr->Get_Agent_Count();
+	m_committed_agents += preCommitCount;
 	// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-	DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG +%zu (Process_Goal_Match normal) goal %x goal_type %d -> m_committed_agents %zu\n", goal_ptr->Get_Agent_Count(), goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
+	DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG +%zu (Process_Goal_Match normal) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 
 	if(goal_ptr->Get_Agent_Count() == 0)
 	{
@@ -992,7 +1006,7 @@ bool Scheduler::Process_Goal_Match()
 
 	GOAL_RESULT result = Execute_Goal_Orders(goal_ptr);
 
-	return Dispatch_Goal_Result(goal_ptr, result);
+	return Dispatch_Goal_Result(goal_ptr, result, preCommitCount);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -1077,8 +1091,21 @@ void Scheduler::Queue_Execute_Orders_For_Goal(const Goal_ptr & goal_ptr)
 //  forward it, matching the calling convention every other per-goal
 //  helper already uses.
 //
+//  preCommitCount is Process_Goal_Match's own Get_Agent_Count() snapshot
+//  from right before Execute_Goal_Orders() ran - every subtract below
+//  uses it instead of a fresh Get_Agent_Count() read, so it always
+//  undoes exactly what that += actually added, regardless of what
+//  Execute_Task() did to this goal's agent count in between (e.g. its
+//  own direct Rollback_Agent() calls, which have no scheduler-level
+//  accounting of their own - see transport_cargo_pingpong_fix memory).
+//  A case that lets the goal advance while keeping whatever agents it
+//  currently holds (rather than retrying, or being fully rolled back)
+//  must also add the current count back after subtracting
+//  preCommitCount, or that difference leaks into m_committed_agents
+//  permanently.
+//
 //////////////////////////////////////////////////////////////////////////
-bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESULT result)
+bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESULT result, const size_t preCommitCount)
 {
 	switch (result)
 	{
@@ -1087,6 +1114,12 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 
 			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 				("\t\tGOAL_ALREADY_MOVED (goal: %x)\n", goal_ptr));
+
+			// Keeps whatever it currently holds - reconcile to that,
+			// since Execute_Task() could have changed it. See this
+			// function's own header comment.
+			m_committed_agents -= preCommitCount;
+			m_committed_agents += goal_ptr->Get_Agent_Count();
 
 			break;
 		}
@@ -1157,11 +1190,25 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 				// NOT paired with Rollback_All_Agents() here - these
 				// agents are legitimately still committed and mid-task,
 				// not being released back to the general pool.
-				m_committed_agents -= goal_ptr->Get_Agent_Count();
+				m_committed_agents -= preCommitCount;
 				// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-				DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_IN_PROGRESS retry) goal %x goal_type %d -> m_committed_agents %zu\n", goal_ptr->Get_Agent_Count(), goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
+				DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_IN_PROGRESS retry) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 				return true;
 			}
+
+			// Not retrying (none of the sub_task-specific checks above
+			// applied, most commonly plain SUB_TASK_GOAL) - but
+			// Execute_Task() can still have changed this goal's agent
+			// count directly (e.g. its own "no transporter reachable"
+			// Rollback_Agent() call), with no retry to naturally
+			// reconcile it the way the branch above does. Confirmed via
+			// COMMITDIAG tracing: a goal that committed 1 agent, had it
+			// released this same call, and returned GOAL_IN_PROGRESS
+			// with sub_task 0 left a permanent +1 ghost with no matching
+			// subtract anywhere - this is that fix. See this function's
+			// own header comment.
+			m_committed_agents -= preCommitCount;
+			m_committed_agents += goal_ptr->Get_Agent_Count();
 
 			break;
 		}
@@ -1171,9 +1218,14 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 				("\t\tGOAL_COMPLETE (goal: %x agent: %x)\n", goal_ptr));
 
-			m_committed_agents -= goal_ptr->Get_Agent_Count();
+			// Both branches below (Remove_/Rollback_Matches_For_Goal)
+			// fully release this goal's agents regardless, so undoing
+			// the original add in full (preCommitCount, not a fresh
+			// Get_Agent_Count() re-read) is exactly right - post-rollback
+			// truth is 0 contribution either way.
+			m_committed_agents -= preCommitCount;
 			// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-			DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_COMPLETE) goal %x goal_type %d -> m_committed_agents %zu\n", goal_ptr->Get_Agent_Count(), goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
+			DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_COMPLETE) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 #if 0
 			if(!goal_ptr->Is_Single_Agent())
 			{
@@ -1226,9 +1278,9 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 					// alone and letting the retry add the new transporter on
 					// top of it is enough - still need to undo this pass's
 					// own += before the retry's Commit_Agents() repeats it.
-					m_committed_agents -= goal_ptr->Get_Agent_Count();
+					m_committed_agents -= preCommitCount;
 					// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-					DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_NEEDS_TRANSPORT retry) goal %x goal_type %d -> m_committed_agents %zu\n", goal_ptr->Get_Agent_Count(), goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
+					DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_NEEDS_TRANSPORT retry) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 					return true;
 				}
 			} // if m_out_of_transports is true, we just fail like in the original code
@@ -1244,6 +1296,12 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			// instead, same as if nothing more needed doing this pass.
 			if(goal_ptr->Get_Transporters_Num() >= 1)
 			{
+				// Keeps whatever it currently holds (same shape as
+				// GOAL_ALREADY_MOVED/GOAL_IN_PROGRESS's own non-retry
+				// path above) - reconcile to that current count rather
+				// than leaving preCommitCount's full amount counted.
+				m_committed_agents -= preCommitCount;
+				m_committed_agents += goal_ptr->Get_Agent_Count();
 				break;
 			}
 		}
@@ -1279,9 +1337,12 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 				("%s (goal: %x)\n", buffer, goal_ptr));
 #endif
-			m_committed_agents -= goal_ptr->Get_Agent_Count();
+			// Rollback_Matches_For_Goal just below fully releases this
+			// goal's agents regardless, so undoing the original add in
+			// full (preCommitCount) is exactly right.
+			m_committed_agents -= preCommitCount;
 			// TEMP COMMITDIAG (2026-11-23) - remove once the overcount drift is found.
-			DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_FAILED* result %d) goal %x goal_type %d -> m_committed_agents %zu\n", goal_ptr->Get_Agent_Count(), (int)result, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
+			DPRINTF(k_DBG_SCHEDULER, ("COMMITDIAG -%zu (GOAL_FAILED* result %d) goal %x goal_type %d -> m_committed_agents %zu\n", preCommitCount, (int)result, goal_ptr, goal_ptr->Get_Goal_Type(), m_committed_agents));
 			Rollback_Matches_For_Goal(goal_ptr);
 
 			break;

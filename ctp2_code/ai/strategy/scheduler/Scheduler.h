@@ -340,7 +340,7 @@ private:
 	// returns true, except it still advances m_goal_iter/m_loopCount
 	// itself (or leaves them unchanged for the GOAL_NEEDS_TRANSPORT
 	// retry-same-goal sub-case) before doing so.
-	bool Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESULT result);
+	bool Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESULT result, const size_t preCommitCount);
 
 	// The other cross-goal check in Match_Resources' own loop, factored
 	// out for the same reason as Process_Goal_Match above - whether every
