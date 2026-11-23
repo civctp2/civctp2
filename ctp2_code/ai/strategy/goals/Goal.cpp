@@ -5734,6 +5734,23 @@ bool Goal::RallyTroops()
 {
 	Set_Sub_Task(SUB_TASK_RALLY);
 
+	// Same army/city validity check Commit_Agent and
+	// Rollback_Emptied_Transporters already needed before calling
+	// Get_Target_Pos() - this function calls it too (via
+	// Get_Target_Pos(rallyAgent->Get_Army()) further down), with no
+	// guard of its own. Execute_Task() checks IsTotallyComplete() before
+	// ever calling RallyTroops(), but a playtest still hit the assert
+	// inside Get_Target_Pos() from right here (confirmed via its own
+	// stack trace's one reliable frame), meaning the target died too
+	// late for that earlier check to catch - treat it the same as
+	// GetRallyAgent() returning NULL below: nothing useful to do this
+	// pass, not a failure. See transport_cargo_pingpong_fix memory.
+	if((Get_Target_Army().m_id != 0 && !Get_Target_Army().IsValid())
+	|| (Get_Target_City().m_id != 0 && !Get_Target_City().IsValid()))
+	{
+		return true;
+	}
+
 // A new rally algorithm, but actually the old one is better in principle
 // but unfortunately less complete
 #if 1
