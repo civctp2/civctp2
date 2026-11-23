@@ -5070,6 +5070,21 @@ bool Goal::RallyComplete() const
 
 bool Goal::Has_Executable_Agent() const
 {
+	// Only used by Dispatch_Goal_Result's SUB_TASK_UNGROUP retry check
+	// (stillUngrouping), so this means "is there still an agent this
+	// goal could usefully send another Ungroup_Order() to" - NOT "has
+	// every agent been given some decision this pass" the way
+	// Get_Can_Be_Executed() reads everywhere else. An agent with
+	// Num() <= 1 has nothing left to ungroup and UnGroupTroops()
+	// deliberately leaves its flag untouched (see its own comment) so
+	// Execute_Task()'s main loop can still give it its real order the
+	// same pass - counting it here too would make this always return
+	// true for as long as that single-unit agent exists, regardless of
+	// whether anything else can still progress, hard-freezing the goal
+	// in an unconditional GOAL_IN_PROGRESS retry loop (confirmed via a
+	// playtest log showing the same NOCAPDIAG line repeating tens of
+	// thousands of times with nothing else interleaved). See
+	// ungrouptroops_hard_freeze memory.
 	for
 	(
 	    Agent_List::const_iterator agent_iter  = m_agents.begin();
@@ -5079,7 +5094,9 @@ bool Goal::Has_Executable_Agent() const
 	{
 		Agent_ptr agent_ptr = (Agent_ptr) *agent_iter;
 
-		if(!agent_ptr->Get_Is_Dead() && agent_ptr->Get_Can_Be_Executed())
+		if(!agent_ptr->Get_Is_Dead()
+		&&  agent_ptr->Get_Can_Be_Executed()
+		&&  agent_ptr->Get_Army().Num() > 1)
 		{
 			return true;
 		}
@@ -6203,30 +6220,23 @@ bool Goal::UnGroupTroops()
 			// precondition, same as every other order-giving primitive -
 			// GroupTroops()'s own calls to UnloadCargo()/Group_With()
 			// already guard it this way, this call site was missing it.
-			if (agent1_ptr->Get_Army().Num() > 1)
+			//
+			// Deliberately NOT clearing Get_Can_Be_Executed() for an
+			// agent with nothing to ungroup (Num() <= 1): that flag is
+			// also what Execute_Task()'s own main order-giving loop
+			// checks right after this sub-task finishes, in the very
+			// same call, once UnGroupComplete() goes true - clearing it
+			// here left every already-single-unit agent (the common
+			// case) skipped by that loop too, never receiving its real
+			// order (e.g. move into garrison) at all. A previous attempt
+			// at the hard-freeze fix below did exactly that and caused
+			// units to sit idle instead of garrisoning - see
+			// ungrouptroops_hard_freeze memory. The freeze itself is
+			// fixed in Has_Executable_Agent() instead, which is the only
+			// thing actually reading this flag for this sub-task.
+			if (agent1_ptr->Get_Army().Num() > 1 && agent1_ptr->Get_Can_Be_Executed())
 			{
-				if (agent1_ptr->Get_Can_Be_Executed())
-				{
-					agent1_ptr->Ungroup_Order();
-				}
-			}
-			else
-			{
-				// Nothing to ungroup here - mark it done anyway. Left at
-				// its default true, Has_Executable_Agent() (what
-				// Dispatch_Goal_Result's stillUngrouping check relies on)
-				// keeps seeing this agent as still needing a decision
-				// forever, since nothing else in this branch ever clears
-				// it for an agent that was never eligible for
-				// Ungroup_Order() in the first place. With one such
-				// already-single-unit agent sitting among others still
-				// mid-split, that retried GOAL_IN_PROGRESS forever with
-				// zero new order-giving activity - a real, observed hard
-				// freeze (confirmed via a log showing the exact same
-				// NOCAPDIAG line repeating with no other activity at all
-				// in between). See the "TEMP DIAGNOSTIC (2026-11-18)"
-				// comment on that very check in scheduler.cpp.
-				agent1_ptr->Set_Can_Be_Executed(false);
+				agent1_ptr->Ungroup_Order();
 			}
 
 			breturn = true;
