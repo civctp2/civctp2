@@ -1339,7 +1339,13 @@ bool Scheduler::All_Agents_Committed()
 
 					if(goalsContaining > 1)
 					{
-						DPRINTF(k_DBG_SQUAD_STRENGTH,
+						// k_DBG_SCHEDULER, not k_DBG_SQUAD_STRENGTH - the
+						// latter isn't in the live debug mask set at
+						// civ3_main.cpp:1507 (confirmed: never printed
+						// once across every prior occurrence of this
+						// assert), silently dropping this diagnostic's
+						// whole purpose. k_DBG_SCHEDULER is.
+						DPRINTF(k_DBG_SCHEDULER,
 						    ("Scheduler::Match_Resources: OVERCOUNT - player %d army 0x%lx is committed on %d goals' agent lists simultaneously (seen on goal_type %d, goal %x, in m_goals this pass: %d)\n",
 						     m_playerId, (*agent_iter)->Get_Army().m_id, goalsContaining,
 						     outer_goal->Get_Goal_Type(), outer_goal,
@@ -1371,7 +1377,7 @@ bool Scheduler::All_Agents_Committed()
 				}
 			}
 
-			DPRINTF(k_DBG_SQUAD_STRENGTH,
+			DPRINTF(k_DBG_SCHEDULER,
 			    ("Scheduler::All_Agents_Committed: OVERCOUNT DIAG - player %d m_committed_agents %zu m_total_agents %zu m_agents.size() %zu fresh_resum_all_goals %zu\n",
 			     m_playerId, m_committed_agents, m_total_agents, m_agents.size(), freshSum));
 		}
