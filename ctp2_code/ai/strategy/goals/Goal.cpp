@@ -2046,6 +2046,22 @@ Utility Goal::Compute_Agent_Matching_Value(const Agent_ptr agent_ptr) const
 		return Goal::BAD_UTILITY;
 	}
 
+	// The real, reliable source of the long-chased pos.IsValid() assert -
+	// this is called from Compute_Matching_Value() during
+	// Process_Goal_Match(), which runs before Execute_Task()'s own
+	// IsTotallyComplete() guard ever gets a chance to catch a target that
+	// died since this turn's one-time Raw_Prioritize_Goals() check. Same
+	// army/city validity check as Commit_Agent/Rollback_Emptied_
+	// Transporters/RallyTroops needed before calling Get_Target_Pos() -
+	// this one was missing it too, and unlike those, nothing upstream of
+	// it ever checks first. See transport_cargo_pingpong_fix memory.
+	if((Get_Target_Army().m_id != 0 && !Get_Target_Army().IsValid())
+	|| (Get_Target_City().m_id != 0 && !Get_Target_City().IsValid()))
+	{
+		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\t\tGoal::BAD_UTILITY: \t%s, target died since last reprioritize\n", g_theGoalDB->Get(m_goal_type)->GetNameText()));
+		return Goal::BAD_UTILITY;
+	}
+
 	MapPoint dest_pos = Get_Target_Pos();     // Get cheap target position first, no need for pillage checking, yet.
 	MapPoint curr_pos = agent_ptr->Get_Pos();
 
