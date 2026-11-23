@@ -6182,9 +6182,30 @@ bool Goal::UnGroupTroops()
 			// precondition, same as every other order-giving primitive -
 			// GroupTroops()'s own calls to UnloadCargo()/Group_With()
 			// already guard it this way, this call site was missing it.
-			if (agent1_ptr->Get_Army().Num() > 1 && agent1_ptr->Get_Can_Be_Executed())
+			if (agent1_ptr->Get_Army().Num() > 1)
 			{
-				agent1_ptr->Ungroup_Order();
+				if (agent1_ptr->Get_Can_Be_Executed())
+				{
+					agent1_ptr->Ungroup_Order();
+				}
+			}
+			else
+			{
+				// Nothing to ungroup here - mark it done anyway. Left at
+				// its default true, Has_Executable_Agent() (what
+				// Dispatch_Goal_Result's stillUngrouping check relies on)
+				// keeps seeing this agent as still needing a decision
+				// forever, since nothing else in this branch ever clears
+				// it for an agent that was never eligible for
+				// Ungroup_Order() in the first place. With one such
+				// already-single-unit agent sitting among others still
+				// mid-split, that retried GOAL_IN_PROGRESS forever with
+				// zero new order-giving activity - a real, observed hard
+				// freeze (confirmed via a log showing the exact same
+				// NOCAPDIAG line repeating with no other activity at all
+				// in between). See the "TEMP DIAGNOSTIC (2026-11-18)"
+				// comment on that very check in scheduler.cpp.
+				agent1_ptr->Set_Can_Be_Executed(false);
 			}
 
 			breturn = true;
