@@ -832,18 +832,16 @@ bool Scheduler::Commit_Transporters_For_Goal(const Goal_ptr & goal_ptr)
 		AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 			("\t\tGOAL_FAILED Not enough transporters (goal: %x)\n", goal_ptr));
 
-		// Confirmed via COMMITDIAG tracing (2026-11-23): Rollback_Matches_
-		// For_Goal just below releases every agent this goal currently
-		// holds back to the free pool, but nothing here ever told
-		// m_committed_agents - a clean, repeating, confirmed source of
-		// the overcount drift (7 occurrences of this exact goal losing
-		// 4 agents with no corresponding subtract, in one traced pass
-		// alone). Every other failure path in this file (GOAL_FAILED*,
-		// GOAL_COMPLETE, GOAL_IN_PROGRESS's own retry) already does this
-		// subtract before its own rollback; this one was missing it.
-		// See scheduler_committed_agents_overcount memory.
-		m_committed_agents -= goal_ptr->Get_Agent_Count();
-
+		// WRONG FIX, REVERTED (2026-11-23): this runs before
+		// Process_Goal_Match's own m_committed_agents += line, so
+		// whatever Get_Agent_Count() reads here was either never added
+		// to the counter this visit, or already correctly zeroed out by
+		// an earlier GOAL_IN_PROGRESS retry's own subtract on a prior
+		// visit. Subtracting it again here double-counts the decrement -
+		// confirmed via COMMITDIAG tracing to underflow m_committed_agents
+		// (size_t wraparound to ~2^64) when the prior visit had already
+		// brought the running total to 0 for this goal. See
+		// scheduler_committed_agents_overcount memory.
 		Rollback_Matches_For_Goal(goal_ptr);
 		m_goal_iter++;
 #if defined(_DEBUG)
