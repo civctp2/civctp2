@@ -5967,8 +5967,26 @@ bool Goal::RallyTroops()
 			if(agent_ptr->Get_Pos() == agentGoalPos)
 			{
 				// Same idiom as rallyAgent's own WaitHere branch above -
-				// also posts the "waiting" text on the map.
+				// also posts the "waiting" text on the map. That branch
+				// also calls Set_Can_Be_Executed(false) right after its
+				// own WaitHere - this one didn't, despite the comment
+				// above claiming parity with it. Confirmed via a hung
+				// playtest (gdb backtrace + log: army 0xd00013fb, a full
+				// k_MAX_ARMY_SIZE stack already sitting at its own
+				// agentGoalPos, pos/movement/Get_Can_Be_Executed() all
+				// identical across 13000+ retries) that Has_Agent_Still_
+				// Rallying() doesn't independently catch this case either
+				// - it compares against the agent's own cached Get_
+				// Target_Pos(), not a fresh Get_Target_Pos(Get_Army())
+				// recompute, and WaitHere() doesn't update that cache to
+				// match - so without this call, nothing else ever clears
+				// Get_Can_Be_Executed() for an agent that takes this
+				// branch while already arrived, leaving the whole goal
+				// GOAL_IN_PROGRESS forever with no event yield in
+				// between retries (scheduler.cpp's Dispatch_Goal_Result,
+				// "retry this same goal right away instead of advancing").
 				agent_ptr->WaitHere(agentGoalPos);
+				agent_ptr->Set_Can_Be_Executed(false);
 			}
 			else
 			{
