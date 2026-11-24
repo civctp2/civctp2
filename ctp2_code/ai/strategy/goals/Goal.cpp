@@ -3235,34 +3235,6 @@ GOAL_RESULT Goal::Execute_Task()
 				// permanently for whatever it happened to find first.
 				if(Needs_Transporter())
 				{
-					if(Get_Transporters_Num() == 0)
-					{
-						// Nothing is actually committed to this goal as a
-						// transporter at all - the TryTransport call just
-						// above found zero reachable candidates (that's
-						// the only way Needs_Transporter() comes back true
-						// with no transporter already in progress).
-						// Holding onto this agent anyway just leaves it
-						// stuck repeating the exact same failure every
-						// turn, blocking a different, immediately-
-						// actionable goal from claiming it instead -
-						// observed: a unit ferried to the wrong city sat
-						// there for over a dozen turns "needing a
-						// transporter" that never existed, while the city
-						// it was already standing in could have kept it
-						// outright. Release it back to the scheduler's
-						// free pool so normal matching gets another,
-						// unbiased look at it next pass instead. See
-						// transport_cargo_pingpong_fix memory.
-						AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, agent_ptr->Get_Army().m_id,
-						    ("\t\tNO TRANSPORTER REACHABLE: releasing agent %9x (%9x) at (%d,%d) instead of leaving it stuck wanting a ride to (%d,%d)\n",
-						     agent_ptr, agent_ptr->Get_Army().m_id,
-						     agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y, pos.x, pos.y));
-
-						Rollback_Agent(agent_ptr);
-						return GOAL_IN_PROGRESS;
-					}
-
 					// Which agent gets flagged here is whichever m_agents
 					// happens to iterate to first this pass - see if that's
 					// a different agent turn to turn even when the
