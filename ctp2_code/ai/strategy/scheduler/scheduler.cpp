@@ -2619,10 +2619,22 @@ bool Scheduler::Add_Transport_Matches_For_Goal
 		if(!goal_ptr->Can_Transport_Any_Width_Need(agent))
 			continue;
 
-		bool hasMatch  = goal_ptr->Has_Agent_And_Set_Needs_Cargo(agent);
-		match_added   |= hasMatch;
-
-		if(hasMatch)
+		// Has_Agent_And_Set_Needs_Cargo() only reports whether this agent
+		// is ALREADY a known match from an earlier call - it says nothing
+		// about progress this call. OR-ing it into match_added (this
+		// function's actual success signal, read by Dispatch_Goal_Result's
+		// GOAL_NEEDS_TRANSPORT case to decide whether to retry the whole
+		// goal again) meant that once any transporter was ever matched,
+		// every later call kept reporting "success" just by re-finding
+		// that same old match, even with nothing new added - confirmed
+		// via a hard hang (goal retried hundreds of thousands of times,
+		// live gdb + k_DBG_ASTAR trace showing the identical 3 already-
+		// committed transporters re-logged every single retry) where the
+		// goal could never reach m_out_of_transports and genuinely fail,
+		// because it never stopped looking like it was succeeding. Only
+		// a real, new Add_Transport_Match() below should count as
+		// progress; an already-known match just needs skipping.
+		if(goal_ptr->Has_Agent_And_Set_Needs_Cargo(agent))
 		{
 			continue;
 		}
