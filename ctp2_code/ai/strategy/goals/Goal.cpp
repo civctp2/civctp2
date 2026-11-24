@@ -1265,9 +1265,24 @@ void Goal::Commit_Agents()
 	const GoalRecord * goal_record  = g_theGoalDB->Get(m_goal_type);
 	bool isGarrison = goal_record->GetIsGarrison();
 
+	// Was: m_current_attacking_strength += m_sub_goal->m_current_attacking_
+	// strength; - Commit_Agents() runs again on every GOAL_IN_PROGRESS
+	// retry of this same goal (e.g. SUB_TASK_TRANSPORT_TO_BOARD/
+	// Has_Agent_Still_Boarding() keeps retrying the same goal without
+	// advancing, see Dispatch_Goal_Result), and that blind += re-added the
+	// sub-goal's whole current total every single retry with no matching
+	// subtract anywhere - confirmed via a playtest log where a GOAL_DEFEND
+	// stuck boarding its GOAL_GARRISON sub_goal's agents retried enough
+	// times to overflow m_current_attacking_strength.m_unit_count's sint8
+	// and wrap negative, permanently defeating Commit_Agent's own
+	// k_MaxGoalUnitCount cap (a negative count always compares less than
+	// the cap). Recompute_Current_Attacking_Strength() already does this
+	// same own-agents-plus-sub-goal aggregation correctly, from a zeroed
+	// base each time - same fix already used for the same invariant in
+	// Rollback_All_Agents, for the same reason (see its own comment).
 	if(m_sub_goal != nullptr)
 	{
-		m_current_attacking_strength += m_sub_goal->m_current_attacking_strength;
+		Recompute_Current_Attacking_Strength();
 	}
 
 	for
