@@ -1408,6 +1408,25 @@ void Goal::Rollback_Emptied_Transporters()
 	while (agent_iter != m_agents.end())
 	{
 		Agent_ptr agent_ptr = *agent_iter;
+
+		// This function now runs on every single GEV_FinishUnload (see
+		// CtpAi_FinishUnloadEvent, transport_cargo_pingpong_fix memory),
+		// not just once a turn like Process_Goal_Match's own
+		// Remove_Dead_Agents() pass - so an agent whose army died via
+		// some unrelated event in between (same general gap Remove_
+		// Dead_Agents() exists to close) is far more likely to still be
+		// sitting in m_agents here. Pretest_Bid() below dereferences
+		// Get_Army() unconditionally (ArmyData::GetMinFuel()) with no
+		// validity guard of its own - confirmed via an actual SIGSEGV,
+		// not just an Assert, with "GameObj.cpp Error, No such object"
+		// logged right before it. Same skip-and-rollback idiom as
+		// Remove_Dead_Agents() just below.
+		if(agent_ptr->Get_Is_Dead())
+		{
+			Rollback_Agent(agent_iter); // increases the agent iterator
+			continue;
+		}
+
 		const MapPoint pos     = agent_ptr->Get_Target_Pos();
 		MapPoint goalPos(-1,-1);
 
