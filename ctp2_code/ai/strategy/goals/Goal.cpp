@@ -4989,10 +4989,21 @@ bool Goal::GotoGoalTaskSolution(Agent_ptr the_army, MapPoint & goal_pos)
 		move_success = TryTransport(the_army, goal_pos);
 	}
 
-	if (move_success)
-	{
-		the_army->Set_Can_Be_Executed(false);
-	}
+	// Was: only disabled on success, leaving a genuine move failure
+	// (e.g. a destination with no adjacent free land - a static map
+	// fact, not a transient block) free to be retried every single
+	// GOAL_IN_PROGRESS pass with nothing able to change in between -
+	// no event runs between one retry and the next, so a failed query
+	// against unchanged world state can never produce a different
+	// result until something *else* actually moves. This call is the
+	// one decision made for this agent this pass either way; once
+	// made, the iterator needs to move on (here: just stop considering
+	// this agent executable again this pass), not loop back onto an
+	// unchanged failure forever. Confirmed via a hard loop: Assert(found)
+	// (this function's own, further up) and its MessageBoxDialog firing
+	// hundreds of times in a row, dismissed and immediately refired,
+	// for a transport that could never reach an unreachable landing site.
+	the_army->Set_Can_Be_Executed(false);
 
 	return move_success;
 }
