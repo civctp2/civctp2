@@ -4989,21 +4989,10 @@ bool Goal::GotoGoalTaskSolution(Agent_ptr the_army, MapPoint & goal_pos)
 		move_success = TryTransport(the_army, goal_pos);
 	}
 
-	// Was: only disabled on success, leaving a genuine move failure
-	// (e.g. a destination with no adjacent free land - a static map
-	// fact, not a transient block) free to be retried every single
-	// GOAL_IN_PROGRESS pass with nothing able to change in between -
-	// no event runs between one retry and the next, so a failed query
-	// against unchanged world state can never produce a different
-	// result until something *else* actually moves. This call is the
-	// one decision made for this agent this pass either way; once
-	// made, the iterator needs to move on (here: just stop considering
-	// this agent executable again this pass), not loop back onto an
-	// unchanged failure forever. Confirmed via a hard loop: Assert(found)
-	// (this function's own, further up) and its MessageBoxDialog firing
-	// hundreds of times in a row, dismissed and immediately refired,
-	// for a transport that could never reach an unreachable landing site.
-	the_army->Set_Can_Be_Executed(false);
+	if (move_success)
+	{
+		the_army->Set_Can_Be_Executed(false);
+	}
 
 	return move_success;
 }
@@ -5767,6 +5756,51 @@ MapPoint Goal::GetFreeNeighborPos(MapPoint pos) const
 	return nextPos;
 }
 
+bool Goal::Handle_Rally_Agent_Move_Failure(const Agent_ptr & agent_ptr, Squad_Strength & strength)
+{
+	// HasEnough() doesn't look at Get_Transport() at all (see
+	// Squad_Strength::HasEnough()), so losing this agent could
+	// silently drop the goal's transport capacity to zero without
+	// ever being caught here. Since partial transport is now
+	// accepted (Scheduler::Commit_Transporters_For_Goal only
+	// requires at least one transporter, not full capacity - see
+	// scheduler_process_cycles_replacement_idea memory), the bar
+	// here is the same: only abort over transport if the goal
+	// actually needs one AND losing this agent would drop the
+	// count to zero, not merely below what was originally needed.
+	strength -= agent_ptr->Get_Squad_Strength();
+
+	// No reason to abort the whole rally over losing this one
+	// agent if some other already-committed agent qualifies to
+	// go without grouping (e.g. a unit got bombed away last
+	// turn, but the rest of the stack is already at the city) -
+	// same helper Execute_Task()'s own hastogowithoutgrouping
+	// check uses, just not gated behind GetNeverSatisfied()
+	// here: being next to the target with enough strength on
+	// its own makes the overall shortfall moot regardless of
+	// goal type.
+	bool canGoWithoutGrouping = false;
+	for
+	(
+	    Agent_List::const_iterator check_iter  = m_agents.begin();
+	                               check_iter != m_agents.end();
+	                             ++check_iter
+	)
+	{
+		Agent_ptr check_ptr = (Agent_ptr) *check_iter;
+
+		if(!check_ptr->Get_Is_Dead() && CanGoWithoutGrouping(check_ptr))
+		{
+			canGoWithoutGrouping = true;
+			break;
+		}
+	}
+
+	return canGoWithoutGrouping
+	    || (strength.HasEnough(m_current_needed_strength)
+	     && (m_current_needed_strength.Get_Transport() <= 0 || strength.Get_Transport() >= 1));
+}
+
 bool Goal::RallyTroops()
 {
 	Set_Sub_Task(SUB_TASK_RALLY);
@@ -6020,7 +6054,23 @@ bool Goal::RallyTroops()
 			}
 			else
 			{
-				GotoGoalTaskSolution(agent_ptr, agentGoalPos);
+				// Was: return value silently discarded - a genuine,
+				// permanent move failure here (e.g. a destination with
+				// no adjacent free land) never got a chance to drop
+				// this agent from the rally's own strength accounting
+				// or to fail the goal properly, unlike the identical
+				// failure handled a few lines down for the rallyPos
+				// case. Left this agent executable forever with
+				// nothing to actually do, retried every GOAL_IN_PROGRESS
+				// pass with no event yield in between - observed as
+				// an endless loop of GotoGoalTaskSolution's own
+				// Assert(found) and its MessageBoxDialog. See
+				// gototaskgoal_endless_dialog_loop memory.
+				if(!GotoGoalTaskSolution(agent_ptr, agentGoalPos)
+				&& !Handle_Rally_Agent_Move_Failure(agent_ptr, strength))
+				{
+					return false;
+				}
 			}
 			continue;
 		}
@@ -6028,54 +6078,12 @@ bool Goal::RallyTroops()
 		// Send units to rally position
 		if(!GotoGoalTaskSolution(agent_ptr, rallyPos))
 		{
-			// HasEnough() doesn't look at Get_Transport() at all (see
-			// Squad_Strength::HasEnough()), so losing this agent could
-			// silently drop the goal's transport capacity to zero without
-			// ever being caught here. Since partial transport is now
-			// accepted (Scheduler::Commit_Transporters_For_Goal only
-			// requires at least one transporter, not full capacity - see
-			// scheduler_process_cycles_replacement_idea memory), the bar
-			// here is the same: only abort over transport if the goal
-			// actually needs one AND losing this agent would drop the
-			// count to zero, not merely below what was originally needed.
-			strength -= agent_ptr->Get_Squad_Strength();
-
-			// No reason to abort the whole rally over losing this one
-			// agent if some other already-committed agent qualifies to
-			// go without grouping (e.g. a unit got bombed away last
-			// turn, but the rest of the stack is already at the city) -
-			// same helper Execute_Task()'s own hastogowithoutgrouping
-			// check uses, just not gated behind GetNeverSatisfied()
-			// here: being next to the target with enough strength on
-			// its own makes the overall shortfall moot regardless of
-			// goal type.
-			bool canGoWithoutGrouping = false;
-			for
-			(
-			    Agent_List::const_iterator check_iter  = m_agents.begin();
-			                               check_iter != m_agents.end();
-			                             ++check_iter
-			)
-			{
-				Agent_ptr check_ptr = (Agent_ptr) *check_iter;
-
-				if(!check_ptr->Get_Is_Dead() && CanGoWithoutGrouping(check_ptr))
-				{
-					canGoWithoutGrouping = true;
-					break;
-				}
-			}
-
-			if(canGoWithoutGrouping
-			|| (strength.HasEnough(m_current_needed_strength)
-			 && (m_current_needed_strength.Get_Transport() <= 0 || strength.Get_Transport() >= 1)))
-			{
-				continue;
-			}
-			else
+			if(!Handle_Rally_Agent_Move_Failure(agent_ptr, strength))
 			{
 				return false;
 			}
+
+			continue;
 		}
 
 		if(unitsAtRallyPos + agent_ptr->Get_Army()->Num() > k_MAX_ARMY_SIZE

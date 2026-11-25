@@ -327,6 +327,18 @@ private:
     Agent_ptr GetRallyAgent() const;
     MapPoint GetFreeNeighborPos(MapPoint pos) const;
     bool RallyTroops();
+
+    // What RallyTroops() does whenever GotoGoalTaskSolution() fails for
+    // one of its agents - lose that agent from this attempt (adjusting
+    // strength to match) and decide whether the rally can still
+    // genuinely succeed without it. Shared by both of RallyTroops()'s
+    // own GotoGoalTaskSolution call sites so a failure can never again
+    // be silently discarded by one of them while the other handles it
+    // properly - see gototaskgoal_endless_dialog_loop/transporter-load
+    // memory. Returns false if the whole rally must now fail
+    // (RallyTroops() itself should return false then); true to keep
+    // going (continue the per-agent loop).
+    bool Handle_Rally_Agent_Move_Failure(const Agent_ptr & agent_ptr, Squad_Strength & strength);
     void GroupTroops();
     uint32 GetMovementType() const;
 
