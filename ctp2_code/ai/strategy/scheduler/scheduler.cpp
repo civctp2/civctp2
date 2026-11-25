@@ -1238,7 +1238,17 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 
 				if(!Add_Transport_Matches_For_Goal(goal_ptr))
 				{
-					m_out_of_transports = true; // record the fact we could not find a transport
+					// Was: m_out_of_transports = true; here unconditionally -
+					// Add_Transport_Matches_For_Goal's own false return only
+					// means "nothing NEW this call" (e.g. this goal already
+					// has everything it matched on an earlier call), not
+					// "the whole scheduler-wide pool is empty". The callee
+					// now sets this scheduler-wide, once-per-pass latch
+					// itself, correctly, based on whether it found ANY
+					// qualifying candidate at all - setting it here too
+					// eagerly starved every later goal's own search this
+					// same pass once any one already-satisfied goal came
+					// through, confirmed via git bisect + playtest.
 					AI_DPRINTF(k_DBG_SCHEDULER, m_playerId, goal_ptr->Get_Goal_Type(), -1,
 						("\t\t **NO transporters found. Failing.\n"));
 				}
@@ -2579,6 +2589,20 @@ bool Scheduler::Add_Transport_Matches_For_Goal
 
 	bool match_added = false;
 
+	// Separate from match_added (which only means "something NEW this
+	// call", the correct signal for whether to retry this goal right
+	// away) - this tracks whether the scan found ANY qualifying
+	// transporter for this goal at all, new or already matched from an
+	// earlier call. m_out_of_transports is a scheduler-wide, once-per-
+	// pass latch (reset once in Match_Resources) that makes every LATER
+	// goal this pass skip its own search entirely once set - setting it
+	// just because THIS goal had nothing new to add (even though it may
+	// already have everything it needs) starved every other goal still
+	// needing a transporter the rest of this pass. Confirmed via git
+	// bisect + playtest: "transport is just not totally broken" after
+	// match_added stopped being true for an already-satisfied goal.
+	bool any_candidate_found = false;
+
 	AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, -1, -1, ("\t\tNow %d matches, add transport matches.\n", goal_ptr->Get_Matches_Num()));
 
 	for
@@ -2618,6 +2642,14 @@ bool Scheduler::Add_Transport_Matches_For_Goal
 		// Can Transport
 		if(!goal_ptr->Can_Transport_Any_Width_Need(agent))
 			continue;
+
+		// Reached here means agent genuinely qualifies as a transporter
+		// for this goal - whether it ends up being a brand new match or
+		// one already found by an earlier call, the scheduler-wide pool
+		// is not empty for this goal's purposes. See any_candidate_found's
+		// own declaration above for why this needs tracking separately
+		// from match_added.
+		any_candidate_found = true;
 
 		// Has_Agent_And_Set_Needs_Cargo() only reports whether this agent
 		// is ALREADY a known match from an earlier call - it says nothing
@@ -2693,6 +2725,14 @@ bool Scheduler::Add_Transport_Matches_For_Goal
 #endif
 
 	goal_ptr->Compute_Matching_Value(false);
+
+	// The caller only ever calls this while m_out_of_transports is still
+	// false (its own guard), so it's never anything but false on entry
+	// here - only ever needs setting, never clearing.
+	if(!any_candidate_found)
+	{
+		m_out_of_transports = true;
+	}
 
 	return match_added;
 }
