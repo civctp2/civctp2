@@ -912,6 +912,8 @@ bool ui_CheckForScroll(void)
 	else if (g_theProfileDB->IsEdgeScroll())
 	{
 		keyboardScrollSteps = 0;
+		// SDL may have read an arrow key that belongs to a focused control.
+		deltaX = 0;
 		if (x<4)
 		{
 			deltaX = -1;
@@ -931,7 +933,6 @@ bool ui_CheckForScroll(void)
 
 		if (y <= 2)
 		{
-			deltaX = 0;
 			deltaY = -1;
 			scrolled = true;
 			scrollCursor = CURSORINDEX_SCROLLUP;
@@ -939,7 +940,6 @@ bool ui_CheckForScroll(void)
 		}
 		else if (y >= (g_ScreenHeight-2))
 		{
-			deltaX = 0;
 			deltaY = 1;
 			scrolled = true;
 			scrollCursor = CURSORINDEX_SCROLLDOWN;
@@ -964,10 +964,10 @@ bool ui_CheckForScroll(void)
 
 	if (scrolled)
 	{
-		if (deltaX)
-			smoothY = deltaY = 0;
-		else
+		if (!deltaX)
 			smoothX = 0;
+		if (!deltaY)
+			smoothY = 0;
 
 		if (isMouseScrolling)
 		{
