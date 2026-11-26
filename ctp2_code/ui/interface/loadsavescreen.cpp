@@ -1100,8 +1100,12 @@ void loadsavescreen_ListOneHandler(aui_Control *control, uint32 action, uint32 d
 
 void loadsavescreen_ListTwoHandler(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
-	// We only care about select actions
-	if ( action != (uint32)AUI_LISTBOX_ACTION_SELECT ) return;
+	if (action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT)
+	{
+		g_loadsaveWindow->QueueFileActivation(static_cast<sint32>(data));
+		return;
+	}
+	if (action != AUI_LISTBOX_ACTION_SELECT) return;
 
 	c3_ListBox	*list = (c3_ListBox *)control;
 	if (list == NULL) return;
