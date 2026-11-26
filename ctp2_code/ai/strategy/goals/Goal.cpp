@@ -3206,6 +3206,26 @@ GOAL_RESULT Goal::Execute_Task()
 						}
 					}
 				}
+				else
+				{
+					// Ok_To_Rally() can legitimately stay false forever
+					// (e.g. an agent stranded on a continent different
+					// from the target, never boarding a transport - see
+					// its own IsOnSameContinent() check) - confirmed live
+					// via gdb (Ok_To_Rally() false, Get_Sub_Task() still
+					// SUB_TASK_RALLY, Has_Agent_Still_Rallying() true) for
+					// a goal stuck retrying GOAL_IN_PROGRESS forever.
+					// RallyTroops() never runs down this path, so without
+					// this, m_sub_task stays SUB_TASK_RALLY (set just
+					// above) permanently - Dispatch_Goal_Result keeps
+					// reading Has_Agent_Still_Rallying()'s per-agent
+					// canExec/move-points state, which only RallyTroops()
+					// ever updates, so it can never resolve. Same idiom
+					// as the two sibling branches right here that already
+					// correct it (RallyComplete()==true below, and
+					// hastogowithoutgrouping==true just above).
+					Set_Sub_Task(SUB_TASK_GOAL);
+				}
 			}
 			else
 			{
@@ -5849,6 +5869,14 @@ bool Goal::RallyTroops()
 	if((Get_Target_Army().m_id != 0 && !Get_Target_Army().IsValid())
 	|| (Get_Target_City().m_id != 0 && !Get_Target_City().IsValid()))
 	{
+		// TEMP DIAGNOSTIC (2026-11-26) - RALLYLOOPDIAG (per-agent loop
+		// below) never fires at all for the goal 7ed6b110/519c6440 hang,
+		// meaning RallyTroops() returns before reaching it every single
+		// retry. This is the first of its two early "return true" sites -
+		// if this is the one firing, the per-agent canExec/move-points
+		// state Has_Agent_Still_Rallying() reads afterward is stale
+		// (nothing here ever updates it), explaining the forever-retry.
+		DPRINTF(k_DBG_GAMESTATE, ("RALLYEARLYDIAG goal %x target_invalid\n", this));
 		return true;
 	}
 
@@ -5861,6 +5889,8 @@ bool Goal::RallyTroops()
 
 	if(rallyAgent == NULL)
 	{
+		// TEMP DIAGNOSTIC (2026-11-26) - see the sibling diagnostic above.
+		DPRINTF(k_DBG_GAMESTATE, ("RALLYEARLYDIAG goal %x no_rally_agent\n", this));
 		return true;
 	}
 
@@ -6029,6 +6059,19 @@ bool Goal::RallyTroops()
 		// shouldn't be exempt either.
 		bool const stillHasCargoBusiness =
 		    agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter() && !noProgressSinceLastCheck;
+
+		// TEMP DIAGNOSTIC (2026-11-26) - army 0xd0000749/goal 7ed6b110 sits
+		// at canMove 1/cur 100.0 forever per RALLYSTILLDIAG, which should
+		// be caught by noProgressSinceLastCheck above on the very next
+		// retry - but never gets disabled. Print every input to that
+		// disable decision for every agent this loop actually reaches, to
+		// find out whether this agent is even getting here at all, and if
+		// so, which of the three disjuncts is failing to fire.
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("RALLYLOOPDIAG goal %x army 0x%lx pos (%d,%d) rallyPos (%d,%d) canMove %d cur %.4f noProgress %d stillCargo %d canExec %d\n",
+		     this, agent_ptr->Get_Army().m_id, agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+		     rallyPos.x, rallyPos.y, agent_ptr->CanMove(), curMovePoints, noProgressSinceLastCheck,
+		     stillHasCargoBusiness, agent_ptr->Get_Can_Be_Executed()));
 
 		if(agent_ptr->Get_Pos() == rallyPos
 		|| (!agent_ptr->CanMove() || curMovePoints <= 0.0 || noProgressSinceLastCheck)
