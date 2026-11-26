@@ -435,7 +435,8 @@ void GameSelectWindow::PasswordScreenDone( const MBCHAR *password )
 			case LSS_LOAD_MP:
 				w->SetScenarioGame( FALSE );
 
-				g_gamesetup.SetSavedId( 1 );
+				if (g_gamesetup.GetSavedId() != nf_GameSetup::k_HotseatCopySavedId)
+					g_gamesetup.SetSavedId(1);
 				break;
 
 
@@ -485,7 +486,8 @@ void GameSelectWindow::PasswordScreenDone( const MBCHAR *password )
 		}
 
 		g_gamesetup.SetPassword( temp );
-		g_gamesetup.SetSize( k_NS_MAX_HUMANS );
+		g_gamesetup.SetSize(g_gamesetup.GetSavedId() == nf_GameSetup::k_HotseatCopySavedId
+		                    ? static_cast<sint16>(g_gamesetup.GetSavedHumanCount()) : k_NS_MAX_HUMANS);
 		g_gamesetup.SetClosed( false );
 		g_gamesetup.SetSyncLaunch( true );
 

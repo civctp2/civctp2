@@ -113,6 +113,11 @@ sint32	optionsscreen_displayMyWindow( sint32 from )
 		!g_isCheatModeOn );
 
 
+	const bool hotseat = from && g_turn && g_turn->IsHotSeat() && !g_network.IsActive();
+	if (hotseat) g_optionsWindow->ExportNetworkButton()->Show();
+	else g_optionsWindow->ExportNetworkButton()->Hide();
+	g_optionsWindow->ExportNetworkButton()->Enable(hotseat && !g_isCheatModeOn);
+
 	g_optionsWindow->LoadGameButton()->Enable(
 		!g_netfunc
 		&& from
@@ -268,6 +273,14 @@ void optionsscreen_savegamePress(aui_Control *control, uint32 action, uint32 dat
 
 	loadsavescreen_displayMyWindow( type );
 }
+void optionsscreen_exportNetworkPress(aui_Control *, uint32 action, uint32, Cookie)
+{
+	if (action != AUI_BUTTON_ACTION_EXECUTE || !g_turn || !g_turn->IsHotSeat() || g_network.IsActive())
+		return;
+	optionsscreen_removeMyWindow(action);
+	loadsavescreen_displayMyWindow(LSS_SAVE_MP);
+}
+
 void optionsscreen_savescenarioPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
 

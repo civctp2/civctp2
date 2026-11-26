@@ -149,7 +149,7 @@ void TurnCount::SkipToRound(sint32 round)
 	m_year = diffutil_GetYearFromTurn(g_theGameSettings->GetDifficulty(), m_round);
 }
 
-void TurnCount::Serialize(CivArchive &archive)
+void TurnCount::Serialize(CivArchive &archive, bool exportAsNetwork)
 {
 	CHECKSERIALIZE
 
@@ -161,7 +161,7 @@ void TurnCount::Serialize(CivArchive &archive)
 		archive << m_activePlayers;
 		archive << m_lastBeginTurn;
 		archive.PutUINT8(static_cast<uint8>(m_isEmail));
-		archive.PutUINT8(static_cast<uint8>(m_isHotSeat));
+		archive.PutUINT8(static_cast<uint8>(m_isHotSeat && !exportAsNetwork));
 		archive << m_happinessPlayer;
 
 		uint8 tmp = NewTurnCount::m_sentGameOverMessage;

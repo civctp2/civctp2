@@ -62,6 +62,7 @@ c3_PopupWindow(retval,id,ldlBlock,bpp,type,bevel)
 	m_music       = spNew_ctp2_Button(retval, ldlBlock, "MusicButton",       optionsscreen_musicPress);
 	m_newgame     = spNew_ctp2_Button(retval, ldlBlock, "NewGameButton",     optionsscreen_quitToShellPress);
 	m_savegame    = spNew_ctp2_Button(retval, ldlBlock, "SaveGameButton",    optionsscreen_savegamePress);
+	m_exportNetwork = spNew_ctp2_Button(retval, ldlBlock, "ExportNetworkButton", optionsscreen_exportNetworkPress);
 	m_loadgame    = spNew_ctp2_Button(retval, ldlBlock, "LoadGameButton",    optionsscreen_loadgamePress);
 	m_restart     = spNew_ctp2_Button(retval, ldlBlock, "RestartButton",     optionsscreen_restartPress);
 	m_gameplay    = spNew_ctp2_Button(retval, ldlBlock, "GamePlayButton",    optionsscreen_gameplayPress);
@@ -85,6 +86,7 @@ OptionsWindow::~OptionsWindow()
 	mycleanup(m_music);
 	mycleanup(m_newgame);
 	mycleanup(m_savegame);
+	mycleanup(m_exportNetwork);
 	mycleanup(m_loadgame);
 	mycleanup(m_restart);
 	mycleanup(m_gameplay);

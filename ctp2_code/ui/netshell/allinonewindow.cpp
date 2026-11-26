@@ -3051,7 +3051,8 @@ void AllinoneWindow::AddAIPlayer( sint32 curCount )
 			maxPlayersTotal = m_scenInfo.m_numStartPositions;
 	}
 
-	if ( maxPlayersTotal - CurNumAiPlayers() <= k_NS_MAX_HUMANS )
+	if (g_gamesetup.GetSavedId() != nf_GameSetup::k_HotseatCopySavedId &&
+	    maxPlayersTotal - CurNumAiPlayers() <= k_NS_MAX_HUMANS)
 		--newMaxNumHumans;
 	Assert( newMaxNumHumans > 0 );
 	if ( !newMaxNumHumans ) newMaxNumHumans = 1;
@@ -3422,7 +3423,9 @@ void AllinoneWindow::OKButtonAction::Execute(
 
 	if ( g_netfunc->IsHost() && !g_gamesetup.GetDynamicJoin() )
 	{
-		if ( w->CurNumHumanPlayers() <= 1 ||
+		const sint32 requiredHumans = g_gamesetup.GetSavedId() == nf_GameSetup::k_HotseatCopySavedId
+		                            ? g_gamesetup.GetSavedHumanCount() : 2;
+		if ( w->CurNumHumanPlayers() < requiredHumans ||
 			 ((aui_ListBox *)w->FindControl( CONTROL_GPLAYERSLISTBOX ))->
 			 NumItems() <= 1 )
 		{

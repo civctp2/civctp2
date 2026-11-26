@@ -351,7 +351,7 @@ uint32 GameFile::Save(const MBCHAR *filepath, SaveInfo *info)
 	PROGRESS( 130 );
 
 	if(saveEverything)
-		g_turn->Serialize(archive);
+		g_turn->Serialize(archive, info && info->exportAsNetwork);
 
 	PROGRESS( 140 );
 

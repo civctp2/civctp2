@@ -134,6 +134,7 @@ public:
 		BOOL	musicOn;
 	} options;
 
+	bool exportAsNetwork = false;
 	BOOL isScenario;
 	STARTINFOTYPE startInfoType;
 	sint32 numPositions;
