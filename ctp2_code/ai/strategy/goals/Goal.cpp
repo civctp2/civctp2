@@ -5401,6 +5401,22 @@ void Goal::GroupTroops()
 
 MapPoint Goal::MoveToTarget(Agent_ptr rallyAgent)
 {
+	// Called unconditionally every single RallyTroops() call, before any
+	// of the per-agent loop's own Get_Can_Be_Executed() guard even comes
+	// into play for this specific agent (the rally anchor) - an already-
+	// executed-this-pass rallyAgent (its decision already made, whether
+	// it succeeded or genuinely failed) would otherwise get a brand new
+	// Agent::FindPath search and a fresh FollowPathToTask order every
+	// single retry regardless, forever. Confirmed via a hard loop: an
+	// army repeatedly executing then clearing an identical order at the
+	// same position, no event yield in between (same mechanism as
+	// gototaskgoal_endless_dialog_loop, just a different, previously
+	// unguarded call site).
+	if(!rallyAgent->Get_Can_Be_Executed())
+	{
+		return rallyAgent->Get_Pos();
+	}
+
 	bool check_dest;
 	const GoalRecord * goal_rec = g_theGoalDB->Get(m_goal_type);
 	sint32 range = 0;
@@ -5474,6 +5490,14 @@ MapPoint Goal::MoveToTarget(Agent_ptr rallyAgent)
 
 MapPoint Goal::MoveAwayFromTargetCity(Agent_ptr rallyAgent)
 {
+	// Same reasoning as MoveToTarget's own guard above - called
+	// unconditionally every RallyTroops() call, with no regard for
+	// whether rallyAgent already got its decision this pass.
+	if(!rallyAgent->Get_Can_Be_Executed())
+	{
+		return rallyAgent->Get_Pos();
+	}
+
 	MapPoint  rallyPos = rallyAgent->Get_Pos();
 	MapPoint targetPos = Get_Target_Pos();
 
@@ -5544,6 +5568,12 @@ MapPoint Goal::MoveAwayFromTargetCity(Agent_ptr rallyAgent)
 
 MapPoint Goal::MoveOutOfCity(Agent_ptr rallyAgent)
 {
+	// Same reasoning as MoveToTarget's own guard above.
+	if(!rallyAgent->Get_Can_Be_Executed())
+	{
+		return rallyAgent->Get_Pos();
+	}
+
 	MapPoint rallyPos = rallyAgent->Get_Pos();
 	if(g_theWorld->GetCity(rallyPos).IsValid())
 	{
@@ -5867,58 +5897,47 @@ bool Goal::RallyTroops()
 
 	Squad_Strength strength = m_current_attacking_strength;
 
-	// GetRallyAgent() only falls back to an already-full stack as the
-	// anchor when every candidate is in a full city - let it go straight
-	// to the goal instead of sitting here as an anchor for nobody.
-	if(rallyAgent->Get_Army()->Num() >= k_MAX_ARMY_SIZE)
+	// This whole block - like MoveToTarget/MoveOutOfCity/MoveAwayFrom
+	// TargetCity above - only has anything useful to do for rallyAgent
+	// once per pass; without this guard, its own else branch's
+	// GotoGoalTaskSolution call would re-fire every single retry
+	// regardless of whether rallyAgent already got its decision earlier
+	// in this very call (via one of those three helpers) or on an
+	// earlier retry.
+	if(rallyAgent->Get_Can_Be_Executed())
 	{
-		MapPoint rallyAgentGoalPos = Get_Target_Pos(rallyAgent->Get_Army());
-
-		// Same zero-distance no-op hazard as the per-agent loop below
-		// (see its own comment) - this call has no Get_Can_Be_Executed()
-		// guard at all, so once rallyAgent has already arrived this
-		// would re-issue a no-op order every single retry pass forever.
-		// Observed as the exact same infinite loop (army 0xd0000069,
-		// turn 50) even after that other fix. A rallyAgent still
-		// actually travelling (real move, real points spent) is left
-		// alone here - the existing movement-points valve in the loop
-		// below is what correctly disables it once those run out; only
-		// the already-arrived, zero-distance case (which that valve
-		// can never catch - see its own comment) needs disabling here.
-		if(rallyAgent->Get_Pos() == rallyAgentGoalPos)
+		// GetRallyAgent() only falls back to an already-full stack as the
+		// anchor when every candidate is in a full city - let it go straight
+		// to the goal instead of sitting here as an anchor for nobody.
+		if(rallyAgent->Get_Army()->Num() >= k_MAX_ARMY_SIZE)
 		{
-			// Same idiom as the WaitHere branch below - also posts the
-			// "waiting" text on the map. WaitHere() already disables
-			// Get_Can_Be_Executed() internally (gated on it currently
-			// being true), so nothing more is needed here.
-			rallyAgent->WaitHere(rallyAgentGoalPos);
+			MapPoint rallyAgentGoalPos = Get_Target_Pos(rallyAgent->Get_Army());
+
+			if(rallyAgent->Get_Pos() == rallyAgentGoalPos)
+			{
+				// Same idiom as the WaitHere branch below - also posts the
+				// "waiting" text on the map. WaitHere() already disables
+				// Get_Can_Be_Executed() internally (gated on it currently
+				// being true), so nothing more is needed here.
+				rallyAgent->WaitHere(rallyAgentGoalPos);
+			}
+			else
+			{
+				// Was: return value silently discarded - same gap as the
+				// per-agent loop's own full-stack branch (see Handle_Rally_
+				// Agent_Move_Failure's own callers), just never fixed here
+				// for the rallyAgent itself.
+				if(!GotoGoalTaskSolution(rallyAgent, rallyAgentGoalPos)
+				&& !Handle_Rally_Agent_Move_Failure(rallyAgent, strength))
+				{
+					return false;
+				}
+			}
 		}
 		else
 		{
-			// Was: return value silently discarded - same gap as the
-			// per-agent loop's own full-stack branch (see Handle_Rally_
-			// Agent_Move_Failure's own callers), just never fixed here
-			// for the rallyAgent itself.
-			if(!GotoGoalTaskSolution(rallyAgent, rallyAgentGoalPos)
-			&& !Handle_Rally_Agent_Move_Failure(rallyAgent, strength))
-			{
-				return false;
-			}
+			rallyAgent->WaitHere(Get_Target_Pos(rallyAgent->Get_Army()));
 		}
-	}
-	else
-	{
-		rallyAgent->WaitHere(Get_Target_Pos(rallyAgent->Get_Army()));
-
-		// Waiting is all this agent will ever do here - nothing else in
-		// this function gives it a fresh order once it's chosen as the
-		// rally anchor, so there is nothing left for it to do this pass.
-		// The main loop below would eventually catch this itself (its
-		// own unconditional agent_ptr == rallyAgent check), but setting
-		// it here directly means a caller checking Get_Can_Be_Executed()
-		// between this point and the loop (or if the loop below is ever
-		// changed) doesn't see a stale "still executable" rallyAgent.
-		rallyAgent->Set_Can_Be_Executed(false);
 	}
 
 //	Assert(rallyPos != Get_Target_Pos(rallyAgent->Get_Army())); // Actually a valid situation, for choke points
