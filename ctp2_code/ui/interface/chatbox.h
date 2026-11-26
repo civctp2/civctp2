@@ -9,8 +9,9 @@
 #include "primitives.h"
 #include "colorset.h"
 #include "c3window.h"
+#include "net_const.h"
 
-#define k_CHATBOX_LINE_LENGTH			60
+#define k_CHATBOX_LINE_LENGTH			(k_MAX_CHAT_LEN + 1)
 
 
 

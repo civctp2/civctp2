@@ -49,6 +49,7 @@
 #include "c3textfield.h"
 #include "tiledmap.h"               // g_tiledMap
 #include "chatbox.h"
+#include "profileDB.h"
 #include "network.h"                // g_network
 #include "SelItem.h"                // g_selected_item
 #include "newturncount.h"
@@ -216,7 +217,7 @@ AUI_ERRCODE ChatWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	Assert( AUI_NEWOK(m_textField, errcode) );
 	if ( !AUI_NEWOK(m_textField, errcode) ) return AUI_ERRCODE_MEMALLOCFAILED;
 
-	m_textField->SetMaxFieldLen(k_CHATBOX_LINE_LENGTH);
+	m_textField->SetMaxFieldLen(g_theProfileDB->GetChatMaxLength() + 1);
 
 	AddControl(m_textField);
 

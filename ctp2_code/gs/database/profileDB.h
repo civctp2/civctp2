@@ -228,6 +228,7 @@ private:
     sint32	m_sfxVolume;
     sint32	m_voiceVolume;
     sint32	m_musicVolume;
+	sint32 m_chatMaxLength;
 
     sint32    m_xWrap;
     sint32    m_yWrap;
@@ -489,6 +490,7 @@ public:
     void Var(const char *name, PROF_VAR_TYPE type, sint32 *numValue,
              char *stringValue, bool visible = true);
     void Save();
+	sint32 GetChatMaxLength() const;
 
     sint32 GetValueByName(const char *name) const;
     void SetValueByName(const char *name, sint32 value);

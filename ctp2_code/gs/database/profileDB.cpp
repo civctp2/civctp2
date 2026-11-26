@@ -66,6 +66,7 @@
 
 #include "c3.h"
 #include "profileDB.h"
+#include "net_const.h"
 
 #include "AgreementData.h"      // k_EXPIRATION_NEVER
 #include "c3errors.h"
@@ -161,6 +162,7 @@ ProfileDB::ProfileDB()
     m_sfxVolume                         (AUDIO_VOLUME_DEFAULT),
     m_voiceVolume                       (AUDIO_VOLUME_DEFAULT),
     m_musicVolume                       (AUDIO_VOLUME_DEFAULT),
+	m_chatMaxLength                     (k_DEFAULT_CHAT_LEN),
     m_xWrap                             (TRUE),
     m_yWrap                             (FALSE),
     m_autoGroup                         (FALSE),
@@ -378,6 +380,7 @@ ProfileDB::ProfileDB()
 	Var("SfxVolume"                  , PV_NUM   , &m_sfxVolume                  , NULL, false);
 	Var("VoiceVolume"                , PV_NUM   , &m_voiceVolume                , NULL, false);
 	Var("MusicVolume"                , PV_NUM   , &m_musicVolume                , NULL, false);
+	Var("ChatMaxLength"              , PV_NUM   , &m_chatMaxLength              , NULL, false);
 
 	Var("XWrap"                      , PV_BOOL  , &m_xWrap                      , NULL, false);
 	Var("YWrap"                      , PV_BOOL  , &m_yWrap                      , NULL, false);
@@ -923,8 +926,15 @@ void ProfileDB::Var(const char *name, PROF_VAR_TYPE type, sint32 *numValue,
 	m_vars->AddTail(new ProfileVar(name, type, numValue, stringValue, visible));
 }
 
+sint32 ProfileDB::GetChatMaxLength() const
+{
+	return m_chatMaxLength >= 1 && m_chatMaxLength <= k_MAX_CHAT_LEN ?
+		m_chatMaxLength : k_DEFAULT_CHAT_LEN;
+}
+
 void ProfileDB::Save()
 {
+	m_chatMaxLength = GetChatMaxLength();
 	if(m_loadedFromTutorial || m_dontSave) {
 		return;
 	}

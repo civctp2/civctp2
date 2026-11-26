@@ -2466,7 +2466,7 @@ void Network::AddChatText(MBCHAR *str, uint8 from, BOOL priv)
 
 void Network::SendChatText(MBCHAR *str, size_t len)
 {
-	if (!str || len > k_MAX_CHAT_LEN || strlen(str) != len) return;
+	if (!str || len > static_cast<size_t>(g_theProfileDB->GetChatMaxLength()) || strlen(str) != len) return;
 	if(str[0] == '/') {
 		if(stricmp(str, "/rules") == 0) {
 			char buf[1024];
