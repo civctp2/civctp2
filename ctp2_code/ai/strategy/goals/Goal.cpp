@@ -5423,7 +5423,18 @@ void Goal::GroupTroops()
 		// groupable on the immediate retry - excluding it here was why
 		// two armies already sharing a tile only merged next turn. See
 		// rally_unnecessary_delay memory.
-		if (agent1_ptr->Get_Is_Dead())
+		//
+		// Still gated on Get_Group_Order_Pending() though (added
+		// 2026-11-27, same memory) - Group_With() only queues its merge
+		// (GEV_GroupUnitOrder per unit), it doesn't execute
+		// synchronously, so without this an agent whose merge is
+		// already queued but not yet landed would get re-selected and
+		// re-merged on every retry until it does. Confirmed via
+		// playtest log: several unit ids grouped into army 0xd0001f9c
+		// (Truppe #1087) 2-3 times each over consecutive retries one
+		// turn. Harmless (UnitData::ChangeArmy() no-ops once a unit is
+		// already in the target army) but pure waste.
+		if (agent1_ptr->Get_Is_Dead() || agent1_ptr->Get_Group_Order_Pending())
 		{
 			continue;
 		}
@@ -5438,6 +5449,7 @@ void Goal::GroupTroops()
 			Agent_ptr agent2_ptr = (Agent_ptr) *agent2_iter;
 
 			if( agent2_ptr->Get_Is_Dead()
+			||  agent2_ptr->Get_Group_Order_Pending()
 			||  agent1_ptr == agent2_ptr
 			){
 				continue;

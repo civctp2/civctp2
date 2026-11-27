@@ -158,6 +158,23 @@ public:
 	sint32 Get_Last_Cargo_Num() const { return m_last_cargo_num; }
 	void Set_Last_Cargo_Num(const sint32 & cargoNum) { m_last_cargo_num = cargoNum; }
 
+	// True from the moment Group_With() queues this army's merge
+	// (GEV_GroupUnitOrder, one per unit) until Reset_Agent_Execution()
+	// clears it next cycle. Group_With() doesn't execute synchronously,
+	// so without this, Goal::GroupTroops() - which deliberately no
+	// longer requires Get_Can_Be_Executed() (2026-11-27, so a just-
+	// arrived agent can still be grouped) - could re-select the exact
+	// same pair on every retry before the first merge has even landed,
+	// re-queuing the same per-unit orders over and over. Confirmed via
+	// playtest log (army 0xd0001f9c/Truppe #1087, turn 543): several
+	// unit ids grouped 2-3 times each. Harmless in practice -
+	// UnitData::ChangeArmy() no-ops once a unit is already in the
+	// target army - but pure waste, worth gating out directly rather
+	// than relying on that coincidence. See rally_unnecessary_delay
+	// memory.
+	bool Get_Group_Order_Pending() const { return m_group_order_pending; }
+	void Set_Group_Order_Pending(const bool & pending) { m_group_order_pending = pending; }
+
 	// Shared A* solver (PATH_TYPE_TRANSPORT) behind all transport-related
 	// task pathfinding below - it doesn't itself know or care whether the
 	// mover is empty, being picked up, or already loaded.
@@ -258,6 +275,7 @@ private:
 	MapPoint       m_targetPos;
 	double         m_last_move_points;
 	sint32         m_last_cargo_num;
+	bool           m_group_order_pending;
 	SQUAD_CLASS    m_squad_class;
 	sint16         m_agent_type;
 	bool           m_can_be_executed;

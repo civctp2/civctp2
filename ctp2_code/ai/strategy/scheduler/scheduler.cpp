@@ -517,6 +517,14 @@ void Scheduler::Reset_Agent_Execution()
 		// population drops and frees up room).
 		(*agent_ptr_iter)->Set_Last_Cargo_Num(-1);
 
+		// Group_With()'s merge is queued, not synchronous (see its own
+		// comment) - this agent stays excluded from GroupTroops()'s
+		// candidate pool for the rest of the cycle its merge was queued
+		// in, same as every other per-cycle flag here. By next cycle
+		// the merge has long since landed (or this agent is simply
+		// dead, absorbed), so it's always safe to clear.
+		(*agent_ptr_iter)->Set_Group_Order_Pending(false);
+
 		agent_ptr_iter++;
 	}
 

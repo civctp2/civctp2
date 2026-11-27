@@ -80,6 +80,7 @@ Agent::Agent()
     m_targetPos         (),
     m_last_move_points  (-1.0),
     m_last_cargo_num    (-1),
+    m_group_order_pending (false),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -98,6 +99,7 @@ Agent::Agent(const Army & army)
     m_targetPos         (),
     m_last_move_points  (-1.0),
     m_last_cargo_num    (-1),
+    m_group_order_pending (false),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -151,6 +153,7 @@ Agent::Agent(const Agent & an_Original)
     m_targetPos         (an_Original.m_targetPos),
     m_last_move_points  (an_Original.m_last_move_points),
     m_last_cargo_num    (an_Original.m_last_cargo_num),
+    m_group_order_pending (an_Original.m_group_order_pending),
     m_squad_class       (an_Original.m_squad_class),
     m_agent_type        (an_Original.m_agent_type),
     m_can_be_executed   (true),                            // Bound to a goal, which is just a reference
@@ -749,9 +752,11 @@ void Agent::Group_With( Agent_ptr second_army )
 
 	Set_Target_Pos(pos);
 	Set_Can_Be_Executed(false);
+	Set_Group_Order_Pending(true);
 
 	second_army->Set_Target_Pos(pos);
 	second_army->Set_Can_Be_Executed(false);
+	second_army->Set_Group_Order_Pending(true);
 
 	const GoalRecord* rec = g_theGoalDB->Get(m_goal->Get_Goal_Type());
 
