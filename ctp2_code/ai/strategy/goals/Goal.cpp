@@ -377,6 +377,33 @@ void Goal::Commit_Agent(const Agent_ptr & agent)
 			     Get_Agent_Count()));
 
 			agent->Set_Goal(this);
+
+			// Get_Last_Move_Points()/Get_Last_Cargo_Num() are meant to
+			// catch "my last attempt THIS SAME retry chain achieved
+			// nothing" - sound only within one goal's own chain, but
+			// nothing scopes them to a goal. Reset_Agent_Execution()
+			// clears them once per outer cycle, which isn't enough: an
+			// agent freshly committing to THIS goal, right here, can
+			// still be carrying a value some OTHER goal wrote earlier
+			// THIS SAME cycle (e.g. just rolled back from one goal and
+			// immediately picked up by another). Since both goals'
+			// checks happen before either has actually moved the agent
+			// this cycle, the reading is almost always identical
+			// (typically the agent's full, unspent per-turn movement
+			// allowance) - RallyTroops() then reads that coincidental
+			// match as "stuck" and disables the agent on its very first
+			// real chance with the new goal, confirmed via playtest log
+			// (army 0xd0001f50: rolled back from GOAL_SEIGE Sulcis with
+			// 400 movement points untouched, immediately re-matched to
+			// a different GOAL_SEIGE, disabled there on the very next
+			// check with the exact same stale 400 reading, and sat
+			// idle entrenching the rest of the turn). Resetting here,
+			// at the one point an agent's goal ownership changes,
+			// scopes the comparison to this goal's own chain the way
+			// it was always meant to. See rally_unnecessary_delay
+			// memory.
+			agent->Set_Last_Move_Points(-1.0);
+			agent->Set_Last_Cargo_Num(-1);
 		}
 		else
 		{
