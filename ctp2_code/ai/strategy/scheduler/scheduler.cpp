@@ -502,6 +502,21 @@ void Scheduler::Reset_Agent_Execution()
 		// Goal.cpp's noProgressSinceLastCheck already assumes.
 		(*agent_ptr_iter)->Set_Last_Move_Points(-1.0);
 
+		// Same idiom, same gap (see agent.h's own comment on
+		// Get_Last_Cargo_Num() explicitly calling out this exact
+		// pairing): GotoGoalTaskSolution's air-cargo-unload branch
+		// compares an army's current cargo count against its value as
+		// of the last check to avoid retrying UnloadCargo() every pass
+		// once it's already known to achieve nothing this same turn.
+		// Never reset elsewhere either, so a stale cross-cycle reading
+		// can just as easily coincide with a fresh one - cargo sitting
+		// unchanged across many turns (the common case for an army
+		// that genuinely can't unload yet) would otherwise keep
+		// matching forever and never get a fresh UnloadCargo() attempt
+		// again, even once conditions change (e.g. the target city's
+		// population drops and frees up room).
+		(*agent_ptr_iter)->Set_Last_Cargo_Num(-1);
+
 		agent_ptr_iter++;
 	}
 
