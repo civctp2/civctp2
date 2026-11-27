@@ -168,7 +168,8 @@ Goal::Goal()
     m_goal_type                     (GOAL_TYPE_NULL),
     m_playerId                      (PLAYER_UNASSIGNED),
     m_needs_sorting                 (false),
-    m_rally_attempted               (false)
+    m_rally_attempted               (false),
+    m_transport_just_filled         (false)
 {
 }
 
@@ -188,7 +189,8 @@ Goal::Goal(const Goal &goal)
     m_goal_type                     (goal.m_goal_type),
     m_playerId                      (goal.m_playerId),
     m_needs_sorting                 (goal.m_needs_sorting),
-    m_rally_attempted               (goal.m_rally_attempted)
+    m_rally_attempted               (goal.m_rally_attempted),
+    m_transport_just_filled         (false)                      // Transient per-call signal, not copied
 {
 }
 
@@ -209,6 +211,7 @@ Goal& Goal::operator= (const Goal &goal)
 	m_combinedUtility            = goal.m_combinedUtility;
 	m_needs_sorting              = goal.m_needs_sorting;
 	m_rally_attempted            = goal.m_rally_attempted;
+	m_transport_just_filled      = false;                      // Transient per-call signal, not copied
 	m_target_pos                 = goal.m_target_pos;
 	m_target_city                = goal.m_target_city;
 	m_target_army                = goal.m_target_army;
@@ -3130,6 +3133,12 @@ GOAL_RESULT Goal::Execute_Task()
 	const GoalRecord * goal_record  = g_theGoalDB->Get(m_goal_type);
 
 	Set_Sub_Task(SUB_TASK_GOAL);
+
+	// Only ever meant to reflect what LoadTransporters() does during
+	// THIS call - cleared here so a retry's Dispatch_Goal_Result read
+	// sees this call's own outcome, not a stale true left over from an
+	// earlier one.
+	m_transport_just_filled = false;
 
 	bool hastogowithoutgrouping = false;
 
@@ -6573,12 +6582,13 @@ bool Goal::LoadTransporters(Agent_ptr agent_ptr)
 
 		// Once boarding actually completed this same call (not just a
 		// move-toward-the-rendezvous order for a future retry) and the
-		// transport is now full, let it try to depart THIS SAME turn
-		// instead of waiting for Execute_Task()'s own per-agent loop to
-		// reach transport_ptr's own entry again, which - once this
-		// goal's boarding settles (Has_Agent_Still_Boarding() goes
-		// false) - might not happen again until next turn's fresh
-		// Execute_Task() call. Only once full, not after every single
+		// transport is now full, flag it so Dispatch_Goal_Result retries
+		// this goal once more THIS SAME pass instead of advancing - the
+		// retry's own fresh Execute_Task() call lets the normal per-agent
+		// loop give transport_ptr its real departure order through
+		// GotoGoalTaskSolution's own cargo-carrying branch, the same path
+		// every other transport uses, rather than reaching into it
+		// directly from here. Only once full, not after every single
 		// unit boards: a still-partially-empty transport may still be
 		// the best ride for other cargo this same pass, and departing
 		// early would strand it. See transport_departure_one_turn_late
@@ -6592,8 +6602,7 @@ bool Goal::LoadTransporters(Agent_ptr agent_ptr)
 
 			if(empty == 0)
 			{
-				MapPoint transportGoalPos = Get_Target_Pos(transport_ptr->Get_Army());
-				GotoGoalTaskSolution(transport_ptr, transportGoalPos);
+				m_transport_just_filled = true;
 			}
 		}
 	}

@@ -263,6 +263,18 @@ public:
     // emptied out but may not show Get_Is_Dead() yet this same instant.
     bool Has_Agent_Still_Boarding() const;
 
+    // True once, for the one Execute_Task() call in which LoadTransporters()
+    // boarded the last unit onto a transport that is now completely full.
+    // Reset to false at the top of every Execute_Task() call, so it only
+    // ever reflects what happened during the single most recent call, not
+    // some earlier one. Has_Agent_Still_Boarding() alone can't drive the
+    // retry this needs - it goes false the instant the transport reaches
+    // its own rendezvous tile, which is exactly the moment this flag needs
+    // to force one more look: the normal per-agent loop hasn't necessarily
+    // had its own chance yet to dispatch the now-full transport toward the
+    // goal this same pass. See transport_departure_one_turn_late memory.
+    bool Get_Transport_Just_Filled() const { return m_transport_just_filled; }
+
     const Unit & Get_Target_City() const;
 
     sint32 Get_Target_Value() const;
@@ -374,6 +386,7 @@ private:
     sint8                             m_playerId;
     bool                              m_needs_sorting;
     bool                              m_rally_attempted;
+    bool                              m_transport_just_filled;
 
 #if 0
 public:

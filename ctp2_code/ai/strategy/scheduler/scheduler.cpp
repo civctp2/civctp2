@@ -1147,9 +1147,17 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			// true for only shrinks within one cycle's chain.
 			bool const stillRallying = goal_ptr->Get_Sub_Task() == SUB_TASK_RALLY &&
 			     goal_ptr->Has_Agent_Still_Rallying();
+			// Has_Agent_Still_Boarding() alone would miss one case: it
+			// goes false the instant every agent reaches its rendezvous
+			// tile, which is also exactly the moment a transport that
+			// just became full still needs one more retry to actually
+			// get dispatched toward the goal (see
+			// transport_departure_one_turn_late memory) - so also retry
+			// when Get_Transport_Just_Filled() is true, even though
+			// boarding itself is done.
 			bool const stillBoarding = (goal_ptr->Get_Sub_Task() == SUB_TASK_TRANSPORT_TO_BOARD ||
 			      goal_ptr->Get_Sub_Task() == SUB_TASK_CARGO_TO_BOARD) &&
-			     goal_ptr->Has_Agent_Still_Boarding();
+			     (goal_ptr->Has_Agent_Still_Boarding() || goal_ptr->Get_Transport_Just_Filled());
 			bool const stillUngrouping = goal_ptr->Get_Sub_Task() == SUB_TASK_UNGROUP &&
 			     goal_ptr->Has_Executable_Agent();
 
