@@ -158,20 +158,25 @@ public:
 	sint32 Get_Last_Cargo_Num() const { return m_last_cargo_num; }
 	void Set_Last_Cargo_Num(const sint32 & cargoNum) { m_last_cargo_num = cargoNum; }
 
-	// True from the moment Group_With() queues this army's merge
-	// (GEV_GroupUnitOrder, one per unit) until Reset_Agent_Execution()
-	// clears it next cycle. Group_With() doesn't execute synchronously,
-	// so without this, Goal::GroupTroops() - which deliberately no
-	// longer requires Get_Can_Be_Executed() (2026-11-27, so a just-
-	// arrived agent can still be grouped) - could re-select the exact
-	// same pair on every retry before the first merge has even landed,
-	// re-queuing the same per-unit orders over and over. Confirmed via
-	// playtest log (army 0xd0001f9c/Truppe #1087, turn 543): several
-	// unit ids grouped 2-3 times each. Harmless in practice -
-	// UnitData::ChangeArmy() no-ops once a unit is already in the
-	// target army - but pure waste, worth gating out directly rather
-	// than relying on that coincidence. See rally_unnecessary_delay
-	// memory.
+	// True from the moment Group_With() queues THIS ARMY'S OWN
+	// absorption into another one (GEV_GroupUnitOrder, one per unit)
+	// until Reset_Agent_Execution() clears it next cycle. Only ever
+	// set on the absorbed party (Group_With()'s second_army), never on
+	// the absorbing survivor - see that function's own comment for why
+	// (an army that already absorbed one straggler this turn must stay
+	// free to absorb another, rather than being blocked from any
+	// further merging for the rest of the turn). Group_With() doesn't
+	// execute synchronously, so without this, Goal::GroupTroops() -
+	// which deliberately no longer requires Get_Can_Be_Executed()
+	// (2026-11-27, so a just-arrived agent can still be grouped) -
+	// could re-select the exact same about-to-vanish army on every
+	// retry before its first merge has even landed, re-queuing the
+	// same per-unit orders over and over. Confirmed via playtest log
+	// (army 0xd0001f9c/Truppe #1087, turn 543): several unit ids
+	// grouped 2-3 times each. Harmless in practice - UnitData::
+	// ChangeArmy() no-ops once a unit is already in the target army -
+	// but pure waste, worth gating out directly rather than relying on
+	// that coincidence. See rally_unnecessary_delay memory.
 	bool Get_Group_Order_Pending() const { return m_group_order_pending; }
 	void Set_Group_Order_Pending(const bool & pending) { m_group_order_pending = pending; }
 

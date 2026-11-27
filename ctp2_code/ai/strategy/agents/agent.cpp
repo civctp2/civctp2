@@ -752,8 +752,20 @@ void Agent::Group_With( Agent_ptr second_army )
 
 	Set_Target_Pos(pos);
 	Set_Can_Be_Executed(false);
-	Set_Group_Order_Pending(true);
 
+	// Only second_army (the absorbed party, whose own identity is
+	// going away) needs Get_Group_Order_Pending() - it's the one
+	// whose per-unit transfer could get re-queued if re-selected while
+	// still mid-merge (see this flag's own comment in agent.h).
+	// Deliberately NOT set on "this" (the absorbing survivor, added
+	// then removed 2026-11-27): confirmed via playtest that marking
+	// both parties blocks the absorber from merging with anyone ELSE
+	// later the same turn too, even though nothing about its own
+	// identity is in flight - an army that already absorbed one
+	// straggler earlier this turn should still be free to merge with
+	// a second one, rather than waiting a full extra turn purely
+	// because of its own earlier, unrelated merge. See
+	// rally_unnecessary_delay memory.
 	second_army->Set_Target_Pos(pos);
 	second_army->Set_Can_Be_Executed(false);
 	second_army->Set_Group_Order_Pending(true);
