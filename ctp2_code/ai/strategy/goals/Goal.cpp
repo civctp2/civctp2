@@ -6570,6 +6570,32 @@ bool Goal::LoadTransporters(Agent_ptr agent_ptr)
 
 		g_player[m_playerId]->
 			AddCargoCapacity(static_cast<sint16>(-1 * agent_ptr->Get_Army().Num()));
+
+		// Once boarding actually completed this same call (not just a
+		// move-toward-the-rendezvous order for a future retry) and the
+		// transport is now full, let it try to depart THIS SAME turn
+		// instead of waiting for Execute_Task()'s own per-agent loop to
+		// reach transport_ptr's own entry again, which - once this
+		// goal's boarding settles (Has_Agent_Still_Boarding() goes
+		// false) - might not happen again until next turn's fresh
+		// Execute_Task() call. Only once full, not after every single
+		// unit boards: a still-partially-empty transport may still be
+		// the best ride for other cargo this same pass, and departing
+		// early would strand it. See transport_departure_one_turn_late
+		// memory.
+		if(success)
+		{
+			sint32 transports = 0;
+			sint32 max        = 0;
+			sint32 empty      = 0;
+			transport_ptr->Get_Army()->GetCargo(transports, max, empty);
+
+			if(empty == 0)
+			{
+				MapPoint transportGoalPos = Get_Target_Pos(transport_ptr->Get_Army());
+				GotoGoalTaskSolution(transport_ptr, transportGoalPos);
+			}
+		}
 	}
 	else
 	{
