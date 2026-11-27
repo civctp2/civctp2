@@ -480,6 +480,28 @@ void Scheduler::Reset_Agent_Execution()
 	while(agent_ptr_iter != m_agents.end())
 	{
 		(*agent_ptr_iter)->Set_Can_Be_Executed(true);
+
+		// Get_Last_Move_Points() is meant to catch "my last attempt
+		// THIS SAME retry chain achieved nothing" (see its own comment
+		// in agent.h) - but it's never reset anywhere else, so it can
+		// just as easily still hold a value from many cycles ago. A
+		// healthy agent gets checked at the same point every time
+		// (before this call's own order), which for most units reads
+		// as the same constant (full per-turn movement) almost every
+		// time - so a stale cross-cycle value routinely coincides with
+		// a fresh reading and falsely fires RallyTroops()'s
+		// noProgressSinceLastCheck on what should be a brand new
+		// attempt. Confirmed via two playtest diagnostics: army
+		// 0xd0001a91 (goal 1b58ab50) and ships 0xd0001709/0xd0001922
+		// (goal 1b58a810) all moved for real between two logged checks,
+		// yet both checks read the identical movement-point value and
+		// got disabled on what was actually their first real retry in
+		// a while. Resetting the sentinel here, once per outer cycle
+		// alongside Set_Can_Be_Executed(true), confines the comparison
+		// to one cycle's own retry chain, matching what the comment at
+		// Goal.cpp's noProgressSinceLastCheck already assumes.
+		(*agent_ptr_iter)->Set_Last_Move_Points(-1.0);
+
 		agent_ptr_iter++;
 	}
 
