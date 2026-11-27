@@ -169,7 +169,8 @@ Goal::Goal()
     m_playerId                      (PLAYER_UNASSIGNED),
     m_needs_sorting                 (false),
     m_rally_attempted               (false),
-    m_transport_just_filled         (false)
+    m_transport_just_filled         (false),
+    m_group_retry_needed            (false)
 {
 }
 
@@ -190,7 +191,8 @@ Goal::Goal(const Goal &goal)
     m_playerId                      (goal.m_playerId),
     m_needs_sorting                 (goal.m_needs_sorting),
     m_rally_attempted               (goal.m_rally_attempted),
-    m_transport_just_filled         (false)                      // Transient per-call signal, not copied
+    m_transport_just_filled         (false),                     // Transient per-call signal, not copied
+    m_group_retry_needed            (false)                      // Transient per-call signal, not copied
 {
 }
 
@@ -212,6 +214,7 @@ Goal& Goal::operator= (const Goal &goal)
 	m_needs_sorting              = goal.m_needs_sorting;
 	m_rally_attempted            = goal.m_rally_attempted;
 	m_transport_just_filled      = false;                      // Transient per-call signal, not copied
+	m_group_retry_needed         = false;                      // Transient per-call signal, not copied
 	m_target_pos                 = goal.m_target_pos;
 	m_target_city                = goal.m_target_city;
 	m_target_army                = goal.m_target_army;
@@ -3134,11 +3137,22 @@ GOAL_RESULT Goal::Execute_Task()
 
 	Set_Sub_Task(SUB_TASK_GOAL);
 
-	// Only ever meant to reflect what LoadTransporters() does during
-	// THIS call - cleared here so a retry's Dispatch_Goal_Result read
-	// sees this call's own outcome, not a stale true left over from an
-	// earlier one.
+	// Only ever meant to reflect what LoadTransporters()/RallyTroops()
+	// does during THIS call - cleared here so a retry's
+	// Dispatch_Goal_Result read sees this call's own outcome, not a
+	// stale true left over from an earlier one.
 	m_transport_just_filled = false;
+
+	// Captured before resetting - true here means the PREVIOUS call
+	// gave an agent a fresh order straight into the rally point, which
+	// is exactly the call whose queued order(s) (move, and/or
+	// GroupTroops()' own Group_With() merge) have now actually
+	// executed by the time this call runs (same ordering guarantee
+	// Queue_Execute_Orders_For_Goal relies on elsewhere). Used below to
+	// re-enable this goal's agents, scoped to exactly the one call
+	// where that matters - see rally_unnecessary_delay memory.
+	bool const groupRetryWasPending = m_group_retry_needed;
+	m_group_retry_needed = false;
 
 	bool hastogowithoutgrouping = false;
 
@@ -3203,8 +3217,22 @@ GOAL_RESULT Goal::Execute_Task()
 					}
 					else
 					{
-						// If hastogowithoutgrouping is true, execute the goal
-						// even if the rally is not complete
+						// RallyTroops()' own order-giving (move orders,
+						// GroupTroops()' Group_With() merge) is entirely
+						// queued/asynchronous - nothing it does can make
+						// RallyComplete() synchronously true within this
+						// same call, so there's no "did rally just
+						// finish THIS call" case to catch here the way
+						// UnGroupFirst's sibling branch below catches
+						// UnGroupComplete(). The actual fix for that
+						// shape (rally completing one call later, once
+						// the queued merge has executed) is at this
+						// if's own outer `else` below, using
+						// groupRetryWasPending - see its comment and
+						// rally_unnecessary_delay memory.
+						//
+						// If hastogowithoutgrouping is true, execute the
+						// goal even if the rally is not complete.
 						if(!hastogowithoutgrouping)
 						{
 							return GOAL_IN_PROGRESS;
@@ -3238,6 +3266,47 @@ GOAL_RESULT Goal::Execute_Task()
 			}
 			else
 			{
+				// RallyComplete() is already true at entry here - either
+				// this goal was never incomplete this cycle, or (the
+				// case groupRetryWasPending catches) the PREVIOUS call
+				// gave an agent a successful order straight into the
+				// rally point, and that order's queued effects (the
+				// move, and/or GroupTroops()' own Group_With() merge)
+				// have now actually executed, which is exactly what
+				// just made RallyComplete() go true for THIS call.
+				// Group_With() unconditionally disables both merging
+				// parties (agent.cpp) the same way any other successful
+				// order-giving call does - correct for the rally sub-
+				// task itself, but without re-enabling here, the main
+				// per-agent loop below (gated on the same flag,
+				// Goal.cpp:3304) would skip the now-complete stack too
+				// and never give it its real attack/move order until a
+				// fresh outer cycle, even with movement points to
+				// spare. Scoped to this goal's own non-dead agents and
+				// to exactly this one call (groupRetryWasPending is
+				// only ever true once per merge) - not a blanket
+				// Reset_Agent_Execution(). See rally_unnecessary_delay
+				// memory (Truppe #864 had movement points left to
+				// reach Malaca the same turn it finished grouping, but
+				// the AI never tried).
+				if(groupRetryWasPending)
+				{
+					for
+					(
+					    Agent_List::iterator reenable_iter  = m_agents.begin();
+					                         reenable_iter != m_agents.end();
+					                       ++reenable_iter
+					)
+					{
+						Agent_ptr reenable_ptr = (Agent_ptr) *reenable_iter;
+
+						if(!reenable_ptr->Get_Is_Dead())
+						{
+							reenable_ptr->Set_Can_Be_Executed(true);
+						}
+					}
+				}
+
 				Set_Sub_Task(SUB_TASK_GOAL);
 			}
 		}
@@ -5343,11 +5412,18 @@ void Goal::GroupTroops()
 		// movement-type stacks stop merging with each other. The inner
 		// loop below is already bounded by this goal's own agent count
 		// and correctly no-ops when nothing eligible is left.
-		if
-		  (
-		        agent1_ptr->Get_Is_Dead()
-		    || !agent1_ptr->Get_Can_Be_Executed()
-		  )
+		//
+		// Deliberately NOT gated on Get_Can_Be_Executed() (dropped
+		// 2026-11-27) - that flag means "already given a movement
+		// decision this pass," which is irrelevant to whether this army
+		// can still be grouped with a buddy that just arrived at the
+		// same tile. An agent that was disabled by a successful rally
+		// move THIS SAME turn (see RallyTroops()' own "just arrived"
+		// retry flag) is exactly the case that needs to still be
+		// groupable on the immediate retry - excluding it here was why
+		// two armies already sharing a tile only merged next turn. See
+		// rally_unnecessary_delay memory.
+		if (agent1_ptr->Get_Is_Dead())
 		{
 			continue;
 		}
@@ -5362,7 +5438,6 @@ void Goal::GroupTroops()
 			Agent_ptr agent2_ptr = (Agent_ptr) *agent2_iter;
 
 			if( agent2_ptr->Get_Is_Dead()
-			|| !agent2_ptr->Get_Can_Be_Executed()
 			||  agent1_ptr == agent2_ptr
 			){
 				continue;
@@ -5403,6 +5478,19 @@ void Goal::GroupTroops()
 				  )
 				{
 					agent1_ptr->Group_With(agent2_ptr);
+
+					// Group_With() only queues its merge (GEV_GroupUnitOrder
+					// per unit) - the actual unit transfer, and therefore
+					// RallyComplete() ever seeing this as one army, only
+					// happens once that executes, after this call returns.
+					// Force one more retry so the goal gets looked at again
+					// once it has - otherwise a goal that just became fully
+					// grouped sits with the merge queued but unobserved
+					// until next turn's fresh cycle. Reuses RallyTroops()'
+					// own "just arrived" flag - same shape, same consumer
+					// (Execute_Task()'s groupRetryWasPending). See
+					// rally_unnecessary_delay memory.
+					m_group_retry_needed = true;
 				}
 				else
 				{
@@ -6151,6 +6239,16 @@ bool Goal::RallyTroops()
 
 			continue;
 		}
+
+		// A successful order here means Get_Can_Be_Executed() is now
+		// false (GotoGoalTaskSolution's own tail), which would hide this
+		// agent from a same-turn retry even once the order above has
+		// actually landed it at rallyPos - force one anyway, so
+		// GroupTroops() (RallyTroops()' own top) gets a chance to merge
+		// it with whoever else is waiting there, same turn instead of
+		// next. Harmless if the order doesn't fully reach rallyPos this
+		// pass - the retry's GroupTroops() just finds nothing new yet.
+		m_group_retry_needed = true;
 
 		if(unitsAtRallyPos + agent_ptr->Get_Army()->Num() > k_MAX_ARMY_SIZE
 		&& agent_ptr->Get_Pos().IsNextTo(rallyPos))

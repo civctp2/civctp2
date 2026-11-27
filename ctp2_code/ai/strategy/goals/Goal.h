@@ -275,6 +275,20 @@ public:
     // goal this same pass. See transport_departure_one_turn_late memory.
     bool Get_Transport_Just_Filled() const { return m_transport_just_filled; }
 
+    // Same idiom as Get_Transport_Just_Filled() - true once, for the one
+    // Execute_Task() call in which RallyTroops() gave a non-anchor agent
+    // a fresh move order straight into the rally point. Reset to false
+    // at the top of every Execute_Task() call. Has_Agent_Still_Rallying()
+    // alone can't drive the retry this needs - it goes false the moment
+    // this agent is given a successful order (Get_Can_Be_Executed()
+    // cleared), even though the order hasn't actually executed yet; by
+    // the time it does (moments later, same turn), nothing is watching
+    // this goal any more. Forcing one more retry lets GroupTroops() (at
+    // RallyTroops()'s own top) see the now-arrived agent and merge it
+    // with whoever else is waiting at the rally point, same turn instead
+    // of next. See rally_unnecessary_delay memory.
+    bool Get_Group_Retry_Needed() const { return m_group_retry_needed; }
+
     const Unit & Get_Target_City() const;
 
     sint32 Get_Target_Value() const;
@@ -387,6 +401,7 @@ private:
     bool                              m_needs_sorting;
     bool                              m_rally_attempted;
     bool                              m_transport_just_filled;
+    bool                              m_group_retry_needed;
 
 #if 0
 public:

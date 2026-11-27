@@ -1182,8 +1182,17 @@ bool Scheduler::Dispatch_Goal_Result(const Goal_ptr & goal_ptr, const GOAL_RESUL
 			// only ever gets cleared again once per outer cycle
 			// (Reset_Agent_Execution), so the set of agents it can see
 			// true for only shrinks within one cycle's chain.
+			// Has_Agent_Still_Rallying() alone would miss one case too:
+			// it requires Get_Can_Be_Executed(), which goes false the
+			// instant an agent is given a successful move order - even
+			// though that order hasn't actually landed yet. Also retry
+			// when Get_Group_Retry_Needed() is true, so GroupTroops()
+			// (RallyTroops()'s own first step) gets a chance to merge a
+			// just-arrived agent with whoever else is at the rally point,
+			// same turn instead of next - see rally_unnecessary_delay
+			// memory.
 			bool const stillRallying = goal_ptr->Get_Sub_Task() == SUB_TASK_RALLY &&
-			     goal_ptr->Has_Agent_Still_Rallying();
+			     (goal_ptr->Has_Agent_Still_Rallying() || goal_ptr->Get_Group_Retry_Needed());
 			// Has_Agent_Still_Boarding() alone would miss one case: it
 			// goes false the instant every agent reaches its rendezvous
 			// tile, which is also exactly the moment a transport that

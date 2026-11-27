@@ -716,7 +716,19 @@ void Agent::Group_Order()
 
 void Agent::Group_With( Agent_ptr second_army )
 {
-	Assert(second_army->Get_Can_Be_Executed());
+	// Used to assert second_army->Get_Can_Be_Executed() here - valid
+	// under the old invariant that Goal::GroupTroops() only ever
+	// offered already-executable candidates. That invariant was
+	// deliberately dropped (2026-11-27, see rally_unnecessary_delay
+	// memory): an agent that was just given a successful move order
+	// THIS SAME pass (clearing its own Get_Can_Be_Executed()) needs to
+	// still be groupable on the immediate retry, once it's actually
+	// arrived at the rally point - that's not a conflicting double-
+	// action, just the normal "arrived, now merge" sequence landing in
+	// the same turn instead of the next one. Confirmed safe to drop:
+	// neither this nor the caller reads second_army's PRIOR
+	// Get_Can_Be_Executed() value anywhere - both agents' flags are
+	// unconditionally overwritten to false a few lines below regardless.
 
 	Army army = second_army->m_army;
 
