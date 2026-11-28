@@ -891,7 +891,7 @@ bool UnitActor::Draw(bool fogged)
 		if (m_isFortifying) {
 			DrawFortifying(xoffset, yoffset, fogged);
 		}
-		if (m_unitID.IsValid() && m_hasCityWalls) {
+		if (m_unitID.IsValid() && m_unitID.IsCity() && m_hasCityWalls) {
 			DrawCityWalls(nudgeX, nudgeY, fogged);
 		}
 
@@ -914,7 +914,9 @@ bool UnitActor::Draw(bool fogged)
 			}
 		}
 
-		if (m_hasForceField || forcefieldsEverywhere) {
+		// A city's actor can outlive its unit for a frame (city just destroyed):
+		// DrawForceField reads the city's data, so only for a live city.
+		if ((m_hasForceField || forcefieldsEverywhere) && m_unitID.IsValid() && m_unitID.IsCity()) {
 			DrawForceField(nudgeX, nudgeY, fogged);
 		}
 
