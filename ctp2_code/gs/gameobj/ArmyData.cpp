@@ -8321,16 +8321,23 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 				}
 			}
 
-			if(m_array[i].HasLeftMap())
+			// Was: HasLeftMap() alone - that flag (k_UDF_HAS_LEFT_MAP) is
+			// shared between two unrelated leftover mechanics from this
+			// game's predecessor: the Wormhole (set/cleared together with
+			// k_UDF_IN_WORMHOLE in UnitData::SetPos/ExitWormhole) and
+			// Space Launch (LaunchUnitEvent, unitevent.cpp - its own
+			// k_UDF_IN_SPACE sub-flag, ArmyData::Reenter() clears both
+			// together on success). MoveUnits wasn't written expecting an
+			// ordinary move to land a unit on a wormhole tile, but this
+			// check couldn't tell a real wormhole exit apart from a Space
+			// Launch leaving the shared flag behind for an unrelated
+			// reason - confirmed via playtest log: one unit's Space
+			// Launch/reentry sequence left HasLeftMap() misread as
+			// "wormhole" on every later move, 71 times, with no actual
+			// wormhole involved. Check the wormhole-specific sub-flag
+			// directly instead, so Space Launch can't trigger this.
+			if(m_array[i].Flag(k_UDF_IN_WORMHOLE))
 			{
-				// HasLeftMap() only comes from wormhole entry
-				// (UnitData::SetPos, k_UDF_HAS_LEFT_MAP), a leftover
-				// mechanic from this game's predecessor - MoveUnits wasn't
-				// written expecting an ordinary move to land a unit on a
-				// wormhole tile. The transition itself is already fully
-				// handled by SetPos by this point; log which unit/army and
-				// where, to see whether this is routine wormhole traffic
-				// before deciding whether the assert still makes sense.
 				DPRINTF(k_DBG_GAMESTATE,
 				    ("ArmyData::MoveUnits: unit 0x%lx (army 0x%lx, owner %d) left the map via wormhole at (%d,%d), moving from (%d,%d)\n",
 				     m_array[i].m_id, m_id, m_owner, pos.x, pos.y, oldPos.x, oldPos.y));
