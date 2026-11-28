@@ -105,6 +105,7 @@ private:
 	ctp2_Button		*m_optimizeSliderButton; // Added by Martin Gühmann
 
 	ctp2_Static		*m_numberOfCities;
+	COLORREF		 m_numberOfCitiesColor;
 	ctp2_Static		*m_population;
 	ctp2_Static		*m_happinessValue;
 	ctp2_Static		*m_happinessBar;
