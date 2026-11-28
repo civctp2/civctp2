@@ -137,6 +137,7 @@ extern ResourceMap                  *g_resourceMap;
 #include <algorithm>    // std::fill
 #include "ArmyPool.h"	// g_armyPool
 #include "buildingutil.h"
+#include "wonderutil.h"
 
 #include "Timer.h"
 
@@ -952,6 +953,9 @@ void CityWindow::UpdateBuildTabs()
 					if(box) {
 						ctp2_Static *label = (ctp2_Static *)box->GetChildByIndex(0);
 						label->SetText(g_theWonderDB->Get(i)->GetNameText());
+						if (wonderutil_IsObsolete(i)) {
+							label->SetTextColor(g_colorSet->GetColorRef(COLOR_GRAY));
+						}
 
 						label = (ctp2_Static *)box->GetChildByIndex(1);
 
