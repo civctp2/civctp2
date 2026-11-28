@@ -1008,7 +1008,22 @@ STDEHANDLER(BattleEvent)
 	CellUnitList defender;
 	g_theWorld->GetArmy(pos, defender);
 
-	bool const  i_died = !army.AccessData()->Fight(defender);
+	// GEV_Battle is queued with GEV_INSERT_AfterCurrent (ArmyData::Battle,
+	// called from MoveIntoForeigner) - two separate attackers converging
+	// on the same defending stack in the same turn each queue their own
+	// event independently. If the first one's battle fully wipes the
+	// defender out before the second one's event fires, this handler
+	// re-derives an empty defender here and would otherwise call
+	// Fight() with nothing to fight - harmless (Fight() already
+	// early-returns false for an empty defender) but trips its own
+	// Assert(defender.Num() > 0), which exists for Fight()'s OTHER
+	// caller (CityData.cpp's uprising handling) where an empty defender
+	// really would mean something's wrong. Confirmed via two playtests'
+	// logs (civ3log363.txt, civ3log300.txt) - a real, legitimate race,
+	// not a bug - so skip the call entirely here instead, same outcome
+	// (no fight happened, no move cost deducted) without the assert.
+	// See armydata_fight_empty_defender_race memory.
+	bool const  i_died = defender.Num() < 1 || !army.AccessData()->Fight(defender);
 	if (!i_died)
 	{
 		for (sint32 k = 0; k < army.Num(); k++) {
