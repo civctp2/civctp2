@@ -39,6 +39,7 @@
 class ctp2_ListBox;
 class ctp2_Window;
 class aui_Control;
+class aui_Window;
 class ctp2_Static;
 class ctp2_HyperTextBox;
 class ctp2_DropDown;
@@ -98,6 +99,7 @@ public:
 	static AUI_ERRCODE Display(const UnitDynamicArray & cities);
 	static AUI_ERRCODE Hide();
 	static AUI_ERRCODE Cleanup();
+	static bool HandleKey(const aui_Window *window, uint32 key);
 
 	static void SelectCity        (const Unit & city);
 	static void UpdateCity        (const Unit & city);

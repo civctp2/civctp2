@@ -2601,6 +2601,57 @@ void EditQueue::ToggleTab(ctp2_ListBox * list, ctp2_Button * button, bool show)
 	}
 }
 
+bool EditQueue::HandleKey(const aui_Window *window, uint32 key)
+{
+	if (!s_editQueue || window != s_editQueue->m_window || s_editQueue->m_itemsBox->IsHidden())
+		return false;
+
+#if defined(__AUI_USE_SDL__)
+	if (key == SDLK_UP + 256) key = VK_UP + 256;
+	if (key == SDLK_DOWN + 256) key = VK_DOWN + 256;
+#endif
+	if (key != ' ' && key != '\t' + 128 && key != VK_UP + 256 && key != VK_DOWN + 256)
+		return false;
+
+	ctp2_ListBox *list = s_editQueue->GetVisibleItemList();
+	if (!list || list == s_editQueue->m_queueContents)
+		return false;
+
+	if (key == ' ')
+	{
+		// Tab changes the visible list without moving AUI keyboard focus.
+		aui_Item *item = list->GetSelectedItem();
+		if (item && !item->IsDisabled() && !list->IsDisabled() && !s_editQueue->m_addButton->IsDisabled())
+			list->SendKeyboardAction();
+		return true;
+	}
+
+	if (key == '\t' + 128)
+	{
+		ctp2_ListBox *next = s_editQueue->m_unitList;
+		if (list == s_editQueue->m_unitList)
+			next = s_editQueue->m_buildingList;
+		else if (list == s_editQueue->m_buildingList)
+			next = s_editQueue->m_wonderList;
+		s_editQueue->SelectChoiceList(next);
+		return true;
+	}
+
+	const sint32 count = list->NumItems();
+	const sint32 current = list->GetSelectedItemIndex();
+	const sint32 step = key == VK_UP + 256 ? -1 : 1;
+	sint32 next = current >= 0 ? current + step : (step < 0 ? count - 1 : 0);
+	for (; next >= 0 && next < count; next += step)
+	{
+		if (list->SelectItem(next) == AUI_ERRCODE_OK)
+		{
+			list->EnsureItemVisible(next);
+			break;
+		}
+	}
+	return true;
+}
+
 void EditQueue::SelectChoiceList(ctp2_ListBox * list)
 {
 	list->Show();
