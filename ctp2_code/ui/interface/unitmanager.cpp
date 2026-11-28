@@ -124,6 +124,7 @@ UnitManager::UnitManager(AUI_ERRCODE *err)
 	Assert(m_statsList);
 	if(m_statsList) {
 		m_statsList->SetMultiSelect(TRUE);
+		m_statsList->RestoreSortPreference("SortUnitStats");
 	}
 
 	m_tacticalList = (ctp2_ListBox *)aui_Ldl::GetObject(s_unitManagerBlock, "Tabs.Tactical.TabPanel.List");
@@ -131,6 +132,7 @@ UnitManager::UnitManager(AUI_ERRCODE *err)
 	if(m_tacticalList) {
 		m_tacticalList->SetActionFuncAndCookie(TacticalList, nullptr);
 		m_tacticalList->SetMultiSelect(TRUE);
+		m_tacticalList->RestoreSortPreference("SortUnitTactical");
 	}
 
 	aui_Ldl::SetActionFuncAndCookie(s_unitManagerBlock, "CloseButton", Close, nullptr);
@@ -152,6 +154,8 @@ UnitManager::UnitManager(AUI_ERRCODE *err)
 
 	m_adviceList = (ctp2_ListBox *)aui_Ldl::GetObject(s_unitManagerAdviceBlock, "List");
 	Assert(m_adviceList);
+	if (m_adviceList)
+		m_adviceList->RestoreSortPreference("SortUnitAdvice");
 
 	m_adviceWindow->Move(m_window->X() - m_adviceWindow->Width(), m_window->Y());
 

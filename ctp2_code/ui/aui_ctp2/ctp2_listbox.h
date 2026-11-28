@@ -97,6 +97,7 @@ public:
     }
 
 	void Clear();
+	void RestoreSortPreference(const char * profileKey, sint32 defaultColumn = -1);
 
 	virtual AUI_ERRCODE SortByColumn( sint32 column, BOOL ascending );
 	virtual AUI_ERRCODE Draw(aui_Surface *surface = NULL, sint32 x = 0, sint32 y = 0);
@@ -139,6 +140,7 @@ private:
 	ctp2_MenuButton *m_menuButton;
 
 	RECT m_borderOffset;
+	const char * m_sortProfileKey = nullptr;
 };
 
 #endif

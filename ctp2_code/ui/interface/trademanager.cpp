@@ -133,14 +133,17 @@ TradeManager::TradeManager(AUI_ERRCODE *err)
 	aui_Ldl::SetActionFuncAndCookie(s_tradeManagerBlock, "ShowAdviceButton", ShowAdvice, nullptr);
 
 	if(m_createList) {
+		m_createList->RestoreSortPreference("SortTradeMarket");
 		m_createList->SetActionFuncAndCookie(ListSelect, nullptr);
 	}
 
 	if(m_summaryList) {
+		m_summaryList->RestoreSortPreference("SortTradeExport");
 		m_summaryList->SetActionFuncAndCookie(SummaryListSelect, nullptr);
 	}
 
 	if(m_importList) {
+		m_importList->RestoreSortPreference("SortTradeImport");
 		m_importList->SetActionFuncAndCookie(SummaryListSelect, nullptr);
 	}
 

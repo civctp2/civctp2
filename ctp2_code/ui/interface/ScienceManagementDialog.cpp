@@ -352,6 +352,7 @@ m_scrollRight(static_cast<ctp2_Button*>(aui_Ldl::GetObject(
 
 	m_advanceList->SetActionFuncAndCookie(AdvanceListCallback, this);
 	m_advanceList->SetForceSelect( TRUE );
+	m_advanceList->RestoreSortPreference("SortAdvances", 0);
 
 
 
@@ -588,9 +589,8 @@ void ScienceManagementDialog::UpdateAdvanceList()
 	}
 	RefreshCivilizationColumns();
 
-	m_advanceList->BuildListStart();
-
 	m_advanceList->Clear();
+	m_advanceList->BuildListStart();
 
 	for(sint32 advanceIndex = 0; advanceIndex <
 		g_theAdvanceDB->NumRecords(); advanceIndex++) {
@@ -602,8 +602,6 @@ void ScienceManagementDialog::UpdateAdvanceList()
 	}
 
 	m_advanceList->BuildListEnd();
-
-	m_advanceList->SortByColumn(0, true);
 }
 
 void ScienceManagementDialog::RefreshCivilizationColumns()
@@ -646,7 +644,11 @@ void ScienceManagementDialog::ScrollCivilizationsCallback(aui_Control *control,
 		auto *item = static_cast<ctp2_ListItem *>(dialog->m_advanceList->GetItemByIndex(i));
 		dialog->UpdateAdvanceItem(item, g_theAdvanceDB->Get(item->GetUserDataSint32()));
 	}
-	dialog->m_advanceList->ShouldDraw(TRUE);
+	// Scrolling replaces the civilizations shown in the comparison columns.
+	ctp2_ListBox *list = dialog->m_advanceList;
+	if (list->GetSortColumn() > 0)
+		list->SortByColumn(list->GetSortColumn(), list->GetSortAscending());
+	list->ShouldDraw(TRUE);
 }
 
 ctp2_ListItem *ScienceManagementDialog::CreateAdvanceItem(const AdvanceRecord *advance)

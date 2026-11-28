@@ -281,6 +281,9 @@ m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 	m_resourceList->SetMultiSelect(true);       // Allow the selection of multiple
 	m_statusList->SetMultiSelect(true);         // items in the lists
 
+	m_resourceList->RestoreSortPreference("SortCityResources");
+	m_statusList->RestoreSortPreference("SortCityStatus");
+
 	m_closeButton->SetActionFuncAndCookie(CloseButtonActionCallback, this);
 	m_statusList->SetActionFuncAndCookie(StatusListSelectActionCallback, this);
 	m_governorToggle->SetActionFuncAndCookie(ToggleGovernorButtonActionCallback, this);
@@ -302,6 +305,7 @@ m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 	{
 		m_specialistList->SetFollowSelectionOnSort(true);
 		m_specialistList->SetMultiSelect(true);
+		m_specialistList->RestoreSortPreference("SortCitySpecialists");
 		m_specialistList->SetActionFuncAndCookie(SpecialistListSelectActionCallback, this);
 	}
 
