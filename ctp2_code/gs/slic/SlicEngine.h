@@ -128,7 +128,8 @@ public:
 
 	SlicObject *GetContext() { return m_context; }
 
-	void Execute(SlicObject *obj);
+	void ExecuteAt(SlicObject *obj, const Unit &target);
+	void Execute(SlicObject *obj, const MapPoint *defaultEyePoint = NULL);
 
 	void AddBuiltinFunctions();
 	bool Load(std::basic_string<MBCHAR> const & a_File, sint32 filenum);

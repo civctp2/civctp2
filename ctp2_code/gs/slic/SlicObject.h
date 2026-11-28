@@ -75,8 +75,10 @@ private:
 
 	sint32 m_result;
 
+	// Used when creating a separate copy for each recipient.
+	uint32 m_ownerOnlyEyePointCity = 0;
 	SlicArgList *m_argList;
-	void Execute();
+	void Execute(const MapPoint *defaultEyePoint);
 #ifdef _DEBUG
 	void Dump();
 #endif
@@ -117,6 +119,7 @@ public:
 	void SetMessageTitle(const MBCHAR *text);
 
 	void AddButton(SlicButton *button);
+	void RestrictCityEyePointToOwner(const Unit &city);
 	void AddEyePoint(SlicEyePoint *eyepoint);
 
 	SlicSegment *GetSegment() { return m_segment; }

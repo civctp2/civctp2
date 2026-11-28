@@ -34,6 +34,7 @@ public:
 	void Serialize(CivArchive &archive);
 
 	void GetPoint(MapPoint &point) { point = m_point; }
+	bool IsCity(uint32 id) const { return m_type == EYE_POINT_TYPE_CITY && m_unit.m_id == id; }
 	const MBCHAR *GetName() { return m_name; }
 
 	void SetMessage(const Message &message);

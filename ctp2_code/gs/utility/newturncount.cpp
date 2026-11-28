@@ -472,7 +472,7 @@ BOOL NewTurnCount::VerifyEndTurn(BOOL force)
 					SlicObject *so = new SlicObject("16IAOutOfFuel") ;
 					so->AddRecipient(player->m_owner) ;
 					so->AddCivilisation(player->m_owner) ;
-					g_slicEngine->Execute(so) ;
+					g_slicEngine->ExecuteAt(so, *unit);
 					return(FALSE);
 				}
 			}

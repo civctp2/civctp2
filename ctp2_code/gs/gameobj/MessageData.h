@@ -161,7 +161,7 @@ public:
 	MessageData(const ID id) ;
 	MessageData(CivArchive &archive);
 	MessageData(const ID id, const PLAYER_INDEX owner, const PLAYER_INDEX sender, const MESSAGE_TYPE type, MBCHAR *s) ;
-	MessageData(const ID id, MessageData *copy);
+	MessageData(const ID id, MessageData *copy, uint32 excludedCity = 0);
 	~MessageData();
 
 	PLAYER_INDEX GetOwner(void) const { return (m_owner) ; }

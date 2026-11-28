@@ -506,7 +506,30 @@ SlicParameterSymbol *SlicEngine::GetParameterSymbol(const char *name, sint32 par
 	return sym;
 }
 
-void SlicEngine::Execute(SlicObject *obj)
+// Only the sender knows which location the recipient is entitled to see.
+// In particular, world announcements can contain a rival's hidden city.
+void SlicEngine::ExecuteAt(SlicObject *obj, const Unit &target)
+{
+	if (obj && obj->GetNumRecipients() == 1 && target.IsValid())
+	{
+		const PLAYER_INDEX recipient = obj->GetRecipient(0);
+		const MapPoint pos = target.RetPos();
+		// A blind attack must not reveal a previously hidden target.
+		if (recipient >= 0 && recipient < k_MAX_PLAYERS && g_player[recipient]
+		    && (target.GetOwner() == recipient || g_player[recipient]->IsVisible(pos)))
+		{
+			Execute(obj, &pos);
+			return;
+		}
+	}
+	// Neither EyePoint(city[0]) nor the fallback for old saves may
+	// restore a link to a target the recipient cannot see.
+	if (obj)
+		obj->RestrictCityEyePointToOwner(target);
+	Execute(obj);
+}
+
+void SlicEngine::Execute(SlicObject *obj, const MapPoint *defaultEyePoint)
 {
 	Assert(obj && !m_atBreak);
 	if (!obj || m_atBreak)
@@ -519,7 +542,7 @@ void SlicEngine::Execute(SlicObject *obj)
 	    (!g_theCriticalMessagesPrefs || g_theCriticalMessagesPrefs->IsEnabled(obj->GetSegment()->GetName()))
 	   )
 	{
-		obj->Execute();
+		obj->Execute(defaultEyePoint);
 	}
 
 	if (m_atBreak)

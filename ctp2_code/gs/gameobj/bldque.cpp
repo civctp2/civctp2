@@ -542,6 +542,7 @@ bool BuildQueue::BuildFrontWonder()
 			so->AddWonder(m_list->GetHead()->m_type);
 			so->AddCivilisation(m_owner);
 			so->AddCity(m_city);
+			so->RestrictCityEyePointToOwner(m_city);
 			g_slicEngine->Execute(so);
 		}
 		return false;
@@ -984,7 +985,7 @@ void BuildQueue::SendMsgWonderCompleteOwner(CityData *cd, sint32 wonder)
 	so->AddWonder(wonder) ;
 	so->AddCity(cd->GetHomeCity()) ;
 	so->AddRecipient(m_owner) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, cd->GetHomeCity()) ;
 }
 
 void BuildQueue::SendMsgWonderCompleteEveryone(CityData *cd, sint32 wonder)
@@ -993,6 +994,9 @@ void BuildQueue::SendMsgWonderCompleteEveryone(CityData *cd, sint32 wonder)
 	so->AddCivilisation(m_owner) ;
 	so->AddWonder(wonder) ;
 	so->AddCity(cd->GetHomeCity()) ;
+	// Preserve the city for scripts, but a public announcement must
+	// not point rivals to the wonder's location.
+	so->RestrictCityEyePointToOwner(cd->GetHomeCity());
 	so->AddAllRecipientsBut(m_owner);
 	g_slicEngine->Execute(so) ;
 }

@@ -189,12 +189,11 @@ void SlicEyePoint::Callback()
 		case EYE_POINT_TYPE_UNIT:
 		case EYE_POINT_TYPE_CITY:
 		case EYE_POINT_TYPE_GENERIC:
-			if(m_unit.m_id != (0)) {
+			if (m_unit.m_id != 0 && g_theUnitPool->IsValid(m_unit)) {
 				// A message about a city captured by another player still has to
 				// jump to that city.
-				if(g_theUnitPool->IsValid(m_unit) &&
-				   (m_unit.GetOwner() == g_selected_item->GetVisiblePlayer() ||
-				    m_unit.IsCity())) {
+				if (m_unit.GetOwner() == g_selected_item->GetVisiblePlayer() ||
+				    m_unit.IsCity()) {
 					const Unit mapUnit = m_unit.IsBeingTransported() ? m_unit.GetTransport() : m_unit;
 					if (!mapUnit.IsValid())
 						break;
@@ -205,7 +204,9 @@ void SlicEyePoint::Callback()
 					if(obj)
 						obj->AddUnit(m_unit);
 				}
-			} else {
+			} else if (m_unit.m_id == 0 || (m_type == EYE_POINT_TYPE_CITY && m_point.IsValid())) {
+				// A flood can destroy the city before the player opens its
+				// message. The saved location still marks the event.
 				g_director->AddCenterMap(m_point);
 				if(obj)
 					obj->AddLocation(m_point);
