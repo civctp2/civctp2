@@ -196,7 +196,7 @@ extern CityAstar    g_city_astar;
 
 namespace
 {
-	sint32 const            BORDER_DISTANCE_SEARCH_MULT = 4;
+	sint32 const            BORDER_DISTANCE_SEARCH_MULT = 5; /// Maximum distance multiplied by the civilization border radius to connect cities with roads
 	/// Value for a trade route not requiring caravans (should not occur)
 	double const            VALUE_FREE_LUNCH 	        =
 		std::numeric_limits<double>::max();
