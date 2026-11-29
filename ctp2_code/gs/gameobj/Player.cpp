@@ -9724,22 +9724,34 @@ MapPoint Player::CalcEmpireCenter() const
 		}
 	}
 
-	sint32 cityNum = 1;
-
 	MapPoint empireCenter = m_all_cities->Get(0)->GetPos();
 
+	// A running, unweighted average of the cities' positions, moving
+	// 1/cityNum of the way toward each next city in turn - straight-line,
+	// not an actual pathable route: every caller of GetEmpireCenter()
+	// (GetNearestForeigner, Goal.cpp, GaiaController) only ever compares
+	// against it with MapPoint::GetSquaredDistance, so the extra precision
+	// of a real, terrain-aware path (the previous implementation ran a
+	// CityAstar search per city) bought nothing here.
 	for(sint32 i = 1; i < m_all_cities->Num(); ++i)
 	{
-		cityNum++;
+		sint32 const cityNum = i + 1;
+		MapPoint const dest  = m_all_cities->Get(i)->GetPos();
 
-		float costs = 0.0f;
-		Path path;
-
-		if(g_city_astar.FindSimpleDistancePath(empireCenter, m_all_cities->Get(i)->GetPos(), m_owner, path, costs))
+		MapPointData diff = empireCenter.NormalizedSubtract(dest);
+		diff.x = static_cast<sint16>(diff.x / cityNum);
+		diff.y = static_cast<sint16>(diff.y / cityNum);
+		if ((diff.x + diff.y) & 1)
 		{
-			path.RestoreIndexAndCurrentPos(path.Num() / cityNum);
-			path.GetCurrentPoint(empireCenter);
+			// OrthogonalPoint coordinates need an even x + y (see
+			// OrthogonalPoint::IsValid) - empireCenter's own x + y already
+			// is, so nudge the step to keep the sum even after adding it.
+			++diff.x;
 		}
+
+		OrthogonalPoint movedCenter(empireCenter);
+		movedCenter.Move(diff);
+		empireCenter = movedCenter.GetRC();
 	}
 
 	return empireCenter;
