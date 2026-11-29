@@ -180,6 +180,24 @@ public:
 	bool Get_Group_Order_Pending() const { return m_group_order_pending; }
 	void Set_Group_Order_Pending(const bool & pending) { m_group_order_pending = pending; }
 
+	// True once Scheduler::Queue_Execute_Orders_For_Goal has queued this
+	// agent's GEV_BeginTurnExecute for THIS turn, cleared again by
+	// Reset_Agent_Execution() next turn. Needed because that queued
+	// execution now runs (and drains m_orders back to empty) well before
+	// Agent::DisbandObsoleteUnits()'s own NumOrders() > 0 check ever
+	// sees it - under the old design that blanket execution pass ran
+	// *after* DisbandObsoleteArmies, so NumOrders() > 0 reliably caught
+	// anything just ordered this turn; the per-goal execution timing
+	// (7f6cee4d2) defeated that for every goal-matched agent, letting
+	// e.g. a siege stack that just got its attack order fall straight
+	// through to the unit_count > 1 Ungroup_Order()/disband branch.
+	// This is a dedicated, correctly-scoped signal instead of trying to
+	// repurpose Get_Can_Be_Executed() (which several *other*, unrelated
+	// retry-in-place mechanisms also clear this same turn) for the same
+	// job - see feedback_propagate_dont_repurpose_flags memory.
+	bool Get_Order_Given() const { return m_order_given; }
+	void Set_Order_Given(const bool & given) { m_order_given = given; }
+
 	// Shared A* solver (PATH_TYPE_TRANSPORT) behind all transport-related
 	// task pathfinding below - it doesn't itself know or care whether the
 	// mover is empty, being picked up, or already loaded.
@@ -281,6 +299,7 @@ private:
 	double         m_last_move_points;
 	sint32         m_last_cargo_num;
 	bool           m_group_order_pending;
+	bool           m_order_given;
 	SQUAD_CLASS    m_squad_class;
 	sint16         m_agent_type;
 	bool           m_can_be_executed;

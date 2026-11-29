@@ -525,6 +525,10 @@ void Scheduler::Reset_Agent_Execution()
 		// dead, absorbed), so it's always safe to clear.
 		(*agent_ptr_iter)->Set_Group_Order_Pending(false);
 
+		// Same per-turn cadence as the flags above - see
+		// Agent::Get_Order_Given()'s own comment.
+		(*agent_ptr_iter)->Set_Order_Given(false);
+
 		agent_ptr_iter++;
 	}
 
@@ -1103,6 +1107,11 @@ void Scheduler::Queue_Execute_Orders_For_Goal(const Goal_ptr & goal_ptr)
 		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
 		                       GEA_Army, (*agent_iter)->Get_Army().m_id,
 		                       GEA_End);
+
+		// See Agent::Get_Order_Given()'s own comment: this call is what
+		// now defeats NumOrders() > 0 as a disband-safety check for
+		// every agent passing through here.
+		(*agent_iter)->Set_Order_Given(true);
 	}
 }
 

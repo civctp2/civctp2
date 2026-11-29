@@ -81,6 +81,7 @@ Agent::Agent()
     m_last_move_points  (-1.0),
     m_last_cargo_num    (-1),
     m_group_order_pending (false),
+    m_order_given       (false),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -100,6 +101,7 @@ Agent::Agent(const Army & army)
     m_last_move_points  (-1.0),
     m_last_cargo_num    (-1),
     m_group_order_pending (false),
+    m_order_given       (false),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -154,6 +156,7 @@ Agent::Agent(const Agent & an_Original)
     m_last_move_points  (an_Original.m_last_move_points),
     m_last_cargo_num    (an_Original.m_last_cargo_num),
     m_group_order_pending (an_Original.m_group_order_pending),
+    m_order_given       (an_Original.m_order_given),
     m_squad_class       (an_Original.m_squad_class),
     m_agent_type        (an_Original.m_agent_type),
     m_can_be_executed   (true),                            // Bound to a goal, which is just a reference
@@ -909,6 +912,15 @@ sint32 Agent::DisbandObsoleteUnits()
 //		return 0;
 
 	if(m_army->NumOrders() > 0)
+		return 0;
+
+	// NumOrders() alone no longer catches an army that was just given an
+	// order THIS turn - Scheduler::Queue_Execute_Orders_For_Goal now
+	// executes (and drains) a goal's orders per-goal, well before this
+	// function ever runs, instead of the old blanket pass that used to
+	// run after disbanding was considered. See Agent::Get_Order_Given()'s
+	// own comment.
+	if(Get_Order_Given())
 		return 0;
 
 	MapPoint    pos         = Get_Pos();
