@@ -329,6 +329,8 @@ str_ldl_Music_Off				"Music Off"
 str_ldl_Music_On				"Music On"
 str_ldl_Show_City_Inflence_Off			"Hide City Influence"
 str_ldl_Show_City_Inflence_On			"Show City Influence"
+str_ldl_ShowMapEdge_Off			"Hide Map Edge"
+str_ldl_ShowMapEdge_On			"Show Map Edge"
 str_ldl_Auto_Tab_Select_Off			"Auto Tab Select Off"
 str_ldl_Auto_Tab_Select_On			"Auto Tab Select On"
 

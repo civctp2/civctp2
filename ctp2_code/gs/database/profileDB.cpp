@@ -127,6 +127,7 @@ ProfileDB::ProfileDB()
     m_autocenter                        (TRUE),
     m_fullScreenMovies                  (FALSE),
     m_showCityInfluence                 (FALSE),
+    m_showMapEdge                       (FALSE),
     m_invulnerableTrade                 (FALSE),
     m_fogOfWar                          (FALSE),
     m_startType                         (FALSE),
@@ -434,6 +435,7 @@ ProfileDB::ProfileDB()
 
 	Var("ShowCityInfluence"          , PV_BOOL  , &m_showCityInfluence          , NULL, false);
 	Var("ShowPoliticalBorders"       , PV_BOOL  , &m_showPoliticalBorders       , NULL, false);
+	Var("ShowMapEdge"                , PV_BOOL  , &m_showMapEdge                , NULL, false);
 
 	Var("GoodRichness"               , PV_NUM   , &m_richness                   , NULL, false);
 	Var("EndTurnSound"               , PV_BOOL  , &m_endTurnSound               , NULL);

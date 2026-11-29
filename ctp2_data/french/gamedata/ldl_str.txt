@@ -329,6 +329,8 @@ str_ldl_Music_Off				"Musique désactivée"
 str_ldl_Music_On				"Musique activée"
 str_ldl_Show_City_Inflence_Off			"Masquer influence ville"
 str_ldl_Show_City_Inflence_On			"Aff. influence ville"
+str_ldl_ShowMapEdge_Off			"Bord carte désact."
+str_ldl_ShowMapEdge_On			"Bord carte activé"
 str_ldl_Auto_Tab_Select_Off			"Autosélect. onglets dés."
 str_ldl_Auto_Tab_Select_On			"Autosélect. onglets activée"
 

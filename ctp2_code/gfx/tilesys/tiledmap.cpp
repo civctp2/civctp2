@@ -2527,6 +2527,7 @@ void TiledMap::DrawOffMapTile(sint32 i, sint32 j)
 
 void TiledMap::RepaintOffMap(const RECT & repaintRect)
 {
+	if (!g_theProfileDB->IsShowMapEdge()) return;
 	if (g_theWorld->IsXwrap() && g_theWorld->IsYwrap()) return;
 
 	for (sint32 i = repaintRect.top - 1; i <= repaintRect.bottom; i++)
@@ -2539,6 +2540,8 @@ void TiledMap::RepaintOffMap(const RECT & repaintRect)
 // Trim the hat of tile (i, j) where it reaches into off-map tiles above it
 void TiledMap::RepaintOffMapAbove(sint32 i, sint32 j)
 {
+	if (!g_theProfileDB->IsShowMapEdge()) return;
+
 	sint32 left = (i & 1) ? j : j - 1; // Odd rows sit half a tile right
 	DrawOffMapTile(i - 1, left);
 	DrawOffMapTile(i - 1, left + 1);

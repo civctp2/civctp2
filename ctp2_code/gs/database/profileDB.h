@@ -198,6 +198,7 @@ private:
 
     sint32  m_fullScreenMovies;
     sint32  m_showCityInfluence;
+    sint32  m_showMapEdge;
 
     sint32  m_invulnerableTrade,
             m_fogOfWar,
@@ -510,6 +511,7 @@ public:
 
     void SetFullScreenMovies(BOOL val)                  { m_fullScreenMovies = val; }
     void SetShowCityInfluence(BOOL val)                 { m_showCityInfluence = val; }
+    void SetShowMapEdge(BOOL val)                       { m_showMapEdge = val; }
     void SetIsScenario(BOOL val)                        { m_isScenario = val; }
 
     void SetAutoSave(BOOL on)                           { m_autoSave = on; }
@@ -677,6 +679,7 @@ public:
 
     BOOL        IsFullScreenMovies(void) const  { return m_fullScreenMovies; }
     BOOL        IsShowCityInfluence(void) const { return m_showCityInfluence; }
+    BOOL        IsShowMapEdge(void) const       { return m_showMapEdge; }
 
     void SetCheatAge(const sint32 age)
     {
