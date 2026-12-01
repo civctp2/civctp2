@@ -3267,6 +3267,52 @@ GOAL_RESULT Goal::Execute_Task()
 						else
 						{
 							Set_Sub_Task(SUB_TASK_GOAL);
+
+							// TEMP DIAGNOSTIC (2026-12-01) - Semarang siege
+							// investigation, player 10. Unlike the sibling
+							// groupRetryWasPending branch below (which
+							// re-enables EVERY agent because RallyComplete()
+							// being true there means the whole force just
+							// finished converging), hastogowithoutgrouping
+							// firing means the opposite: RallyComplete() is
+							// still false, most of this goal is deliberately
+							// NOT ready yet - only the specific stack(s)
+							// CanGoWithoutGrouping() found are. Without this,
+							// RallyTroops()' own per-agent loop had already
+							// cleared Get_Can_Be_Executed() on everyone it
+							// touched this same call (arrived-at-rally-point,
+							// given a move order, or is the rallyAgent
+							// itself), so the attack loop just below finds
+							// nothing executable and gives no order at all
+							// THIS pass - confirmed live (civ3log004.txt
+							// turn=761, goal cd3f6fa0, pass 28: sub_task hit
+							// SUB_TASK_GOAL with 11 agents, but zero orders
+							// logged, force just sat at its rally point and
+							// auto-entrenched). Re-enabling the WHOLE goal
+							// here instead (mirroring the sibling branch
+							// verbatim) would send every still-scattered
+							// straggler into its own solo attack order too -
+							// the fragmented, piecemeal-loss shape this
+							// mechanism exists specifically to avoid.
+							sint32 reenabledCount = 0;
+							for
+							(
+							    Agent_List::iterator cgwg_iter  = m_agents.begin();
+							                         cgwg_iter != m_agents.end();
+							                       ++cgwg_iter
+							)
+							{
+								Agent_ptr cgwg_ptr = (Agent_ptr) *cgwg_iter;
+
+								if(!cgwg_ptr->Get_Is_Dead() && CanGoWithoutGrouping(cgwg_ptr))
+								{
+									cgwg_ptr->Set_Can_Be_Executed(true);
+									++reenabledCount;
+								}
+							}
+							DPRINTF(k_DBG_GAMESTATE,
+							    ("CANGOWITHOUTGROUPINGDIAG goal %x re-enabled %d of %zu agents for the attack order\n",
+							     this, reenabledCount, m_agents.size()));
 						}
 					}
 				}
