@@ -1039,8 +1039,19 @@ void SelectedItem::SelectGoodClick(const MapPoint &pos, const aui_MouseEvent *da
 void SelectedItem::SelectEnemyArmyClick(const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick)
 {
 	Unit top;
-	GetTopUnit(pos, top);
-	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ArmyClicked, GEA_Army, top->GetArmy(), GEA_End);
+	// GetTopUnit's own return value says whether it actually found
+	// anything at pos - this used to be discarded, so clicking a tile
+	// with no unit (e.g. an enemy city currently holding only foreign
+	// units, nothing belonging to its own owner) queued GEV_ArmyClicked
+	// with top->GetArmy() called on the default-constructed, invalid
+	// Unit - "GameObj.cpp Error, No such object" followed by a SIGSEGV
+	// once the deferred event actually ran. Confirmed live via a crash
+	// log: ObjPool.h:107/108 asserts, then the SIGSEGV one frame up in
+	// this very function.
+	if(GetTopUnit(pos, top))
+	{
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ArmyClicked, GEA_Army, top->GetArmy(), GEA_End);
+	}
 	Deselect(GetVisiblePlayer());
 }
 
