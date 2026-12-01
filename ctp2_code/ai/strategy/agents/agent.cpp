@@ -722,6 +722,14 @@ void Agent::Group_Order()
 
 void Agent::Group_With( Agent_ptr second_army )
 {
+	// TEMP DIAGNOSTIC (2026-12-01) - paired with ArmyData::GroupUnit's
+	// own upos!=m_pos diagnostic. Confirms this call actually happens
+	// for a given same-tile pair before blaming the later position
+	// check - see that one's comment, same Semarang investigation.
+	DPRINTF(k_DBG_GAMESTATE,
+	    ("Agent::Group_With: army 0x%lx absorbing army 0x%lx (%d units)\n",
+	     m_army.m_id, second_army->m_army.m_id, second_army->m_army->Num()));
+
 	// Used to assert second_army->Get_Can_Be_Executed() here - valid
 	// under the old invariant that Goal::GroupTroops() only ever
 	// offered already-executable candidates. That invariant was

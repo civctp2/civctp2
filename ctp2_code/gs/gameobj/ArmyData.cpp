@@ -1336,6 +1336,23 @@ void ArmyData::GroupUnit(Unit unit)
 		m_pos = upos;
 	}
 
+	// TEMP DIAGNOSTIC (2026-12-01) - a GOAL_SEIGE force in front of
+	// Semarang (player 10, turn 757+) has several same-tile, movement-
+	// type-compatible stragglers that Goal::GroupTroops() should merge
+	// on sight, but that stay separate, unmerged, same army ids, across
+	// many real turns. Group_With()'s GEV_GroupUnitOrder only transfers
+	// the unit if upos == m_pos still holds by the time THIS handler
+	// runs - silently no-ops otherwise, with Get_Group_Order_Pending()
+	// then blocking a retry of this exact pairing until next turn. Log
+	// every miss to find out whether the unit or the absorbing army (or
+	// both) moved in between, instead of guessing.
+	if(upos != m_pos)
+	{
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("ArmyData::GroupUnit: SKIPPED army 0x%lx (at %d,%d) grouping unit 0x%lx (at %d,%d) - position mismatch\n",
+		     m_id, m_pos.x, m_pos.y, unit.m_id, upos.x, upos.y));
+	}
+
 	if(upos == m_pos)
 	{
 		if (unit.GetArmy().IsValid())

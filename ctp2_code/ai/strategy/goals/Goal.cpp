@@ -5423,6 +5423,32 @@ void Goal::GroupTroops()
 	// Maybe sort the agent list by id
 	// so that we use the lower ids.
 
+	// Call-local only - tracks agents already used as an ABSORBER
+	// (agent1_ptr) earlier in THIS call, so none of them can also be
+	// picked up as agent2_ptr (the absorbed party) by a later, different
+	// agent1_ptr in the same call. Confirmed live (2026-12-01, Semarang
+	// siege, player 10): without this, a same-tile chain like
+	// 0xd0003642 absorbs 0xd0003ad5, then 0xd0003b3b absorbs 0xd0003642,
+	// then 0xd0003786 absorbs 0xd0003b3b, all within one call. Group_With()
+	// reads the absorbed army's units synchronously at QUEUE time
+	// (agent.cpp's army.Access()), before any earlier merge in the same
+	// chain has actually executed - so the middle links (0xd0003642,
+	// 0xd0003b3b) each get drained of their ORIGINAL unit by the next
+	// link up the chain, while the unit queued INTO them from the link
+	// below lands separately, leaving them existing as a perpetually
+	// reshuffled 1-unit straggler instead of ever actually consolidating.
+	// Deliberately NOT using Get_Group_Order_Pending() for this - that
+	// flag is set (only) on the absorbed side and read by both this
+	// function's loops AND Execute_Task()'s groupRetryWasPending, so
+	// setting it on the absorber too was already tried and reverted
+	// (see Agent::Group_With()'s own comment): it blocked the absorber
+	// from merging with any OTHER partner later the same turn, even
+	// though nothing about its own identity was in flight. This list is
+	// scoped to one GroupTroops() call only, so it can't affect that -
+	// an absorber from this call is free to absorb someone else again
+	// next pass, it just can't be swallowed by a third party THIS call.
+	Agent_List absorbers_this_call;
+
 	for
 	(
 	    Agent_List::iterator agent1_iter  = m_agents.begin();
@@ -5482,6 +5508,30 @@ void Goal::GroupTroops()
 				continue;
 			}
 
+			// See absorbers_this_call's own comment above - agent2_ptr
+			// already absorbed someone else earlier in this very call,
+			// so its current Num()/unit list is a stale snapshot of what
+			// it's ABOUT to hold, not what Group_With() would actually
+			// transfer if picked again now.
+			bool agent2_already_absorbed_this_call = false;
+			for
+			(
+			    Agent_List::const_iterator absorber_iter  = absorbers_this_call.begin();
+			                               absorber_iter != absorbers_this_call.end();
+			                             ++absorber_iter
+			)
+			{
+				if((Agent_ptr) *absorber_iter == agent2_ptr)
+				{
+					agent2_already_absorbed_this_call = true;
+					break;
+				}
+			}
+			if(agent2_already_absorbed_this_call)
+			{
+				continue;
+			}
+
 			if(agent1_ptr->Get_Pos() == agent2_ptr->Get_Pos())
 			{
 				// Same cargo-no-progress hazard as RallyTroops' own
@@ -5517,6 +5567,7 @@ void Goal::GroupTroops()
 				  )
 				{
 					agent1_ptr->Group_With(agent2_ptr);
+					absorbers_this_call.push_back(agent1_ptr);
 
 					// Group_With() only queues its merge (GEV_GroupUnitOrder
 					// per unit) - the actual unit transfer, and therefore
