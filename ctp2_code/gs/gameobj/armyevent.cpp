@@ -1337,6 +1337,23 @@ STDEHANDLER(MoveUnitsEvent)
 	{
 		Unit c = g_theWorld->GetCity(to);
 		PLAYER_INDEX city_owner = c.GetOwner();
+
+		// TEMP DIAGNOSTIC (2026-12-02) - Navajoa investigation: a 12-unit
+		// army (owner 1) has been sitting directly on a barbarian-owned
+		// city's own tile for several turns without ever capturing it,
+		// despite every capture precondition checking out live (IsEnemy,
+		// owner-field consistency, per-unit and per-army CantCaptureCity
+		// flags all clear). The original arrival's own log is long since
+		// rotated out, so there's no record of which branch this ever
+		// took for that specific army. Log every arrival at a
+		// foreign-owned city from here on, so the next one (a
+		// reinforcement finally squeezing in, or a fresh siege
+		// elsewhere) leaves a trace of what actually happened, instead
+		// of only ever seeing the stuck end state.
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("CAPTURECHECKDIAG army 0x%lx (owner %d) arriving at (%d,%d), city 0x%lx owner %d, isEnemy %d\n",
+		     a.m_id, a->GetOwner(), to.x, to.y, c.m_id, city_owner, a->IsEnemy(city_owner)));
+
 		if(city_owner != a->GetOwner())
 		{
 			if(!a->IsEnemy(city_owner))
@@ -1415,6 +1432,11 @@ STDEHANDLER(MoveUnitsEvent)
 						{
 							a[k].SetMovementPoints(0.0);
 						}
+
+						// See CAPTURECHECKDIAG's own comment above.
+						DPRINTF(k_DBG_GAMESTATE,
+						    ("CAPTURECHECKDIAG queuing GEV_CaptureCity for city 0x%lx, new owner %d (capturing unit 0x%lx, type %d)\n",
+						     c.m_id, a->GetOwner(), a[i].m_id, a[i].GetType()));
 
 						g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
 											   GEV_CaptureCity,

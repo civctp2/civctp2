@@ -8934,6 +8934,9 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 		else if(g_theWorld->GetCity(to_pt).m_id != 0 &&
 		        g_theWorld->GetCity(to_pt).GetOwner() != m_owner)
 		{
+			Unit c = g_theWorld->GetCity(to_pt);
+			PLAYER_INDEX city_owner = c.GetOwner();
+
 			if(!g_theArmyPool->AccessArmy(debark)->CanAtLeastOneCaptureCity())
 			{
 				for(i = debark.Num() - 1; i >= 0; i--)
@@ -8957,6 +8960,38 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 						debark.DelIndex(i);
 					}
 				}
+			}
+			// This branch only ever decided whether landing units should
+			// be bounced back for being incapable of capturing - unlike
+			// ArmyMoveEvent's own MoveUnitsEvent handler (armyevent.cpp,
+			// see CAPTURECHECKDIAG), nothing here ever actually captured
+			// the city for units that DID land. A transport unloading
+			// straight onto an undefended foreign city's own tile (no
+			// beach assault needed, since IsOccupiedByForeigner above is
+			// false - there's no defending army, just an ownership
+			// mismatch) left debarked troops sitting there indefinitely,
+			// city never changing hands. Confirmed live: a 12-unit stack
+			// debarked onto a barbarian city and sat there for 450+
+			// turns with the city still barbarian-owned.
+			//
+			// Mirrors MoveUnitsEvent's own gate exactly - still gated on
+			// IsEnemy (not just owner mismatch), so an unload that
+			// somehow targets an allied/ceasefire city's tile doesn't
+			// capture it; this function has no equivalent of
+			// CanMoveIntoCell's own alliedCity block to rely on, since
+			// unloading never goes through that check at all.
+			else if(debark.IsValid() && debark.Num() > 0 && IsEnemy(city_owner))
+			{
+				DPRINTF(k_DBG_GAMESTATE,
+				    ("CAPTURECHECKDIAG FinishUnloadOrder queuing GEV_CaptureCity for city 0x%lx at (%d,%d), new owner %d\n",
+				     c.m_id, to_pt.x, to_pt.y, m_owner));
+
+				g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
+				                       GEV_CaptureCity,
+				                       GEA_City, c,
+				                       GEA_Player, m_owner,
+				                       GEA_Int, (sint32)CAUSE_REMOVE_CITY_ATTACK,
+				                       GEA_End);
 			}
 		}
 
