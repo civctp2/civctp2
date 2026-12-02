@@ -9151,6 +9151,30 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 					}
 				}
 
+				// This unit's position was committed directly via
+				// SetPosAndNothingElse()+InsertUnit() above, so its own
+				// queued UNIT_ORDER_MOVE_TO(to_pt) below is a pure no-op
+				// (m_pos already == to_pt) and never reaches
+				// ArmyData::MoveUnits() - the only place a normal move
+				// triggers CheckTerrainEvents() (goody huts, etc.) via
+				// MoveUnitsEvent. A unit disembarking straight onto a
+				// goody hut tile (e.g. dropped by a transport that
+				// couldn't itself enter the land tile) would otherwise
+				// just sit there forever, the hut never opened - confirmed
+				// via playtest log (turn 268, a debarked Spy landing
+				// directly on a hut at (40,4), still unopened turns
+				// later). Run it here instead, once, on the just-built
+				// debark army (its own m_pos is already to_pt - the
+				// first Insert() into a fresh ArmyData sets m_pos from
+				// the inserted unit). The stillForeignOccupied case is
+				// unaffected: there, position wasn't committed yet, so
+				// its later real move through the attack pipeline still
+				// reaches MoveUnits() normally.
+				if(!stillForeignOccupied && debark.IsValid())
+				{
+					debark.AccessData()->CheckTerrainEvents();
+				}
+
 				for(sint32 i = 0; i < debark.Num(); i++)
 				{
 					if (debark[i].GetActor())
