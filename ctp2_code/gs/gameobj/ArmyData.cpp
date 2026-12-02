@@ -8849,7 +8849,34 @@ bool ArmyData::ExecuteUnloadOrder(Order *order)
 		// settling where it already stood.
 		if(m_agent != NULL && m_agent->Get_Goal() != NULL)
 		{
-			debark.AccessData()->SetTransferGoalFrom(m_agent->Get_Goal());
+			Goal_ptr const transferGoal = m_agent->Get_Goal();
+			debark.AccessData()->SetTransferGoalFrom(transferGoal);
+
+			// Roll this transport out of the goal right now, rather than
+			// leaving it to whatever later pass normally notices an
+			// emptied transport is no longer needed (Rollback_Emptied_
+			// Transporters(), via Pretest_Bid failing once GetCargoNum()
+			// is 0). That later pass is what left the "Transporter not
+			// needed anymore" trace in every previously-working playtest
+			// log, always BEFORE the debarked unit's own Agent got
+			// constructed below - this transport's own cargo is already
+			// empty right here, so there's nothing left to wait for.
+			// Skipping this when the unload is reached via a path that
+			// runs before that later pass (e.g. the same-turn adjacent-
+			// tile unload fallback, ArmyMoveEvent's own insufficient-
+			// points branch in armyevent.cpp) leaves this transport still
+			// formally committed to the goal below - so when the debarked
+			// unit's own Commit_Agent() runs moments from now, the goal
+			// still looks fully satisfied (this transport's own strength
+			// still counted) and silently declines to also commit the
+			// new unit, leaving it goal-less and free to be swept into
+			// whatever other goal's matching pass runs next. Confirmed
+			// via playtest log: Goal::Add_Match's own "agent already in
+			// m_matches" assert fired for the debarked settler right
+			// after Scheduler::Add_New_Agent wrongly concluded it was
+			// still free (Has_Any_Goal() false) and matched it against
+			// every goal, including the one it was already hinted into.
+			transferGoal->Rollback_Agent(m_agent);
 		}
 
 		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,

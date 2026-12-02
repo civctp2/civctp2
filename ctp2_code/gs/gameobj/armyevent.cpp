@@ -886,12 +886,54 @@ STDEHANDLER(ArmyMoveEvent)
 	}
 	else
 	{
-		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
-							   GEV_CantMoveYet,
-							   GEA_Army, army,
-							   GEA_Direction, dir,
-							   GEA_MapPoint, newPos,
-							   GEA_End);
+		// Not enough move points this turn - but if this step was never
+		// going to succeed regardless of points (the carrier itself can't
+		// enter newPos at all, e.g. a sea transport delivering cargo onto
+		// a land tile - the AI's own goal dispatch deliberately builds a
+		// path ending on exactly such a tile, relying on this kind of
+		// failure to redirect into an unload instead of actually moving
+		// there), waiting for GEV_CantMoveYet to let points refresh next
+		// turn doesn't help - the step is just as illegal then.
+		// GEV_CantMoveYet's only handler (SelItemCantMoveYetEvent) merely
+		// advances the UI selection, so nothing else ever revisits this
+		// order; the redirect-to-unload below in this same function only
+		// fires once points are sufficient to actually ATTEMPT the
+		// (always-illegal) step - one full turn later than it could have.
+		// Mirror that same fallback here, keyed off the same CanMoveIntoCell
+		// check, independent of points. Confirmed via playtest log: a
+		// transport that spent its last move point reaching the sea tile
+		// adjacent to its land target sat there with cargo still aboard
+		// for a full extra turn before the normal path (a fresh, failed
+		// move attempt next turn once points refreshed) finally unloaded
+		// it. See transport_adjacent_unload_one_turn_late memory.
+		bool zocViolation;
+		bool alliedCity;
+		bool const ignoreZoc = (order == UNIT_ORDER_FINISH_ATTACK || order == UNIT_ORDER_VICTORY_MOVE);
+
+		if
+		  (
+		       !armyData->CanMoveIntoCell(newPos, zocViolation, ignoreZoc, alliedCity)
+		    && !zocViolation
+		    && !alliedCity
+		    &&  g_player[army.GetOwner()]->IsRobot()
+		    &&  armyData->CanAtLeastOneCargoUnloadAt(newPos, false)
+		  )
+		{
+			g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
+								   GEV_UnloadOrder,
+								   GEA_Army, army,
+								   GEA_MapPoint, newPos,
+								   GEA_End);
+		}
+		else
+		{
+			g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
+								   GEV_CantMoveYet,
+								   GEA_Army, army,
+								   GEA_Direction, dir,
+								   GEA_MapPoint, newPos,
+								   GEA_End);
+		}
 	}
 
 	return GEV_HD_Continue;
