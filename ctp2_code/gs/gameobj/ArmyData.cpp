@@ -144,6 +144,7 @@
 #include "c3.h"
 #include "ArmyData.h"
 
+#include "agent.h"
 #include "Agreement.h"
 #include "AgreementMatrix.h"
 #include "AgreementPool.h"
@@ -8831,9 +8832,24 @@ bool ArmyData::ExecuteUnloadOrder(Order *order)
 		// a hint on it so that once its Agent is actually constructed, it
 		// gets committed to the same goal instead of being freely
 		// re-matched to whatever goal scores highest for it next cycle.
-		if(m_agent != NULL)
+		//
+		// Resolve the goal RIGHT NOW, rather than storing m_agent itself
+		// for the new Agent to query later - this same transport is
+		// commonly rolled back from its own goal (e.g. "transporter not
+		// needed anymore") in the very same pass, right after delivering,
+		// which clears ITS Get_Goal() to NULL before the debarked unit's
+		// Agent is even constructed. Storing the Agent pointer instead of
+		// the Goal meant the hint silently no-op'd once consumed - the
+		// debarked unit was never actually committed to the goal that
+		// just delivered it, and fell back to being freely re-matched
+		// to whatever other goal the same scheduler pass happened to
+		// process next. Confirmed live: a settler delivered to a
+		// GOAL_SETTLE_LAND target landed exactly on-target, then got
+		// swept into a different, distant GOAL_SETTLE_LAND instead of
+		// settling where it already stood.
+		if(m_agent != NULL && m_agent->Get_Goal() != NULL)
 		{
-			debark.AccessData()->SetTransferGoalFrom(m_agent);
+			debark.AccessData()->SetTransferGoalFrom(m_agent->Get_Goal());
 		}
 
 		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,

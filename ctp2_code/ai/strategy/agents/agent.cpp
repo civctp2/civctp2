@@ -127,20 +127,39 @@ Agent::Agent(const Army & army)
 		ArmyData * armyData = m_army.AccessData();
 		armyData->SetAgent(this);
 
-		// Consume the one-shot "commit me to the same goal as this other
-		// agent" hint left by e.g. ArmyData::ExecuteUnloadOrder, so cargo
-		// debarked from a transport working a goal continues that goal
-		// instead of sitting free for the scheduler to send anywhere.
-		Agent * transferFrom = armyData->GetTransferGoalFrom();
-		if (transferFrom != NULL)
+		// Consume the one-shot "commit me to this goal" hint left by
+		// e.g. ArmyData::ExecuteUnloadOrder, so cargo debarked from a
+		// transport working a goal continues that goal instead of
+		// sitting free for the scheduler to send anywhere. Stores the
+		// Goal itself (resolved at the moment of delivery) rather than
+		// the delivering Agent, whose own Get_Goal() can already be
+		// NULL by now - see ExecuteUnloadOrder's own comment.
+		Goal_ptr transferGoal = armyData->GetTransferGoalFrom();
+		if (transferGoal != NULL)
 		{
 			armyData->SetTransferGoalFrom(NULL);
 
-			Goal_ptr goal = transferFrom->Get_Goal();
-			if (goal != NULL)
-			{
-				goal->Commit_Agent(this);
-			}
+			// Add_Match first, Commit_Agent second - same order the
+			// normal Add_New_Matches_For_Goal -> Commit_Agents pipeline
+			// uses. Commit_Agent alone only pushes onto m_agents (the
+			// committed list); it never creates the matching Plan in
+			// m_matches (the candidate pool). Every later turn's
+			// Rollback_All_Agents() pulls this agent back out of
+			// m_agents, and Commit_Agents() then re-walks m_matches to
+			// pick who to recommit - Add_New_Matches_For_Goal (which
+			// could add it back) only runs when Get_Matches_Num()==0,
+			// essentially never true for a goal staying above
+			// BAD_UTILITY. Without a Plan here, this agent is committed
+			// for exactly one turn and then permanently uncontactable by
+			// this same goal, even sitting at zero distance from its own
+			// target. Confirmed via playtest log: a settler delivered
+			// onto its own GOAL_SETTLE_LAND tile was rolled back the very
+			// next turn by the standard per-turn reevaluation and never
+			// got back in, falling to GOAL_EXPLORE instead - repeating
+			// every time a fresh settler is delivered. See
+			// transfergoalfrom_stale_agent_pointer memory.
+			transferGoal->Add_Match(this);
+			transferGoal->Commit_Agent(this);
 		}
 	}
 }
