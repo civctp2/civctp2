@@ -325,8 +325,6 @@ str_ldl_Confirm_Restart		"Così facendo riavvierai la partita. Sei sicuro?"
 str_tbl_ldl_Advanced_Options "Opzioni avanzate"
 
 # Two items on the options menu
-str_ldl_ZoomOut "Zoom indietro"
-str_ldl_ZoomIn "Zoom avanti"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
 str_code_CantInitiateDiplomacyNow "Non puoi inviare una nuova proposta quando non è il tuo turno o quando stai aspettando una risposta a una proposta precedente."

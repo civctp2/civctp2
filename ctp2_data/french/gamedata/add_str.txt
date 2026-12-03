@@ -325,8 +325,6 @@ str_ldl_Confirm_Restart		"Etes-vous sûr de vouloir recommencer ?"
 str_tbl_ldl_Advanced_Options "Options avancées"
 
 # Two items on the options menu
-str_ldl_ZoomOut "Zoom arr"
-str_ldl_ZoomIn "Zoom avt"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
 str_code_CantInitiateDiplomacyNow "Vous ne pouvez pas envoyer de nouvelle proposition lorsque ce n'est pas votre tour ou lorsque vous attendez une réponse à une proposition formulée précédemment."

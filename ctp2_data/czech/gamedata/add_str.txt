@@ -325,8 +325,6 @@ str_ldl_Confirm_Restart		"Tímto restartujete hru, jste si jistý svým cinem?"
 str_tbl_ldl_Advanced_Options "Pokrocilé Nastavení"
 
 # Two items on the options menu
-str_ldl_ZoomOut "ZoomVen"
-str_ldl_ZoomIn "Zoom Do"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
 str_code_CantInitiateDiplomacyNow "You cannot send a new proposal when it is not your turn, or when you are waiting for a response to a previous proposal."
