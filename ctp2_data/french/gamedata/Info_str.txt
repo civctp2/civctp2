@@ -99,7 +99,6 @@ CANT_ATTACK_TEAMMATES			"{player[0].leader_name} fait partie de votre équipe, vo
 ## Useful diplomacy messages that should be reimplemented ##
 CEASE_FIRE_BROKEN			"Les infâmes {player[0].civ_name_plural} ont violé le traité de paix que nous avions conclu, ils nous ont attaqués sans la moindre provocation de notre part."
 LEAVE_OUR_LANDS_BROKEN			"Les {player[0].civ_name_plural} ont violé l'accord de non-intrusion conclu avec nous."
-LEAVE_OUR_LANDS_BROKEN_BY_YOU		"Vous n'avez pas respecté votre promesse de retirer vos troupes du territoire {player[0].civ_name_singular}."
 REDUCE_POLLUTION_BROKEN			"Les {player[0].civ_name_plural} ont violé l'accord anti-pollution."
 REDUCE_POLLUTION_BROKEN_BY_YOU		"Vous avez violé l'accord anti-pollution conclu avec les {player[0].civ_name_plural}."
 STOP_TRADE_WITH_BROKEN			"Les misérables {player[0].civ_name_plural} ont violé l'embargo décrété contre les {player[1].civ_name_plural}."
