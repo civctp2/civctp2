@@ -360,4 +360,3 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Haz clic aquí para crear un nuevo ejército
 CONTEXT_TILE_INFO "Información del mapa"
 
 str_ldl_EditQueueReallyDelete "¿Eliminar de forma permanente la cola %s?"
-

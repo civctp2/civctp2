@@ -360,4 +360,3 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Cliquez ici pour créer une nouvelle armée.
 CONTEXT_TILE_INFO "Info carte"
 
 str_ldl_EditQueueReallyDelete "Permanently delete Queue %s?"
-

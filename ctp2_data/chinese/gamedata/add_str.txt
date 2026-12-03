@@ -360,4 +360,3 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"点选此钮设立新军。"
 CONTEXT_TILE_INFO "地图情报"
 
 str_ldl_EditQueueReallyDelete "Permanently delete Queue %s?"
-

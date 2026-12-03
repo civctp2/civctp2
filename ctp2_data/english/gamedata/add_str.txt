@@ -360,4 +360,3 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Click here to create a new army."
 CONTEXT_TILE_INFO "Map Info"
 
 str_ldl_EditQueueReallyDelete "Permanently delete Queue %s?"
-
