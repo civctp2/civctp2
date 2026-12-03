@@ -176,7 +176,7 @@ AT_LEAST_ONE_COULDNT_BE_EXPELLED "{player[0].civ_name_plural}‚Í¤‰ä‘‚Ì—Ì“y‚É•”‘à
 ATTACK_WARNING "This action is an act of war! Do you REALLY want to declare war on the {player[0].civ_name_plural}?"
 CIV2DOVES "The Dove Party dominates parliament! They have vetoed this aggression."
 CIV2HAWKs "The Hawk Party backs this war against this Axis of Evil!"
-BARBWAR "These savages threaten our citizens. Pacification operations have begun!" 
+BARBWAR "‚±‚ê‚ç‚Ì–ì”Øl‚ª‰äX‚Ìs–¯‚ğ‹º‚©‚µ‚Ä‚¢‚Ü‚·B’Áˆ³ìí‚ğŠJn‚µ‚Ü‚µ‚½I" 
 
 
 str_ldl_RES_CHANGE_BUTTON	"‰æ–ÊƒTƒCƒY"
@@ -818,9 +818,9 @@ str_ldl_Cities	"“ss"
 str_ldl_CITIES_COLON	"“ss:"
 str_ldl_City	"“ss"
 str_ldl_City_Bonus_COLON	"“ss–h‰q:"
-str_ldl_City_Air_Attack_Bonus_COLON		"City Air Attack:"
-str_ldl_City_Land_Attack_Bonus_COLON		"City Land Attack:"
-str_ldl_City_Sea_Attack_Bonus_COLON		"City Sea Attack:"
+str_ldl_City_Air_Attack_Bonus_COLON		"“ss‚Ì‹óŒRUŒ‚F"
+str_ldl_City_Land_Attack_Bonus_COLON		"“ss‚Ì—¤ŒRUŒ‚F"
+str_ldl_City_Sea_Attack_Bonus_COLON		"“ss‚ÌŠCŒRUŒ‚F"
 str_ldl_City_Builder	"“ss‚ÌŒšİÒ"
 str_ldl_CITY_ESPIONAGE	"“ss‚Ì’Tõ"
 str_ldl_CITY_GOLD	"“ss‚ÌƒS[ƒ‹ƒh"
@@ -2584,8 +2584,8 @@ str_ldl_TradeSellingToCity 		"”Ì”„æ"
 str_ldl_CaravansAvailable 		"—˜—p‰Â”\‚È·¬×ÊŞİ:"
 str_ldl_CaravansInUse 			"g—p’†‚Ì·¬×ÊŞİ:"
 str_ldl_TotalTradeProfit 		"–fˆÕ‚Ì‡Œvû‰v:"
-str_ldl_TotalPiracyLoss				"Expected Piracy Loss:"
-str_ldl_TotalTransitProfit			"Total Transit Profit:"
+str_ldl_TotalPiracyLoss				"ŠC‘¯‚É‚æ‚é—\‘z‘¹¸F"
+str_ldl_TotalTransitProfit			"‘’†Œp—˜‰vF"
 str_ldl_TotalTradeRoutes 		"–fˆÕÙ°Ä‚Ì‡Œv”:"
 
 str_ldl_TradeTitle 			"–fˆÕŠÇ—"
@@ -3313,20 +3313,20 @@ str_profile_CivFlags                            "Show Civilization Unit flags"
 str_profile_NoAIProductionDeficit               "AI No Production Deficit"
 str_profile_NoAIGoldDeficit                     "No negative Gold for AI Cities"                # AI cities don't go negative in gold
 str_profile_AICityDefenderBonus                 "AI City Defense Bonus"                         # AI population adds to city defenses
-str_profile_BarbarianCities                     "Entrenched Barbarians settle cities"           # Entrenched barbarians create a city
-str_profile_SectarianHappiness                  "Conflicting citystyle unhappiness"             # Conflicting religious, citystyles and city govts cause unhappiness
-str_profile_RevoltCasualties                    "Revolting Cities lose Population"              # Revolting city loses 1/3 of population
-str_profile_RevoltInsurgents                    "Revolting cities create barbarians"            # Revolting city creates barbarians
-str_profile_BarbarianCamps                      "Entrenched Barbarians create Tile Imps"        # Entrenched barbarians create an imp
-str_profile_BarbarianSpawnsBarbarian            "Entrenched Barbarians spawn Barbarians"        # Entrenched barbs create more barbs
+str_profile_BarbarianCities                     "—§‚Ä‚±‚à‚Á‚½–ì”Øl‚ª“ss‚ğ’z‚­"           # Entrenched barbarians create a city
+str_profile_SectarianHappiness                  "‘Î—§‚·‚é“ss—l®‚É‚æ‚é•s–"             # Conflicting religious, citystyles and city govts cause unhappiness
+str_profile_RevoltCasualties                    "”½—“ss‚ÍlŒû‚ğ¸‚¤"              # Revolting city loses 1/3 of population
+str_profile_RevoltInsurgents                    "”½—“ss‚Í–ì”Øl‚ğ¶‚İo‚·"            # Revolting city creates barbarians
+str_profile_BarbarianCamps                      "—§‚Ä‚±‚à‚Á‚½–ì”Øl‚ªƒ^ƒCƒ‹{İ‚ğì‚é"        # Entrenched barbarians create an imp
+str_profile_BarbarianSpawnsBarbarian            "—§‚Ä‚±‚à‚Á‚½–ì”Øl‚ª–ì”Øl‚ğ¶‚İo‚·"        # Entrenched barbs create more barbs
 str_profile_AINoSinking                         "AI ships don't sink"                           # AI ships don't sink
 str_profile_AINoCityLimit                       "AI No City Limit"                              # AI not affected by city limit
-str_profile_GoldPerUnitSupport                  "1 Gold Per Unit Cost"                          # All pay thins int times unit support calculation
-str_profile_GoldPerCity                         "2 Gold Per City x City Limit"                  # Everyone pays gold amount per city
+str_profile_GoldPerUnitSupport                  "ƒ†ƒjƒbƒg1‘Ì‚É‚Â‚«‹à1–‡‚ÌˆÛ”ï"                          # All pay thins int times unit support calculation
+str_profile_GoldPerCity                         "“ss‚É‚Â‚«‹à2–‡ ~ “ss§ŒÀ"                  # Everyone pays gold amount per city
 str_profile_AINoShieldHunger                    "AI does not pay Shield Hunger"                 # AI doesn't pay shield hunger (gets lots of units)
 str_profile_AINoGoldHunger                      "AI does not pay Unit Gold"                     # AI doesnt pay unit gold hunger
-str_profile_AIFreeUpgrade                       "AI Free Upgrades"                              # AI doesn't pay goldfor upgrades
-str_profile_AIMilitiaUnit                       "AI Free Militia Unit"                          # If city is empty at turn start AI gets cheapest unit
+str_profile_AIFreeUpgrade                       "AI‚ÍƒAƒbƒvƒOƒŒ[ƒh”ï—p‚ğx•¥‚í‚È‚¢"                              # AI doesn't pay goldfor upgrades
+str_profile_AIMilitiaUnit                       "AI‚Í–³—¿‚Å–¯•º‚ğ“¾‚é"                          # If city is empty at turn start AI gets cheapest unit
 str_profile_OneCityChallenge                    "One City Challenge"                            # One city challenge
 str_profile_CityCaptureOptions                  "City Capture Options"                          # Captured city options
 str_profile_DebugCityAstar                      "Debug road build path"

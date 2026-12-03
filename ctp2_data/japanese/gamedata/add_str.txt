@@ -105,7 +105,7 @@ str_ldl_CityWinStatisticsTab "ó‘Ô"
 #str_code_CityWinTotalHappinessFormat "Total: %d"
 
 str_code_QueryRebuildCapitol "–{“–‚És­•{‚ğˆÚ“]‚µ‚Ü‚·‚©H"
-str_code_QuerySwitchProduction "Switch production type? (City will lose %d%% stored production)"
+str_code_QuerySwitchProduction "¶Y‚Ìí—Ş‚ğ•ÏX‚µ‚Ü‚·‚©Hi“ss‚Í’~Ï‚³‚ê‚½¶Y‚Ì%d%%‚ğ¸‚¢‚Ü‚·j"
 
 # Trade manager strings
 str_ldl_TradeManagerCities "“ss‚Ì•\¦:"
