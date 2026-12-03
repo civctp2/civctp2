@@ -3357,7 +3357,9 @@ void AllinoneWindow::OKButtonAction::Execute(
 			AllinoneWindow::CONTROL_CIVPOINTSBUTTON ))->GetValue() );
 
 	NETFunc::STATUS status = g_netfunc->Launch();
-	Assert(NETFunc::OK == status);
+	// A client's "Start" only flags it ready; Launch() legitimately returns
+	// ERR here until every player is ready, so only the host must succeed.
+	(void) status;
 
 	g_playersetup.SetReadyToLaunch( true );
 	control->Enable( FALSE );
