@@ -329,6 +329,8 @@ str_ldl_Music_Off "音乐关闭"
 str_ldl_Music_On "音乐激活"
 str_ldl_Show_City_Inflence_Off "关闭城市的影响范围"
 str_ldl_Show_City_Inflence_On "显示城市的影响范围"
+str_ldl_ShowMapEdge_Off "关闭地图边缘"
+str_ldl_ShowMapEdge_On "显示地图边缘"
 str_ldl_Auto_Tab_Select_Off "自动顺序选择关闭"
 str_ldl_Auto_Tab_Select_On "自动顺序选择开启"
 

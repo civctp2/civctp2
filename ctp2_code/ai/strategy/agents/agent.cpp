@@ -78,6 +78,10 @@ Agent::Agent()
     m_playerId          (PLAYER_UNASSIGNED),
     m_targetOrder       (OrderRecord::INDEX_INVALID),
     m_targetPos         (),
+    m_last_move_points  (-1.0),
+    m_last_cargo_num    (-1),
+    m_group_order_pending (false),
+    m_order_given       (false),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -94,6 +98,10 @@ Agent::Agent(const Army & army)
     m_playerId          (army->GetOwner()),
     m_targetOrder       (OrderRecord::INDEX_INVALID),
     m_targetPos         (),
+    m_last_move_points  (-1.0),
+    m_last_cargo_num    (-1),
+    m_group_order_pending (false),
+    m_order_given       (false),
     m_squad_class       (SQUAD_CLASS_DEFAULT),
     m_agent_type        (-1),
     m_can_be_executed   (true),
@@ -119,20 +127,39 @@ Agent::Agent(const Army & army)
 		ArmyData * armyData = m_army.AccessData();
 		armyData->SetAgent(this);
 
-		// Consume the one-shot "commit me to the same goal as this other
-		// agent" hint left by e.g. ArmyData::ExecuteUnloadOrder, so cargo
-		// debarked from a transport working a goal continues that goal
-		// instead of sitting free for the scheduler to send anywhere.
-		Agent * transferFrom = armyData->GetTransferGoalFrom();
-		if (transferFrom != NULL)
+		// Consume the one-shot "commit me to this goal" hint left by
+		// e.g. ArmyData::ExecuteUnloadOrder, so cargo debarked from a
+		// transport working a goal continues that goal instead of
+		// sitting free for the scheduler to send anywhere. Stores the
+		// Goal itself (resolved at the moment of delivery) rather than
+		// the delivering Agent, whose own Get_Goal() can already be
+		// NULL by now - see ExecuteUnloadOrder's own comment.
+		Goal_ptr transferGoal = armyData->GetTransferGoalFrom();
+		if (transferGoal != NULL)
 		{
 			armyData->SetTransferGoalFrom(NULL);
 
-			Goal_ptr goal = transferFrom->Get_Goal();
-			if (goal != NULL)
-			{
-				goal->Commit_Agent(this);
-			}
+			// Add_Match first, Commit_Agent second - same order the
+			// normal Add_New_Matches_For_Goal -> Commit_Agents pipeline
+			// uses. Commit_Agent alone only pushes onto m_agents (the
+			// committed list); it never creates the matching Plan in
+			// m_matches (the candidate pool). Every later turn's
+			// Rollback_All_Agents() pulls this agent back out of
+			// m_agents, and Commit_Agents() then re-walks m_matches to
+			// pick who to recommit - Add_New_Matches_For_Goal (which
+			// could add it back) only runs when Get_Matches_Num()==0,
+			// essentially never true for a goal staying above
+			// BAD_UTILITY. Without a Plan here, this agent is committed
+			// for exactly one turn and then permanently uncontactable by
+			// this same goal, even sitting at zero distance from its own
+			// target. Confirmed via playtest log: a settler delivered
+			// onto its own GOAL_SETTLE_LAND tile was rolled back the very
+			// next turn by the standard per-turn reevaluation and never
+			// got back in, falling to GOAL_EXPLORE instead - repeating
+			// every time a fresh settler is delivered. See
+			// transfergoalfrom_stale_agent_pointer memory.
+			transferGoal->Add_Match(this);
+			transferGoal->Commit_Agent(this);
 		}
 	}
 }
@@ -145,6 +172,10 @@ Agent::Agent(const Agent & an_Original)
     m_playerId          (an_Original.m_playerId),
     m_targetOrder       (an_Original.m_targetOrder),
     m_targetPos         (an_Original.m_targetPos),
+    m_last_move_points  (an_Original.m_last_move_points),
+    m_last_cargo_num    (an_Original.m_last_cargo_num),
+    m_group_order_pending (an_Original.m_group_order_pending),
+    m_order_given       (an_Original.m_order_given),
     m_squad_class       (an_Original.m_squad_class),
     m_agent_type        (an_Original.m_agent_type),
     m_can_be_executed   (true),                            // Bound to a goal, which is just a reference
@@ -710,7 +741,27 @@ void Agent::Group_Order()
 
 void Agent::Group_With( Agent_ptr second_army )
 {
-	Assert(second_army->Get_Can_Be_Executed());
+	// TEMP DIAGNOSTIC (2026-12-01) - paired with ArmyData::GroupUnit's
+	// own upos!=m_pos diagnostic. Confirms this call actually happens
+	// for a given same-tile pair before blaming the later position
+	// check - see that one's comment, same Semarang investigation.
+	DPRINTF(k_DBG_GAMESTATE,
+	    ("Agent::Group_With: army 0x%lx absorbing army 0x%lx (%d units)\n",
+	     m_army.m_id, second_army->m_army.m_id, second_army->m_army->Num()));
+
+	// Used to assert second_army->Get_Can_Be_Executed() here - valid
+	// under the old invariant that Goal::GroupTroops() only ever
+	// offered already-executable candidates. That invariant was
+	// deliberately dropped (2026-11-27, see rally_unnecessary_delay
+	// memory): an agent that was just given a successful move order
+	// THIS SAME pass (clearing its own Get_Can_Be_Executed()) needs to
+	// still be groupable on the immediate retry, once it's actually
+	// arrived at the rally point - that's not a conflicting double-
+	// action, just the normal "arrived, now merge" sequence landing in
+	// the same turn instead of the next one. Confirmed safe to drop:
+	// neither this nor the caller reads second_army's PRIOR
+	// Get_Can_Be_Executed() value anywhere - both agents' flags are
+	// unconditionally overwritten to false a few lines below regardless.
 
 	Army army = second_army->m_army;
 
@@ -732,8 +783,22 @@ void Agent::Group_With( Agent_ptr second_army )
 	Set_Target_Pos(pos);
 	Set_Can_Be_Executed(false);
 
+	// Only second_army (the absorbed party, whose own identity is
+	// going away) needs Get_Group_Order_Pending() - it's the one
+	// whose per-unit transfer could get re-queued if re-selected while
+	// still mid-merge (see this flag's own comment in agent.h).
+	// Deliberately NOT set on "this" (the absorbing survivor, added
+	// then removed 2026-11-27): confirmed via playtest that marking
+	// both parties blocks the absorber from merging with anyone ELSE
+	// later the same turn too, even though nothing about its own
+	// identity is in flight - an army that already absorbed one
+	// straggler earlier this turn should still be free to merge with
+	// a second one, rather than waiting a full extra turn purely
+	// because of its own earlier, unrelated merge. See
+	// rally_unnecessary_delay memory.
 	second_army->Set_Target_Pos(pos);
 	second_army->Set_Can_Be_Executed(false);
+	second_army->Set_Group_Order_Pending(true);
 
 	const GoalRecord* rec = g_theGoalDB->Get(m_goal->Get_Goal_Type());
 
@@ -874,6 +939,15 @@ sint32 Agent::DisbandObsoleteUnits()
 //		return 0;
 
 	if(m_army->NumOrders() > 0)
+		return 0;
+
+	// NumOrders() alone no longer catches an army that was just given an
+	// order THIS turn - Scheduler::Queue_Execute_Orders_For_Goal now
+	// executes (and drains) a goal's orders per-goal, well before this
+	// function ever runs, instead of the old blanket pass that used to
+	// run after disbanding was considered. See Agent::Get_Order_Given()'s
+	// own comment.
+	if(Get_Order_Given())
 		return 0;
 
 	MapPoint    pos         = Get_Pos();
@@ -1039,3 +1113,4 @@ bool Agent::HasMovePoints() const
 	m_army->CurMinMovementPoints(movePoints);
 	return movePoints >= 1.0;
 }
+

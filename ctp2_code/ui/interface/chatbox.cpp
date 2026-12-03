@@ -59,6 +59,7 @@
 #include "radarmap.h"               // g_radarMap
 #include "Civilisation.h"
 #include "player.h"                 // g_player
+#include "ctpai.h"                  // CtpAi::BeginDiplomacy
 #include "SlicEngine.h"
 #include "radarwindow.h"
 #include "ctp2_Window.h"
@@ -795,52 +796,70 @@ BOOL ChatWindow::CheckForEasterEggs(const MBCHAR *s)
 	}
 	else if(!strncmp(s, "/beginscheduler", 15)  && !g_network.IsActive())
 	{
-		const MBCHAR *arg = s + 15;
-		while(isspace(*arg))
-			arg++;
-
-		if (isdigit(*arg))
+		// Always the current player - this is for reproducing that
+		// player's own AI turn as closely as possible after reloading an
+		// autosave (which is taken before any AI decisions for the turn,
+		// see autosave_before_ai_moves memory), not for poking at an
+		// arbitrary other player. Taking a player argument here only
+		// ever matched the debug-build sanity Assert in
+		// CtpAi_BeginSchedulerEvent (playerId == GetCurPlayer()) by
+		// accident when it happened to equal the current player anyway,
+		// and otherwise would have hit that Assert for no benefit.
+		if (g_selected_item != NULL)
 		{
-			sint32 player = atoi(arg);
-			if(g_network.IsActive()) {
-				Assert(g_network.IsLocalPlayer(player));
-				if(!g_network.IsLocalPlayer(player))
-					return FALSE;
-
-				if(g_network.IsClient() && !g_network.IsMyTurn())
-					return FALSE;
-			}
+			sint32 player = g_selected_item->GetCurPlayer();
 
 			if (player >= 0 && player < k_MAX_PLAYERS && g_player[player])
 			{
 				g_player[player]->m_playerType = PLAYER_TYPE_ROBOT;
+
+				// Firing GEV_BeginScheduler directly used to skip the
+				// whole earlier AI turn-setup chain that normally
+				// precedes it (government/strategy, tile improvements,
+				// goal population via AddGoalsForCitiesAndArmies, map
+				// analysis, diplomacy) - Player::BeginTurn() (gs/gameobj/
+				// PlayerTurn.cpp:238-249) queues GEV_AiBeginMapAnalysis
+				// then GEV_FinishBeginTurn (which itself cascades to
+				// GEV_AIFinishBeginTurn, "AI goals should be calculated
+				// afterwards" per its own comment) before the scheduler
+				// is ever reached via GEV_StartNegotiations's own
+				// AddBeginScheduler() call. Queuing those same two
+				// AI-specific entry points here instead - not the
+				// earlier, general per-turn production/movement-reset
+				// events in Player::BeginTurn(), which have already run
+				// by the time of the autosave this is meant to replay -
+				// lets the existing chain carry everything through to
+				// GEV_BeginScheduler itself exactly as a real turn does,
+				// instead of hand-duplicating each step here.
+				//
+				// Confirmed via playtest that those two alone aren't
+				// enough: CtpAi::BeginTurn() (goal population) returns
+				// without queuing anything further on its own - goal
+				// population ran, but nothing afterward ever did (no
+				// PROCESS GOAL/SQUAD CHANGES, no START NEGOTIATIONS), so
+				// no orders were ever given. In the real per-turn flow
+				// (TurnCntEvent.cpp's BeginTurnEvent), the actual bridge
+				// to the scheduler is CtpAi::BeginDiplomacy(), called
+				// directly (not via an event) right alongside
+				// Player::BeginTurn() - it queues GEV_ComputeMotivations,
+				// which cascades via MotivationEvent -> GEV_StartNegotiations
+				// -> CtpAi_StartNegotiationsEvent's own AddBeginScheduler()
+				// call. Replicating that same direct call here is what
+				// actually reaches GEV_BeginScheduler.
 				g_gevManager->Pause();
-				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginScheduler,
+				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_AiBeginMapAnalysis,
+				                       GEA_Player, player,
+				                       GEA_End);
+				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_AIFinishBeginTurn,
 				                       GEA_Player, player,
 				                       GEA_End);
 				g_gevManager->Resume();
 
+				CtpAi::BeginDiplomacy(player, g_player[player]->GetCurRound());
+
 				char buf[1024];
 				sprintf(buf, "Begin scheduler for player %d", player);
 				g_chatBox->AddLine(player, buf);
-			}
-			else
-			{
-				if (g_selected_item != NULL)
-				{
-					char buf[1024];
-					sprintf(buf, "Player %d does not exist", player);
-					g_chatBox->AddLine(g_selected_item->GetCurPlayer(), buf);
-				}
-			}
-		}
-		else
-		{
-			if (g_selected_item != NULL)
-			{
-				char buf[1024];
-				sprintf(buf, "This is not a player number");
-				g_chatBox->AddLine(g_selected_item->GetCurPlayer(), buf);
 			}
 		}
 	}

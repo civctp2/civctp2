@@ -329,6 +329,8 @@ str_ldl_Music_Off				"Musik aus"
 str_ldl_Music_On				"Musik ein"
 str_ldl_Show_City_Inflence_Off			"Stadteinfluss ausblenden"
 str_ldl_Show_City_Inflence_On			"Stadteinfluss einblenden"
+str_ldl_ShowMapEdge_Off			"Kartenrand aus"
+str_ldl_ShowMapEdge_On			"Kartenrand ein"
 str_ldl_Auto_Tab_Select_Off			"AutoRegister aus"
 str_ldl_Auto_Tab_Select_On			"AutoRegister ein"
 

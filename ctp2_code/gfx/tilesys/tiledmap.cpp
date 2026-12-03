@@ -55,6 +55,8 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+
+#include <vector>
 #include "tiledmap.h"
 
 #include "AICause.h"
@@ -65,7 +67,9 @@
 #include "aui_surface.h"
 #include "aui_Factory.h"
 #include "aui_dirtylist.h"
+#include "aui_rectangle.h"                // Rectangle_Clip
 #include "aui_stringtable.h"
+#include "aui_ui.h"                       // g_ui
 #include "background.h"
 #include "BaseTile.h"
 #include "c3errors.h"
@@ -174,6 +178,10 @@ TiledMap::TiledMap(MapPoint &size)
 #endif
     m_zoomLevel             (k_ZOOM_NORMAL),
 	m_zoomCallback          (NULL),
+    m_superZoom             (1),
+    m_scaleNum              (1),
+    m_scaleDen              (1),
+    m_superMix              (NULL),
 	m_isScrolling           (false),
 	m_surface               (NULL),
 	m_mapSurface            (NULL),
@@ -271,6 +279,15 @@ TiledMap::~TiledMap()
 	{
 		g_c3ui->UnloadBitmapFont(m_font);
 	}
+	if (IsMixScaled())
+	{
+		g_backgroundViewport = m_fullViewport;
+	}
+	if (g_ui)
+	{
+		g_ui->SetMapLayer(NULL, NULL, NULL, NULL, 1.0);
+	}
+	delete m_superMix;
 	delete m_mapSurface;
 	delete m_mixDirtyList;
 	delete m_oldMixDirtyList;
@@ -285,28 +302,11 @@ TiledMap::~TiledMap()
 
 sint32 TiledMap::Initialize(RECT *viewRect)
 {
-	sint32			w = viewRect->right - viewRect->left;
-	sint32			h = viewRect->bottom - viewRect->top;
-	AUI_ERRCODE		errcode;
-
-	m_mapSurface = aui_Factory::new_Surface(errcode, w, h);
+	m_fullViewRect = *viewRect;
+	m_fullViewport = g_backgroundViewport;
+	CreateViewSurfaces(*viewRect);
 	Assert(m_mapSurface);
 	if (!m_mapSurface) return AUI_ERRCODE_MEMALLOCFAILED;
-
-
-
-
-	m_surface = m_mapSurface;
-
-#ifdef __USING_SPANS__
-
-	m_mixDirtyList = new aui_DirtyList( TRUE, w, h );
-	m_oldMixDirtyList = new aui_DirtyList( TRUE, w, h );
-	m_mapDirtyList = new aui_DirtyList( TRUE, w, h );
-#endif
-
-	m_displayRect = m_surfaceRect = *viewRect;
-	OffsetRect(&m_surfaceRect, -m_surfaceRect.left, -m_surfaceRect.top);
 
 	CalculateMetrics();
 
@@ -319,6 +319,273 @@ sint32 TiledMap::Initialize(RECT *viewRect)
 	InitGrid( 128, 128);
 
 	return AUI_ERRCODE_OK;
+}
+
+/// Map surface and dirty lists for a background window of viewRect's size
+void TiledMap::CreateViewSurfaces(const RECT & viewRect)
+{
+	sint32			w = viewRect.right - viewRect.left;
+	sint32			h = viewRect.bottom - viewRect.top;
+	AUI_ERRCODE		errcode;
+
+	m_mapSurface = aui_Factory::new_Surface(errcode, w, h);
+	Assert(m_mapSurface);
+
+	m_surface = m_mapSurface;
+
+#ifdef __USING_SPANS__
+
+	m_mixDirtyList = new aui_DirtyList( TRUE, w, h );
+	m_oldMixDirtyList = new aui_DirtyList( TRUE, w, h );
+	m_mapDirtyList = new aui_DirtyList( TRUE, w, h );
+#endif
+
+	m_displayRect = m_surfaceRect = viewRect;
+	OffsetRect(&m_surfaceRect, -m_surfaceRect.left, -m_surfaceRect.top);
+}
+
+void TiledMap::DeleteViewSurfaces()
+{
+	DeleteGrid();
+	delete m_mapSurface;
+	m_mapSurface = NULL;
+	m_surface = NULL;
+#ifdef __USING_SPANS__
+	delete m_mixDirtyList;
+	delete m_oldMixDirtyList;
+	delete m_mapDirtyList;
+	m_mixDirtyList = m_oldMixDirtyList = m_mapDirtyList = NULL;
+#else
+	m_mixDirtyList->Flush();
+	m_oldMixDirtyList->Flush();
+	m_mapDirtyList->Flush();
+#endif
+}
+
+aui_Surface *TiledMap::GetMixSurface() const
+{
+	if (IsMixScaled() && m_superMix)
+		return m_superMix;
+
+	return g_background ? g_background->TheSurface() : NULL;
+}
+
+namespace
+{
+	sint32 FloorDiv(sint64 a, sint64 b)
+	{
+		return (sint32)(a >= 0 ? a / b : -((-a + b - 1) / b));
+	}
+
+	sint32 CeilDiv(sint64 a, sint64 b)
+	{
+		return -FloorDiv(-a, b);
+	}
+}
+
+/// Background window point to the point the map is drawn at
+POINT TiledMap::WindowToMapPoint(POINT point) const
+{
+	if (IsMixScaled())
+	{
+		// Scaled around the viewport's top left corner (ScaleMixRect)
+		point.x = m_fullViewport.left + FloorDiv((sint64)(point.x - m_fullViewport.left) * MixNum(), MixDen());
+		point.y = m_fullViewport.top  + FloorDiv((sint64)(point.y - m_fullViewport.top)  * MixNum(), MixDen());
+	}
+	return point;
+}
+
+/// A length in map pixels as background window pixels
+sint32 TiledMap::MapToWindowLength(sint32 length) const
+{
+	return FloorDiv((sint64)length * MixDen(), MixNum());
+}
+
+/// Switch super zoom (1 = off). Only past the largest zoom level.
+bool TiledMap::SetSuperZoom(sint32 factor)
+{
+	if (factor < 1 || factor > k_MAX_SUPER_ZOOM || factor == m_superZoom)
+		return false;
+	if (factor > 1 && m_zoomLevel != k_ZOOM_LARGEST)
+		return false;
+
+	RebuildView(factor, m_scaleNum, m_scaleDen);
+	return true;
+}
+
+/// Follow MapFullResolution and the output's size: with the option on and
+/// the interface enlarged to the screen, draw the map at the screen's own
+/// pixels and let the screen show it under the interface.
+void TiledMap::CheckMapScale()
+{
+	sint32 num = 1;
+	sint32 den = 1;
+	if (g_theProfileDB && g_theProfileDB->IsMapFullResolution() && g_ui
+	 && g_ui->GetOutputScale(num, den) && num > den)
+	{
+		sint32 a = num, b = den;
+		while (b)
+		{
+			sint32 t = a % b;
+			a = b;
+			b = t;
+		}
+		num /= a;
+		den /= a;
+	}
+	else
+	{
+		num = den = 1;
+	}
+
+	if (num != m_scaleNum || den != m_scaleDen)
+	{
+		RebuildView(m_superZoom, num, den);
+	}
+}
+
+/// Rebuild the map surfaces for super zoom factor and num/den output pixels
+/// per interface pixel: the map is drawn at num/(den * factor) mix pixels per
+/// window pixel.
+void TiledMap::RebuildView(sint32 factor, sint32 num, sint32 den)
+{
+	sint32 mapViewCenterX = (m_mapViewRect.left + m_mapViewRect.right) / 2;
+	sint32 mapViewCenterY = (m_mapViewRect.top + m_mapViewRect.bottom) / 2;
+	sint32 mapViewCenterXWrap = 0, mapViewCenterYWrap = 0;
+	maputils_WrapPoint(mapViewCenterX, mapViewCenterY,
+		&mapViewCenterXWrap, &mapViewCenterYWrap);
+	sint32 mapViewCenterXTile = maputils_TileX2MapX(mapViewCenterXWrap, mapViewCenterYWrap);
+
+	if (!IsMixScaled())
+		m_fullViewport = g_backgroundViewport;
+
+	const sint32 mixNum = num;
+	const sint32 mixDen = den * factor;
+
+	RECT viewRect = m_fullViewRect;
+	RECT viewport = m_fullViewport;
+	if (mixNum != mixDen)
+	{
+		// The same headroom around a viewport scaled by mixNum/mixDen
+		sint32 fullWidth  = m_fullViewRect.right - m_fullViewRect.left;
+		sint32 fullHeight = m_fullViewRect.bottom - m_fullViewRect.top;
+		sint32 width      = m_fullViewport.right - m_fullViewport.left;
+		sint32 height     = m_fullViewport.bottom - m_fullViewport.top;
+		viewport.right    = viewport.left + CeilDiv((sint64)width * mixNum, mixDen);
+		viewport.bottom   = viewport.top + CeilDiv((sint64)height * mixNum, mixDen);
+		viewRect.right    = viewRect.left + ((viewport.right + fullWidth - m_fullViewport.right + 1) & ~1);
+		viewRect.bottom   = viewRect.top + ((viewport.bottom + fullHeight - m_fullViewport.bottom + 1) & ~1);
+	}
+
+	if (g_ui)
+	{
+		g_ui->SetMapLayer(NULL, NULL, NULL, NULL, 1.0);
+	}
+
+	DeleteViewSurfaces();
+	delete m_superMix;
+	m_superMix = NULL;
+
+	CreateViewSurfaces(viewRect);
+	InitGrid(128, 128);
+	if (mixNum != mixDen)
+	{
+		AUI_ERRCODE errcode;
+		m_superMix = aui_Factory::new_Surface(errcode,
+			viewRect.right - viewRect.left, viewRect.bottom - viewRect.top);
+		Assert(m_superMix);
+	}
+
+	g_backgroundViewport = viewport;
+	m_superZoom = factor;
+	m_scaleNum  = num;
+	m_scaleDen  = den;
+
+	CalculateMetrics();
+	if (g_radarMap)
+	{
+		g_radarMap->CenterMap(MapPoint(mapViewCenterXTile, mapViewCenterYWrap));
+	}
+	Refresh();
+	InvalidateMap();
+	InvalidateMix();
+
+	if (g_background)
+	{
+		g_background->ShouldDraw(TRUE);
+	}
+
+	if (m_zoomCallback)
+		m_zoomCallback();
+}
+
+/// Copy rect of the scaled mix surface into dest at the window's scale
+/// (nearest neighbour), and add the scaled rectangle to destList
+void TiledMap::ScaleMixRect(const RECT & rect, aui_Surface * dest, aui_DirtyList * destList)
+{
+	RECT src = rect;
+	if (!Rectangle_Clip(&src, &g_backgroundViewport)) return;
+
+	// Window pixel x shows mix pixel ox + floor((x - ox) * num / den)
+	const sint64 num = MixNum();
+	const sint64 den = MixDen();
+	const sint32 ox  = m_fullViewport.left;
+	const sint32 oy  = m_fullViewport.top;
+	RECT dst =
+	{
+		ox + CeilDiv((src.left   - ox) * den, num),
+		oy + CeilDiv((src.top    - oy) * den, num),
+		ox + CeilDiv((src.right  - ox) * den, num),
+		oy + CeilDiv((src.bottom - oy) * den, num)
+	};
+	RECT destBounds = { 0, 0, dest->Width(), dest->Height() };
+	if (!Rectangle_Clip(&dst, &destBounds)) return;
+	if (dst.right <= dst.left || dst.bottom <= dst.top) return;
+
+	uint8 * srcBuf  = NULL;
+	uint8 * destBuf = NULL;
+	if (m_superMix->Lock(NULL, (LPVOID *)&srcBuf, 0) != AUI_ERRCODE_OK) return;
+	if (dest->Lock(NULL, (LPVOID *)&destBuf, 0) != AUI_ERRCODE_OK)
+	{
+		m_superMix->Unlock(srcBuf);
+		return;
+	}
+
+	const sint32 width = dst.right - dst.left;
+	static std::vector<sint32> columns;
+	columns.resize(width);
+	for (sint32 i = 0; i < width; ++i)
+	{
+		columns[i] = ox + FloorDiv((dst.left + i - ox) * num, den);
+	}
+
+	const sint32 srcPitch  = m_superMix->Pitch();
+	const sint32 destPitch = dest->Pitch();
+	const size_t rowBytes  = width * sizeof(Pixel16);
+	sint32       lastRow   = -1;
+	for (sint32 y = dst.top; y < dst.bottom; ++y)
+	{
+		Pixel16 *    d   = (Pixel16 *)(destBuf + y * destPitch) + dst.left;
+		const sint32 row = oy + FloorDiv((y - oy) * num, den);
+		if (row == lastRow)
+		{
+			// Same source row as the row above
+			memcpy(d, (uint8 *)d - destPitch, rowBytes);
+			continue;
+		}
+		lastRow = row;
+
+		const Pixel16 * s = (const Pixel16 *)(srcBuf + row * srcPitch);
+		for (sint32 i = 0; i < width; ++i)
+		{
+			d[i] = s[columns[i]];
+		}
+	}
+
+	dest->Unlock(destBuf);
+	m_superMix->Unlock(srcBuf);
+
+	destList->AddRect(&dst);
 }
 
 void TiledMap::InitGrid(sint32 maxPixelsPerGridRectX, sint32 maxPixelsPerGridRectY)
@@ -635,6 +902,44 @@ void TiledMap::ClearMixDirtyRects(void)
 void TiledMap::CopyMixDirtyRects(aui_DirtyList *dest)
 {
 	dest->Flush();
+
+	if (IsMixScaled() && m_superMix && g_background)
+	{
+		// Scale this frame's and last frame's mix rectangles into the window.
+		// With the map layer the screen shows the mix itself where the window
+		// isn't covered, and the window keeps a copy at its own scale for the
+		// comparison and for translucent windows to blend with.
+		aui_Surface * window   = g_background->TheSurface();
+		const bool    useLayer = HasMapLayer() && g_ui;
+		if (useLayer)
+		{
+			g_ui->SetMapLayer(m_superMix, &g_backgroundViewport, g_background,
+				&m_fullViewport, (double)MixNum() / MixDen());
+		}
+
+		ListPos	position = m_oldMixDirtyList->GetHeadPosition();
+		for (size_t i = m_oldMixDirtyList->L(); i > 0; --i)
+		{
+			RECT *rect = m_oldMixDirtyList->GetNext(position);
+			ScaleMixRect(*rect, window, dest);
+			if (useLayer) g_ui->UpdateMapLayer(rect);
+		}
+
+		m_oldMixDirtyList->Flush();
+#ifdef __USING_SPANS__
+		m_oldMixDirtyList->SetSpans(m_mixDirtyList);
+#endif
+
+		position = m_mixDirtyList->GetHeadPosition();
+		for (size_t i = m_mixDirtyList->L(); i > 0; --i)
+		{
+			RECT *rect = m_mixDirtyList->GetNext(position);
+			ScaleMixRect(*rect, window, dest);
+			if (useLayer) g_ui->UpdateMapLayer(rect);
+			m_oldMixDirtyList->AddRect(rect);
+		}
+		return;
+	}
 
 	ListPos	position = m_oldMixDirtyList->GetHeadPosition();;
 	size_t	i;
@@ -2149,6 +2454,100 @@ void TiledMap::RepaintEdgeY(const RECT & repaintRect)
 	}
 }
 
+namespace
+{
+	Pixel16 OffMapPixel(sint32 r, sint32 g, sint32 b)
+	{
+		return static_cast<Pixel16>(g_is565Format
+			? ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+			: ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
+	}
+}
+
+// Paint tile (i, j), off the edge of a map that doesn't wrap that way, as a
+// dark slate diamond with a lighter outline, so the edge of the world stands
+// out from unexplored (black) land. Painted after the hats, it also trims the
+// mountain peaks of edge tiles, which poke into the missing tiles above as
+// ragged rectangles.
+void TiledMap::DrawOffMapTile(sint32 i, sint32 j)
+{
+	sint32 mapWidth, mapHeight;
+	GetMapMetrics(&mapWidth, &mapHeight);
+
+	bool offRow = !g_theWorld->IsYwrap() && (i < 0 || i >= mapHeight);
+	bool offCol = !g_theWorld->IsXwrap() && (j < 0 || j >= mapWidth);
+	if ((!offRow && !offCol) || mapHeight < 2 || !m_surface || !m_surfBase)
+		return;
+
+	// Place it from the nearest in-map tile (same row parity), then shift
+	sint32 height = GetZoomTilePixelHeight();
+	sint32 half   = height / 2;
+	sint32 inRow  = i;
+	if (offRow)
+		inRow = (i < 0) ? (i & 1) : mapHeight - 2 + ((i - mapHeight) & 1);
+	else if (i < 0 || i >= mapHeight)
+		inRow = ((i % mapHeight) + mapHeight) % mapHeight; // Wraps north-south
+
+	sint32 inCol = offCol ? ((j < 0) ? 0 : mapWidth - 1) : j;
+
+	sint32 mapX, x, y;
+	maputils_TileX2MapXAbs(inCol, inRow, &mapX);
+	maputils_MapXY2PixelXY(mapX, inRow, &x, &y);
+	x += (j - inCol) * GetZoomTilePixelWidth();
+	if (offRow)
+		y += (i - inRow) * half;
+	y += GetZoomTileHeadroom();
+
+	const Pixel16 fill    = OffMapPixel(22, 26, 34);
+	const Pixel16 outline = OffMapPixel(64, 72, 90);
+	sint32 surfWidth  = m_surface->Width();
+	sint32 surfHeight = m_surface->Height();
+
+	for (sint32 r = 0; r < height; r++)
+	{
+		sint32 py = y + r;
+		if (py < 0 || py >= surfHeight) continue;
+
+		// Same diamond as StartPixel() gives at full size
+		sint32 start = (r < half) ? 2 * (half - 1 - r) : 2 * (r - half);
+		sint32 end   = 2 * height - 2 - start;
+		bool   edgeRow = (r == 0 || r == height - 1);
+		Pixel16 * row = (Pixel16 *)(m_surfBase + py * m_surfPitch);
+
+		for (sint32 px = start; px < end; px++)
+		{
+			sint32 sx = x + px;
+			if (sx < 0 || sx >= surfWidth) continue;
+			row[sx] = (edgeRow || px < start + 2 || px >= end - 2) ? outline : fill;
+		}
+	}
+
+	AddDirtyToMap(x, y - GetZoomTileHeadroom(), GetZoomTilePixelWidth(), GetZoomTileGridHeight());
+}
+
+void TiledMap::RepaintOffMap(const RECT & repaintRect)
+{
+	if (!g_theProfileDB->IsShowMapEdge()) return;
+	if (g_theWorld->IsXwrap() && g_theWorld->IsYwrap()) return;
+
+	for (sint32 i = repaintRect.top - 1; i <= repaintRect.bottom; i++)
+	{
+		for (sint32 j = repaintRect.left - 1; j <= repaintRect.right; j++)
+			DrawOffMapTile(i, j); // Returns at once for tiles on the map
+	}
+}
+
+// Trim the hat of tile (i, j) where it reaches into off-map tiles above it
+void TiledMap::RepaintOffMapAbove(sint32 i, sint32 j)
+{
+	if (!g_theProfileDB->IsShowMapEdge()) return;
+
+	sint32 left = (i & 1) ? j : j - 1; // Odd rows sit half a tile right
+	DrawOffMapTile(i - 1, left);
+	DrawOffMapTile(i - 1, left + 1);
+	DrawOffMapTile(i - 2, j);
+}
+
 void TiledMap::ColorMagnitudeToRGB(uint8 col, sint32 *r, sint32 *g, sint32 *b)
 {
 	if (col < 128)
@@ -3213,6 +3612,7 @@ sint32 TiledMap::Refresh(void)
 		RepaintHats(altrect, true);
 		RepaintBorders(altrect, true);
 	}
+	RepaintOffMap(m_mapViewRect);
 
 	RepaintImprovements(m_mapViewRect);
 	RepaintCellText(m_mapViewRect);
@@ -3379,7 +3779,7 @@ bool TiledMap::ScrollMap(sint32 deltaX, sint32 deltaY)
 		return false;
 	}
 
-	RetargetTileSurface(g_background->TheSurface());
+	RetargetTileSurface(GetMixSurface());
 
 	if (!g_theWorld->IsXwrap())
 	{
@@ -3477,6 +3877,7 @@ bool TiledMap::ScrollMap(sint32 deltaX, sint32 deltaY)
 
 	RepaintHats(inflatedRepaintRect);
 	RepaintBorders(inflatedRepaintRect);
+	RepaintOffMap(m_mapViewRect);
 	RepaintImprovements(inflatedRepaintRect);
 	RepaintCellText(inflatedRepaintRect);
 
@@ -3499,7 +3900,7 @@ bool TiledMap::SmoothScrollAligned() const
 
 bool TiledMap::ScrollMapSmooth(sint32 pdeltaX, sint32 pdeltaY)
 {
-	RetargetTileSurface(g_background->TheSurface());
+	RetargetTileSurface(GetMixSurface());
 
 	sint32 signX  = (!pdeltaX ? 0 : (pdeltaX < 0 ? -1 : 1));
 	sint32 signY  = (!pdeltaY ? 0 : (pdeltaY < 0 ? -1 : 1));
@@ -3613,6 +4014,7 @@ bool TiledMap::ScrollMapSmooth(sint32 pdeltaX, sint32 pdeltaY)
 
 	RepaintHats(inflatedRepaintRect);
 	RepaintBorders(inflatedRepaintRect);
+	RepaintOffMap(m_mapViewRect);
 	RepaintImprovements(inflatedRepaintRect);
 	RepaintCellText(inflatedRepaintRect);
 
@@ -3758,6 +4160,9 @@ sint32 TiledMap::RedrawHat(
 			DrawNationalBorders(surface ? *surface : *m_surface, ne);
 		}
 	}
+
+	if (!surface && !(g_theWorld->IsXwrap() && g_theWorld->IsYwrap()))
+		RepaintOffMapAbove(i, j);
 
 	return 0;
 }
@@ -4664,7 +5069,7 @@ void TiledMap::MouseDrag(aui_MouseEvent *data)
 void TiledMap::Click(aui_MouseEvent *data, bool doubleClick)
 {
 	MapPoint		pos;
-	POINT			point = data->position;
+	POINT			point = WindowToMapPoint(data->position);
 
 	if (MousePointToTilePos(point, pos))
 	{
@@ -4724,7 +5129,7 @@ void TiledMap::Click(aui_MouseEvent *data, bool doubleClick)
 void TiledMap::Drop(aui_MouseEvent *data)
 {
 	MapPoint		pos;
-	POINT           point = data->position;
+	POINT           point = WindowToMapPoint(data->position);
 
 	if (MousePointToTilePos(point, pos)) {
 
@@ -4757,6 +5162,18 @@ void TiledMap::Drop(aui_MouseEvent *data)
 	}
 }
 
+/// Right button released over the map: ends a RightClickMove drag
+void TiledMap::RightDrop(aui_MouseEvent *data)
+{
+	MapPoint		pos;
+	POINT           point = WindowToMapPoint(data->position);
+
+	if (MousePointToTilePos(point, pos))
+		g_selected_item->EndRightDrag(&pos, data);
+	else
+		g_selected_item->EndRightDrag(NULL, data);
+}
+
 void TiledMap::Idle(void)
 {
 	MapPoint point;
@@ -4782,6 +5199,7 @@ bool TiledMap::GetMousePos(POINT &pos) const
 
 	pos.x = mouse->X() - g_background->X();
 	pos.y = mouse->Y() - g_background->Y();
+	pos = WindowToMapPoint(pos);
 	return true;
 }
 
@@ -5112,6 +5530,12 @@ void TiledMap::SetZoomLevel(sint32 level)
 		}
 		g_background->Offset(xOffset, yOffset);
 		OffsetRect(&g_backgroundViewport, -xOffset, -yOffset);
+		if (IsMixScaled())
+		{
+			// The city window's resource map sets the zoom level while
+			// the map is scaled; keep the scaling origin with the viewport
+			OffsetRect(&m_fullViewport, -xOffset, -yOffset);
+		}
 	}
 
 	m_zoomLevel = level;
@@ -5125,24 +5549,26 @@ void TiledMap::SetZoomLevel(sint32 level)
 bool TiledMap::CanZoomIn() const
 {
 
-	return(GetZoomLevel() < k_ZOOM_LARGEST);
+	return(GetZoomLevel() < k_ZOOM_LARGEST || m_superZoom < k_MAX_SUPER_ZOOM);
 }
 
 bool TiledMap::ZoomIn(void)
 {
 
-	if(CanZoomIn()) {
+	if(GetZoomLevel() < k_ZOOM_LARGEST) {
 
 		ZoomUpdate(GetZoomLevel() + 1);
 
 		return(true);
 	}
 
-	return(false);
+	return SetSuperZoom(m_superZoom + 1);
 }
 
 bool TiledMap::CanZoomOut() const
 {
+	if(m_superZoom > 1)
+		return(true);
 
 	if(GetZoomLevel() > k_ZOOM_SMALLEST) {
 
@@ -5162,6 +5588,8 @@ bool TiledMap::CanZoomOut() const
 
 bool TiledMap::ZoomOut(void)
 {
+	if(m_superZoom > 1)
+		return SetSuperZoom(m_superZoom - 1);
 
 	if(CanZoomOut()) {
 

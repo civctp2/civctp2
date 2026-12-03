@@ -143,6 +143,8 @@ protected:
 		m_destructiveActionList     (NULL),
 		m_winList                   (NULL),
 		m_minimize                  (false),
+		m_screenChanged             (true),
+		m_lastScreenChange          (0),
 		m_savedMouseAnimFirstIndex  (0),
 		m_savedMouseAnimLastIndex   (0),
 		m_savedMouseAnimCurIndex    (0),
@@ -409,6 +411,29 @@ public:
 	virtual AUI_ERRCODE SDLDrawScreen( void ) { return AUI_ERRCODE_OK; }
 #endif
 
+	// Map layer: a map drawn at the output's own resolution, shown under the
+	// interface. Output pixels per UI pixel as num/den; false if the screen
+	// can't show a map layer.
+	virtual bool GetOutputScale(sint32 &num, sint32 &den) { num = den = 1; return false; }
+	// Show mix's mixRect, scale mix pixels per UI pixel, in window's viewport
+	// (window coordinates) wherever the screen still shows the window's own
+	// pixels. NULL mix turns it off.
+	virtual void SetMapLayer(aui_Surface *mix, const RECT *mixRect,
+		aui_Window *window, const RECT *viewport, double scale) {}
+	// Upload rect (mix coordinates) of the map layer's surface
+	virtual void UpdateMapLayer(const RECT *rect) {}
+	// Note that windowRect of window (NULL: not a window) was copied to the
+	// screen at x, y: the map layer may only show through the map window
+	virtual void MapLayerBlt(sint32 x, sint32 y, aui_Window *window, const RECT *windowRect) {}
+
+	// Something reached the screen since it was last shown. The SDL build
+	// copies, uploads and presents the whole screen, so frames that drew
+	// nothing skip that.
+	void ScreenChanged() { m_screenChanged = true; }
+	bool IsScreenChanged() const { return m_screenChanged; }
+	// Ticks when a change was last shown
+	uint32 LastScreenChange() const { return m_lastScreenChange; }
+
 protected:
 	AUI_ERRCODE	TagMouseEvents( sint32 numEvents, aui_MouseEvent *events );
 
@@ -467,6 +492,8 @@ protected:
 	tech_WLList<HWND>			*m_winList;
 
 	BOOL m_minimize;
+	bool m_screenChanged;
+	uint32 m_lastScreenChange;
 
 
 

@@ -125,6 +125,7 @@
 #include "MainControlPanel.h"
 #include "messagewin.h"
 #include "network.h"
+#include "GameEventManager.h"
 #include "pattern.h"
 #include "picture.h"
 #include "pixelutils.h"
@@ -151,6 +152,7 @@
 #include <string>                       // std::basic_string
 #include "TerrainRecord.h"
 #include "tiledmap.h"
+#include "maputils.h"                   // maputils_MapX2TileX
 #include "TradePool.h"
 #include "TurnCnt.h"                    // g_turn
 #include "UnitPool.h"                   // g_theUnitPool
@@ -523,6 +525,85 @@ int ui_Initialize(void)
 	return AUI_ERRCODE_OK;
 }
 
+/// Whether the screen point is over the map, not over a window on top of it
+static bool ui_IsMouseOverMap(sint32 x, sint32 y)
+{
+	if (!g_c3ui || !g_background) return false;
+
+	tech_WLList<aui_Region *> *windows = g_c3ui->ChildList();
+	ListPos position = windows->GetHeadPosition();
+	for (size_t i = windows->L(); i; i--)
+	{
+		aui_Region *window = windows->GetNext(position);
+		if (!window->IsHidden() && window->IsInside(x, y))
+			return window == g_background;
+	}
+
+	return false;
+}
+
+#if defined(__AUI_USE_SDL__)
+/// Map scroll direction from the held arrow keys, and W/A/S/D when
+/// WASDScroll is on (without modifiers, which keep their keymap functions).
+/// Several keys combine, so diagonals work.
+static bool ui_GetKeyboardScrollDelta(sint32 &deltaX, sint32 &deltaY)
+{
+	const Uint8 *keys = SDL_GetKeyboardState(NULL);
+	bool wasd = g_theProfileDB->IsWASDScroll()
+	         && !(SDL_GetModState() & (KMOD_SHIFT | KMOD_CTRL | KMOD_ALT | KMOD_GUI));
+
+#define HELD(key) (keys[SDL_GetScancodeFromKey(key)] != 0)
+	bool up    = HELD(SDLK_UP)    || (wasd && HELD(SDLK_w));
+	bool down  = HELD(SDLK_DOWN)  || (wasd && HELD(SDLK_s));
+	bool left  = HELD(SDLK_LEFT)  || (wasd && HELD(SDLK_a));
+	bool right = HELD(SDLK_RIGHT) || (wasd && HELD(SDLK_d));
+#undef HELD
+
+	deltaX = (right ? 1 : 0) - (left ? 1 : 0);
+	deltaY = (down  ? 1 : 0) - (up   ? 1 : 0);
+	return deltaX != 0 || deltaY != 0;
+}
+
+/// Drag the map while the middle mouse button is held (DragScroll).
+/// A drag only starts if the button went down over the map.
+static bool ui_CheckForDragScroll(sint32 x, sint32 y)
+{
+	static enum { DRAG_NONE, DRAG_MAP, DRAG_IGNORED } state = DRAG_NONE;
+	static sint32 anchorX = 0;
+	static sint32 anchorY = 0;
+
+	if (!g_theProfileDB->IsDragScroll()
+	 || !(SDL_GetMouseState(NULL, NULL) & SDL_BUTTON_MMASK))
+	{
+		state = DRAG_NONE;
+		return false;
+	}
+
+	if (state == DRAG_NONE)
+	{
+		state   = ui_IsMouseOverMap(x, y) ? DRAG_MAP : DRAG_IGNORED;
+		anchorX = x;
+		anchorY = y;
+		return false;
+	}
+
+	if (state != DRAG_MAP) return false;
+
+	// The map scrolls in whole steps: a tile across, half a tile down
+	sint32 hscroll = std::max<sint32>(1, g_tiledMap->MapToWindowLength(g_tiledMap->GetZoomTilePixelWidth()));
+	sint32 vscroll = std::max<sint32>(1, g_tiledMap->MapToWindowLength(g_tiledMap->GetZoomTilePixelHeight() / 2));
+	sint32 deltaX  = (anchorX - x) / hscroll;
+	sint32 deltaY  = (anchorY - y) / vscroll;
+	if (deltaX == 0 && deltaY == 0) return false;
+
+	anchorX -= deltaX * hscroll;
+	anchorY -= deltaY * vscroll;
+	g_tiledMap->SetScrolling(true);
+	g_tiledMap->ScrollMap(deltaX, deltaY);
+	return true;
+}
+#endif
+
 /// Handle mouse wheel operation
 /// \param delta Amount and direction of mouse wheel rotation
 void ui_HandleMouseWheel(sint16 delta)
@@ -536,6 +617,36 @@ void ui_HandleMouseWheel(sint16 delta)
 	{
 		// Scroll list box
 		box->ForceScroll(0, (delta < 0) ? 1 : -1);
+	}
+	else if (g_theProfileDB->IsWheelZoom())
+	{
+		// Zoom main map, keeping the tile under the mouse in place
+		if (!g_civApp->IsGameLoaded() || !g_tiledMap || !g_c3ui->TheMouse()
+		 || !ui_IsMouseOverMap(g_c3ui->TheMouse()->X(), g_c3ui->TheMouse()->Y()))
+			return;
+
+		MapPoint before;
+		bool hasBefore = g_tiledMap->GetMouseTilePos(before);
+		if (!((delta > 0) ? g_tiledMap->ZoomIn() : g_tiledMap->ZoomOut()))
+			return;
+
+		MapPoint after;
+		if (hasBefore && g_tiledMap->GetMouseTilePos(after))
+		{
+			sint32 beforeX, afterX;
+			maputils_MapX2TileX(before.x, before.y, &beforeX);
+			maputils_MapX2TileX(after.x, after.y, &afterX);
+			sint32 deltaX = beforeX - afterX;
+			sint32 deltaY = before.y - after.y;
+			// Skip the correction across a wrapping map edge
+			if (abs(deltaX) < g_theWorld->GetXWidth() / 2 && abs(deltaY) < g_theWorld->GetYHeight() / 2)
+				g_tiledMap->ScrollMap(deltaX, deltaY);
+		}
+
+		g_tiledMap->RetargetTileSurface(NULL);
+		g_tiledMap->Refresh();
+		g_tiledMap->InvalidateMap();
+		g_tiledMap->ValidateMix();
 	}
 	else
 	{
@@ -629,6 +740,17 @@ bool ui_CheckForScroll(void)
 
 	bool        scrolled = false;
 
+#if defined(__AUI_USE_SDL__)
+	if (ui_CheckForDragScroll(x, y))
+	{
+		return true;
+	}
+
+	if (ui_GetKeyboardScrollDelta(deltaX, deltaY) &&
+		(!g_c3ui->TopWindow() || !g_c3ui->TopWindow()->GetFocusControl()))
+	{
+		scrolled = true;
+#else
 	if (g_civApp->IsKeyboardScrolling() &&
 		(!g_c3ui->TopWindow() || !g_c3ui->TopWindow()->GetFocusControl()))
 	{
@@ -655,6 +777,7 @@ bool ui_CheckForScroll(void)
 				scrolled = true;
 				break;
 		}
+#endif
 
 		if (scrolled)
 		{
@@ -672,8 +795,10 @@ bool ui_CheckForScroll(void)
 				}
 			}
 
+#if !defined(__AUI_USE_SDL__)
 			if (deltaX)
 				deltaY = 0;
+#endif
 
 			if(scrolled_last_time) {
 				scrolled_last_time = false;
@@ -687,7 +812,7 @@ bool ui_CheckForScroll(void)
 			return true;
 		}
 	}
-	else
+	else if (g_theProfileDB->IsEdgeScroll())
 	{
 		if (x<4)
 		{
@@ -733,7 +858,7 @@ bool ui_CheckForScroll(void)
 				return false;
 			} else if(!scrolled_last_time) {
 				g_tiledMap->AddChatDirtyRectToMap();
-				g_tiledMap->UpdateMixFromMap(g_background->TheSurface());
+				g_tiledMap->UpdateMixFromMap(g_tiledMap->GetMixSurface());
 				scrolled_last_time = scrolled;
 			}
 		}
@@ -822,7 +947,8 @@ int ui_Process(void)
 	}
 	else if (curTicks > lastTicks + k_TICKS_PER_GENERIC_FRAME)
 	{
-		g_tiledMap->RestoreMixFromMap(g_background->TheSurface());
+		g_tiledMap->CheckMapScale();
+		g_tiledMap->RestoreMixFromMap(g_tiledMap->GetMixSurface());
 		g_background->Draw();
 
 		lastTicks = curTicks;
@@ -1767,18 +1893,51 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 	msg.wParam  = 0;
 #endif
 
+#if defined(__AUI_USE_SDL__)
+	uint32 lastInputTick   = GetTickCount();
+	uint32 lastChangeTick  = 0;
+	uint32 rateStartTick   = lastInputTick;
+	int    rateChanges     = 0;
+	bool   animating       = false;
+#endif
+
 	for (gDone = FALSE; !gDone; )
 	{
 		uint32 frameStartTick = GetTickCount();
 		g_civApp->Process();
 
 #if defined(__AUI_USE_SDL__)
+		static const int FRAMES_PER_SECOND = 60;
+		static const int TICKS_PER_FRAME = 1000 / FRAMES_PER_SECOND;
+		// A game left alone still repaints the map every frame. Without input
+		// for a while, with nothing queued and the screen mostly still (a
+		// blinking unit flag is fine, a library movie isn't), slow down; input
+		// ends the wait at once.
+		static const uint32 IDLE_AFTER_TICKS = 5000;
+		static const int TICKS_PER_IDLE_FRAME = 100;
+		static const int MAX_IDLE_CHANGES_PER_SECOND = 5;
+		if (g_c3ui->LastScreenChange() != lastChangeTick)
+		{
+			lastChangeTick = g_c3ui->LastScreenChange();
+			rateChanges++;
+		}
+		if (frameStartTick - rateStartTick >= 1000)
+		{
+			animating     = rateChanges * 1000 > MAX_IDLE_CHANGES_PER_SECOND * sint32(frameStartTick - rateStartTick);
+			rateStartTick = frameStartTick;
+			rateChanges   = 0;
+		}
+		const bool idle = sint32(frameStartTick - lastInputTick) > sint32(IDLE_AFTER_TICKS)
+		               && !animating
+		               && !(g_gevManager && g_gevManager->EventsPending())
+		               && !(g_director && !g_director->CaughtUp())
+		               && !g_network.IsActive();
+		int ticksPerFrame = idle ? TICKS_PER_IDLE_FRAME : TICKS_PER_FRAME;
+
 		SDL_Event event;
 		while (!g_letUIProcess) // There are breaks, too ;)
 		{
-			static const int FRAMES_PER_SECOND = 30;
-			static const int TICKS_PER_FRAME = 1000 / FRAMES_PER_SECOND;
-			const int frameTicksLeft = frameStartTick + TICKS_PER_FRAME - GetTickCount();
+			const int frameTicksLeft = frameStartTick + ticksPerFrame - GetTickCount();
 
 			if (frameTicksLeft > 0)
 			{
@@ -1816,11 +1975,27 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 
 				if(0 == n)
 				{
+					// Mouse events are handled by event watches as they
+					// arrive (aui_SDLMouse, SDLMessageHandler), but nothing
+					// takes them off the queue. Left there, they end every
+					// wait above at once, and after the first mouse move
+					// the game ran flat out instead of at FRAMES_PER_SECOND.
+					if (SDL_PeepEvents(NULL, 0, SDL_PEEKEVENT, SDL_MOUSEMOTION, SDL_MOUSEWHEEL) > 0)
+					{
+						SDL_FlushEvents(SDL_MOUSEMOTION, SDL_MOUSEWHEEL);
+						lastInputTick = GetTickCount();
+						ticksPerFrame = TICKS_PER_FRAME;
+						continue;
+					}
+
 					// other events are handled in other threads
 					// or no more events
 					break;
 				}
 			}
+			lastInputTick = GetTickCount();
+			ticksPerFrame = TICKS_PER_FRAME;
+
 			if(SDL_QUIT == event.type) {
 				gDone = TRUE;
 			}
@@ -2033,6 +2208,9 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 		case SDL_WINDOWEVENT_RESTORED:
 			break;
 		case SDL_WINDOWEVENT_MOVED:
+			break;
+		case SDL_WINDOWEVENT_EXPOSED:
+			g_c3ui->ScreenChanged();
 			break;
 		default:
 			break;

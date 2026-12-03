@@ -329,6 +329,8 @@ str_ldl_Music_Off "Muzyka Wyl"
 str_ldl_Music_On "Muzyka Wl"
 str_ldl_Show_City_Inflence_Off "Ukryj Obszar Wplywow Miasta"
 str_ldl_Show_City_Inflence_On "Pokaz Obszar Wplywow Miasta"
+str_ldl_ShowMapEdge_Off "Krawedz Mapy Wyl"
+str_ldl_ShowMapEdge_On "Krawedz Mapy Wl"
 str_ldl_Auto_Tab_Select_Off "Auto. Wybieranie Zakladek Wyl."
 str_ldl_Auto_Tab_Select_On "Auto. Wybieranie Zakladek Wl."
 

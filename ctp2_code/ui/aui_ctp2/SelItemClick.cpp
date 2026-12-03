@@ -938,6 +938,28 @@ void SelectedItem::NewRegisterClick(const MapPoint &pos, const aui_MouseEvent *d
 	if(button == SELECT_BUTTON_MAX)
 		return;
 
+	// RightClickMove: a right press starts a drag that shows the path to
+	// the tile under the mouse, and the release moves the selected army
+	// there (EndRightDrag). Right-clicking the army itself still opens its
+	// context menu.
+	if(mode == SELECT_MODE_CTP2 &&
+	   button == SELECT_BUTTON_RIGHT &&
+	   g_theProfileDB->IsRightClickMove() &&
+	   m_select_state[vPlayer] == SELECT_TYPE_LOCAL_ARMY &&
+	   m_selected_army[vPlayer].IsValid())
+	{
+		MapPoint army_pos;
+		m_selected_army[vPlayer].GetPos(army_pos);
+		if(army_pos != pos)
+		{
+			m_rightDrag = RIGHT_DRAG_ACTIVE;
+			m_rightDragReleasedFrames = 0;
+			MapPoint dest = pos;
+			SetDrawablePathDest(dest, true);
+			return;
+		}
+	}
+
 	ClickFunctionPtr func = m_clickFunc
 		[m_select_state[vPlayer]]
 		[clickedThing]
@@ -1017,8 +1039,19 @@ void SelectedItem::SelectGoodClick(const MapPoint &pos, const aui_MouseEvent *da
 void SelectedItem::SelectEnemyArmyClick(const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick)
 {
 	Unit top;
-	GetTopUnit(pos, top);
-	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ArmyClicked, GEA_Army, top->GetArmy(), GEA_End);
+	// GetTopUnit's own return value says whether it actually found
+	// anything at pos - this used to be discarded, so clicking a tile
+	// with no unit (e.g. an enemy city currently holding only foreign
+	// units, nothing belonging to its own owner) queued GEV_ArmyClicked
+	// with top->GetArmy() called on the default-constructed, invalid
+	// Unit - "GameObj.cpp Error, No such object" followed by a SIGSEGV
+	// once the deferred event actually ran. Confirmed live via a crash
+	// log: ObjPool.h:107/108 asserts, then the SIGSEGV one frame up in
+	// this very function.
+	if(GetTopUnit(pos, top))
+	{
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ArmyClicked, GEA_Army, top->GetArmy(), GEA_End);
+	}
 	Deselect(GetVisiblePlayer());
 }
 
@@ -1281,6 +1314,67 @@ void SelectedItem::MoveArmyClick(const MapPoint &pos, const aui_MouseEvent *data
 		}
 
 		EnterArmyMove(player, pos);
+	}
+}
+
+void SelectedItem::RightMoveClick(const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick)
+{
+	// CTP2 mode only finds a path while an order is pending, so find it
+	// here; MoveArmyClick checks it before moving cargo onto land or sea.
+	MapPoint dest = pos;
+	SetDrawablePathDest(dest, true);
+	MoveArmyClick(pos, data, doubleClick);
+}
+
+/// Escape during a right drag: hide the path; the release then does nothing
+bool SelectedItem::CancelRightDrag()
+{
+	if(m_rightDrag != RIGHT_DRAG_ACTIVE)
+		return false;
+
+	m_rightDrag  = RIGHT_DRAG_CANCELLED;
+	m_is_pathing = false;
+	return true;
+}
+
+/// Right button released at pos (NULL: off the map). Moves the selected
+/// army there, unless the drag was cancelled or ends on the army itself.
+void SelectedItem::EndRightDrag(const MapPoint *pos, const aui_MouseEvent *data)
+{
+	bool active = m_rightDrag == RIGHT_DRAG_ACTIVE;
+	m_rightDrag = RIGHT_DRAG_NONE;
+	if(!active)
+		return;
+
+	PLAYER_INDEX player = GetVisiblePlayer();
+	MapPoint army_pos;
+	if(pos &&
+	   m_select_state[player] == SELECT_TYPE_LOCAL_ARMY &&
+	   m_selected_army[player].IsValid() &&
+	   (m_selected_army[player].GetPos(army_pos), army_pos != *pos))
+	{
+		RightMoveClick(*pos, data, false);
+	}
+	else
+	{
+		m_is_pathing = false;
+	}
+}
+
+/// Called every frame: ends a right drag whose release never reached the
+/// map (e.g. let go over a window), once the button has been up for a while.
+void SelectedItem::CheckRightDragReleased(bool buttonDown)
+{
+	if(m_rightDrag == RIGHT_DRAG_NONE || buttonDown)
+	{
+		m_rightDragReleasedFrames = 0;
+		return;
+	}
+
+	if(++m_rightDragReleasedFrames > 15)
+	{
+		m_rightDrag  = RIGHT_DRAG_NONE;
+		m_is_pathing = false;
 	}
 }
 
