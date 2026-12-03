@@ -666,9 +666,9 @@ str_ldl_Cities	"Mesta"
 str_ldl_CITIES_COLON	"MESTA:"
 str_ldl_City	"Mesto"
 str_ldl_City_Bonus_COLON	"Defenzíva mesta:"
-str_ldl_City_Air_Attack_Bonus_COLON		"City Air Attack:"
-str_ldl_City_Land_Attack_Bonus_COLON		"City Land Attack:"
-str_ldl_City_Sea_Attack_Bonus_COLON		"City Sea Attack:"
+str_ldl_City_Air_Attack_Bonus_COLON		"Letecký útok mìsta:"
+str_ldl_City_Land_Attack_Bonus_COLON		"Pozemní útok mìsta:"
+str_ldl_City_Sea_Attack_Bonus_COLON		"Námoøní útok mìsta:"
 str_ldl_City_Builder	"Stavitel Mesta"
 str_ldl_CITY_ESPIONAGE	"SPOINÁZ MESTA"
 str_ldl_CITY_GOLD	"MESTSKÉ ZLATO"
@@ -2425,8 +2425,8 @@ str_ldl_TradeSellingToCity 		"Do Tohoto Mesta"
 str_ldl_CaravansAvailable 		"K Dispozici Karavan:"
 str_ldl_CaravansInUse 			"Pouzívá se Karavan:"
 str_ldl_TotalTradeProfit 		"Celkový Obchodní Výnos:"
-str_ldl_TotalPiracyLoss				"Expected Piracy Loss:"
-str_ldl_TotalTransitProfit			"Total Transit Profit:"
+str_ldl_TotalPiracyLoss				"Oèekávaná ztráta piráty:"
+str_ldl_TotalTransitProfit			"Celkový tranzitní zisk:"
 str_ldl_TotalTradeRoutes 		"Celkove Obchodních Cest:"
 
 str_ldl_TradeTitle 			"O B C H  O D N  Í  M A  N A Z E R"
@@ -3108,20 +3108,20 @@ str_profile_CivFlags                            "Show Civilization Unit flags"
 str_profile_NoAIProductionDeficit               "AI No Production Deficit"
 str_profile_NoAIGoldDeficit                     "No negative Gold for AI Cities"                # AI cities don't go negative in gold
 str_profile_AICityDefenderBonus                 "AI City Defense Bonus"                         # AI population adds to city defenses
-str_profile_BarbarianCities                     "Entrenched Barbarians settle cities"           # Entrenched barbarians create a city
-str_profile_SectarianHappiness                  "Conflicting citystyle unhappiness"             # Conflicting religious, citystyles and city govts cause unhappiness
-str_profile_RevoltCasualties                    "Revolting Cities lose Population"              # Revolting city loses 1/3 of population
-str_profile_RevoltInsurgents                    "Revolting cities create barbarians"            # Revolting city creates barbarians
-str_profile_BarbarianCamps                      "Entrenched Barbarians create Tile Imps"        # Entrenched barbarians create an imp
-str_profile_BarbarianSpawnsBarbarian            "Entrenched Barbarians spawn Barbarians"        # Entrenched barbs create more barbs
+str_profile_BarbarianCities                     "Zakopaní barbaøi zakládají mìsta"           # Entrenched barbarians create a city
+str_profile_SectarianHappiness                  "Nespokojenost z odlišných stylù mìst"             # Conflicting religious, citystyles and city govts cause unhappiness
+str_profile_RevoltCasualties                    "Vzbouøená mìsta ztrácejí obyvatelstvo"              # Revolting city loses 1/3 of population
+str_profile_RevoltInsurgents                    "Vzbouøená mìsta vytváøejí barbary"            # Revolting city creates barbarians
+str_profile_BarbarianCamps                      "Zakopaní barbaøi staví vylepšení pole"        # Entrenched barbarians create an imp
+str_profile_BarbarianSpawnsBarbarian            "Zakopaní barbaøi plodí další barbary"        # Entrenched barbs create more barbs
 str_profile_AINoSinking                         "AI ships don't sink"                           # AI ships don't sink
 str_profile_AINoCityLimit                       "AI No City Limit"                              # AI not affected by city limit
-str_profile_GoldPerUnitSupport                  "1 Gold Per Unit Cost"                          # All pay thins int times unit support calculation
-str_profile_GoldPerCity                         "2 Gold Per City x City Limit"                  # Everyone pays gold amount per city
+str_profile_GoldPerUnitSupport                  "1 zlato za údržbu jednotky"                          # All pay thins int times unit support calculation
+str_profile_GoldPerCity                         "2 zlato za mìsto x limit mìst"                  # Everyone pays gold amount per city
 str_profile_AINoShieldHunger                    "AI does not pay Shield Hunger"                 # AI doesn't pay shield hunger (gets lots of units)
 str_profile_AINoGoldHunger                      "AI does not pay Unit Gold"                     # AI doesnt pay unit gold hunger
-str_profile_AIFreeUpgrade                       "AI Free Upgrades"                              # AI doesn't pay goldfor upgrades
-str_profile_AIMilitiaUnit                       "AI Free Militia Unit"                          # If city is empty at turn start AI gets cheapest unit
+str_profile_AIFreeUpgrade                       "UI neplatí za vylepšení"                              # AI doesn't pay goldfor upgrades
+str_profile_AIMilitiaUnit                       "UI má milici zdarma"                          # If city is empty at turn start AI gets cheapest unit
 str_profile_OneCityChallenge                    "One City Challenge"                            # One city challenge
 str_profile_CityCaptureOptions                  "City Capture Options"                          # Captured city options
 str_profile_DebugCityAstar                      "Debug road build path"

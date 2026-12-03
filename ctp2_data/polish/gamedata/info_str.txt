@@ -560,7 +560,7 @@ BLOODBATH_UNHAPPINESS_TITLE		"Decrease of Happiness because of Bloodbath!"
 BLOODBATH_UNHAPPINESS			"{player[0].leader_name#SIR_CAP}, the news from the bloodbath in the city {city[0].name} made unshure the inhabitants of our empire, we have to expect a drop of happiness. In addition we lost some reputation at the other civilisations."
 
 #New Messages#
-CAPTURED_CITY_OPTIONS			"The city of {city[0].name} has fallen to our forces! The city is at our mercy, what are your orders?"
+CAPTURED_CITY_OPTIONS			"Miasto {city[0].name} wpad³o w nasze rêce! Miasto jest na naszej ³asce, jakie s¹ wasze rozkazy?"
 LOST_AT_SEA				"Our {unitrecord[0].name} has been lost at Sea! Remember some units may sink easily on the high seas and pull down with them all onboard units into the deepth!"
 UNIT_UPGRADED				"Our {unitrecord[0].name} has been rearmed and trained as a {unitrecord[1].name}! "
 HOSTILE_TERRAIN				"Extreme weather has hurt the health of our {unitrecord[0].name}!"
@@ -572,12 +572,12 @@ GUERRILLA_SPAWN				"Our {unitrecord[0].name} has raised guerrillas to aid our ca
 ATTACK_WARNING				"This action is an act of war! Do you REALLY want to declare war on the {player[0].civ_name_plural}?"
 CIV2DOVES				"The Dove Party dominates parliament! They have vetoed this aggression."
 CIV2HAWKS				"The Hawk Party backs this war against this Axis of Evil!"
-BARBWAR					"These savages threaten our citizens. Pacification operations have begun!"
+BARBWAR					"Ci dzicy zagra¿aj¹ naszym obywatelom. Rozpoczêto operacje pacyfikacyjne!"
 
 # New Messages #
-UNIT_ELITE				"Elite status has been bestowed on your {unit[0].name}."
-UNIT_LEADER				"Out of our victory, a great leader has risen to command our armies."
-RIOT_CASUALTIES			"Blood stains the streets of {city[0].name}. All this lawlessness has cost the lives of {gold[0].value} citizens! Can't we all just get along?"
+UNIT_ELITE				"Waszej jednostce {unit[0].name} nadano status elity."
+UNIT_LEADER				"Z naszego zwyciêstwa narodzi³ siê wielki przywódca, który poprowadzi nasze armie."
+RIOT_CASUALTIES			"Krew plami ulice miasta {city[0].name}. To bezprawie kosztowa³o ¿ycie {gold[0].value} obywateli! Czy nie moglibyœmy siê po prostu dogadaæ?"
 
 # Langauages #
 INFO_CHINESE			"The Chinese version is a fan translation and so there are no language specific sound files and videos in Chinese. The translation is quite complete. Just some  text from the Apolyton Edition is missing. The text files are saved as unicode, which however is not compatible with Call to Power II. Until Call to Power 2 accepts unicode text files or another soltion is found Chinese is disabled. Of course, of course you can help with this if you know how you ."

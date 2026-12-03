@@ -89,7 +89,7 @@ str_ldl_CityWinStatisticsTab "Status"
 #str_code_CityWinTotalHappinessFormat "Total: %d"
 
 str_code_QueryRebuildCapitol "Are you sure you wish to rebuild your capitol?"
-str_code_QuerySwitchProduction "Switch production type? (City will lose %d%% stored production)"
+str_code_QuerySwitchProduction "Zmìnit typ produkce? (Mìsto ztratí %d%% nahromadìné produkce)"
 
 # Trade manager strings
 str_ldl_TradeManagerCities "Zobrazit mesta:"
