@@ -324,8 +324,6 @@ str_ldl_Confirm_Restart		"这样做游戏会重新开始，您确定吗？"
 # for the keymap screen
 str_tbl_ldl_Advanced_Options "进阶选项"
 
-# Two items on the options menu
-
 # Added for network games, there are more restrictions on when you can initiate diplomacy
 str_code_CantInitiateDiplomacyNow "不是自己的回合或您还在等待先前提议的回音时，不能提出新提议。"
 

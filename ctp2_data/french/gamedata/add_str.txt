@@ -324,8 +324,6 @@ str_ldl_Confirm_Restart		"Etes-vous sûr de vouloir recommencer ?"
 # for the keymap screen
 str_tbl_ldl_Advanced_Options "Options avancées"
 
-# Two items on the options menu
-
 # Added for network games, there are more restrictions on when you can initiate diplomacy
 str_code_CantInitiateDiplomacyNow "Vous ne pouvez pas envoyer de nouvelle proposition lorsque ce n'est pas votre tour ou lorsque vous attendez une réponse à une proposition formulée précédemment."
 
