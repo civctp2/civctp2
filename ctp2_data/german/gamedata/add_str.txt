@@ -211,7 +211,7 @@ str_ldl_RestartHotKey "Strg+z"
 
 str_ldl_NewGameHotKey "Strg+x"
 str_ldl_SoundHotKey "Strg+v"
-Str_ldl_MusicHotKey "Strg+m"
+str_ldl_MusicHotKey "Strg+m"
 str_ldl_LanguageHotKey "Ctrl+j"
 str_ldl_GraphicsHotKey "Strg+f"
 str_ldl_GameplayHotKey "Strg+p"
@@ -360,6 +360,3 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Ermöglicht das Zusammenstellen einer neuen
 CONTEXT_TILE_INFO "Karteninfo"
 
 str_ldl_EditQueueReallyDelete "Bauliste %s dauerhaft löschen?"
-str_ldl_MusicHotKey		"Strg+m"
-str_ldl_ZoomOut		"Herauszoomen"
-str_ldl_ZoomIn		"Hineinzoomen"

@@ -2261,7 +2261,7 @@ KOREAN_CITY_29 "Shihung"
 KOREAN_CITY_30 "Sogwipo"
 
 
-BRAZIL "Brazil"
+BRAZILIAN "Brazil"
 
 BRAZILIAN_LEADERM_NAME "Manuel Deodoro da Fonseca"
 BRAZILIAN_LEADERF_NAME "Marqueza de Santos"
@@ -2381,7 +2381,7 @@ AUSTRALIAN_CITY_49		"Jayapura"
 AUSTRALIAN_CITY_50		"Derby"
 
 
-MEXICO "Mexico"
+MEXICAN "Mexico"
 
 MEXICAN_LEADERM_NAME "Santa Anna"
 MEXICAN_LEADERF_NAME "Juana Inés de la Cruz"
@@ -2441,7 +2441,7 @@ MEXICAN_CITY_49			"Fresnillo"
 MEXICAN_CITY_50			"Saltillo"
 
 
-ETHIOPIA  "Ethiopia"
+ETHIOPIAN  "Ethiopia"
 
 ETHIOPIAN_LEADERM_NAME		"Meles Zenawi"
 ETHIOPIAN_LEADERF_NAME "Zauditu"
