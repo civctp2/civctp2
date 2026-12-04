@@ -42,6 +42,10 @@ class ctp2_MenuButton : public c3_Button
 					Cookie cookie = nullptr );
 
 	virtual ~ctp2_MenuButton();
+
+	// Back to the normal look: called when this button's menu closes, as the
+	// open menu holds the mouse and the button never sees it leave.
+	void Release();
 	virtual BOOL IsThisA(uint32 classId)
 	{
 		return classId == m_menuButtonClassId ||

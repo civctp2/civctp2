@@ -1,5 +1,6 @@
 #include "c3.h"
 #include "ctp2_Menu.h"
+#include "ctp2_MenuButton.h"
 #include "aui_ldl.h"
 #include "ctp2_Window.h"
 #include "ctp2_listbox.h"
@@ -375,8 +376,7 @@ void ctp2_Menu::Close()
 
 	if (m_owner)
 	{
-		m_owner->GetAttributes().Reset(ControlAttribute::Down | ControlAttribute::Active);
-		m_owner->ShouldDraw(TRUE);
+		m_owner->Release();
 	}
 }
 
