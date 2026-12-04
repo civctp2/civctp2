@@ -2596,6 +2596,11 @@ str_ldl_SD_AL_ADVANCE_NAME			"Nombre de adelanto"
 str_ldl_SD_TURNS_TO_ADVANCE			"Turnos para descubrim.:"
 str_ldl_SD_CURRENT_EXPENDITURE			"Gasto actual:"
 str_ldl_SD_TOTAL_COST				"Coste total:"
+str_ldl_SD_SHOW_GOAL_PATH			"Goal Path"
+str_ldl_SD_SHOW_ALL_ADVANCES		"All Advances"
+str_ldl_SD_GOAL_PATH_HEADER			"Still needed for"
+str_ldl_SD_GOAL_TURNS				"Turns"
+str_ldl_SD_NO_RESEARCH_GOAL			"No research goal (Great Library: Set Goal)"
 
 # Science Victory
 str_ldl_SCIENCE_VICTORY_TITLE			"VICTORIA CIENTÍFICA"

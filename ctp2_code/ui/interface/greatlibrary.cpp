@@ -89,6 +89,7 @@
 #include "profileDB.h"          // g_theProfileDB
 #include "ResourceRecord.h"
 #include "sci_advancescreen.h"
+#include "ScienceManagementDialog.h"
 #include "screenutils.h"
 #include "SelItem.h"
 #include "SlicObject.h"
@@ -1256,6 +1257,12 @@ void GreatLibrary::HandleSetGoal( void )
 		}
 
 		MessageBoxDialog::Information(goal_set_message, "InfoSetGoal");
+
+		// Its goal path list may be open behind the library.
+		if(g_scienceManagementDialog)
+		{
+			g_scienceManagementDialog->Update();
+		}
 
 		if(!m_techTree->IsHidden())
 		{

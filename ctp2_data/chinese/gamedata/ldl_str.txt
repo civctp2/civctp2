@@ -2596,6 +2596,11 @@ str_ldl_SD_AL_ADVANCE_NAME			"科技名称"
 str_ldl_SD_TURNS_TO_ADVANCE			"距发明科技回合："
 str_ldl_SD_CURRENT_EXPENDITURE		"目前投注资金："
 str_ldl_SD_TOTAL_COST				"整体费用："
+str_ldl_SD_SHOW_GOAL_PATH			"Goal Path"
+str_ldl_SD_SHOW_ALL_ADVANCES		"All Advances"
+str_ldl_SD_GOAL_PATH_HEADER			"Still needed for"
+str_ldl_SD_GOAL_TURNS				"Turns"
+str_ldl_SD_NO_RESEARCH_GOAL			"No research goal (Great Library: Set Goal)"
 
 # Science Victory
 str_ldl_SCIENCE_VICTORY_TITLE		"科技胜利"
