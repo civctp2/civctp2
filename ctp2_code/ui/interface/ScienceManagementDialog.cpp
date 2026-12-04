@@ -594,6 +594,11 @@ void ScienceManagementDialog::UpdateGoalList()
 
 	sint32 const goal = player ? player->m_researchGoal : -1;
 
+	// The goal and progress, shown as the list's first row: the column
+	// header keeps its text from the layout, as changing a header switch's
+	// text at run time doesn't draw in place.
+	MBCHAR goalText[k_SCI_GOAL_TEXT_LEN + 1] = "";
+
 	std::vector<sint32> path;
 	size_t              reachable = 0;
 	if(goal >= 0 && goal < g_theAdvanceDB->NumRecords() && !player->HasAdvance(goal))
@@ -603,18 +608,29 @@ void ScienceManagementDialog::UpdateGoalList()
 		sint32 all  = 0;
 		sci_advancescreen_getGoalAdvances(have, all);
 
-		snprintf(text, sizeof(text), "%s %s (%d/%d)",
-		         g_theStringDB->GetNameStr("str_ldl_SD_GOAL_PATH_HEADER"),
+		snprintf(goalText, sizeof(goalText), "%s (%d/%d)",
 		         g_theAdvanceDB->Get(goal)->GetNameText(), have, all);
 
 		GoalPathCollect(player, goal, path, reachable);
 	}
 
-	if(header)
+	(void)header;
+	if(goalText[0])
 	{
-		GoalListTruncate(header, text);
-		header->SetText(text);
-		header->ShouldDraw(TRUE);
+		ctp2_ListItem *item = static_cast<ctp2_ListItem*>(
+			aui_Ldl::BuildHierarchyFromRoot("ScienceGoalListItem"));
+		if(item)
+		{
+			item->SetUserData(static_cast<sint32>(-1));
+			ctp2_Static *column = GetListItemColumn(item, k_SCI_GOAL_COL_ADVANCE);
+			ctp2_Static *label  = column ? static_cast<ctp2_Static*>(column->GetChildByIndex(0)) : NULL;
+			if(label)
+			{
+				GoalListTruncate(label, goalText);
+				label->SetText(goalText);
+			}
+			m_goalList->AddItem(item);
+		}
 	}
 
 	if(path.empty())
