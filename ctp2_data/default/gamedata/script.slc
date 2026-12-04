@@ -1776,6 +1776,12 @@ messagebox '045aTradePiratedUnknown' {
 	MessageType("PIRATE");
 }// String is not part of the ctp2.exe
 
+messagebox '045bTradePiratingOwnImport' {
+	Text(ID_TRADE_PIRATING_OWN_IMPORT);
+	MessageType("PIRATE");
+	EyePoint(city[1].location); // the own city losing the import
+}
+
 messagebox '046OfferAccepted' {
 	Text(ID_OFFER_ACCEPTED) ;
 	MessageType("TRADE");

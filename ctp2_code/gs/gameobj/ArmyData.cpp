@@ -6430,6 +6430,40 @@ ORDER_RESULT ArmyData::InterceptTrade()
 				
 				AddSpecialActionUsed(m_array[i]);
 				m_isPirating = true;
+
+				// Pirating also hits routes importing into own cities, which
+				// is easy to miss on the map: tell the player right away
+				// (GitHub #221). Mirrors the route filter of
+				// UnitData::InterceptTrade.
+				if (!g_player[m_owner]->IsRobot())
+				{
+					Cell *cell = g_theWorld->GetCell(m_pos);
+					for (sint32 j = 0; cell && j < cell->GetNumTradeRoutes(); j++)
+					{
+						TradeRoute route = cell->GetTradeRoute(j);
+						if (!g_theTradePool->IsValid(route) || !route.IsActive())
+							continue;
+
+						if (route.GetOwner() == m_owner)
+							continue;
+
+						Unit fromCity = route.GetSource();
+						Unit toCity   = route.GetDestination();
+						if (!fromCity.IsValid() || !toCity.IsValid() || toCity.GetOwner() != m_owner)
+							continue;
+
+						ROUTE_TYPE type;
+						sint32 good;
+						route.GetSourceResource(type, good);
+
+						SlicObject * so = new SlicObject("045bTradePiratingOwnImport");
+						so->AddRecipient(m_owner);
+						so->AddGood(good);
+						so->AddCity(fromCity);
+						so->AddCity(toCity);
+						g_slicEngine->Execute(so);
+					}
+				}
 			}
 
 			return res;
