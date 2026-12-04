@@ -3062,6 +3062,7 @@ T_TURN0 "これはターン0です｡"
 T_CREATE_CITY "都市が建設されました｡"
 
 ARMY_NAME_PREFIX "番号"
+ARMY_NAME_STACK_SUFFIX			" (+%d)"
 
 #コンテクスト メニューのストリング
 CONTEXT_CITY_VIEW "都市管理"

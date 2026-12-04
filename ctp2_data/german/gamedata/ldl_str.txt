@@ -2883,6 +2883,7 @@ UNIT_LOCATION_IN_SPACE				"Im Weltraum"
 UNIT_ORDER_TRANSPORTED				"Wird transportiert"
 
 ARMY_NAME_PREFIX				"Truppe #"
+ARMY_NAME_STACK_SUFFIX			" (+%d)"
 
 #Context menu strings
 CONTEXT_CITY_VIEW				"Stadtmanager"

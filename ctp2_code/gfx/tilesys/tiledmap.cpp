@@ -2691,6 +2691,63 @@ void TiledMap::PaintArmyActors(MapPoint &pos)
 BOOL g_show_ai_dbg = 0;
 #endif
 
+namespace
+{
+	// The number of other armies of the army's owner on its tile, for the
+	// army name label: only the top army of a stack is drawn.
+	sint32 CountOtherArmiesOnTile(const Army & army)
+	{
+		if (!army.IsValid()) return 0;
+
+		MapPoint pos;
+		army.GetPos(pos);
+		Cell * cell = g_theWorld->GetCell(pos);
+		CellUnitList * units = cell ? cell->UnitArmy() : NULL;
+		if (!units) return 0;
+
+		PLAYER_INDEX const owner = army.GetOwner();
+		uint32  armyIds[k_MAX_ARMY_SIZE * 2];
+		sint32  numArmies = 0;
+		for (sint32 i = 0; i < units->Num(); ++i)
+		{
+			Unit u = units->Access(i);
+			if (!u.IsValid() || u.GetOwner() != owner) continue;
+
+			uint32 const id = u.GetArmy().m_id;
+			if (id == 0 || id == army.m_id) continue;
+
+			bool known = false;
+			for (sint32 j = 0; j < numArmies && !known; ++j)
+			{
+				known = (armyIds[j] == id);
+			}
+			if (!known && numArmies < k_MAX_ARMY_SIZE * 2)
+			{
+				armyIds[numArmies++] = id;
+			}
+		}
+		return numArmies;
+	}
+
+	// A localised format is used only when it holds exactly one %d (and
+	// perhaps %%), so a mistranslated string cannot break the formatting.
+	bool IsSingleIntFormat(MBCHAR const * format)
+	{
+		if (!format) return false;
+
+		sint32 count = 0;
+		for (MBCHAR const * c = format; *c; ++c)
+		{
+			if (*c != '%') continue;
+			++c;
+			if (*c == '%') continue;
+			if (*c != 'd') return false;
+			++count;
+		}
+		return count == 1;
+	}
+}
+
 void TiledMap::PaintUnitActor(UnitActor *actor, bool fog)
 {
 	Assert(actor != NULL);
@@ -2751,6 +2808,23 @@ void TiledMap::PaintUnitActor(UnitActor *actor, bool fog)
 				Army		a = u.GetArmy();
 
 				const MBCHAR		*s = a.GetData()->GetName();
+
+				// Only the top army of a stack is drawn: say how many more
+				// of the owner's armies share its tile, "Army #5 (+1)".
+				MBCHAR		stackName[256];
+				sint32 const others = CountOtherArmiesOnTile(a);
+				if (s && others > 0)
+				{
+					MBCHAR const * suffix = g_theStringDB->GetNameStr("ARMY_NAME_STACK_SUFFIX");
+					if (!IsSingleIntFormat(suffix))
+					{
+						suffix = " (+%d)";
+					}
+					MBCHAR         count[64];
+					snprintf(count, sizeof(count), suffix, others);
+					snprintf(stackName, sizeof(stackName), "%s%s", s, count);
+					s = stackName;
+				}
 
 				sint32		tx = (sint32)(actor->GetX()+GetZoomTilePixelWidth()/2),
 							ty = (sint32)(actor->GetY()+GetZoomTileHeadroom());

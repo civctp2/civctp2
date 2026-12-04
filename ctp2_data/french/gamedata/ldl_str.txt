@@ -2883,6 +2883,7 @@ UNIT_LOCATION_IN_SPACE				"Dans l'espace"
 UNIT_ORDER_TRANSPORTED				"En transfert"
 
 ARMY_NAME_PREFIX				"Armée #"
+ARMY_NAME_STACK_SUFFIX			" (+%d)"
 
 #Context menu strings
 CONTEXT_CITY_VIEW				"Gest. de ville"

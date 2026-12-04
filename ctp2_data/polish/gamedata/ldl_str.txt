@@ -2883,6 +2883,7 @@ UNIT_LOCATION_IN_SPACE "In space"
 UNIT_ORDER_TRANSPORTED "In Transport"
 
 ARMY_NAME_PREFIX "Armia #"
+ARMY_NAME_STACK_SUFFIX			" (+%d)"
 
 #Context menu strings
 CONTEXT_CITY_VIEW "Zarzadca Miasta"
