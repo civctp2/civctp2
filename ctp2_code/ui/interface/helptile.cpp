@@ -67,6 +67,11 @@
 #include "SelItem.h"
 #include "player.h"
 #include "TileInfo.h"            // TileInfo::GoodViewer, IsHiddenGood
+#include "TradeRoute.h"
+#include "Unit.h"
+#include "citydata.h"
+
+#include <string>
 
 extern sint32 g_fog_toggle;
 extern sint32 g_god;
@@ -92,6 +97,7 @@ static c3_Static * s_tileSale      = NULL;
 static c3_Static * s_tileSaleValue = NULL;
 static c3_Static * s_tileGold      = NULL;
 static c3_Static * s_tileGoldValue = NULL;
+static c3_ListBox * s_tileRoutList = NULL;
 
 static aui_StringTable * s_stringTable = NULL;
 static bool s_helptileIsShown = false;
@@ -173,6 +179,14 @@ sint32 helptile_Initialize()
 	if (newC3Static(windowBlock, "GoldN", &s_tileGold)      != AUI_ERRCODE_OK) return -1;
 	if (newC3Static(windowBlock, "GoldV", &s_tileGoldValue) != AUI_ERRCODE_OK) return -1;
 
+	// One row per trade route passing the tile.
+	sprintf(buttonBlock, "%s.%s", windowBlock, "RoutList");
+	s_tileRoutList = new c3_ListBox(&errcode, aui_UniqueId(), buttonBlock);
+	Assert(AUI_NEWOK(s_tileRoutList, errcode));
+	if (!AUI_NEWOK(s_tileRoutList, errcode)) {
+		return -1;
+	}
+
 	s_stringTable = spNewStringTable(&errcode, "HelpTileStringTable");
 	if (!s_stringTable) {
 		return -1;
@@ -228,6 +242,7 @@ void helptile_Cleanup()
 	cleanup(s_tileSaleValue);
 	cleanup(s_tileGold);
 	cleanup(s_tileGoldValue);
+	cleanup(s_tileRoutList);
 	cleanup(s_stringTable);
 	cleanup(s_tileImage);
 	cleanup(s_tileITop);
@@ -276,38 +291,63 @@ void helptile_displayData(const MapPoint & pos)
 	g_helpTileWindow->TitleText()->SetText(name);
 
 	// Unfortunately this kind of information is not stored in the UnseenCell object.
-	sint32 seen[k_MAX_PLAYERS];
-	memset(seen, 0, sizeof(seen));
-	sint32 numSeenTradeRoutes= 0;
+	// One list row per trade route the player has seen: the good, where it
+	// comes from and goes to, and whose route it is if it isn't the player's.
+	PLAYER_INDEX const visiblePlayer = g_selected_item->GetVisiblePlayer();
+	sint32 numSeenTradeRoutes = 0;
+	s_tileRoutList->Clear();
 	for (sint32 i = 0; i < tile->GetNumTradeRoutes(); i++)
 	{
-		TradeRoute route= tile->GetTradeRoute(i);
-		if (route.SeenBy(g_selected_item->GetVisiblePlayer()))
-		{
-			seen[route.GetOwner()]++;
-			numSeenTradeRoutes++;
-		}
-	}
+		TradeRoute route = tile->GetTradeRoute(i);
+		if (!route.IsValid() || !route.SeenBy(visiblePlayer))
+			continue;
 
-	std::string str= ""; // c++ string to avoid bothering about final length
-	str.append(std::to_string(numSeenTradeRoutes));
-	str.append(":");
-	for (sint32 i = 0; i < k_MAX_PLAYERS; i++)
-	{
-		if (seen[i] > 0)
+		numSeenTradeRoutes++;
+
+		Unit const source      = route.GetSource();
+		Unit const destination = route.GetDestination();
+
+		std::string row = g_theStringDB->GetNameStr(route.GetResourceName());
+		row.append(": ");
+		row.append((source.IsValid() && source.GetCityData())
+		           ? source.GetCityData()->GetName() : "?");
+		row.append(" -> ");
+		row.append((destination.IsValid() && destination.GetCityData())
+		           ? destination.GetCityData()->GetName() : "?");
+
+		PLAYER_INDEX const owner = route.GetOwner();
+		if (owner != visiblePlayer && owner >= 0 && owner < k_MAX_PLAYERS
+		    && g_player[owner] && g_player[owner]->m_civilisation)
 		{
 			MBCHAR civName[k_MAX_NAME_LEN];
-			g_player[i]->m_civilisation->GetSingularCivName(civName);
-			str.append(" ");
-			str.append(civName);
-			str.append(" (");
-			str.append(std::to_string(seen[i]));
-			str.append(")");
+			g_player[owner]->m_civilisation->GetSingularCivName(civName);
+			row.append(" (");
+			row.append(civName);
+			row.append(")");
+		}
+
+		// SingleListItem keeps at most 255 characters.
+		if (row.size() > 255)
+			row.resize(255);
+
+		AUI_ERRCODE errcode = AUI_ERRCODE_OK;
+		MBCHAR itemBlock[k_AUI_LDL_MAXBLOCK + 1];
+		sprintf(itemBlock, "%s.%s", HELPTILE_WINDOWldl, "RoutListItem");
+		SingleListItem * item = new SingleListItem(&errcode, row.c_str(), i, itemBlock);
+		if (AUI_NEWOK(item, errcode))
+		{
+			s_tileRoutList->AddItem(item);
+		}
+		else
+		{
+			delete item;
 		}
 	}
-	s_tileRoutValue->SetText(str.c_str());
 
 	char text[256];
+	sprintf(text, "%d", numSeenTradeRoutes);
+	s_tileRoutValue->SetText(text);
+
 	sprintf(text , "%d\n", foodProduced);
 	s_tileFoodValue->SetText(text);
 

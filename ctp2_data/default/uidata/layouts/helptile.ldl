@@ -5,7 +5,7 @@ HelpTileWindow {
 	string	xanchor		"center"
 	string	yanchor		"center"
 	int	widthpix	546
-	int	heightpix	173
+	int	heightpix	272
 	ExitButton:CTP2_STANDARD_CLOSE {
 		#string	image0	"error.tga"
 		int xpix		508
@@ -126,10 +126,12 @@ HelpTileWindow {
 		string textblttype "fill"
 	}
 	
+	# Trade routes passing the tile: their number, then one row per route
+	# (good: source city -> destination city (owner)).
 	RoutN:CTP2_STANDARD_FONT{
 		string pattern "uptg20e.tga"
 		int 	xpix		 25
-		int 	ypix		 40
+		int 	ypix		150
 		int widthpix	70
 		int heightpix	15
 		string textblttype "fill"
@@ -138,10 +140,38 @@ HelpTileWindow {
 	RoutV:CTP2_STANDARD_FONT{
 		string pattern "uptg20e.tga"
 		int 	xpix		100
-		int 	ypix		 40
-		int widthpix	500
+		int 	ypix		150
+		int widthpix	70
 		int heightpix	15
 		string textblttype "fill"
+	}
+	RoutList:CTP2_LISTBOX {
+		int	xpix	25
+		int	ypix	168
+		int	widthpix	496
+		int	heightpix	84
+		int	columns	1
+		int	bevelwidth	1
+		int	beveltype	2
+		string	pattern	"uptg06e.tga"
+		header {
+			switch0 {
+				int	heightpix	0
+				int	widthpix	478
+				string	pattern	"uptg04e.tga"
+			}
+		}
+	}
+	RoutListItem {
+		int	widthpix	478
+		int	heightpix	20
+		Name:CTP2_STANDARD_FONT {
+			int	xpix	4
+			int	widthpix	474
+			int	heightpix	20
+			string	just	"left"
+			bool	vertcenter	true
+		}
 	}
 	
 	TileImage {
