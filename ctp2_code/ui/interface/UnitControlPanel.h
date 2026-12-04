@@ -52,6 +52,8 @@ private:
 	void UpdateArmySelectionDisplay();
 	void UpdateTransportSelectionDisplay();
 	void UpdateOrderButtons();
+	// The order buttons for a box selection (SelectedItem::HasGroupSelection).
+	void UpdateGroupOrderButtons();
 
 	Army GetSelectedArmy();
 	void GiveOrder(OrderRecord *order);
@@ -138,6 +140,9 @@ private:
 	Army   m_lastSelectedArmy;
 	sint32 m_lastSelectionUnit;
 	sint32 m_lastSelectedArmyCount;
+	// m_lastSelectionUnit while the buttons show a box selection.
+	static const sint32 k_GROUP_SELECTION_UNIT = -2;
+	uint32 m_lastGroupVersion;
 
 	std::vector<Unit> m_cellUnitList;
 	std::vector<Army> m_cellArmyList;
