@@ -69,6 +69,29 @@ void Army::RemoveAllReferences()
 	}
 	g_selected_item->RegisterRemovedArmy(GetOwner(), *this);
 
+	// Confirmed mechanism (2026-12-04, VISION_ADDED assert investigation,
+	// unitdata.cpp Assert(Flag(k_UDF_VISION_ADDED)) in RemoveUnitVision):
+	// an army emptied via ChangeArmy (its last unit grouped away) lands
+	// here with no draining of its own pending orders - Del() below
+	// destroys this ArmyData synchronously. A still-queued order (e.g. a
+	// beach-assaulting debark's deferred UNIT_ORDER_TELEPORT_TO, the only
+	// thing that still calls InsertUnit()/re-adds vision for that unit -
+	// see ArmyData::FinishUnloadOrder's m_pos==to_pt branch) would be
+	// silently lost, leaving the unit's position/vision bookkeeping
+	// already committed but never actually registered in the
+	// World/QuadTree. Logging whenever this actually happens to confirm
+	// it against a live case instead of static code reading alone.
+	if(AccessData()->NumOrders() > 0)
+	{
+		const Order *order = AccessData()->GetOrder(0);
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("Army::RemoveAllReferences: army 0x%lx (owner %d) killed with %d pending order(s) still queued, first order type %d to (%d,%d) - about to be silently dropped\n",
+		     m_id, GetOwner(), AccessData()->NumOrders(),
+		     order ? (sint32)order->m_order : -1,
+		     order ? order->m_point.x : -1,
+		     order ? order->m_point.y : -1));
+	}
+
 	g_theArmyPool->Del(*this);
 }
 
