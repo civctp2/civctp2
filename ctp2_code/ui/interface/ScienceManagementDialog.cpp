@@ -565,6 +565,17 @@ void ScienceManagementDialog::ScrollCivilizationsCallback(aui_Control *control,
 //              finished first, so its cost is included as well.
 //
 //----------------------------------------------------------------------------
+// Shortens text to fit a control. Header switches and freshly built list items
+// may not have their font loaded yet; then the text is left as it is.
+template <class T>
+static void GoalListTruncate(T *control, MBCHAR *text)
+{
+	if (control && control->GetTextFont())
+	{
+		control->GetTextFont()->TruncateString(text, control->Width());
+	}
+}
+
 void ScienceManagementDialog::UpdateGoalList()
 {
 	if(!m_goalList)
@@ -601,7 +612,7 @@ void ScienceManagementDialog::UpdateGoalList()
 
 	if(header)
 	{
-		header->GetTextFont()->TruncateString(text, header->Width());
+		GoalListTruncate(header, text);
 		header->SetText(text);
 		header->ShouldDraw(TRUE);
 	}
@@ -621,7 +632,7 @@ void ScienceManagementDialog::UpdateGoalList()
 			{
 				strncpy(text, g_theStringDB->GetNameStr("str_ldl_SD_NO_RESEARCH_GOAL"), k_SCI_GOAL_TEXT_LEN);
 				text[k_SCI_GOAL_TEXT_LEN] = 0;
-				label->GetTextFont()->TruncateString(text, label->Width());
+				GoalListTruncate(label, text);
 				label->SetText(text);
 			}
 
@@ -663,7 +674,7 @@ void ScienceManagementDialog::UpdateGoalList()
 		{
 			strncpy(text, g_theAdvanceDB->Get(path[i])->GetNameText(), k_SCI_GOAL_TEXT_LEN);
 			text[k_SCI_GOAL_TEXT_LEN] = 0;
-			label->GetTextFont()->TruncateString(text, label->Width());
+			GoalListTruncate(label, text);
 			label->SetText(text);
 		}
 
