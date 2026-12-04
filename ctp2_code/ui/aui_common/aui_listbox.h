@@ -337,6 +337,8 @@ private:
 		return (relativeY > 0 ? relativeY : 0);
 	}
 
+	bool IsClickableItem(sint32 index);
+
 	sint32 CalculateItemIndexByRelativeY(sint32 relativeY) const {
 		return (relativeY / (m_maxItemHeight != 0 ? m_maxItemHeight : 1))
 				+ (m_verticalRanger ? m_verticalRanger->GetValueY() : 0);
