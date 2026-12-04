@@ -64,6 +64,7 @@ protected:
 
 ctp2_Menu::~ctp2_Menu()
 {
+	m_owner = NULL;   // the button may be going away too
 	Close();
 
 	if(m_window) {
@@ -94,6 +95,7 @@ ctp2_Menu::SetCallback(CTP2MenuCallback *callback)
 
 void ctp2_Menu::Init(const MBCHAR *block, bool atMouse, CTP2MenuCallback *callback)
 {
+	m_owner = NULL;
 	m_window = NULL;
 	m_list = NULL;
 	m_items = new PointerList<Item>;
@@ -370,6 +372,12 @@ void ctp2_Menu::Close()
 	}
 
 	g_c3ui->RemoveWindow(m_window->Id());
+
+	if (m_owner)
+	{
+		m_owner->GetAttributes().Reset(ControlAttribute::Down | ControlAttribute::Active);
+		m_owner->ShouldDraw(TRUE);
+	}
 }
 
 void ctp2_Menu::Move(sint32 x, sint32 y)

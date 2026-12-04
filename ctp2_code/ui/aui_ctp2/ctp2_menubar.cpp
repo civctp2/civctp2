@@ -90,6 +90,7 @@ static void ButtonCallback	(aui_Control *control, uint32 action, uint32 data, Co
 	if (control != NULL)
 	{
 		menu->Move(control->X(),control->Y()+control->Height());
+		menu->SetOwner(control);
 	}
 
 	g_ui->AddAction(new OpenMenuAction(menu));
