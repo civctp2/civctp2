@@ -98,6 +98,11 @@ CANT_ATTACK_TEAMMATES                   "{player[0].leader_name}  «ƒ„µƒ∂””—£¨ƒ„≤
 
 ## Useful diplomacy messages that should be reimplemented ##
 CEASE_FIRE_BROKEN			"ø…≥‹µƒ {player[0].civ_name_plural} À∫ªŸ¡À∫Õ∆ΩÃı‘º£¨∫∑»ª∂‘Œ“√«∑¢∂Øπ•ª˜£°"
+PEACE_TREATY_BROKEN			"The {player[0].civ_name_plural} have broken the Peace Treaty they signed with us."
+TRADE_PACT_BROKEN			"The {player[0].civ_name_plural} have violated the Trade Pact they signed with us. The pact is void."
+RESEARCH_PACT_BROKEN			"The {player[0].civ_name_plural} have violated the Research Pact they signed with us. The pact is void."
+MILITARY_PACT_BROKEN			"The {player[0].civ_name_plural} have violated the Military Pact they signed with us. The pact is void."
+ALLIANCE_VIOLATED			"The {player[0].civ_name_plural} have violated our Alliance. The Alliance is void."
 LEAVE_OUR_LANDS_BROKEN			"{player[0].civ_name_plural} ∆∆ªµ¡À≤ªø…¥©‘Ω±ﬂæ≥–≠“È°£"
 REDUCE_POLLUTION_BROKEN			"{player[0].civ_name_plural} Œ•∑¥¡Àºı…ŸŒ€»æ–≠∂®°£"
 REDUCE_POLLUTION_BROKEN_BY_YOU		"ƒ„Œ•∑¥¡À”Î {player[0].civ_name_plural} µﬁΩ·µƒºı…ŸŒ€»æ–≠∂®°£"

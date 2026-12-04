@@ -1669,6 +1669,36 @@ messagebox 'TrustLossViolatedCeaseFireVictim' {
 	MessageType("ANTIDIPLOMATIC");
 }
 
+messagebox 'TrustLossViolatedPeaceTreatyVictim' {
+	Text(ID_PEACE_TREATY_BROKEN) ;
+	MessageType("ANTIDIPLOMATIC");
+}
+
+messagebox 'TrustLossViolatedTradePactVictim' {
+	Text(ID_TRADE_PACT_BROKEN) ;
+	MessageType("ANTIDIPLOMATIC");
+}
+
+messagebox 'TrustLossViolatedResearchPactVictim' {
+	Text(ID_RESEARCH_PACT_BROKEN) ;
+	MessageType("ANTIDIPLOMATIC");
+}
+
+messagebox 'TrustLossViolatedMilitaryPactVictim' {
+	Text(ID_MILITARY_PACT_BROKEN) ;
+	MessageType("ANTIDIPLOMATIC");
+}
+
+messagebox 'TrustLossViolatedPollutionPactVictim' {
+	Text(ID_ECOPACT_BROKEN) ;
+	MessageType("ANTIDIPLOMATIC");
+}
+
+messagebox 'TrustLossViolatedAllianceVictim' {
+	Text(ID_ALLIANCE_VIOLATED) ;
+	MessageType("ANTIDIPLOMATIC");
+}
+
 messagebox '007AllianceBroken' {// Just the string 107AllianceBroken is part of the ctp2.exe
 	Text(ID_ALLIANCE_BROKEN) ;
 	MessageType("ANTIDIPLOMATIC");
