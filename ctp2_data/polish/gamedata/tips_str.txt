@@ -329,6 +329,7 @@ STATUSBAR_DOMADV_FOOD_COLLECTED_BUTTON		""
 
 #	Production Window
 STATUSBAR_DOMADV_PROD_MILUPKEEP_BUTTON	"To jest ca³kowity koszt utrzymania Twoich wojsk."
+STATUSBAR_DOMADV_PROD_FRANCHISES			"Produkcja, któr¹ wysy³aj¹ Ci Twoje koncesje w obcych miastach. Najpierw pokrywa utrzymanie Twoich jednostek, nadwy¿ka trafia do robót publicznych."
 TOOLTIP_DOMADV_PROD_MILUPKEEP_BUTTON	"Utrzymanie wojska"
 STATUSBAR_DOMADV_PROD_PW_BUTTON		"To jest ca³kowita iloœæ z³ota przeznaczona na Roboty Publiczne."
 TOOLTIP_DOMADV_PROD_PW_BUTTON			"Roboty Publiczne"

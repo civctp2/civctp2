@@ -950,6 +950,16 @@ DomesticDialog:CTP2_2TAB_EMPIRE_MANAGER_WINDOW {
 								string	text		"str_ldl_DD_FEATS_AND_WONDERS_LABEL"
 							}
 						}
+						Franchises:DD_CAUSE_AND_EFFECT_LABEL {
+							int		ypix		177
+							
+							Label {
+								string	text		"str_ldl_DD_FRANCHISES_LABEL"
+
+								# Tooltip
+								string	statustext	"STATUSBAR_DOMADV_PROD_FRANCHISES"
+							}
+						}
 						ProdGovBonus:DD_CAUSE_AND_EFFECT_LABEL {
 							int		ypix		194 #188 #160 #136
 							
@@ -1000,6 +1010,17 @@ DomesticDialog:CTP2_2TAB_EMPIRE_MANAGER_WINDOW {
 						}
 					}
 					InformationSummary {
+
+						Franchises:DD_CAUSE_AND_EFFECT_LABEL {
+							int		ypix		194
+							
+							Label {
+								string	text		"str_ldl_DD_FRANCHISES_LABEL"
+
+								# Tooltip
+								string	statustext	"STATUSBAR_DOMADV_PROD_FRANCHISES"
+							}
+						}
 
 						Collected:DD_CAUSE_AND_EFFECT_LABEL {
 							int		ypix		211 #205 #177 #155 #2

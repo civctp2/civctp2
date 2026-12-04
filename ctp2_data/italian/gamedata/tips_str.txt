@@ -329,6 +329,7 @@ STATUSBAR_DOMADV_FOOD_COLLECTED_BUTTON			""
 
 #	Production Window
 STATUSBAR_DOMADV_PROD_MILUPKEEP_BUTTON			"Questo è il costo totale delle tue forze militari."
+STATUSBAR_DOMADV_PROD_FRANCHISES			"Production your franchises in foreign cities send you. It pays your unit upkeep first; any surplus goes to public works."
 TOOLTIP_DOMADV_PROD_MILUPKEEP_BUTTON			"Spese militari"
 STATUSBAR_DOMADV_PROD_PW_BUTTON				"Questo è il contributo totale ai Lavori pubblici."
 TOOLTIP_DOMADV_PROD_PW_BUTTON				"Lavori pubblici"

@@ -329,6 +329,7 @@ STATUSBAR_DOMADV_FOOD_COLLECTED_BUTTON		""
 
 #	Production Window
 STATUSBAR_DOMADV_PROD_MILUPKEEP_BUTTON	"维持现有军队的经费成本。"
+STATUSBAR_DOMADV_PROD_FRANCHISES			"Production your franchises in foreign cities send you. It pays your unit upkeep first; any surplus goes to public works."
 TOOLTIP_DOMADV_PROD_MILUPKEEP_BUTTON	"军队维持费用"
 STATUSBAR_DOMADV_PROD_PW_BUTTON		"显示公共建设的黄金耗费总额。"
 TOOLTIP_DOMADV_PROD_PW_BUTTON			"公共建设费用"
