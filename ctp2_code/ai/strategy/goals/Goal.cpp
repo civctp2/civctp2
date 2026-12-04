@@ -1174,6 +1174,25 @@ bool Goal::Add_Match(const Agent_ptr & agent, const bool update_match_value, con
 	                        ++plan_test_iter
 	   )
 	{
+		// TEMP DIAGNOSTIC (2026-12-05) - a fresh Windows playtest hit this
+		// 141 times, always for a just-constructed Agent (per the
+		// Agent::Agent "created" trace right before it in the log) whose
+		// address never appeared anywhere earlier in the whole log, so
+		// simple pointer-reuse-from-a-dead-Agent doesn't explain it on its
+		// own. Dump what's actually sitting in m_matches at the colliding
+		// slot so the next log can show whether it's a real duplicate
+		// Plan for this agent, a stale/corrupted node, or something else -
+		// see transfergoalfrom_stale_agent_pointer memory.
+		if (plan_test_iter->Get_Agent() == agent)
+		{
+			DPRINTF(k_DBG_SCHEDULER,
+			    ("DUPEMATCHDIAG goal %x (%s) target %s: Add_Match called for agent %x army 0x%lx player %d, already present in m_matches (size %zu), agent dead %d, agent has goal %d\n",
+			     this, g_theGoalDB->Get(m_goal_type)->GetNameText(), GetTargetName(),
+			     agent, agent->Get_Army().m_id, m_playerId,
+			     m_matches.size(),
+			     agent->Get_Is_Dead(),
+			     agent->Has_Any_Goal()));
+		}
 		Assert(plan_test_iter->Get_Agent() != agent);
 	}
 #endif
