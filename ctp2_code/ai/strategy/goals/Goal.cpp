@@ -6700,6 +6700,35 @@ bool Goal::FindTransporters(const Agent_ptr & agent_ptr, std::list< std::pair<Ut
 	{
 		Agent_ptr    possible_transport  = (Agent_ptr) *agent_iter;
 
+		// Same contradiction GetRallyAgent() already guards against
+		// (see its own comment, Goal.cpp): Commit_Agent only lets a
+		// garrison-needed agent join this goal when it doesn't need to
+		// move (dest_pos == curr_pos), so this should be unreachable -
+		// yet GotoTransportTaskSolution's SUB_TASK_TRANSPORT_TO_BOARD
+		// branch calls FollowPathToTask(the_transport, ...) further down
+		// this same call chain (LoadTransporters -> GotoTransportTaskSolution
+		// -> FollowPathToTask), which correctly refuses to move a
+		// garrison-needed army (Assert(false)) once it's too late to
+		// just skip the candidate instead. Hit 21x in a 2026-12-04
+		// playtest, via this exact path - AI_DPRINTF's own player/goal
+		// filter meant none of those hits left a readable trace, unlike
+		// the rally-anchor sibling case. Skip it here instead of relying
+		// on that downstream refusal, same as GetRallyAgent().
+		if(possible_transport->IsNeededForGarrison())
+		{
+			if(possible_transport->Get_Pos() != targetPos)
+			{
+				DPRINTF(k_DBG_SCHEDULER,
+				    ("GOAL %x (%s): FindTransporters: skipping garrison-needed army 0x%lx at (x=%d,y=%d) - this goal's target (x=%d,y=%d)\n",
+				     this, g_theGoalDB->Get(m_goal_type)->GetNameText(),
+				     possible_transport->Get_Army().m_id,
+				     possible_transport->Get_Pos().x, possible_transport->Get_Pos().y,
+				     targetPos.x, targetPos.y));
+			}
+			Assert(possible_transport->Get_Pos() == targetPos);
+			continue;
+		}
+
 		sint32          transports          = 0;
 		sint32          max_slots           = 0;
 		sint32          empty_slots         = 0;
