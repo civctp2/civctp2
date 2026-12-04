@@ -5443,16 +5443,15 @@ ORDER_RESULT ArmyData::Pillage(bool test_ownership)
 		if((m_array[j].GetDBRec()->GetCanCaptureTile())
 		&& (g_player[m_owner]->m_gold->GetLevel() > goldcost))
 		{ // && (terrainutil_CanBeCaptured(m_pos))) {
-			if (cellOwner != m_owner)
+			if (cellOwner >= 0 && cellOwner != m_owner)
 			{
-				// ChangeOwner() checks cell->GetOwner() == fromOwner before
-				// doing anything, including syncing any installation on this
-				// tile to the new owner - a direct SetOwner() here first
-				// would make that check see the new owner already and skip
-				// the whole thing, including the installation sync. Let
-				// ChangeOwner() do the assignment itself.
-				g_theWorld->ChangeOwner(pos, cellOwner, m_owner);
-				g_player[cellOwner]->m_gold->AddGold(goldcost); //may crash because of barbs?
+				// Capture this tile only. World::ChangeOwner() would also
+				// give every connected tile of the former owner to the
+				// capturer, its cities included (GitHub #73).
+				cell->SetOwner(m_owner);
+				g_theWorld->SyncInstallationOwners(pos, m_owner);
+				g_network.Enqueue(cell, pos.x, pos.y);
+				g_player[cellOwner]->m_gold->AddGold(goldcost);
 				g_player[m_owner]->m_gold->SubGold(goldcost);
 				return ORDER_RESULT_SUCCEEDED;
 			}
