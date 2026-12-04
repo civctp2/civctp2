@@ -3086,6 +3086,12 @@ str_profile_UseAttackMessages 			"<OBS>"
 str_profile_MoveHoldTime 			"<OBS>"
 str_profile_BattleSpeed 			"Rychlost Boje v Bitevním Zobrazení"
 str_profile_ScrollDelay 			"Mouse Scroll Delay (10ths/sec)"
+str_profile_EdgeScroll 			"Posouvat mapu na okrajích obrazovky"
+str_profile_WASDScroll 			"Klávesy W/A/S/D posouvají mapu"  # Replaces their keymap functions without Shift
+str_profile_DragScroll 			"Tažení prostøedním tlaèítkem posouvá mapu"
+str_profile_WheelZoom 			"Koleèko myši pøibližuje/oddaluje mapu"
+str_profile_RightClickMove 			"Pravé tlaèítko pøesune vybranou armádu"
+str_profile_MapFullResolution 			"Vykreslovat mapu v plném rozlišení obrazovky"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs 			"Auto-Switch Control Panel Tab"
 str_profile_AutoRenameCities 			"Moznost Prejmenovat Mìsto pøi jeho vytvorení"
 str_profile_AutoOpenCityWindow 			"Open Build Manager When Creating City"

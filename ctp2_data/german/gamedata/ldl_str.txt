@@ -3086,6 +3086,12 @@ str_profile_UseAttackMessages                   "<OBS>"
 str_profile_MoveHoldTime                        "<OBS>"
 str_profile_BattleSpeed                         "Kampfgeschw. in Kampfansicht"
 str_profile_ScrollDelay                         "Maus-Verzögerung (0,10 Sek.)"
+str_profile_EdgeScroll                          "Bildschirmrand scrollt Karte"
+str_profile_WASDScroll                          "W/A/S/D-Tasten scrollen Karte"  # Replaces their keymap functions without Shift
+str_profile_DragScroll                          "Mittlere Maustaste zieht Karte"
+str_profile_WheelZoom                           "Mausrad zoomt Karte"
+str_profile_RightClickMove                      "Rechtsklick bewegt ausgewählte Armee"
+str_profile_MapFullResolution                   "Karte in voller Bildschirmauflösung zeichnen"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "Autom. Umschaltung Bedienfeldregister"
 str_profile_AutoRenameCities                    "Stadtbenennung bei Ansiedelung ein"
 str_profile_AutoOpenCityWindow                  "Baumanager bei Stadtgründung ein"

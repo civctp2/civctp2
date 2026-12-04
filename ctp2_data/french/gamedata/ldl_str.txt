@@ -3086,6 +3086,12 @@ str_profile_UseAttackMessages                   "<OBS>"
 str_profile_MoveHoldTime                        "<OBS>"
 str_profile_BattleSpeed                         "Vitesse des combats zoomés"
 str_profile_ScrollDelay                         "Vitesse défilement (10/s)"
+str_profile_EdgeScroll                          "Défilement carte aux bords de l'écran"
+str_profile_WASDScroll                          "Touches W/A/S/D font défiler la carte"  # Replaces their keymap functions without Shift
+str_profile_DragScroll                          "Glisser-bouton central fait défiler la carte"
+str_profile_WheelZoom                           "Molette souris zoome la carte"
+str_profile_RightClickMove                      "Clic droit déplace l'armée sélectionnée"
+str_profile_MapFullResolution                   "Afficher la carte en pleine résolution d'écran"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "Basculer autom. panneau contrôle"
 str_profile_AutoRenameCities                    "Nommer autom. ville créée"
 str_profile_AutoOpenCityWindow                  "Ouvrir Gest. de construction qd ville créée"

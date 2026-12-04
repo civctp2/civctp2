@@ -3291,6 +3291,12 @@ str_profile_UseAttackMessages                   "<OBS>"
 str_profile_MoveHoldTime                        "<OBS>"
 str_profile_BattleSpeed                         "戦闘画面の戦闘速度"
 str_profile_ScrollDelay                         "ﾏｳｽ ｽｸﾛｰﾙの遅延（10ths/秒）"
+str_profile_EdgeScroll                          "画面端でマップをスクロール"
+str_profile_WASDScroll                          "W/A/S/Dキーでマップをスクロール"  # Replaces their keymap functions without Shift
+str_profile_DragScroll                          "中ボタンドラッグでマップをスクロール"
+str_profile_WheelZoom                           "マウスホイールでマップをズーム"
+str_profile_RightClickMove                      "右クリックで選択中の軍団を移動"
+str_profile_MapFullResolution                   "画面のフル解像度でマップを描画"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "コントロールパネル タブの自動切替"
 str_profile_AutoRenameCities                    "建設時に都市名の変更を許す"
 str_profile_AutoOpenCityWindow                  "都市建設時に生産管理画面を表示する"

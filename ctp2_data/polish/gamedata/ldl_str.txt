@@ -3086,6 +3086,12 @@ str_profile_UseAttackMessages 			"<OBS>"
 str_profile_MoveHoldTime 			"<OBS>"
 str_profile_BattleSpeed 			"Szybkosc walki w widoku bitwy"
 str_profile_ScrollDelay 			"opoznienie przewijania ekranu mysza"
+str_profile_EdgeScroll 			"Przewijaj mapê na krawêdziach ekranu"
+str_profile_WASDScroll 			"Klawisze W/A/S/D przewijaj¹ mapê"  # Replaces their keymap functions without Shift
+str_profile_DragScroll 			"Przeci¹ganie œrodkowym przyciskiem przewija mapê"
+str_profile_WheelZoom 			"Kó³ko myszy powiêksza/pomniejsza mapê"
+str_profile_RightClickMove 			"Prawy przycisk przesuwa wybran¹ armiê"
+str_profile_MapFullResolution 			"Rysuj mapê w pe³nej rozdzielczoœci ekranu"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs 			"Auto. wybor zakladek"
 str_profile_AutoRenameCities 			"Okno zamiany nazwy miasta przy jego tworzeniu"
 str_profile_AutoOpenCityWindow 			"Okno zarzadcy budowy podczas tworzenia miasta"

@@ -3086,6 +3086,12 @@ str_profile_UseAttackMessages                   "<OBS>"
 str_profile_MoveHoldTime                        "<OBS>"
 str_profile_BattleSpeed                         "Vel. combate en Vista de batalla"
 str_profile_ScrollDelay                         "Desfase desplaz. ratón (déc./seg)"
+str_profile_EdgeScroll                          "Desplazar mapa en los bordes de la pantalla"
+str_profile_WASDScroll                          "Teclas W/A/S/D desplazan el mapa"  # Replaces their keymap functions without Shift
+str_profile_DragScroll                          "Arrastrar con botón central desplaza el mapa"
+str_profile_WheelZoom                           "Rueda del ratón hace zoom en el mapa"
+str_profile_RightClickMove                      "Clic derecho mueve el ejército seleccionado"
+str_profile_MapFullResolution                   "Dibujar mapa a resolución de pantalla completa"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "Cambiar autom. pestañas Panel de control"
 str_profile_AutoRenameCities                    "Activar Renombrar ciudad cuando se crea una"
 str_profile_AutoOpenCityWindow                  "Abrir Cola de construc. al crear una ciudad"

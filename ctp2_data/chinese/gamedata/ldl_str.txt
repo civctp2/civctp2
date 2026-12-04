@@ -3086,6 +3086,12 @@ str_profile_UseAttackMessages 			"<OBS>"
 str_profile_MoveHoldTime 			"<OBS>"
 str_profile_BattleSpeed 			"作战画面速度"
 str_profile_ScrollDelay 			"鼠标卷动延迟（1/10秒）"
+str_profile_EdgeScroll 			"屏幕边缘滚动地图"
+str_profile_WASDScroll 			"W/A/S/D键滚动地图"  # Replaces their keymap functions without Shift
+str_profile_DragScroll 			"中键拖动滚动地图"
+str_profile_WheelZoom 			"鼠标滚轮缩放地图"
+str_profile_RightClickMove 			"右键移动已选中的军队"
+str_profile_MapFullResolution 			"以全屏分辨率绘制地图"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs 			"自动切换控制表页面"
 str_profile_AutoRenameCities 			"城市设立时可重新命名"
 str_profile_AutoOpenCityWindow 			"城市设立时开启建设官"
