@@ -722,6 +722,18 @@ void World::RecalculateZOC()
 		for(pos.y = 0; pos.y < m_size.y; pos.y++) {
 			Cell *cell = m_map[pos.x][pos.y];
 
+			// Purge unit ids that are no longer in the unit pool from every
+			// cell. The purge below only runs for cells without a city, so a
+			// stale id in a city cell survived loading and later crashed
+			// Unit::UpdateZOCForRemoval through CellUnitList::GetOwner once
+			// the city changed hands (civctp2 #480).
+			for(i = cell->GetNumUnits() - 1; i >= 0 && cell->UnitArmy(); i--) {
+				Unit u = cell->UnitArmy()->Access(i);
+				if(!g_theUnitPool->IsValid(u)) {
+					cell->RemoveUnitReference(u);
+				}
+			}
+
 			if(cell->GetCity().m_id != 0) {
 
 				sint32 owner = cell->GetCity().GetOwner();

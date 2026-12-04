@@ -2346,10 +2346,12 @@ void Unit::UpdateZOCForRemoval()
         {
 			updateZoc = false;
 		}
-        else if(units && units->GetOwner() == GetOwner())
+        // Skip stale ids in the cell list, as World::AddOtherArmyZOC does
+        // (civctp2 #480).
+        else if(units && units->Access(0).IsValid() && units->GetOwner() == GetOwner())
         {
 			for(i = 0; i < units->Num(); i++) {
-				if(!units->Access(i).IsNoZoc()) {
+				if(units->Access(i).IsValid() && !units->Access(i).IsNoZoc()) {
 					updateZoc = false;
 					break;
 				}

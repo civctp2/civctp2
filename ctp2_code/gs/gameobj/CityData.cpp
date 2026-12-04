@@ -1847,6 +1847,9 @@ void CityData::Revolt(sint32 &playerToJoin, bool causeIsExternal)
 	n = army.Num();
 	for (i=0; i<n; i++)
 	{
+		if (!army[i].IsValid())
+			continue; // Stale cell entry, nothing to kill (civctp2 #480).
+
 		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_KillUnit,
 		                       GEA_Unit, army[i].m_id,
 		                       GEA_Int, CAUSE_REMOVE_ARMY_UPRISING,
