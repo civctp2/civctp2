@@ -468,25 +468,25 @@
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="ctpdb.l">
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|x64'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|x64'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM64'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM64'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Final|x64'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
@@ -502,25 +502,25 @@
       <Message Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">%(Filename)%(Extension)</Message>
     </CustomBuild>
     <CustomBuild Include="ctpdb.y">
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|x64'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|x64'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM64'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM64'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Final|x64'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
