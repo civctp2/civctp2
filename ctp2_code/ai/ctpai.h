@@ -138,7 +138,8 @@ private:
 
 	static bool GetNearestAircraftCarrier(const Army & army, MapPoint & carrier_pos, double & distance);
 
-	static void RefuelAirplane(const Army & army);
+	// Sends a plane to the nearest refuelling place; true if it got a move order.
+	static bool RefuelAirplane(const Army & army);
 
 
 	static void SpendGoldToRushBuy(const PLAYER_INDEX player);

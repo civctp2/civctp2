@@ -4132,7 +4132,47 @@ bool Goal::Pretest_Bid(const Agent_ptr agent_ptr, const MapPoint & target_pos) c
 		    (MapPoint::GetSquaredDistance(army->RetPos(), target_pos))
 		    ));
 
-		if (num_tiles_to_empty < distance_to_target + distance_to_refuel)
+		// A plane burns the fuel for all its movement points in every turn
+		// that it ends away from a city, airfield or carrier, also for the
+		// points it does not use - an attack ends its turn, and so does
+		// waiting. Only the last leg, back to the refuelling place, can end
+		// early on landing. Counting just the tiles (distance to the target
+		// plus distance back) sent planes on trips they could not finish:
+		// they crashed on the way back (civctp2 #180). Single use units
+		// (missiles) do not come back, the old count is fine for them.
+		bool single_use = true;
+		for (sint32 i = 0; i < army->Num(); ++i)
+		{
+			if (!army->Get(i).GetDBRec()->GetSingleUse())
+			{
+				single_use = false;
+				break;
+			}
+		}
+
+		sint32 fuel_needed = distance_to_target + distance_to_refuel;
+		if (!single_use)
+		{
+			double cur_move = 0.0;
+			double max_move = 0.0;
+			army->CurMinMovementPoints(cur_move);
+			army->MinMovementPoints(max_move);
+
+			double const tile_cost  = g_theConstDB->Get(0)->GetMoveAirCost();
+			sint32 const tiles_now  = static_cast<sint32>(cur_move / tile_cost);
+			sint32 const tiles_turn = std::max<sint32>(1, static_cast<sint32>(max_move / tile_cost));
+
+			sint32 burnt = tiles_now; // the rest of this turn is used up in any case
+			if (distance_to_target > tiles_now)
+			{
+				sint32 const later = distance_to_target - tiles_now;
+				burnt += ((later + tiles_turn - 1) / tiles_turn) * tiles_turn;
+			}
+
+			fuel_needed = burnt + std::max<sint32>(distance_to_refuel, 0);
+		}
+
+		if (num_tiles_to_empty < fuel_needed)
 			return false;
 	}
 

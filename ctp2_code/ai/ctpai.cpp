@@ -2401,7 +2401,7 @@ bool CtpAi::GetNearestRefuel(const Army & army, const MapPoint & start_pos, MapP
 	return true;
 }
 
-void CtpAi::RefuelAirplane(const Army & army)
+bool CtpAi::RefuelAirplane(const Army & army)
 {
 	sint32 num_tiles_to_half;
 	sint32 num_tiles_to_empty;
@@ -2409,17 +2409,17 @@ void CtpAi::RefuelAirplane(const Army & army)
 
 	MapPoint pos;
 	if (num_tiles_to_half > 0 && army->GetNextPathPoint(pos))
-		return;
+		return false;
 
 	MapPoint start_pos = army->RetPos();
 	Unit city = g_theWorld->GetCity(start_pos);
 	if (city.IsValid())
-		return;
+		return false;
 
 	MapPoint refueling_pos;
 	sint32 refueling_distance;
 	if (!CtpAi::GetNearestRefuel(army, start_pos, refueling_pos, refueling_distance))
-		return;
+		return false;
 
 	// GetNearestRefuel also considers aircraft carriers, not just cities
 	// (already excluded above) - a plane already parked on a carrier gets
@@ -2429,7 +2429,7 @@ void CtpAi::RefuelAirplane(const Army & army)
 	// request (NO_REFUEL_PATH, confirmed via this exact case in a
 	// playtest log). Nothing to path to when already at the destination.
 	if (refueling_pos == start_pos)
-		return;
+		return false;
 
 	float const trans_max_r = 0.8f;
 	Path new_path;
@@ -2467,7 +2467,7 @@ void CtpAi::RefuelAirplane(const Army & army)
 
 		bool NO_REFUEL_PATH = false;
 		Assert(NO_REFUEL_PATH);
-		return;
+		return false;
 	}
 
 	Path *tmpPath = new Path(new_path);
@@ -2481,6 +2481,7 @@ void CtpAi::RefuelAirplane(const Army & army)
 		GEA_End);
 
 	g_graphicsOptions->AddTextToArmy(army, "Refuel", 255);
+	return true;
 }
 
 void CtpAi::ExecuteOpportunityActions(const PLAYER_INDEX player)
@@ -2497,6 +2498,19 @@ void CtpAi::ExecuteOpportunityActions(const PLAYER_INDEX player)
 		Assert( army.IsValid() );
 		if ( !army.IsValid() )
 			continue;
+
+		// An idle plane out in the field flies back to refuel before it
+		// looks for something to bombard: a bombard order used to keep it
+		// from the refuel order below, and it ran out of fuel (civctp2 #180).
+		bool const has_fuel = (army->GetMinFuel() != 0x7fffffff);
+		if (has_fuel
+		&&  army->NumOrders() == 0
+		&& !g_theWorld->GetCity(army->RetPos()).IsValid()
+		){
+			// The move order is an event, it is not in the army's orders yet.
+			if (CtpAi::RefuelAirplane(army))
+				continue;
+		}
 
 		// First get max bombard range
 		sint32 min_rge = 0;
