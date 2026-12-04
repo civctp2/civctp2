@@ -2054,6 +2054,10 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 	{
 		uint32 frameStartTick = GetTickCount();
 		g_civApp->Process();
+		if (g_c3ui && g_c3ui->TheMouse())
+		{
+			g_c3ui->TheMouse()->ProcessAnimation();
+		}
 
 #if defined(__AUI_USE_SDL__)
 		static const int FRAMES_PER_SECOND = 60;
