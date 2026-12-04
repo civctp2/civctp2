@@ -81,6 +81,9 @@ public:
 
 	void Close();
 
+	// Is the menu's window on screen?
+	bool IsOpen() const;
+
 	// The button that opens this menu. While the menu is open it holds the
 	// mouse, so the button never sees the mouse leave; closing the menu
 	// returns the button to its normal look.

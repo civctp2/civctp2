@@ -87,6 +87,15 @@ static void ButtonCallback	(aui_Control *control, uint32 action, uint32 data, Co
 
 	ctp2_Menu *menu = (ctp2_Menu *)cookie.m_voidPtr;
 
+	// A second click on the button closes its menu. The click also reaches the
+	// menu as a click outside it, which queues closing it; opening it again
+	// here would leave it open.
+	if (menu->IsOpen())
+	{
+		menu->Close();
+		return;
+	}
+
 	if (control != NULL)
 	{
 		menu->Move(control->X(),control->Y()+control->Height());

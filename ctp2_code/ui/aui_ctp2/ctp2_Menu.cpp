@@ -366,6 +366,11 @@ void ctp2_Menu::Open()
 	m_window->ResetCurrentMouseState();
 }
 
+bool ctp2_Menu::IsOpen() const
+{
+	return m_window && g_c3ui && g_c3ui->GetWindow(m_window->Id()) != NULL;
+}
+
 void ctp2_Menu::Close()
 {
 	if(!m_window) {
