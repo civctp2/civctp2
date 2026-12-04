@@ -3301,8 +3301,29 @@ void Player::KillATrader()
 		return;
 
 	Assert(m_traderUnits->Num() > 0);
-	if(m_traderUnits->Num() > 0) {
-	    m_traderUnits->Access(0).Kill(CAUSE_REMOVE_ARMY_TRADE, -1); // remove one caravan (trade unit)
+
+	// Remove the trader unit with the fewest transport points among those
+	// the routes left do not need. The first unit could be a Freight
+	// Transport (3 points) while the cancelled route freed only one point:
+	// the routes left then used more points than the player had, and later
+	// cancelled routes found no trader unit to remove (GitHub #453). If
+	// every unit is needed, none is lost.
+	sint32 const unused = m_tradeTransportPoints - m_usedTradeTransportPoints;
+	sint32 best = -1;
+	sint32 bestPoints = 0;
+	for (sint32 i = 0; i < m_traderUnits->Num(); i++)
+	{
+		sint32 const points = static_cast<sint32>(m_traderUnits->Access(i).GetDBRec()->GetMaxMovePoints());
+		if (points <= unused && (best < 0 || points < bestPoints))
+		{
+			best = i;
+			bestPoints = points;
+		}
+	}
+
+	if (best >= 0)
+	{
+		m_traderUnits->Access(best).Kill(CAUSE_REMOVE_ARMY_TRADE, -1); // remove one caravan (trade unit)
 	}
 }
 

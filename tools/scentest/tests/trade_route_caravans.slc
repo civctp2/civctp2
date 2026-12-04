@@ -1,0 +1,95 @@
+// civctp2 #453: "Trade route bookkeeping: KillATrader() can assert because
+// route creation and trader-unit count are never kept in sync".
+// A route uses as many transport points as it costs; trader units give
+// transport points: a Caravan 1, a Freight Transport 3. Cancelling a route
+// gives its points back, but one trader unit is lost (Player::KillATrader):
+// the first one, whatever its points. If that is a Freight Transport while
+// less than 3 points are free, the routes left use more points than the
+// player has, and the trader units can run out while routes still exist
+// (then KillATrader asserts).
+//
+// Setup: player 1 (human, so that the AI does not change its routes) has one
+// Freight Transport, 3 points, and three routes of cost 1 between its cities.
+// One route is cancelled. Afterwards the two routes left must still fit in
+// the player's transport points, and the player must still have a trader
+// unit. See pirate_own_import.slc for things to know about trade route tests.
+
+int_t OWNER;
+city_t CITY_A;
+city_t CITY_B;
+city_t CITY_C;
+
+// The player's routes: each city sends at most one good
+int_f Routes()
+{
+	int_t n;
+
+	n = 0;
+	if (TestTradeRoute(CITY_A, 0, 0) > 0) { n = n + 1; }
+	if (TestTradeRoute(CITY_B, 0, 0) > 0) { n = n + 1; }
+	if (TestTradeRoute(CITY_C, 0, 0) > 0) { n = n + 1; }
+	return n;
+}
+
+void_f Status()
+{
+	TestLog("%d routes, transport points %d, in use %d, trader units %d",
+	        Routes(), TradePoints(OWNER), TradePointsInUse(OWNER), TestTraderUnits(OWNER));
+}
+
+void_f TestSetup()
+{
+	unit_t u;
+	location_t loc;
+
+	OWNER = 1;
+	DetachRobot(OWNER);
+	AddGold(OWNER, 1000);
+
+	GetUnitByIndex(OWNER, 0, u);
+	loc = u.location;
+	TestCheck(CreateCity(OWNER, loc, 0, CITY_A), "setup: city 0");
+	TestCheck(CreateCity(OWNER, loc, 2, CITY_B), "setup: city 1");
+	TestCheck(CreateCity(OWNER, loc, 2, CITY_C), "setup: city 2");
+	PlantSpecificGood(CITY_A.location, 1);
+	PlantSpecificGood(CITY_B.location, 1);
+	PlantSpecificGood(CITY_C.location, 1);
+
+	Event:CreateUnit(OWNER, CITY_A.location, CITY_A, UnitDB(UNIT_Z_FREIGHT_TRANSPORT), 5);    // as a city builds one
+}
+
+void_f TestTurn(int_t round)
+{
+	int_t good;
+	int_t c0;
+	int_t c1;
+	int_t c2;
+
+	Status();
+	if (round == 1) {
+		TestCheck(TradePoints(OWNER) == 3 && TestTraderUnits(OWNER) == 1, "setup: one Freight Transport with 3 transport points");
+		// Each city sends its good to the next one
+		good = HasGood(CITY_A.location);
+		Event:SendGood(good, CITY_A, CITY_B);
+		good = HasGood(CITY_B.location);
+		Event:SendGood(good, CITY_B, CITY_C);
+		good = HasGood(CITY_C.location);
+		Event:SendGood(good, CITY_C, CITY_A);
+	}
+	if (round == 2) {
+		c0 = TestTradeRoute(CITY_A, 0, 0);
+		c1 = TestTradeRoute(CITY_B, 0, 0);
+		c2 = TestTradeRoute(CITY_C, 0, 0);
+		TestCheck(c0 == 1 && c1 == 1 && c2 == 1, "setup: three routes of cost 1: %d, %d, %d", c0, c1, c2);
+		TestCheck(TradePointsInUse(OWNER) == TradePoints(OWNER), "setup: all transport points in use");
+		TestCheck(TestTradeRouteCancel(CITY_A, 0), "setup: the route from city 0 is cancelled");
+	}
+	if (round == 3) {
+		TestCheck(Routes() == 2, "setup: two routes left (%d)", Routes());
+		TestCheck(TradePointsInUse(OWNER) <= TradePoints(OWNER),
+		          "the routes left fit in the transport points: %d in use, %d points",
+		          TradePointsInUse(OWNER), TradePoints(OWNER));
+		TestCheck(TestTraderUnits(OWNER) > 0, "a trader unit is left for the routes (%d)", TestTraderUnits(OWNER));
+		TestFinish();
+	}
+}
