@@ -893,6 +893,13 @@ bool UnitActor::Draw(bool fogged)
 			}
 		}
 	}
+	else if (m_unitID.IsValid() && !m_unitID.IsCity()
+	     &&  g_selected_item->IsInGroupSelection(m_unitID.GetArmy()))
+	{
+		// One of several armies selected by a box (SelectedItem::SelectArmies):
+		// the selection brackets, without the flashing shield.
+		drawSelectionBrackets = true;
+	}
 
 #ifdef _ACTOR_DRAW_OPTIMIZATION
 	if (   (m_frame == m_oldFrame)

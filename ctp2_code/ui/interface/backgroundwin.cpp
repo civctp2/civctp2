@@ -189,6 +189,13 @@ AUI_ERRCODE background_draw_handler(LPVOID bg)
 		g_screenManager->UnlockSurface();
 	}
 
+	if (g_tiledMap->IsBoxSelecting())
+	{
+		g_screenManager->LockSurface(surface);
+		g_tiledMap->DrawSelectionBox(surface);
+		g_screenManager->UnlockSurface();
+	}
+
 #ifdef _PLAYTEST
 	switch(g_debugOwner)
     {

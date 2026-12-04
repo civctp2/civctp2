@@ -324,6 +324,8 @@ void SelectedItem::Init()
 	m_rightPressPos             = MapPoint(0, 0);
 	m_rightPressPlayer          = 0;
 	m_rightContextFunc          = NULL;
+	m_groupSelection.Clear();
+	m_groupPlayer               = PLAYER_INDEX_INVALID;
 
 	SetupClickFunctions();
 
@@ -1131,6 +1133,9 @@ void SelectedItem::RegisterCreatedCity(const PLAYER_INDEX owner)
 
 void SelectedItem::RegisterRemovedArmy(const PLAYER_INDEX owner, const Army &dead_army)
 {
+	m_groupSelection.Del(dead_army);
+
+
 	if (m_select_state[owner] == SELECT_TYPE_LOCAL_ARMY)
 	{
 		if (m_selected_army[owner] == dead_army)
@@ -1312,6 +1317,9 @@ void SelectedItem::SetSelectCity(const Unit& u, bool all, bool isDoubleClick)
 
 void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
 {
+	// Selecting something the usual way ends a box selection.
+	ClearGroupSelection();
+
 	m_selected_something_since_director_select = true;
 
 	PLAYER_INDEX o = GetVisiblePlayer();
@@ -1697,38 +1705,7 @@ void SelectedItem::EnterArmyMove(PLAYER_INDEX player, const MapPoint &pos)
 			}
 			else
 			{
-				MapPoint start, curPos;
-				m_selected_army[player].GetPos(start);
-				goodPath->Start(start);
-				bool includesAttack = false;
-
-				while(!goodPath->IsEnd())
-				{
-					goodPath->Next(curPos);
-					Cell *cell = g_theWorld->GetCell(curPos);
-					if(cell->GetCity().m_id != 0 &&
-					   cell->GetCity().GetOwner() != player)
-					{
-						includesAttack = true;
-						break;
-					}
-					if(cell->UnitArmy() && cell->UnitArmy()->GetOwner() != player &&
-					   cell->UnitArmy()->IsVisible(player))
-					{
-						includesAttack = true;
-						break;
-					}
-				}
-
-				goodPath->Restart(start);
-
-				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_MoveOrder,
-				                       GEA_Army,        m_selected_army[player],
-				                       GEA_Path,        goodPath,
-				                       GEA_MapPoint,    curPos,
-				                       GEA_Int,         includesAttack,
-				                       GEA_End
-				                      );
+				SendMoveOrder(player, m_selected_army[player], goodPath);
 			}
 
 			moved = true;
@@ -1747,6 +1724,196 @@ void SelectedItem::EnterArmyMove(PLAYER_INDEX player, const MapPoint &pos)
 			g_soundManager->AddSound(SOUNDTYPE_VOICE, 0, cantMoveSoundID,
 											unitX, unitY);
 		}
+	}
+}
+
+void SelectedItem::SendMoveOrder(PLAYER_INDEX player, Army &army, Path *goodPath)
+{
+	MapPoint start, curPos;
+	army.GetPos(start);
+	goodPath->Start(start);
+	bool includesAttack = false;
+
+	while(!goodPath->IsEnd())
+	{
+		goodPath->Next(curPos);
+		Cell *cell = g_theWorld->GetCell(curPos);
+		if(cell->GetCity().m_id != 0 &&
+		   cell->GetCity().GetOwner() != player)
+		{
+			includesAttack = true;
+			break;
+		}
+		if(cell->UnitArmy() && cell->UnitArmy()->GetOwner() != player &&
+		   cell->UnitArmy()->IsVisible(player))
+		{
+			includesAttack = true;
+			break;
+		}
+	}
+
+	goodPath->Restart(start);
+
+	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_MoveOrder,
+	                       GEA_Army,        army,
+	                       GEA_Path,        goodPath,
+	                       GEA_MapPoint,    curPos,
+	                       GEA_Int,         includesAttack,
+	                       GEA_End
+	                      );
+}
+
+bool SelectedItem::CanBoxSelect() const
+{
+	PLAYER_INDEX const player = GetVisiblePlayer();
+	if (player < 0 || player >= k_MAX_PLAYERS || !g_player[player]) return false;
+
+	// Not while an order waits for its target, nor in the special modes.
+	if (GetIsPathing()) return false;
+	if (g_controlPanel && g_controlPanel->GetTargetingMode() != CP_TARGETING_MODE_OFF) return false;
+	if (m_select_state[player] == SELECT_TYPE_LOCAL_ARMY_UNLOADING) return false;
+
+	return true;
+}
+
+bool SelectedItem::HasGroupSelection() const
+{
+	return m_groupSelection.Num() > 0 && m_groupPlayer == GetVisiblePlayer();
+}
+
+bool SelectedItem::IsInGroupSelection(const Army &army) const
+{
+	return HasGroupSelection() && m_groupSelection.IsPresent(army);
+}
+
+bool SelectedItem::ClearGroupSelection()
+{
+	bool const had = HasGroupSelection();
+	if (m_groupSelection.Num() > 0)
+	{
+		m_groupSelection.Clear();
+		if (g_tiledMap)
+		{
+			g_tiledMap->InvalidateMix();
+		}
+	}
+	m_groupPlayer = PLAYER_INDEX_INVALID;
+	return had;
+}
+
+void SelectedItem::SelectArmies(const DynamicArray<Army> &armies)
+{
+	PLAYER_INDEX const player = GetVisiblePlayer();
+
+	DynamicArray<Army> valid;
+	for (sint32 i = 0; i < armies.Num(); ++i)
+	{
+		Army const & army = armies[i];
+		if (g_theArmyPool->IsValid(army)
+		&&  army.GetOwner() == player
+		&&  army.Num() > 0
+		&& !valid.IsPresent(army)
+		){
+			valid.Insert(army);
+		}
+	}
+
+	ClearGroupSelection();
+
+	if (valid.Num() == 0)
+	{
+		return;
+	}
+
+	if (valid.Num() == 1)
+	{
+		// One army: the ordinary selection, as a click on it.
+		SetSelectUnit(valid[0][0]);
+		return;
+	}
+
+	if (m_select_state[player] != SELECT_TYPE_NONE)
+	{
+		Deselect(player);
+	}
+
+	for (sint32 i = 0; i < valid.Num(); ++i)
+	{
+		m_groupSelection.Insert(valid[i]);
+	}
+	m_groupPlayer = player;
+
+	Unit top = valid[0][0];
+	PlaySelectedSound(top);
+
+	if (g_tiledMap)
+	{
+		g_tiledMap->InvalidateMix();
+	}
+}
+
+void SelectedItem::GroupMoveTo(const MapPoint &dest)
+{
+	PLAYER_INDEX const player = GetVisiblePlayer();
+	if (!HasGroupSelection() || !g_player[player])
+	{
+		ClearGroupSelection();
+		return;
+	}
+
+	// The armies may change while the orders are given (an army that dies
+	// is taken out of the group by RegisterRemovedArmy): work on a copy.
+	DynamicArray<Army> group;
+	for (sint32 i = 0; i < m_groupSelection.Num(); ++i)
+	{
+		group.Insert(m_groupSelection[i]);
+	}
+
+	Unit   firstMoved;
+	for (sint32 i = 0; i < group.Num(); ++i)
+	{
+		Army army = group[i];
+		if (!g_theArmyPool->IsValid(army) || army.GetOwner() != player || army.Num() < 1)
+			continue;
+
+		MapPoint start;
+		army.GetPos(start);
+		if (start == dest)
+			continue;
+
+		// As ConstructPath does for a single army: the best path, and when
+		// the destination cannot be reached, as far as it goes.
+		Path *  goodPath  = new Path;
+		Path    badPath;
+		bool    isBroken  = false;
+		float   cost      = 0.0f;
+		bool const found = g_theUnitAstar->FindPath(army, start, player, dest,
+		                                            *goodPath, isBroken, badPath, cost);
+		if (isBroken)
+		{
+			goodPath->Concat(badPath);
+		}
+
+		goodPath->JustSetStart(army->RetPos());
+		if ((!found && !isBroken) || goodPath->Num() < 2)   // no step to take
+		{
+			delete goodPath;
+			continue;
+		}
+
+		army.ClearOrders();
+		SendMoveOrder(player, army, goodPath);
+
+		if (!firstMoved.IsValid())
+		{
+			firstMoved = army[0];
+		}
+	}
+
+	if (firstMoved.IsValid() && g_soundManager)
+	{
+		g_soundManager->AddSound(SOUNDTYPE_VOICE, 0, firstMoved.GetAcknowledgeSoundID(),
+		                         firstMoved.RetPos().x, firstMoved.RetPos().y);
 	}
 }
 

@@ -384,6 +384,14 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			{
 				battleview_ExitButtonActionCallback(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 			}
+			else if (g_tiledMap && g_tiledMap->IsBoxSelecting())
+			{
+				g_tiledMap->CancelBoxSelect();
+			}
+			else if (g_selected_item && g_selected_item->ClearGroupSelection())
+			{
+				// Ended a box selection of several armies.
+			}
 			else
 			{
 				optionsscreen_Initialize();
