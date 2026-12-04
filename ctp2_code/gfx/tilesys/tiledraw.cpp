@@ -2103,6 +2103,35 @@ void TiledMap::DrawTileBorderScaled(aui_Surface *surface, const MapPoint &pos, s
 	}
 }
 
+void TiledMap::DarkenTileScaled(sint32 x, sint32 y, sint32 destWidth, sint32 destHeight, sint32 percent)
+{
+	if (!m_surfIsLocked || !m_surfBase || destWidth <= 0 || destHeight <= 0)
+		return;
+
+	y += (sint32)((double)k_TILE_PIXEL_HEADROOM * m_scale);
+
+	sint32 const darken = std::min<sint32>(std::max<sint32>(percent, 0), 100) * k_MAX_PERCENT / 100;
+
+	for (sint32 row = 0; row < destHeight; ++row)
+	{
+		sint32 const destY = y + row;
+		if (destY < 0 || destY >= m_surfHeight)
+			continue;
+
+		// The diamond's extent in this row, from the full size tile's.
+		sint32 const startX = StartPixel(row * k_TILE_PIXEL_HEIGHT / destHeight);
+		sint32 const endX   = k_TILE_PIXEL_WIDTH - startX;
+		sint32 const left   = std::max<sint32>(x + startX * destWidth / k_TILE_PIXEL_WIDTH, 0);
+		sint32 const right  = std::min<sint32>(x + endX * destWidth / k_TILE_PIXEL_WIDTH, m_surfWidth);
+
+		Pixel16 * pixel = (Pixel16 *)(m_surfBase + destY * m_surfPitch) + left;
+		for (sint32 destX = left; destX < right; ++destX, ++pixel)
+		{
+			*pixel = pixelutils_PercentDarken(*pixel, darken);
+		}
+	}
+}
+
 void TiledMap::DrawBlackScaledLow(aui_Surface *surface, const MapPoint &pos, sint32 x, sint32 y, sint32 destWidth, sint32 destHeight)
 {
     if (x < 0) return;

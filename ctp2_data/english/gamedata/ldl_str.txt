@@ -952,6 +952,7 @@ str_ldl_OFFER_A_GIFT				"OFFER A GIFT"
 str_ldl_OFFER_AN_EXCHANGE			"OFFER AN EXCHANGE"
 str_ldl_Offer_Good				"Offer Good"
 str_ldl_Routes_COLON				"Routes:"
+str_ldl_Worked_COLON				"Worked:"
 
 ###	rsh012599 - DO NOT CHANGE THIS TO "Close"...there is already an 'str_ldl_Close'
 ###				- if you see a ui screen that says 'Ok' where it should be 'Close' tell Ryan
@@ -2724,6 +2725,10 @@ str_ldl_CityWinSpecTabPollutionLabel		"Pollution"
 str_ldl_CityWinSpecTabCrimeFormat		"%d%%"
 str_ldl_CityWinSpecTabCrimeLabel		"Crime"
 str_ldl_CityWinCrimeFormat			"Crime: %d%%"
+str_ldl_CityWinWorkedAll			"All tiles in the city radius are worked"
+str_ldl_CityWinWorkedFormat			"Bright tiles are worked, shaded ones at %d%%, dark ones not"
+str_ldl_CityWinWorkedSome			"Bright tiles are worked, dark ones not"
+str_ldl_CityWinTileYieldFormat		"From tiles: %d food, %d production, %d gold (%d, %d, %d if all were worked). Goods in the city radius are always collected."
 str_ldl_IW_CONFIRM_WAR				"Declare war on {player[0].country_name}?"
 
 # General

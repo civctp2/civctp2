@@ -71,6 +71,7 @@
 #include "Unit.h"
 #include "citydata.h"
 
+#include <algorithm>
 #include <string>
 
 extern sint32 g_fog_toggle;
@@ -98,6 +99,8 @@ static c3_Static * s_tileSaleValue = NULL;
 static c3_Static * s_tileGold      = NULL;
 static c3_Static * s_tileGoldValue = NULL;
 static c3_ListBox * s_tileRoutList = NULL;
+static c3_Static * s_tileWork      = NULL;
+static c3_Static * s_tileWorkValue = NULL;
 
 static aui_StringTable * s_stringTable = NULL;
 static bool s_helptileIsShown = false;
@@ -178,6 +181,8 @@ sint32 helptile_Initialize()
 	if (newC3Static(windowBlock, "SaleV", &s_tileSaleValue) != AUI_ERRCODE_OK) return -1;
 	if (newC3Static(windowBlock, "GoldN", &s_tileGold)      != AUI_ERRCODE_OK) return -1;
 	if (newC3Static(windowBlock, "GoldV", &s_tileGoldValue) != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "WorkN", &s_tileWork)      != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "WorkV", &s_tileWorkValue) != AUI_ERRCODE_OK) return -1;
 
 	// One row per trade route passing the tile.
 	sprintf(buttonBlock, "%s.%s", windowBlock, "RoutList");
@@ -243,6 +248,8 @@ void helptile_Cleanup()
 	cleanup(s_tileGold);
 	cleanup(s_tileGoldValue);
 	cleanup(s_tileRoutList);
+	cleanup(s_tileWork);
+	cleanup(s_tileWorkValue);
 	cleanup(s_stringTable);
 	cleanup(s_tileImage);
 	cleanup(s_tileITop);
@@ -290,10 +297,36 @@ void helptile_displayData(const MapPoint & pos)
 
 	g_helpTileWindow->TitleText()->SetText(name);
 
+	// Which of the player's cities works the tile, and how much of its food,
+	// production and gold that city collects (issue #247).
+	PLAYER_INDEX const visiblePlayer = g_selected_item->GetVisiblePlayer();
+	Unit const         workCity = tile->GetCityOwner();
+	if (workCity.IsValid() && workCity.GetOwner() == visiblePlayer && workCity.CD())
+	{
+		double const share   = workCity.CD()->GetTileUtilisation(pos);
+		sint32       percent = static_cast<sint32>(share * 100.0 + 0.5);
+		if (share > 0.0 && share < 1.0)
+		{
+			// Neither shown as fully nor as not worked when it is partly.
+			percent = std::min<sint32>(99, std::max<sint32>(1, percent));
+		}
+
+		char workText[256];
+		snprintf(workText, sizeof(workText), "%s (%d%%)", workCity.CD()->GetName(), percent);
+		s_tileWorkValue->SetText(workText);
+		s_tileWork->Show();
+		s_tileWorkValue->Show();
+	}
+	else
+	{
+		s_tileWorkValue->SetText("");
+		s_tileWork->Hide();
+		s_tileWorkValue->Hide();
+	}
+
 	// Unfortunately this kind of information is not stored in the UnseenCell object.
 	// One list row per trade route the player has seen: the good, where it
 	// comes from and goes to, and whose route it is if it isn't the player's.
-	PLAYER_INDEX const visiblePlayer = g_selected_item->GetVisiblePlayer();
 	sint32 numSeenTradeRoutes = 0;
 	s_tileRoutList->Clear();
 	for (sint32 i = 0; i < tile->GetNumTradeRoutes(); i++)

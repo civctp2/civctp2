@@ -952,6 +952,7 @@ str_ldl_OFFER_A_GIFT	"提供礼物"
 str_ldl_OFFER_AN_EXCHANGE	"提供交易"
 str_ldl_Offer_Good	"提供货物"
 str_ldl_Routes_COLON				"Routes:"
+str_ldl_Worked_COLON				"Worked:"
 
 ###	rsh012599 - DO NOT CHANGE THIS TO "关闭"...there is already an 'str_ldl_Close'
 ###				- if you see a ui screen that says 'Ok' where it should be 'Close' tell Ryan
@@ -2724,6 +2725,10 @@ str_ldl_CityWinSpecTabPollutionLabel		"污染"
 str_ldl_CityWinSpecTabCrimeFormat		"%d%%"
 str_ldl_CityWinSpecTabCrimeLabel		"犯罪"
 str_ldl_CityWinCrimeFormat "犯罪：%d%%"
+str_ldl_CityWinWorkedAll			"All tiles in the city radius are worked"
+str_ldl_CityWinWorkedFormat			"Bright tiles are worked, shaded ones at %d%%, dark ones not"
+str_ldl_CityWinWorkedSome			"Bright tiles are worked, dark ones not"
+str_ldl_CityWinTileYieldFormat		"From tiles: %d food, %d production, %d gold (%d, %d, %d if all were worked). Goods in the city radius are always collected."
 str_ldl_IW_CONFIRM_WAR "对{player[0].country_name}宣战吗？"
 
 # General

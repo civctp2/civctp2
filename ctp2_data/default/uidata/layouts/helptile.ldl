@@ -126,6 +126,25 @@ HelpTileWindow {
 		string textblttype "fill"
 	}
 	
+	# The player's city working the tile and the share of the tile's
+	# food, production and gold it collects; hidden for other tiles.
+	WorkN:CTP2_STANDARD_FONT{
+		string pattern "uptg20e.tga"
+		int 	xpix		 25
+		int 	ypix		 40
+		int widthpix	70
+		int heightpix	15
+		string textblttype "fill"
+		string text	"str_ldl_Worked_COLON"
+	}
+	WorkV:CTP2_STANDARD_FONT{
+		string pattern "uptg20e.tga"
+		int 	xpix		100
+		int 	ypix		 40
+		int widthpix	260
+		int heightpix	15
+		string textblttype "fill"
+	}
 	# Trade routes passing the tile: their number, then one row per route
 	# (good: source city -> destination city (owner)).
 	RoutN:CTP2_STANDARD_FONT{

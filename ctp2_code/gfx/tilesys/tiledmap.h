@@ -375,6 +375,9 @@ public:
 
 	sint32			DrawTileBorder(aui_Surface *surface, sint32 x, sint32 y, Pixel16 color);
 	void			DrawTileBorderScaled(aui_Surface *surface, const MapPoint &pos, sint32 x, sint32 y, sint32 destWidth, sint32 destHeight,Pixel16 color);
+	// Darkens what is already drawn in a tile's diamond by percent (0..100),
+	// at the current zoom, on the surface locked with LockThisSurface.
+	void			DarkenTileScaled(sint32 x, sint32 y, sint32 destWidth, sint32 destHeight, sint32 percent);
 
 	Pixel16			average(Pixel16 pixel1, Pixel16 pixel2, Pixel16 pixel3, Pixel16 pixel4);
 

@@ -113,6 +113,8 @@
 #include "greatlibrary.h"
 
 #include "resourcemap.h"
+#include "CityInfluenceIterator.h"
+#include "aui_tipwindow.h"
 extern ResourceMap                  *g_resourceMap;
 
 #include "workwin.h"
@@ -1972,6 +1974,63 @@ void CityWindow::UpdateResourceMap()
 	if(mapStatic) {
 		mapStatic->ShouldDraw(TRUE);
 	}
+
+	UpdateWorkedTilesTips();
+}
+
+// The resource map shades the tiles the city doesn't work fully (issue #247);
+// its tooltip says what the shading means, the status bar what the tiles yield.
+void CityWindow::UpdateWorkedTilesTips()
+{
+	ctp2_Static * mapStatic = (ctp2_Static *)aui_Ldl::GetObject(s_cityWindowBlock, "Globals.ResourceMap");
+	if (!mapStatic || !m_city.IsValid() || !m_city.CD())
+		return;
+
+	CityData const * cityData = m_city.CD();
+
+	// The share of the partly worked ring, and whether any tile isn't worked.
+	double partShare  = -1.0;
+	bool   anyIdle    = false;
+	CityInfluenceIterator it(m_city.RetPos(), cityData->GetSizeIndex());
+	for (it.Start(); !it.End(); it.Next())
+	{
+		double const share = cityData->GetTileUtilisation(it.Pos());
+		if (share <= 0.0)
+		{
+			anyIdle = true;
+		}
+		else if (share < 1.0)
+		{
+			partShare = share;
+		}
+	}
+
+	MBCHAR text[1024];
+	if (partShare > 0.0)
+	{
+		sint32 const percent = std::min<sint32>(99, std::max<sint32>(1, static_cast<sint32>(partShare * 100.0 + 0.5)));
+		sprintf(text, g_theStringDB->GetNameStr("str_ldl_CityWinWorkedFormat"), percent);
+	}
+	else if (anyIdle)
+	{
+		strcpy(text, g_theStringDB->GetNameStr("str_ldl_CityWinWorkedSome"));
+	}
+	else
+	{
+		strcpy(text, g_theStringDB->GetNameStr("str_ldl_CityWinWorkedAll"));
+	}
+
+	aui_TipWindow * tip = (aui_TipWindow *)mapStatic->GetTipWindow();
+	if (tip)
+	{
+		tip->SetTipText(text);
+	}
+
+	sint32 food, prod, gold, maxFood, maxProd, maxGold;
+	cityData->GetTileYields(food, prod, gold, maxFood, maxProd, maxGold);
+	sprintf(text, g_theStringDB->GetNameStr("str_ldl_CityWinTileYieldFormat"),
+	        food, prod, gold, maxFood, maxProd, maxGold);
+	mapStatic->SetStatusTextCopy(text);
 }
 
 void CityWindow::UpdateAdviceText()
