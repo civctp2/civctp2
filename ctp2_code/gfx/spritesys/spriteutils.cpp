@@ -663,7 +663,13 @@ void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height,
 							("spriteutils_ConvertPixelFormat: unrecognized run tag 0x%x at row %d - file %s, %dx%d\n",
 							 tag, j, filename ? filename : "?", width, height));
 						Assert(FALSE);
-						return; // With this return it does not crash, to land here something must have gone wrong before
+						// Blank this row, so the drawing code skips it instead
+						// of reading the corrupt runs, and go on with the next
+						// row: rows are independent (each has its own entry in
+						// the table). A stock example is GU059.SPR (#454).
+						table[j] = k_EMPTY_TABLE_ENTRY;
+						tag = 0xF000;    // ends this row's loop
+						continue;
 				}
 				tag = *rowData++;
 			}
