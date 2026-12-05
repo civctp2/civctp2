@@ -63,6 +63,7 @@ public:
 	~ScienceManagementDialog();
 
 	void Update();
+	static void RefreshForecast();
 
 private:
 
@@ -71,6 +72,7 @@ private:
 	void Hide();
 
 	void UpdateScience();
+	void UpdateResearchTurns(sint32 turns);
 
 	void ClearScience();
 

@@ -38,6 +38,7 @@
 #include "Cell.h"
 
 #include "network.h"
+#include "ScienceManagementDialog.h"
 #include "net_info.h"
 #include "net_util.h"
 #include "net_action.h"
@@ -904,6 +905,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 								m_data, m_data2));
 			if(g_player[m_data]) {
 				g_player[m_data]->ActuallySetGovernment(m_data2);
+				ScienceManagementDialog::RefreshForecast();
 			}
 			break;
 		}

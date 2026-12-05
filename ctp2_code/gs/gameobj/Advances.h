@@ -151,6 +151,7 @@ public:
 #endif
 
 	sint32 GetProjectedScience() const;
+	sint32 GetProjectedResearchScience() const;
 	sint32 TurnsToNextAdvance(AdvanceType adv = -1) const;
 
 	void AddAlienLifeAdvance();

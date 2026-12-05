@@ -197,6 +197,30 @@ void ScienceManagementDialog::Update()
 	UpdateAdvanceList();
 }
 
+void ScienceManagementDialog::RefreshForecast()
+{
+	auto *dialog = g_scienceManagementDialog;
+	if (!dialog || !g_c3ui || !g_c3ui->GetWindow(dialog->m_window->Id()) ||
+	    dialog->m_window->IsHidden())
+		return;
+
+	const Player *player = g_player[g_selected_item->GetVisiblePlayer()];
+	if (player && player->m_advances->GetResearching() >= 0 &&
+	    !player->HasAdvance(player->m_advances->GetResearching()))
+		dialog->UpdateResearchTurns(player->m_advances->TurnsToNextAdvance());
+}
+
+void ScienceManagementDialog::UpdateResearchTurns(sint32 turns)
+{
+	MBCHAR buffer[64];
+	if (turns < 0)
+		sprintf(buffer, "-");
+	else
+		sprintf(buffer, "%d", turns + 1);
+	m_scienceTurnButton->SetText(buffer);
+	m_scienceTurnValue->SetText(buffer);
+}
+
 void ScienceManagementDialog::UpdateScience()
 {
 	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
@@ -236,15 +260,9 @@ void ScienceManagementDialog::UpdateScience()
 		m_scienceIconButton->ExchangeImage(4, 0, NULL);
 	}
 
-	sint32 numberOfTurns = advances->TurnsToNextAdvance();
-	MBCHAR buffer[64];
-	if(numberOfTurns < 0)
-		sprintf(buffer, "-");
-	else
-		sprintf(buffer, "%d", numberOfTurns + 1);
-	m_scienceTurnButton->SetText(buffer);
-	m_scienceTurnValue->SetText(buffer);
+	UpdateResearchTurns(advances->TurnsToNextAdvance());
 
+	MBCHAR buffer[64];
 	sprintf(buffer, "%d", player->m_science->GetLevel());
 	m_scienceCurrentValue->SetText(buffer);
 
