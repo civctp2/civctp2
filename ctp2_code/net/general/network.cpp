@@ -974,6 +974,7 @@ Network::GetHandler(uint8* buf,
 		case k_PACKET_CITY_NAME_ID:     handler = new NetCityName; break;
 		case k_PACKET_DIP_PROPOSAL_ID:  handler = new NetDipProposal; break;
 		case k_PACKET_DIP_RESPONSE_ID:  handler = new NetDipResponse; break;
+		case k_PACKET_DIP_STATE_ID:     handler = new NetDipState; break;
 		case k_PACKET_MESSAGE_ID:       handler = new NetMessage; break;
 		case k_PACKET_CITY2_ID:         handler = new NetCity2; break;
 		case k_PACKET_POLLUTION_ID:     handler = new NetPollution; break;
@@ -1534,6 +1535,12 @@ void Network::SetReady(uint16 id)
 	PROGRESS(95);
 
 	NetAgreementMatrix::AppendPackets(chunkPackets);
+
+	// Restore every pair, including empty slots, before ALL_PLAYERS_READY.
+	for (sint32 sender = 1; sender < k_MAX_PLAYERS; ++sender)
+		for (sint32 receiver = 1; receiver < k_MAX_PLAYERS; ++receiver)
+			if (sender != receiver && g_player[sender] && g_player[receiver])
+				chunkPackets.AddTail(new NetDipState(sender, receiver));
 
 	chunkPackets.AddTail(new NetRand());
 

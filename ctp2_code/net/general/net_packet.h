@@ -66,6 +66,7 @@ class Packetizer;
 #define k_PACKET_CITY_NAME_ID        MAKE_CIV3_ID('C', 'N')
 #define k_PACKET_DIP_PROPOSAL_ID      MAKE_CIV3_ID('D', 'P')
 #define k_PACKET_DIP_RESPONSE_ID      MAKE_CIV3_ID('D', 'R')
+#define k_PACKET_DIP_STATE_ID         MAKE_CIV3_ID('D', 'S')
 #define k_PACKET_MESSAGE_ID          MAKE_CIV3_ID('M', 'M')
 #define k_PACKET_CITY2_ID            MAKE_CIV3_ID('C', '2')
 #define k_PACKET_POLLUTION_ID        MAKE_CIV3_ID('P', 'O')

@@ -148,6 +148,106 @@ void netdiplomacy_UnpacketizeThreatData(ThreatData &threat, uint8 *buf, uint16 &
 	netdiplomacy_UnpacketizeArgument(threat.arg, buf, pos);
 }
 
+NetDipState::NetDipState(sint32 player, sint32 other)
+:	m_player(static_cast<uint8>(player)),
+	m_other(static_cast<uint8>(other)),
+	m_receiverHasInitiative(Diplomat::GetDiplomat(player).GetReceiverHasInitiative(other)),
+	m_nextId(Diplomat::GetNextIdValue()),
+	m_proposal(Diplomat::GetDiplomat(player).GetMyLastNewProposal(other)),
+	m_response(Diplomat::GetDiplomat(player).GetMyLastResponse(other))
+{
+	// Unsent AI candidates are private and do not represent a negotiation.
+	if (m_proposal.id < 0)
+	{
+		m_proposal = Diplomat::s_badNewProposal;
+		m_receiverHasInitiative = false;
+		if (Diplomat::GetDiplomat(other).GetMyLastNewProposal(player).id < 0)
+			m_response = Diplomat::s_badResponse;
+	}
+}
+
+void NetDipState::Packetize(uint8 *buf, uint16 &size)
+{
+	size = 0;
+	PUSHID(k_PACKET_DIP_STATE_ID);
+	PUSHBYTE(1); // Snapshot format, separate from executable DP/DR messages.
+	PUSHBYTE(m_player);
+	PUSHBYTE(m_other);
+	PUSHBYTE(m_receiverHasInitiative ? 1 : 0);
+	PUSHLONG(m_nextId);
+	PUSHLONG(m_proposal.id);
+	PUSHSHORT(m_proposal.priority);
+	PUSHLONG(m_proposal.senderId);
+	PUSHLONG(m_proposal.receiverId);
+	netdiplomacy_PacketizeProposalData(m_proposal.detail, buf, size);
+	PUSHLONG(m_proposal.explainStrId);
+	PUSHLONG(m_proposal.adviceStrId);
+	PUSHLONG(m_proposal.newsStrId);
+	PUSHLONG(m_response.id);
+	PUSHSHORT(m_response.priority);
+	PUSHLONG(m_response.senderId);
+	PUSHLONG(m_response.receiverId);
+	PUSHLONG(m_response.type);
+	netdiplomacy_PacketizeProposalData(m_response.counter, buf, size);
+	netdiplomacy_PacketizeThreatData(m_response.threat, buf, size);
+	PUSHLONG(m_response.explainStrId);
+	PUSHLONG(m_response.adviceStrId);
+	PUSHLONG(m_response.newsStrId);
+}
+
+void NetDipState::Unpacketize(uint16 id, uint8 *buf, uint16 size)
+{
+	// One fixed-size entry is applied only inside the host's full snapshot.
+	const uint16 argumentSize = 1 + 7 * 4 + 8;
+	const uint16 proposalDataSize = 2 * (1 + argumentSize) + 1;
+	const uint16 packetSize = 10 + 26 + proposalDataSize + 30 + proposalDataSize + 4 + argumentSize;
+	if (size != packetSize || !g_network.IsClient() || g_network.ReadyToStart() || !g_network.IsHostId(id)) return;
+	uint16 packid, pos = 0;
+	uint8 version, initiative;
+	PULLID(packid);
+	PULLBYTE(version);
+	PULLBYTE(m_player);
+	PULLBYTE(m_other);
+	PULLBYTE(initiative);
+	if (packid != k_PACKET_DIP_STATE_ID || version != 1 || initiative > 1 ||
+	    m_player <= 0 || m_player >= k_MAX_PLAYERS || m_other <= 0 || m_other >= k_MAX_PLAYERS ||
+	    m_player == m_other || !g_player[m_player] || !g_player[m_other]) return;
+	PULLLONG(m_nextId);
+	PULLLONG(m_proposal.id);
+	PULLSHORT(m_proposal.priority);
+	PULLLONG(m_proposal.senderId);
+	PULLLONG(m_proposal.receiverId);
+	netdiplomacy_UnpacketizeProposalData(m_proposal.detail, buf, pos);
+	PULLLONG(m_proposal.explainStrId);
+	PULLLONG(m_proposal.adviceStrId);
+	PULLLONG(m_proposal.newsStrId);
+	PULLLONG(m_response.id);
+	PULLSHORT(m_response.priority);
+	PULLLONG(m_response.senderId);
+	PULLLONG(m_response.receiverId);
+	PULLLONGTYPE(m_response.type, RESPONSE_TYPE);
+	netdiplomacy_UnpacketizeProposalData(m_response.counter, buf, pos);
+	netdiplomacy_UnpacketizeThreatData(m_response.threat, buf, pos);
+	PULLLONG(m_response.explainStrId);
+	PULLLONG(m_response.adviceStrId);
+	PULLLONG(m_response.newsStrId);
+	if (m_nextId < 0 || m_proposal.detail.first_type >= PROPOSAL_MAX || m_proposal.detail.second_type >= PROPOSAL_MAX ||
+	    m_response.type < RESPONSE_INVALID || m_response.type >= RESPONSE_MAX ||
+	    m_response.counter.first_type >= PROPOSAL_MAX || m_response.counter.second_type >= PROPOSAL_MAX ||
+	    m_response.threat.type < THREAT_NONE || m_response.threat.type >= THREAT_MAX) return;
+	if (m_proposal.id < 0) m_proposal = Diplomat::s_badNewProposal;
+	else if (m_proposal.senderId != m_player || m_proposal.receiverId != m_other ||
+	         m_proposal.detail.first_type == PROPOSAL_NONE) return;
+	if (m_response.type == RESPONSE_INVALID) m_response = Diplomat::s_badResponse;
+	else if (!((m_response.senderId == m_player && m_response.receiverId == m_other) ||
+	           (m_response.senderId == m_other && m_response.receiverId == m_player))) return;
+	Diplomat &diplomat = Diplomat::GetDiplomat(m_player);
+	diplomat.SetMyLastNewProposal(m_other, m_proposal);
+	diplomat.SetMyLastResponse(m_other, m_response);
+	diplomat.SetReceiverHasInitiative(m_other, initiative != 0);
+	diplomat.SetNextId(m_nextId);
+}
+
 void NetDipResponse::Packetize(uint8 *buf, uint16 &size)
 {
 	size = 0;

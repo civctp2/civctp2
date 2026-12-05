@@ -116,6 +116,7 @@ public:
 	static void ExecuteDelayedNegotiations(const sint32 receiverID);
 
 	sint32 GetNextId();
+	static sint32 GetNextIdValue() { return s_nextId; }
 
 	void SetNextId(const sint32 & id);
 

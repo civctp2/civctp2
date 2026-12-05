@@ -31,6 +31,7 @@
 
 #include "c3.h"
 #include "diplomacywindow.h"
+#include "dipwizard.h"
 
 #include "aui_uniqueid.h"
 #include "aui_ldl.h"
@@ -210,6 +211,8 @@ AUI_ERRCODE DiplomacyWindow::Cleanup()
 
 AUI_ERRCODE DiplomacyWindow::Display()
 {
+	if (DipWizard::RestorePendingNegotiation()) return AUI_ERRCODE_OK;
+
 	if(!s_dipWindow)
 		Initialize();
 

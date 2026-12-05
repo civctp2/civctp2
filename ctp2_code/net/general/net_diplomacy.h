@@ -22,6 +22,23 @@ private:
 	NewProposal m_prop;
 };
 
+// A full-world snapshot copies diplomacy state without executing a proposal.
+class NetDipState : public Packetizer
+{
+public:
+	NetDipState() {}
+	NetDipState(sint32 player, sint32 other);
+	void Packetize(uint8 *buf, uint16 &size);
+	void Unpacketize(uint16 id, uint8 *buf, uint16 size);
+
+private:
+	uint8 m_player, m_other;
+	bool m_receiverHasInitiative;
+	sint32 m_nextId;
+	NewProposal m_proposal;
+	Response m_response;
+};
+
 class NetDipResponse : public Packetizer
 {
   public:

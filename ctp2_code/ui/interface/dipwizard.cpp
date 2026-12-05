@@ -399,6 +399,44 @@ AUI_ERRCODE DipWizard::Hide()
 	return g_c3ui->RemoveWindow(s_dipWizard->m_window->Id());
 }
 
+bool DipWizard::RestorePendingNegotiation()
+{
+	if (!g_network.IsActive() || !g_network.ReadyToStart()) return false;
+	const sint32 visible = g_selected_item->GetVisiblePlayer();
+	if (visible <= 0 || visible >= k_MAX_PLAYERS || !g_player[visible] ||
+	    g_player[visible]->IsRobot() || !g_network.IsLocalPlayer(visible)) return false;
+	if (s_dipWizard && s_dipWizard->m_window && g_c3ui->GetWindow(s_dipWizard->m_window->Id())) return true;
+	for (sint32 sender = 1; sender < k_MAX_PLAYERS; ++sender)
+		for (sint32 receiver = 1; receiver < k_MAX_PLAYERS; ++receiver)
+		{
+			if (sender == receiver || (sender != visible && receiver != visible) ||
+			    !g_player[sender] || !g_player[receiver]) continue;
+			const Diplomat &diplomat = Diplomat::GetDiplomat(sender);
+			const NewProposal &proposal = diplomat.GetMyLastNewProposal(receiver);
+			if (proposal.id < 0 || proposal == Diplomat::s_badNewProposal) continue;
+			const bool receiverHasInitiative = diplomat.GetReceiverHasInitiative(receiver);
+			const Response &response = receiverHasInitiative
+			    ? diplomat.GetResponsePending(receiver)
+			    : Diplomat::GetDiplomat(receiver).GetResponsePending(sender);
+			// Reopen only messages that require another answer. Final replies
+			// remain in the history and must not block the diplomacy manager.
+			const bool needsAnswer = response.type == RESPONSE_COUNTER || response.type == RESPONSE_THREATEN;
+			if (needsAnswer && ((receiver == visible && receiverHasInitiative) ||
+			                    (sender == visible && !receiverHasInitiative)))
+			{
+				SetViewResponse(sender, receiver, false);
+				return true;
+			}
+			if (receiver == visible && receiverHasInitiative &&
+			    Diplomat::GetDiplomat(receiver).GetMyLastResponse(sender) == Diplomat::s_badResponse)
+			{
+				SetViewProposal(sender, receiver);
+				return true;
+			}
+		}
+	return false;
+}
+
 bool DipWizard::CanInitiateRightNow()
 {
 	if(!g_network.IsActive()) {
