@@ -214,12 +214,7 @@ public:
 
 	void SetKeyboardActionControl(aui_Control *control);
 
-	static aui_ListBox *ms_mouseFocusListBox;
 
-	static aui_ListBox *GetMouseFocusListBox(void) { return ms_mouseFocusListBox; }
-	static void SetMouseFocusListBox(aui_ListBox *box) { ms_mouseFocusListBox = box; }
-
-	void ForceScroll(sint32 deltaX, sint32 deltaY);
 
 protected:
 	AUI_ERRCODE	CalculateDimensions( void );

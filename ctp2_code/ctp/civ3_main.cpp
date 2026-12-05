@@ -530,28 +530,22 @@ void ui_HandleMouseWheel(sint16 delta)
 	if (!g_civApp)  return;
 	if (0 == delta) return; // no rotation
 
-	aui_ListBox * box = aui_ListBox::GetMouseFocusListBox();
+	const sint32 scroll = (delta < 0) ? 1 : -1;
+	if (!g_ui || g_ui->HandleMouseWheel(scroll) != g_background || !g_background)
+		return;
 
-	if(box)
-	{
-		// Scroll list box
-		box->ForceScroll(0, (delta < 0) ? 1 : -1);
-	}
-	else
-	{
-		// Scroll main map (when available)
-		bool isMapScrolled =
-		    g_civApp->IsGameLoaded() &&
-		    g_tiledMap &&
-		    g_tiledMap->ScrollMap(0, 2 * ((delta < 0) ? 1 : -1));
+	// Only the uncovered map receives an event not consumed by an AUI control.
+	bool isMapScrolled =
+	    g_civApp->IsGameLoaded() &&
+	    g_tiledMap &&
+	    g_tiledMap->ScrollMap(0, 2 * scroll);
 
-		if(isMapScrolled)
-		{
-			g_tiledMap->RetargetTileSurface(NULL);
-			g_tiledMap->Refresh();
-			g_tiledMap->InvalidateMap();
-			g_tiledMap->ValidateMix();
-		}
+	if (isMapScrolled)
+	{
+		g_tiledMap->RetargetTileSurface(NULL);
+		g_tiledMap->Refresh();
+		g_tiledMap->InvalidateMap();
+		g_tiledMap->ValidateMix();
 	}
 }
 
@@ -2172,6 +2166,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 			if (dir < 0) dir = -1;
 			ui_HandleMouseWheel(dir);
 		}
+		break;
 
 	case WM_VSCROLL:
 		{
