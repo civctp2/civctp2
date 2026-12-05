@@ -830,6 +830,10 @@ void TiledMap::DrawLegalMove
 
 void TiledMap::DrawUnfinishedMove(aui_Surface * surface)
 {
+	if (!ReadyToDraw()) {
+		return;
+	}
+
 	PLAYER_INDEX playerIndex;
 	ID           id;
 	SELECT_TYPE  selectType;
