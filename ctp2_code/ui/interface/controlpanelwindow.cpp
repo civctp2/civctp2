@@ -1570,9 +1570,12 @@ void ControlPanelWindow::BeginOrderDelivery(OrderRecord *rec)
 	if (data==NULL)
 		return;
 
-	ORDER_TEST test=data->TestOrderHere(rec,pos);
+	sint32 range = 0;
+	rec->GetRange(range);
+	// PerformOrder acts on the army tile; ranged orders need a target click.
+	ORDER_TEST test = data->TestOrder(rec);
 
-	if ((test==ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT) && (!rec->GetTargetPretestMovePosition() && !rec->GetTargetPretestAttackPosition() && !rec->GetUnitPretest_CanTransport() && strcmp(rec->GetEventName(), "ExpelOrder") != 0))
+	if (range <= 0 && (test==ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT) && (!rec->GetTargetPretestMovePosition() && !rec->GetTargetPretestAttackPosition() && !rec->GetUnitPretest_CanTransport() && strcmp(rec->GetEventName(), "ExpelOrder") != 0))
 	{
 		if(strcmp(rec->GetEventName(),"DisbandArmyOrder")==0)
 		{
@@ -1937,12 +1940,12 @@ bool ControlPanelWindow::OrderDeliveryClick(const MapPoint &pos)
 
 	if (!m_currentOrder->GetTargetPretestMovePosition() )
 	{
-		if (army->RetPos() == pos &&
-			( m_currentOrder->GetTargetPretestTerrainImprovement() ||  //emod6
-			  m_currentOrder->GetTargetPretestTradeRoute() ||
-			  m_currentOrder->GetTargetPretestAdjacentPosition() ) )
+		if (army->RetPos() == pos)
 		{
-			army->PerformOrder(m_currentOrder);
+			if (test == ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT)
+				army->PerformOrder(m_currentOrder);
+			else
+				g_soundManager->AddGameSound(GAMESOUNDS_ILLEGAL_SPECIAL);
 			handled = true;
 		}
 		else if(test == ORDER_TEST_INVALID_TARGET)
