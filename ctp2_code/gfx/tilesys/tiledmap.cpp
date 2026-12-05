@@ -60,6 +60,7 @@
 #include "tiledmap.h"
 
 #include "AICause.h"
+#include <vector>
 #include <algorithm>                    // std::fill
 #include "ArmyData.h"
 #include "aui.h"
@@ -4207,98 +4208,156 @@ sint32 TiledMap::RedrawBorders(
 
 
 
+//----------------------------------------------------------------------------
+//
+// Name       : TiledMap::RedrawTile
+//
+// Description: Redraws a tile in the map surface after its state changed
+//              (seen or fogged, terrain, improvements, owner).
+//
+// Remark(s)  : Tiles overlap: a hat (forest, hills, mountains) rises out of
+//              its tile's diamond into the tiles above it, so drawing a base
+//              tile cuts the hats of the tiles below it, and a hat drawn a
+//              second time darkens its shadow again. So this redraws, in the
+//              order Refresh draws the whole map (bases, hats, borders,
+//              improvements), every tile that reaches into the tile's
+//              rectangle (headroom and diamond: the tile, its hat and the
+//              borders of its neighbours along its edges), and puts back what
+//              that drew outside the rectangle. The result is what Refresh
+//              would draw there.
+//
+//----------------------------------------------------------------------------
 void TiledMap::RedrawTile
 (
 	const MapPoint *    point
 )
 {
-	if (TileIsVisible(point->x, point->y))
-    {
-		MapPoint    pos;
-	    sint32      tileX;
+	if (TileIsVisible(point->x, point->y) && ReadyToDraw())
+	{
+		sint32 const width   = GetZoomTilePixelWidth();
+		sint32 const height  = GetZoomTilePixelHeight();
+		sint32 const grid    = GetZoomTileGridHeight();
+
+		sint32 px, py;
+		maputils_MapXY2PixelXY(point->x, point->y, &px, &py);
+
+		// The tile's rectangle, a pixel or two wider for the lines drawn
+		// on its edges and corners.
+		RECT const target = { px - 2, py - 1, px + width + 3, py + grid + 2 };
+
+		// Tiles that reach into it: rows up to a grid height above and
+		// below, a tile width to each side.
+		sint32 tileX;
+		maputils_MapX2TileX(point->x, point->y, &tileX);
+		sint32 const rowReach = (grid + height / 2 - 1) / (height / 2);
+
+		sint32 mapWidth, mapHeight;
+		GetMapMetrics(&mapWidth, &mapHeight);
+
+		struct Tile { sint32 row, column; };
+		Tile   tiles[64];
+		size_t count = 0;
+		RECT   outer = target;
+
+		for (sint32 row = point->y - rowReach; row <= point->y + rowReach; ++row)
+		{
+			if (!g_theWorld->IsYwrap() && (row < 0 || row >= mapHeight)) continue;
+
+			for (sint32 column = tileX - 2; column <= tileX + 2; ++column)
+			{
+				if (!g_theWorld->IsXwrap() && (column < 0 || column >= mapWidth)) continue;
+
+				sint32 j = column, i = row;
+				maputils_WrapPoint(j, i, &j, &i);
+				sint32 const mapX = maputils_TileX2MapX(j, i);
+
+				sint32 x, y;
+				maputils_MapXY2PixelXY(mapX, i, &x, &y);
+
+				// Its own rectangle, a little wider for hats and lines
+				RECT const own = { x - 2, y - 2, x + width + 4, y + grid + 2 };
+				if (own.right <= target.left || own.left >= target.right
+				 || own.bottom <= target.top || own.top >= target.bottom)
+				{
+					continue;
+				}
+
+				if (count < sizeof(tiles) / sizeof(tiles[0]))
+				{
+					tiles[count].row    = row;
+					tiles[count].column = column;
+					++count;
+				}
+
+				outer.left   = std::min(outer.left,   own.left);
+				outer.top    = std::min(outer.top,    own.top);
+				outer.right  = std::max(outer.right,  own.right);
+				outer.bottom = std::max(outer.bottom, own.bottom);
+			}
+		}
 
 		LockSurface();
-		if(point->GetNeighborPosition(NORTH,pos)) {
-			maputils_MapX2TileX(pos.x,pos.y,&tileX);
-			CalculateWrap(NULL,pos.y,tileX);
-			RedrawHat(NULL,pos.y,tileX);
-			RedrawBorders(NULL, pos.y, tileX);
-			DrawImprovements(NULL, pos.y, tileX, 0);
+
+		// What is there now, around the tile
+		RECT const saved =
+		{
+			std::max<sint32>(outer.left, 0),           std::max<sint32>(outer.top, 0),
+			std::min<sint32>(outer.right, m_surfWidth), std::min<sint32>(outer.bottom, m_surfHeight)
+		};
+		bool const canSave = m_surfBase && saved.left < saved.right && saved.top < saved.bottom;
+		sint32 const savedWidth = canSave ? saved.right - saved.left : 0;
+		std::vector<Pixel16> backup;
+		if (canSave)
+		{
+			backup.resize(static_cast<size_t>(savedWidth) * (saved.bottom - saved.top));
+			for (sint32 y = saved.top; y < saved.bottom; ++y)
+			{
+				memcpy(&backup[static_cast<size_t>(y - saved.top) * savedWidth],
+				       m_surfBase + y * m_surfPitch + saved.left * sizeof(Pixel16),
+				       savedWidth * sizeof(Pixel16));
+			}
 		}
 
-		if(point->GetNeighborPosition(NORTHWEST,pos)) {
-			maputils_MapX2TileX(pos.x,pos.y,&tileX);
-			CalculateWrap(NULL,pos.y,tileX);
-			RedrawHat(NULL,pos.y,tileX);
-			RedrawBorders(NULL, pos.y, tileX);
-			DrawImprovements(NULL, pos.y, tileX, 0);
+		for (size_t k = 0; k < count; ++k)
+			CalculateWrap(NULL, tiles[k].row, tiles[k].column);
+		for (size_t k = 0; k < count; ++k)
+			RedrawHat(NULL, tiles[k].row, tiles[k].column);
+		for (size_t k = 0; k < count; ++k)
+			RedrawBorders(NULL, tiles[k].row, tiles[k].column);
+		for (size_t k = 0; k < count; ++k)
+			DrawImprovements(NULL, tiles[k].row, tiles[k].column, 0);
+
+		// Put back what was drawn outside the tile's rectangle
+		if (canSave)
+		{
+			for (sint32 y = saved.top; y < saved.bottom; ++y)
+			{
+				Pixel16 *       dest = reinterpret_cast<Pixel16 *>(m_surfBase + y * m_surfPitch);
+				Pixel16 const * src  = &backup[static_cast<size_t>(y - saved.top) * savedWidth] - saved.left;
+
+				sint32 keepLeft  = saved.right;
+				sint32 keepRight = saved.right;
+				if (y >= target.top && y < target.bottom)
+				{
+					keepLeft  = std::max(target.left,  saved.left);
+					keepRight = std::min(target.right, saved.right);
+					if (keepLeft > keepRight) keepLeft = keepRight = saved.right;
+				}
+
+				if (keepLeft > saved.left)
+					memcpy(dest + saved.left, src + saved.left, (keepLeft - saved.left) * sizeof(Pixel16));
+				if (keepRight < saved.right && keepRight >= keepLeft)
+					memcpy(dest + keepRight, src + keepRight, (saved.right - keepRight) * sizeof(Pixel16));
+			}
 		}
 
-		if(point->GetNeighborPosition(NORTHEAST,pos)) {
-			maputils_MapX2TileX(pos.x,pos.y,&tileX);
-			CalculateWrap(NULL,point->y,tileX);
-			RedrawHat(NULL,pos.y,tileX);
-			RedrawBorders(NULL, pos.y, tileX);
-			DrawImprovements(NULL, pos.y, tileX, 0);
-		}
-
-		if(point->GetNeighborPosition(EAST,pos)) {
-			maputils_MapX2TileX(pos.x,pos.y,&tileX);
-			RedrawHat(NULL,pos.y,tileX);
-			RedrawBorders(NULL, pos.y, tileX);
-			DrawImprovements(NULL, pos.y, tileX, 0);
-		}
-
-		BlackTile(m_surface, (MapPoint *)point);
-
-		maputils_MapX2TileX(point->x,point->y,&tileX);
-
-		CalculateWrap(NULL,point->y,tileX);
-
-		RedrawHat(NULL, point->y,tileX);
-		RedrawBorders(NULL, point->y, tileX);
-
-		DrawImprovements(NULL, point->y, tileX, 0);
-
-		if(point->GetNeighborPosition(WEST,pos)) {
-			maputils_MapX2TileX(pos.x,pos.y,&tileX);
-			RedrawHat(NULL,pos.y,tileX);
-			RedrawBorders(NULL, pos.y, tileX);
-			DrawImprovements(NULL, pos.y, tileX, 0);
-		}
-
-		if(point->GetNeighborPosition(SOUTHWEST,pos)) {
-			maputils_MapX2TileX(pos.x,pos.y,&tileX);
-			RedrawHat(NULL,pos.y,tileX);
-			RedrawBorders(NULL, pos.y, tileX);
-			DrawImprovements(NULL, pos.y, tileX, 0);
-		}
-
-		if(point->GetNeighborPosition(SOUTHEAST,pos)) {
-			maputils_MapX2TileX(pos.x,pos.y,&tileX);
-			RedrawHat(NULL,pos.y,tileX);
-			RedrawBorders(NULL, pos.y, tileX);
-			DrawImprovements(NULL, pos.y, tileX, 0);
-		}
-
-		if(point->GetNeighborPosition(SOUTH,pos)) {
-			maputils_MapX2TileX(pos.x,pos.y,&tileX);
-			RedrawHat(NULL,pos.y,tileX);
-			RedrawBorders(NULL, pos.y, tileX);
-			DrawImprovements(NULL, pos.y, tileX, 0);
-		}
+		AddDirtyToMap(target.left, target.top, target.right - target.left, target.bottom - target.top);
 
 		UnlockSurface();
 	}
 
 	g_radarMap->RedrawTile(*point);
 }
-
-
-
-
-
-
 
 void TiledMap::BlackTile(aui_Surface *surface, const MapPoint *point)
 {
