@@ -740,6 +740,22 @@ void aui_Region::ResetHeirarchyChanged( void )
 	if ( m_parent ) m_parent->ResetHeirarchyChanged();
 }
 
+// Prime a newly opened hierarchy without dispatching the opening press again.
+void aui_Region::ResetMouseState(const aui_MouseEvent &input)
+{
+	m_mouseState = input;
+	m_isMouseInside = IsInside(&m_mouseState.position);
+	m_xLastTime = m_x;
+	m_yLastTime = m_y;
+
+	aui_MouseEvent childInput = input;
+	childInput.position.x -= m_x;
+	childInput.position.y -= m_y;
+	ListPos position = m_childList->GetHeadPosition();
+	while (position)
+		m_childList->GetNext(position)->ResetMouseState(childInput);
+}
+
 AUI_ERRCODE aui_Region::HandleMouseEvent( aui_MouseEvent *input, BOOL handleIt )
 {
 	m_mouseCode = AUI_ERRCODE_UNHANDLED;
