@@ -1030,18 +1030,28 @@ void aui_Control::DrawLayers(aui_Surface *surface, RECT *rectangle)
 void aui_Control::Highlight(bool status)
 {
 
-	if(IgnoreHighlight())
+	if(m_numberOfLayers == 0 || IgnoreHighlight())
 		return;
 
-	sint32 renderFlags = GetCurrentRenderFlags();
+	const sint32 renderFlags = m_renderFlags;
 
 	if(status && !IsDisabled())
 		m_renderFlags |= k_AUI_CONTROL_LAYER_FLAG_HIGHLIGHT;
 	else
 		m_renderFlags &= ~k_AUI_CONTROL_LAYER_FLAG_HIGHLIGHT;
 
-	if(GetCurrentRenderFlags() != renderFlags)
-		ShouldDraw();
+	if(m_renderFlags == renderFlags)
+		return;
+
+	for(sint32 layerIndex = 0; layerIndex < m_numberOfLayers; ++layerIndex) {
+		const sint32 layerFlags = m_layerRenderFlags[layerIndex];
+		const bool wasVisible = (layerFlags & renderFlags) != 0;
+		const bool isVisible = (layerFlags & m_renderFlags) != 0;
+		if(wasVisible != isVisible) {
+			ShouldDraw();
+			break;
+		}
+	}
 }
 
 
