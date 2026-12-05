@@ -412,9 +412,20 @@ bool DipWizard::CanInitiateRightNow()
 		if(!g_player[p])
 			continue;
 
-		if(diplomat.GetMyLastNewProposal(p) != Diplomat::s_badNewProposal)
-
-			return false;
+		// AI candidates have no id until a proposal is actually sent.
+		const NewProposal &proposal = diplomat.GetMyLastNewProposal(p);
+		if(proposal.id >= 0 && proposal != Diplomat::s_badNewProposal)
+		{
+			// Finished replies remain in history until the next turn; only an
+			// unresolved negotiation must prevent a new proposal. Initiative
+			// selects the active reply when a counterproposal or threat changes sides.
+			const Response &response = diplomat.GetReceiverHasInitiative(p)
+			    ? diplomat.GetMyLastResponse(p)
+			    : Diplomat::GetDiplomat(p).GetMyLastResponse(g_selected_item->GetVisiblePlayer());
+			if (response.senderId != proposal.senderId || response.receiverId != proposal.receiverId ||
+			    (response.type != RESPONSE_ACCEPT && response.type != RESPONSE_REJECT))
+				return false;
+		}
 	}
 
 	return true;
