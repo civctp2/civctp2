@@ -227,6 +227,7 @@ public:
     bool CanBeSued() const;
     ORDER_RESULT Sue(const MapPoint &point);
     ORDER_RESULT SueFranchise(const MapPoint &point);
+    bool CanExpelTarget(const MapPoint &point, bool checkMovement = false) const;
     ORDER_RESULT Expel(const MapPoint &point);
 
     bool CanCauseUnhappiness(double &chance, sint32 &timer, sint32 &amount,

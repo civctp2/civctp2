@@ -1572,7 +1572,7 @@ void ControlPanelWindow::BeginOrderDelivery(OrderRecord *rec)
 
 	ORDER_TEST test=data->TestOrderHere(rec,pos);
 
-	if ((test==ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT) && (!rec->GetTargetPretestMovePosition() && !rec->GetTargetPretestAttackPosition() && !rec->GetUnitPretest_CanTransport()))
+	if ((test==ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT) && (!rec->GetTargetPretestMovePosition() && !rec->GetTargetPretestAttackPosition() && !rec->GetUnitPretest_CanTransport() && strcmp(rec->GetEventName(), "ExpelOrder") != 0))
 	{
 		if(strcmp(rec->GetEventName(),"DisbandArmyOrder")==0)
 		{
@@ -1833,6 +1833,23 @@ bool ControlPanelWindow::OrderDeliveryClick(const MapPoint &pos)
 	}
 
 	ORDER_TEST test=army->TestOrderHere(m_currentOrder,pos);
+
+	if (strcmp(m_currentOrder->GetEventName(), "ExpelOrder") == 0 &&
+	    army->RetPos().IsNextTo(pos))
+	{
+		if (test == ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT)
+		{
+			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ExpelOrder,
+			                       GEA_Army, army.m_id,
+			                       GEA_MapPoint, pos, GEA_End);
+		}
+		else
+		{
+			g_soundManager->AddGameSound(GAMESOUNDS_ILLEGAL_SPECIAL);
+		}
+		ClearTargetingMode();
+		return true;
+	}
 
 	if (test!=ORDER_TEST_INVALID_TARGET)
 		g_cursorManager->SetCursor(CURSORINDEX_MOVE);

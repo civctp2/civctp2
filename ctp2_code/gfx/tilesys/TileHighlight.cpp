@@ -242,18 +242,48 @@ void TiledMap::DrawLegalMove
 	aui_Surface *	pSurface
 )
 {
-	if (!(g_selected_item->GetIsPathing() &&	// path available?
-	      ReadyToDraw()
-	     )
-	   )
-	{
+	if (!ReadyToDraw())
 		return;
-	}
+
 	// check that an army is selected
 	PLAYER_INDEX	pIndex;
 	ID				id;
 	SELECT_TYPE		sType;
 	g_selected_item->GetTopCurItem(pIndex, id, sType);
+
+	const OrderRecord *order = g_controlPanel ? g_controlPanel->GetCurrentOrder() : NULL;
+	if (sType == SELECT_TYPE_LOCAL_ARMY && order &&
+	    g_controlPanel->GetTargetingMode() == CP_TARGETING_MODE_ORDER_PENDING &&
+	    strcmp(order->GetEventName(), "ExpelOrder") == 0)
+	{
+		Army army(id);
+		MapPoint target;
+		if (army.IsValid() && GetMouseTilePos(target) && army->RetPos().IsNextTo(target))
+		{
+			MapPoint start = army->RetPos();
+			if (TileIsVisible(start.x, start.y) && TileIsVisible(target.x, target.y))
+			{
+				sint32 x1, y1, x2, y2;
+				maputils_MapXY2PixelXY(start.x, start.y, &x1, &y1);
+				maputils_MapXY2PixelXY(target.x, target.y, &x2, &y2);
+				const sint32 xoffset = static_cast<sint32>(k_TILE_PIXEL_WIDTH * m_scale / 2);
+				const sint32 yoffset = static_cast<sint32>(k_TILE_PIXEL_HEIGHT * m_scale);
+				const ORDER_TEST test = army->TestOrderHere(order, target);
+				const COLOR color = test == ORDER_TEST_OK ? k_TURN_COLOR_GO
+				                  : test == ORDER_TEST_NO_MOVEMENT ? k_TURN_COLOR_WAIT
+				                  : k_TURN_COLOR_STOP;
+				primitives_ClippedLine16(*pSurface, x1 + xoffset, y1 + yoffset,
+				                        x2 + xoffset, y2 + yoffset,
+				                        g_colorSet->GetColor(color), LF_ANTI_ALIASED);
+				AddDirtyTileToMix(start);
+				AddDirtyTileToMix(target);
+			}
+			return;
+		}
+	}
+
+	if (!g_selected_item->GetIsPathing())
+		return;
 
 	// Probably there is a more elegant way to do it for the city pathing
 	// but since it is a debug tool I leave it like this.

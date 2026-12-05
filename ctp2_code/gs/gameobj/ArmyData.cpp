@@ -2603,45 +2603,41 @@ ORDER_RESULT ArmyData::SueFranchise(const MapPoint &point)
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
+bool ArmyData::CanExpelTarget(const MapPoint &point, bool checkMovement) const
+{
+	if (!point.IsValid() || !m_pos.IsNextTo(point))
+		return false;
+
+	Cell *cell = g_theWorld->GetCell(point);
+	if (!cell || cell->GetNumUnits() == 0 || cell->UnitArmy()->GetOwner() == m_owner)
+		return false;
+
+	// An ineligible unit protects the entire stack from expulsion.
+	bool visibleTarget = false;
+	for (sint32 i = 0; i < cell->GetNumUnits(); ++i)
+	{
+		const Unit &unit = cell->AccessUnit(i);
+		if (!unit.CanBeExpelled())
+			return false;
+		if (unit.GetVisibility() & (1u << m_owner))
+			visibleTarget = true;
+	}
+	return visibleTarget && (!checkMovement || CanExpel());
+}
+
 ORDER_RESULT ArmyData::Expel(const MapPoint &point)
 {
+	if (!CanExpelTarget(point))
+		return ORDER_RESULT_ILLEGAL;
+
 	Cell *cell = g_theWorld->GetCell(point);
-
-	if (!cell || !point.IsNextTo(m_pos))
-	{
-		return ORDER_RESULT_ILLEGAL;
-	}
-
 	sint32 i, n = cell->GetNumUnits();
-	if(n > 0)
-	{
-		// If at least one unit on a tile cannot be expelled, then none can be. -Maq
-		for(i = 0; i < n; i++)
-		{
-			if(!cell->AccessUnit(i).CanBeExpelled())
-				return ORDER_RESULT_ILLEGAL;
-		}
-
-		if(cell->UnitArmy()->GetOwner() == m_owner)
-			return ORDER_RESULT_ILLEGAL;
-	}
-	else
-	{
-		return ORDER_RESULT_ILLEGAL;
-	}
-
 	sint32 numToExpel = 0;
-	for(i = 0; i < n; i++)
+	for (i = 0; i < n; ++i)
 	{
-		if(cell->AccessUnit(i).CanBeExpelled() &&
-		   cell->AccessUnit(i).GetVisibility() & (1 << m_owner))
-		{
-			numToExpel++;
-		}
+		if (cell->AccessUnit(i).GetVisibility() & (1u << m_owner))
+			++numToExpel;
 	}
-
-	if(numToExpel < 1)
-		return ORDER_RESULT_ILLEGAL;
 
 	//InformAI(UNIT_ORDER_EXPEL, point);//does nothing here but could be implemented
 
@@ -11039,6 +11035,16 @@ ORDER_TEST ArmyData::TestOrderHere(const OrderRecord * order_rec, const MapPoint
 {
 	Assert(g_player[m_owner]);
 	bool        can_afford      = (g_player[m_owner]->GetGold() >= order_rec->GetGold());
+
+	if (strcmp(order_rec->GetEventName(), "ExpelOrder") == 0 && m_pos.IsNextTo(pos))
+	{
+		if (g_theWorld->GetOwner(pos) != m_owner || !CanExpelTarget(pos))
+			return ORDER_TEST_INVALID_TARGET;
+		if (!can_afford)
+			return ORDER_TEST_LACKS_GOLD;
+		return CanPerformSpecialAction() && CanExpelTarget(pos, true)
+		     ? ORDER_TEST_OK : ORDER_TEST_NO_MOVEMENT;
+	}
 
 	// order_rec:: range = 0 (army must be on top of tile) or range = 1 (can execute order from adjacent tile)
 	sint32      range           = 0;
