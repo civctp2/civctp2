@@ -612,7 +612,7 @@ void UnitControlPanel::UpdateTransportSelectionDisplay()
 				button->Show();
 				if (index >= cargoList->Num())
 				{
-					if (m_transportSelectionCargo[index] != 0)
+					if (m_transportSelectionCargo[index] != 0 || !button->IsDisabled())
 					{
 						button->SetImage(NULL, 0);
 						button->SetImage(NULL, 1);
