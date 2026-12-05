@@ -2528,6 +2528,11 @@ void CtpAi::ExecuteOpportunityActions(const PLAYER_INDEX player)
 			ExpellAdjacentUnits(army);
 		}
 
+		if(army->NumOrders() == 0)
+		{
+			StrikeAdjacentWeakEnemy(army);
+		}
+
 		// If we don't have anything to do then we may refuel, otherwise we do something and crash
 		if (army->GetMinFuel() != 0x7fffffff &&
 			army->GetOrder(0) == NULL)
@@ -2951,6 +2956,70 @@ void CtpAi::BombardNearbyEnemies(const Army & army, const sint32 & max_rge)
 					}
 				}
 			}
+		}
+	}
+}
+
+// An army in one of our cities attacks an enemy army on an adjacent tile
+// that it clearly outmatches, as long as the city keeps other defenders.
+// The goals never do it: the units in a city belong to its garrison
+// (GOAL_GARRISON outranks GOAL_ATTACK), so a lone pirate or raider next to
+// a well defended city was left alone (scenario test ai_attack_pirate).
+void CtpAi::StrikeAdjacentWeakEnemy(const Army & army)
+{
+	PLAYER_INDEX const playerId = army->GetOwner();
+	Player * player_ptr = g_player[playerId];
+	if (player_ptr == NULL)
+		return;
+
+	MapPoint const pos = army->RetPos();
+	if (g_theWorld->GetCity(pos).m_id == 0)
+		return;
+
+	// Somebody stays in the city
+	if (g_theWorld->GetCell(pos)->GetNumUnits() <= army->Num())
+		return;
+
+	if (army->HasCargo())
+		return;
+
+	float attack, defense, ranged, land_bombard, water_bombard, air_bombard, value;
+	sint8 defenders, ranged_units;
+	army->ComputeStrength(attack, defense, ranged, defenders, ranged_units,
+	                      land_bombard, water_bombard, air_bombard, value, false);
+	if (attack <= 0.0f)
+		return;
+
+	MapPoint adj;
+	for (sint8 dir = 0; dir < (sint8) NOWHERE; dir++)
+	{
+		if (!pos.GetNeighborPosition((WORLD_DIRECTION)dir, adj))
+			continue;
+
+		Cell * cell = g_theWorld->GetCell(adj);
+		if (cell->GetNumUnits() <= 0 || g_theWorld->GetCity(adj).m_id != 0)
+			continue;
+
+		CellUnitList * enemy = cell->UnitArmy();
+		PLAYER_INDEX const enemyId = enemy->GetOwner();
+		if (enemyId == playerId
+		|| !enemy->IsVisible(playerId)
+		|| !player_ptr->HasWarWith(enemyId))
+			continue;
+
+		float e_attack, e_defense, e_ranged, e_land, e_water, e_air, e_value;
+		sint8 e_defenders, e_ranged_units;
+		enemy->ComputeStrength(e_attack, e_defense, e_ranged, e_defenders, e_ranged_units,
+		                       e_land, e_water, e_air, e_value, false);
+
+		if (attack >= 3.0f * e_defense)
+		{
+			g_gevManager->AddEvent(GEV_INSERT_Tail,
+			                       GEV_MoveToOrder,
+			                       GEA_Army, army.m_id,
+			                       GEA_Direction, dir,
+			                       GEA_End);
+			return;
 		}
 	}
 }

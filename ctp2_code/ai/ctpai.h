@@ -135,6 +135,7 @@ private:
 
 	static void BombardNearbyEnemies(const Army & army, const sint32 & max_rge);
 	static void ExpellAdjacentUnits(const Army & army);
+	static void StrikeAdjacentWeakEnemy(const Army & army);
 
 	static bool GetNearestAircraftCarrier(const Army & army, MapPoint & carrier_pos, double & distance);
 
