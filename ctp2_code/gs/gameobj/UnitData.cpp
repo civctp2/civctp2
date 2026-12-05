@@ -2746,7 +2746,21 @@ uint32 UnitData::GetVisibility() const
 
 	if (g_god) return 0xFFFFFFFF;
 
-	return m_visibility | m_temp_visibility;
+	uint32 visibility = m_visibility | m_temp_visibility;
+	// A city is visible while its tile is in sight, even when only an installation provides vision.
+	if (IsCity() && m_pos.IsValid())
+	{
+		for (PLAYER_INDEX player = 0; player < k_MAX_PLAYERS; ++player)
+		{
+			const uint32 playerMask = 1u << player;
+			if (!(visibility & playerMask) && g_player[player] && g_player[player]->m_vision &&
+				g_player[player]->IsVisible(m_pos))
+			{
+				visibility |= playerMask;
+			}
+		}
+	}
+	return visibility;
 }
 
 void UnitData::UndoVision()
