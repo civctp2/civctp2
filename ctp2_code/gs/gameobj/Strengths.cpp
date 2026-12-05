@@ -46,6 +46,9 @@
 #include "newturncount.h"
 #include "SelItem.h"
 #include "buildingutil.h"
+#include "network.h"
+
+#include <algorithm>
 
 Strengths::Strengths(sint32 owner)
 {
@@ -92,20 +95,47 @@ void Strengths::Serialize(CivArchive &archive)
 	}
 }
 
-void Strengths::Calculate()
+sint32 Strengths::GetHistoryRound()
+{
+	if (!g_selected_item || !g_player)
+		return 0;
+
+	// Player zero starts each game round, even when a LAN player's turn count lags.
+	if (g_network.IsActive() && g_player[PLAYER_INDEX_VANDALS])
+		return g_player[PLAYER_INDEX_VANDALS]->GetCurRound();
+
+	return NewTurnCount::GetCurrentRound();
+}
+
+sint32 Strengths::GetLastRecordedRound() const
+{
+	return m_strengthRecords[STRENGTH_CAT_KNOWLEDGE].Num() - 1;
+}
+
+void Strengths::SetTurnStrength(STRENGTH_CAT category, sint32 round, sint32 strength)
+{
+	auto &records = m_strengthRecords[category];
+	const sint32 previous = records.Num() ? records.GetLast() : 0;
+	while (records.Num() <= round)
+		records.Insert(previous);
+	records[round] = strength;
+}
+
+void Strengths::Calculate(sint32 round)
 {
 	for(sint32 i = STRENGTH_CAT_NONE + 1; i < STRENGTH_CAT_MAX; i++)
 	{
+		sint32 strength = 0;
 		switch(i)
 		{
 			case STRENGTH_CAT_KNOWLEDGE:
-				m_strengthRecords[i].Insert(g_player[m_owner]->GetKnowledgeStrength());
+				strength = g_player[m_owner]->GetKnowledgeStrength();
 				break;
 			case STRENGTH_CAT_MILITARY:
-				m_strengthRecords[i].Insert(g_player[m_owner]->GetMilitaryStrength());
+				strength = g_player[m_owner]->GetMilitaryStrength();
 				break;
 			case STRENGTH_CAT_POLLUTION:
-				m_strengthRecords[i].Insert(g_player[m_owner]->GetCurrentPollution()) ;
+				strength = g_player[m_owner]->GetCurrentPollution();
 				break;
 			case STRENGTH_CAT_TRADE:
 			{
@@ -117,52 +147,61 @@ void Strengths::Calculate()
 				// it indirectly from per-city gold values.
 				DPRINTF(k_DBG_AI, ("Strengths::Calculate: player %d turn %d STRENGTH_CAT_TRADE = %d\n",
 				        m_owner, NewTurnCount::GetCurrentRound(), tradeStrength));
-				m_strengthRecords[i].Insert(tradeStrength);
+				strength = tradeStrength;
 				break;
 			}
 			case STRENGTH_CAT_GOLD:
-				m_strengthRecords[i].Insert(g_player[m_owner]->m_gold->GetIncome());
+				strength = g_player[m_owner]->m_gold->GetIncome();
 				break;
 			case STRENGTH_CAT_POPULATION:
-				m_strengthRecords[i].Insert(g_player[m_owner]->GetTotalPopulation());
+				strength = g_player[m_owner]->GetTotalPopulation();
 				break;
 			case STRENGTH_CAT_CITIES:
-				m_strengthRecords[i].Insert(g_player[m_owner]->m_all_cities->Num());
+				strength = g_player[m_owner]->m_all_cities->Num();
 				break;
 			case STRENGTH_CAT_GEOGRAPHICAL:
-				m_strengthRecords[i].Insert(g_player[m_owner]->GetLandArea());
+				strength = g_player[m_owner]->GetLandArea();
 				break;
 			case STRENGTH_CAT_SPACE:
-				m_strengthRecords[i].Insert(g_player[m_owner]->GetSpaceStrength());
+				strength = g_player[m_owner]->GetSpaceStrength();
 				break;
 			case STRENGTH_CAT_UNDERSEA:
-				m_strengthRecords[i].Insert(g_player[m_owner]->GetUnderseaStrength());
+				strength = g_player[m_owner]->GetUnderseaStrength();
 				break;
 
 			case STRENGTH_CAT_UNITS:
-				m_strengthRecords[i].Insert(GetTotalUnitCost());
+				strength = GetTotalUnitCost();
 				break;
 			case STRENGTH_CAT_BUILDINGS:
-				m_strengthRecords[i].Insert(GetTotalBuildingCost());
+				strength = GetTotalBuildingCost();
 				break;
 			case STRENGTH_CAT_WONDERS:
-				m_strengthRecords[i].Insert(GetTotalWonderCost());
+				strength = GetTotalWonderCost();
 				break;
 			case STRENGTH_CAT_PRODUCTION:
-				m_strengthRecords[i].Insert(GetTotalProduction());
+				strength = GetTotalProduction();
 				break;
 			default:
 				Assert(FALSE);
 				break;
 		}
+
+		if (round >= 0)
+			SetTurnStrength(static_cast<STRENGTH_CAT>(i), round, strength);
+		else
+			m_strengthRecords[i].Insert(strength);
 	}
 }
 
 sint32 Strengths::GetStrength(STRENGTH_CAT category) const
 {
-	return m_strengthRecords[category].Num()
-		   ? m_strengthRecords[category].GetLast()
-		   : 0;
+	const auto &records = m_strengthRecords[category];
+	if (records.Num() == 0)
+		return 0;
+
+	const sint32 last = records.Num() - 1;
+	const sint32 round = g_network.IsActive() ? std::min(last, GetHistoryRound()) : last;
+	return records[round];
 }
 
 sint32 Strengths::GetTurnStrength(STRENGTH_CAT category, sint32 turn) const

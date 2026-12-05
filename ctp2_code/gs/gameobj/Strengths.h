@@ -35,6 +35,8 @@ private:
 
 	SimpleDynamicArray<sint32> m_strengthRecords[STRENGTH_CAT_MAX];
 
+	void SetTurnStrength(STRENGTH_CAT category, sint32 round, sint32 strength);
+
 	friend class NetStrengths;
 	friend class NetFullStrengths;
 	friend class Network;
@@ -46,7 +48,9 @@ public:
 	~Strengths();
 	void Serialize(CivArchive &archive);
 
-	void Calculate();
+	void Calculate(sint32 round = -1);
+	static sint32 GetHistoryRound();
+	sint32 GetLastRecordedRound() const;
 	sint32 GetStrength(STRENGTH_CAT category) const;
 	sint32 GetTurnStrength(STRENGTH_CAT category, sint32 turn) const;
 
