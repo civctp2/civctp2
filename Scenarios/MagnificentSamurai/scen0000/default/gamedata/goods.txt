@@ -692,7 +692,7 @@ TERRAIN_WHITE_HILL_GOOD_THREE {
    Food 0
    Production 0
    Probability 0.25
-   Icon ICON_GOOD_WHITE_HILL_THREE
+   Icon ICON_GOOD_WHITE_HILL_TWO
 }
 
 # Emeralds #52
