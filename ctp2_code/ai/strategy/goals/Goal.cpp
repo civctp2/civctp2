@@ -1430,12 +1430,22 @@ void Goal::Remove_Matches()
 
 void Goal::Remove_Match(const Agent_ptr & agent)
 {
-	for
-	(
-	    Plan_List::iterator match_iter  = m_matches.begin();
-	                        match_iter != m_matches.end();
-	                      ++match_iter
-	)
+	// Was "erase the first match, then return" - left any OTHER duplicate
+	// Plan for this same agent still sitting in m_matches. Confirmed root
+	// cause of the Add_Match duplicate-guard assert (Goal.cpp's own
+	// DUPEMATCHDIAG, see transfergoalfrom_stale_agent_pointer memory): once
+	// an agent somehow gets 2+ Plan entries in one goal's m_matches, this
+	// function's caller (Process_Agent_Changes, right before `delete
+	// theAgent`) only ever purged the first one - the Agent object was then
+	// deleted while a stale second Plan still pointed at it. The freed
+	// address gets reused by a later, unrelated Agent, which then
+	// "collides" with that dangling Plan the instant it's added anywhere.
+	// Removing every match for this agent (not just the first) closes that
+	// resurrection path, and also explains why long-lived siege goals'
+	// m_matches kept growing unbounded (100+ entries) - stale duplicates
+	// were never fully cleaned up, only ever added to.
+	Plan_List::iterator match_iter = m_matches.begin();
+	while(match_iter != m_matches.end())
 	{
 		if(agent == match_iter->Get_Agent())
 		{
@@ -1445,9 +1455,11 @@ void Goal::Remove_Match(const Agent_ptr & agent)
 				Rollback_Agent(agent);
 			}
 
-			m_matches.erase(match_iter);
-
-			return;
+			match_iter = m_matches.erase(match_iter);
+		}
+		else
+		{
+			++match_iter;
 		}
 	}
 }
