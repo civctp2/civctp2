@@ -1459,8 +1459,11 @@ void Network::SetReady(uint16 id)
 			chunkPackets.AddTail(new NetInstallation(g_player[p]->m_allInstallations->Access(i).AccessData()));
 		}
 
-		chunkPackets.AddTail( new NetInfo(NET_INFO_CODE_GOLD,
-											  p, g_player[p]->m_gold->GetLevel()));
+		// Research progress is separate from NetPlayer/NetResearch. Restore it
+		// with gold before the joining/resynchronizing client starts its turn.
+		chunkPackets.AddTail(new NetInfo(NET_INFO_CODE_GOLD_SCIENCE,
+		                                p, g_player[p]->m_gold->GetLevel(),
+		                                g_player[p]->GetCurrentScienceLevel()));
 
 		chunkPackets.AddTail(new NetReadiness(g_player[p]->m_readiness));
 
