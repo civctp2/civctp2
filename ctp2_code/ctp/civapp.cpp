@@ -95,6 +95,8 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "TerrImproveData.h"
+#include "TerrImprove.h"
 #include "civapp.h"
 
 #include "AdvanceBranchRecord.h"
@@ -1808,6 +1810,25 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 	Splash::Cleanup();
 
 	g_theProgressWindow->StartCountingTo( 690 );
+
+	// Older autosaves can precede completion events queued at the end of the build phase.
+	if (archive && !g_network.IsClient())
+	{
+		for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+		{
+			if (!g_player[player])
+				continue;
+			DynamicArray<TerrainImprovement> *improvements = g_player[player]->GetAllTileimpsList();
+			for (sint32 i = 0; i < improvements->Num(); ++i)
+			{
+				TerrainImprovement improvement = improvements->Access(i);
+				if (improvement.IsValid() && improvement.GetData()->IsBuilding() &&
+				    improvement.GetData()->GetCompletion() <= 0)
+					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ImprovementComplete,
+					                       GEA_Improvement, improvement, GEA_End);
+			}
+		}
+	}
 
 	m_gameLoaded = TRUE;
 	g_gevManager->Resume();

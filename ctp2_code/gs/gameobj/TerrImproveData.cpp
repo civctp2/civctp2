@@ -215,7 +215,8 @@ BOOL TerrainImprovementData::AddTurn(sint32 turns)
 	}
 	else{
 
-		g_gevManager->AddEvent(GEV_INSERT_Tail,
+		// Finish before the build-phase autosave can retain a ready but unfinished job.
+		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
 							   GEV_ImprovementComplete,
 							   GEA_Improvement, TerrainImprovement(m_id),
 							   GEA_End);
