@@ -11539,15 +11539,7 @@ void ArmyData::PerformOrderHere(const OrderRecord * order_rec, const Path * path
 					}
 				}
 			}
-			else // Bombard now?
-			{
-				g_gevManager->AddEvent(priority,
-				                       static_cast<GAME_EVENT>(game_event),
-				                       GEA_Army, Army(m_id),
-				                       GEA_MapPoint, target_pos,
-				                       GEA_End
-				                      );
-			}
+
 		}
 	}
 	else
