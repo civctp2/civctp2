@@ -44,9 +44,11 @@
 #include "ObjPool.h"
 #include "TerrImprove.h"
 #include "TerrImprovePool.h"
+#include "TerrainImprovementRecord.h"
 #include "tiledmap.h"
 #include "TileInfo.h"
 #include "TradeDynArr.h"
+#include "TradePool.h"
 #include "World.h"
 
 #define SEND_MOVE_COST
@@ -115,9 +117,11 @@ void NetCellData::Unpacketize(uint16 id, uint8* buf, uint16 size)
 	{
 		uint32 id;
 		PULLLONG(id);
-		if (    ((id & k_ID_TYPE_MASK) == k_BIT_GAME_OBJ_TYPE_UNFINISHED_IMPROVEMENT)
-		     && g_theUnfinishedImprovementPool->IsValid(id)
-		   )
+		uint32 const type = id & k_ID_TYPE_MASK;
+		if ((type == k_BIT_GAME_OBJ_TYPE_TRADE_ROUTE && g_theTradePool->IsValid(id)) ||
+		    (type == k_BIT_GAME_OBJ_TYPE_UNFINISHED_IMPROVEMENT && g_theUnfinishedImprovementPool->IsValid(id)) ||
+		    (type == k_BIT_GAME_OBJ_TYPE_BUILT_IMPROVEMENT &&
+		     (id & k_ID_KEY_MASK) < static_cast<uint32>(g_theTerrainImprovementDB->NumRecords())))
 		{
 			m_cell->m_objects->Insert(id);
 		}
