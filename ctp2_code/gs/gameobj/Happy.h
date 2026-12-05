@@ -206,6 +206,7 @@ class Happy
 		void ResetCrime(CityData *cd, double target_happiness);
 		double GetGreedyPopHappiness(CityData &cd);
 
+		sint32 GetFullHappinessTurns() const { return m_fullHappinessTurns; }
 		void SetFullHappinessTurns(sint32 turns);
 		void Serialize(CivArchive &archive);
 

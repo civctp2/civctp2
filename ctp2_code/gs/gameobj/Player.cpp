@@ -1520,9 +1520,26 @@ void Player::CalcAllHappiness()
 
 bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 {
+	sint32 fullHappinessTurns = 0;
+	if(wonderutil_GetTemporaryFullHappiness(m_builtWonders) > 0)
+	{
+		// Only existing cities can supply the empire's remaining celebration.
+		for(sint32 i = 0; i < m_all_cities->Num(); ++i)
+		{
+			Happy *happy = m_all_cities->Access(i).CD()->GetHappy();
+			fullHappinessTurns = std::max(fullHappinessTurns, happy->GetFullHappinessTurns());
+		}
+	}
+
 	m_all_cities->Insert(u);
 
 	u.CalcHappiness(true);
+	if(fullHappinessTurns > 0)
+	{
+		// Joining the empire must not consume a turn or restart the effect.
+		u.SetFullHappinessTurns(fullHappinessTurns);
+		u.CalcHappiness(false);
+	}
 	CalcAllHappiness();
 
 	MapPoint pos;
