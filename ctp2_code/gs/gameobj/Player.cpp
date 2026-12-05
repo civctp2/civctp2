@@ -1507,11 +1507,23 @@ Unit Player::CreateCity(
 	return u;
 }
 
+void Player::CalcAllHappiness()
+{
+	// Refresh city totals without advancing timers or rolling for riots.
+	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+	{
+		Unit city = m_all_cities->Access(i);
+		if (city.IsValid() && city.IsCity())
+			city.CalcHappiness(false);
+	}
+}
+
 bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 {
 	m_all_cities->Insert(u);
 
 	u.CalcHappiness(true);
+	CalcAllHappiness();
 
 	MapPoint pos;
 	u.GetPos(pos);
@@ -1589,6 +1601,7 @@ bool Player::RemoveCityReferenceFromPlayer(const Unit &killme,  CAUSE_REMOVE_CIT
 	}
 
 	m_all_cities->DelIndex(killme_index);
+	CalcAllHappiness();
 
 	if(g_isCheatModeOn && m_all_cities->Num() < 1)
 	{

@@ -628,15 +628,15 @@ void Happy::CalcHappiness(CityData &cd, bool projectedOnly,
 	}
 
 	m_happiness += CalcSize(cd, p);
+	// City ownership can change within a turn; projections need the current count.
+	m_happiness += CalcTooManyCities(p, isFirstPass);
 	if(isFirstPass)
 	{
-		m_happiness += CalcTooManyCities(p);
 		m_happiness += CalcConquestDistress(cd, p);
 		m_happiness += CalcDistanceFromCapitol(cd, p);
 	}
 	else
 	{
-		m_happiness += m_too_many_cities;
 		m_happiness += m_conquest_distress;
 		m_happiness += m_empire_dist;
 	}

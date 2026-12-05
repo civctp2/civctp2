@@ -9204,6 +9204,7 @@ void CityData::AdjustSizeIndices()
 
 void CityData::ChangePopulation(sint32 delta)
 {
+	const bool hadPopulation = m_population > 0;
 	m_population                 += delta;
 	m_numSpecialists[POP_WORKER] += (sint16) delta;
 
@@ -9227,6 +9228,10 @@ void CityData::ChangePopulation(sint32 delta)
 	ProcessAllResources();
 	//CalculateGrowthRate();
 	//ProcessProduction(true);
+
+	// Founding and abandonment cross the population threshold used by the city limit.
+	if (hadPopulation != (m_population > 0))
+		g_player[m_owner]->CalcAllHappiness();
 
 	UpdateSprite();
 
