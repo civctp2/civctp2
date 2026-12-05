@@ -615,13 +615,10 @@ bool ui_CheckForScroll(void)
 	static sint32   smoothY                     = 0;
 	static bool     scrolled_last_time          = false;
 	static uint32   scroll_start;
+	static sint32   keyboardScrollSteps         = 0;
 
 //	const int       k_MAX_SMOOTH_SCROLL         = 64;
 	const int       k_TICKS_PER_ACCELERATION    = 50;
-	/* Limit the number of scroll actions per second. */
-	const int       k_NUMBER_OF_SCROLL_ACTIONS  = 20;
-	const int       k_TICKS_PER_SCROLL          = 1000 / k_NUMBER_OF_SCROLL_ACTIONS;
-
 	sint32	deltaX = 0,
 			deltaY = 0;
 
@@ -675,10 +672,12 @@ bool ui_CheckForScroll(void)
 			if (deltaX)
 				deltaY = 0;
 
-			if(scrolled_last_time) {
+			if (keyboardScrollSteps >= g_theProfileDB->GetKeyboardScrollSteps()) {
+				keyboardScrollSteps = 0;
 				scrolled_last_time = false;
 				return false;
 			}
+			++keyboardScrollSteps;
 			scrolled_last_time = true;
 
 			g_tiledMap->SetScrolling(true);
@@ -686,9 +685,11 @@ bool ui_CheckForScroll(void)
 
 			return true;
 		}
+		keyboardScrollSteps = 0;
 	}
 	else
 	{
+		keyboardScrollSteps = 0;
 		if (x<4)
 		{
 			deltaX = -1;
@@ -775,7 +776,8 @@ bool ui_CheckForScroll(void)
 		if (g_smoothScroll) // This is some unfinished work, but would be nice to get it working
 			g_tiledMap->ScrollMapSmooth(smoothX, smoothY);
 		else {
-			if ((s_scrollcurtick - s_lastscrolltick) > k_TICKS_PER_SCROLL) {
+			const uint32 scrollIntervalMs = static_cast<uint32>(g_theProfileDB->GetMouseScrollIntervalMs());
+			if ((s_scrollcurtick - s_lastscrolltick) > scrollIntervalMs) {
 				s_lastscrolltick = GetTickCount();
 				g_tiledMap->ScrollMap(deltaX, deltaY);
 			}
