@@ -1269,8 +1269,11 @@ void SelectedItem::MoveArmyClick(const MapPoint &pos, const aui_MouseEvent *data
 				return;
 			}
 
+			// A loaded ship enters its own port without unloading its cargo.
+			const Unit city = g_theWorld->GetCity(pos);
 			if ((unit.GetMovementTypeSea() || unit.GetMovementTypeShallowWater()) &&
-				g_theWorld->IsLand(pos)
+				g_theWorld->IsLand(pos) &&
+				(!city.IsValid() || city.GetOwner() != player)
 			   )
 			{
 				if(g_player[player]->IsHuman())
@@ -1409,8 +1412,11 @@ void SelectedItem::ActionClick(const MapPoint &pos, const aui_MouseEvent *data, 
 				(unit.GetNumCarried() > 0)
 			   )
 			{
+				// A loaded ship enters its own port without unloading its cargo.
+				const Unit city = g_theWorld->GetCity(pos);
 				if((unit.GetMovementTypeSea() || unit.GetMovementTypeShallowWater()) &&
-					(g_theWorld->IsLand(pos))
+					(g_theWorld->IsLand(pos)) &&
+					(!city.IsValid() || city.GetOwner() != player)
 				   )
 				{
 					if(g_player[player]->IsHuman())
