@@ -1005,7 +1005,10 @@ AUI_ERRCODE UnitControlPanel::FuelBarDrawCallback(ctp2_Static * control, aui_Sur
 		bool isLocked = false;
 		if (!buffer)
 		{
-			surface->Lock(&rect, (LPVOID*) &buffer, 0);
+			// Drawing primitives use coordinates relative to the whole surface.
+			AUI_ERRCODE err = surface->Lock(NULL, (LPVOID*) &buffer, 0);
+			if (err != AUI_ERRCODE_OK)
+				return err;
 			isLocked = true;
 		}
 
