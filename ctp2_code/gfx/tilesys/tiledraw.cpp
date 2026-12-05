@@ -4579,7 +4579,8 @@ void TiledMap::DrawChatText()
 	{
 		if(m_font)
 		{
-			sint32 height = m_font->GetMaxHeight();
+			aui_BitmapFont *chatFont = m_chatFont ? m_chatFont : m_font;
+			sint32 height = std::max(m_font->GetMaxHeight(), chatFont->GetMaxHeight());
 			sint32 x = 150;
 			sint32 y = k_NUM_CHAT_LINES * height + 100;
 			RECT rect;
@@ -4621,14 +4622,14 @@ void TiledMap::DrawChatText()
 			PointerList<ChatText>::Walker walk(&g_network.GetChatList()->m_list);
 			for(; walk.IsValid() && c < k_NUM_CHAT_LINES; walk.Next(), c++)
 			{
-				rect.right = rect.left + m_font->GetStringWidth(walk.GetObj()->m_text);
+				rect.right = rect.left + chatFont->GetStringWidth(walk.GetObj()->m_text);
 				m_chatRect.right = std::max(m_chatRect.right, rect.right);
 				rect.top -= height;
 				m_chatRect.top -= height;
 				COLOR      color = g_colorSet->ComputePlayerColor(walk.GetObj()->m_sender);
-				m_font->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(COLOR_BLACK), 0);
+				chatFont->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(COLOR_BLACK), 0);
 				OffsetRect(&rect, -1, -1);
-				m_font->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(color), 0);
+				chatFont->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(color), 0);
 				OffsetRect(&rect, 1, 1);
 				rect.bottom -= height;
 			}

@@ -96,13 +96,16 @@ public:
 		const MBCHAR * ttffile,
 		sint32 pointSize,
 		sint32 bold,
-		sint32 italic );
+		sint32 italic,
+		uint32 codePage = 0 );
 	static void DescriptorToAttributes(
 		const MBCHAR * in,
 		MBCHAR ttffile[ MAX_PATH + 1 ],
 		sint32 *pointSize,
 		sint32 *bold,
-		sint32 *italic );
+		sint32 *italic,
+		uint32 *codePage = NULL );
+	static uint32 GetSingleByteAnsiCodePage();
 
 protected:
 	aui_BitmapFont() : aui_Base() {}
@@ -253,6 +256,7 @@ protected:
 	sint32		m_pointSize;
 	sint32		m_bold;
 	sint32		m_italic;
+	uint16		m_charCodes[256];
 
 	tech_WLList<aui_Surface *> *m_surfaceList;
 

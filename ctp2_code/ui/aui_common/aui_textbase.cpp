@@ -233,6 +233,7 @@ AUI_ERRCODE aui_TextBase::InitCommon(
 	m_textpointsize = fontsize;
 	m_textbold = bold;
 	m_textitalic = italic;
+	m_textCodePage = 0;
 
 	if ( text )
 	{
@@ -346,6 +347,13 @@ void aui_TextBase::SetTextFontSize( sint32 pointSize )
 }
 
 
+void aui_TextBase::SetTextFontCodePage(uint32 codePage)
+{
+	m_textCodePage = codePage;
+	m_textreload = TRUE;
+}
+
+
 void aui_TextBase::SetTextBold( sint32 bold )
 {
 	m_textbold = bold;
@@ -372,7 +380,8 @@ void aui_TextBase::TextReloadFont( void )
 		m_textttffile,
 		m_textpointsize,
 		m_textbold,
-		m_textitalic );
+		m_textitalic,
+		m_textCodePage );
 
 	m_textfont = g_ui->LoadBitmapFont( descriptor );
 	Assert( m_textfont != NULL );

@@ -593,6 +593,7 @@ protected:
 
 	PLAYER_INDEX    m_oldPlayer;
 	aui_BitmapFont	*m_font;
+	aui_BitmapFont	*m_chatFont;
 	MBCHAR			m_fortifyString[4];
 
 	sint32			m_gridWidth;

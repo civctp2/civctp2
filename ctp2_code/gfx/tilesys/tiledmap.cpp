@@ -212,6 +212,7 @@ TiledMap::TiledMap(MapPoint &size)
 	m_nextPlayer            (false),
 	m_oldPlayer             (PLAYER_INDEX_INVALID),
 	m_font                  (NULL),
+	m_chatFont              (NULL),
 	m_gridWidth             (0),
 	m_gridHeight            (0),
 	m_one_over_gridWidth    (1.0f),
@@ -256,6 +257,16 @@ TiledMap::TiledMap(MapPoint &size)
 		Assert(m_font);
 		m_font->SetPointSize(atoi(fontSizeString));
 
+		uint32 codePage = aui_BitmapFont::GetSingleByteAnsiCodePage();
+		if (codePage)
+		{
+			MBCHAR descriptor[k_AUI_BITMAPFONT_MAXDESCLEN + 1];
+			aui_BitmapFont::AttributesToDescriptor(descriptor, m_font->GetTTFFile(),
+				m_font->GetPointSize(), m_font->GetBold(), m_font->GetItalic(), codePage);
+			m_chatFont = g_c3ui->LoadBitmapFont(descriptor);
+			Assert(m_chatFont);
+		}
+
 		const MBCHAR *    fString         = stringTable->GetString(2);
 		strncpy(m_fortifyString, fString, 3);
 	}
@@ -267,6 +278,10 @@ TiledMap::~TiledMap()
 {
 	DeleteGrid();
 
+	if (g_c3ui && m_chatFont)
+	{
+		g_c3ui->UnloadBitmapFont(m_chatFont);
+	}
 	if (g_c3ui && m_font)
 	{
 		g_c3ui->UnloadBitmapFont(m_font);
