@@ -391,6 +391,14 @@ void LineGraph::DrawLines(int eventsOfset)
     Assert(m_ymin <= m_ymax);
 	if(m_graphType == GRAPH_TYPE_LINE)
 	{
+		// The frame includes its left and top pixels and ends at right - 1 and bottom - 1.
+		const sint32 left = m_graphRect.left + 1;
+		const sint32 right = m_graphRect.right - 2;
+		const sint32 top = m_graphRect.top + 1;
+		const sint32 bottom = m_graphRect.bottom - 2;
+		if (left > right || top > bottom)
+			return;
+
 		for (i=0; i<m_numLines; i++) {
 			bool first = true;
 			for (j=0; j<m_numSamples; j++)
@@ -401,8 +409,9 @@ void LineGraph::DrawLines(int eventsOfset)
 				sint32 num = m_numSamples-1;
 				if (num == 0) num = 1;
 
-				xpos = m_graphRect.left + ((m_graphRect.right-m_graphRect.left) * j) / num;
-				ypos = (sint32)(m_graphRect.bottom - ((point-m_ymin) / (m_ymax - m_ymin)) * (m_graphRect.bottom - m_graphRect.top));
+				xpos = left + ((right - left) * j) / num;
+				const double heightFraction = m_ymax > m_ymin ? (point - m_ymin) / (m_ymax - m_ymin) : 0.0;
+				ypos = static_cast<sint32>(bottom - heightFraction * (bottom - top));
 
                 sint32  l_Color = (m_data) ? m_data[i].color : color;
 
