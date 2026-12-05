@@ -69,6 +69,30 @@ void Army::RemoveAllReferences()
 	}
 	g_selected_item->RegisterRemovedArmy(GetOwner(), *this);
 
+	// An army emptied via ChangeArmy (its last unit grouped away, or
+	// killed/captured/etc.) lands here with no draining of its own
+	// pending orders - Del() below destroys this ArmyData synchronously,
+	// taking any still-queued order with it. Investigated end to end
+	// (2026-12-05, 815 hits/800-turn playtest): every case so far is
+	// correct, not a bug - a dead/captured unit obviously can't finish
+	// its order, and an agent just committed to a goal has that goal's
+	// own plan supersede whatever it was doing before (e.g. a
+	// mid-pillage follow-up move correctly going stale once GroupTroops()
+	// absorbs it into another of that same goal's agents). Kept as cheap,
+	// permanent instrumentation - only worth a fresh look if a future
+	// case's dropped order turns out to actually matter (e.g. survives
+	// goal commitment, or the owning unit is still alive and un-tasked).
+	if(AccessData()->NumOrders() > 0)
+	{
+		const Order *order = AccessData()->GetOrder(0);
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("Army::RemoveAllReferences: army 0x%lx (owner %d) killed with %d pending order(s) still queued, first order type %d to (%d,%d) - about to be silently dropped\n",
+		     m_id, GetOwner(), AccessData()->NumOrders(),
+		     order ? (sint32)order->m_order : -1,
+		     order ? order->m_point.x : -1,
+		     order ? order->m_point.y : -1));
+	}
+
 	g_theArmyPool->Del(*this);
 }
 
@@ -273,6 +297,11 @@ bool Army::IsEntrenching() const
 bool Army::CanEntrench()
 {
 	return AccessData()->CanEntrench();
+}
+
+bool Army::CargoCanEntrench()
+{
+	return AccessData()->CargoCanEntrench();
 }
 
 bool Army::CanPatrol() const

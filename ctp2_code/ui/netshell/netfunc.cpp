@@ -305,6 +305,29 @@ NETFunc::Message::~Message(void) {
 		delete [] m_body;
 }
 
+NETFunc::Message::Message(const Message &o) : Key(o) {
+	m_newbody = true;
+	m_size = o.m_size;
+	m_sender = o.m_sender;
+	m_body = new char[m_size ? m_size : 1];
+	memcpy(m_body, o.m_body, m_size);
+}
+
+NETFunc::Message &NETFunc::Message::operator=(const Message &o) {
+	if(this != &o) {
+		char *body = new char[o.m_size ? o.m_size : 1];
+		memcpy(body, o.m_body, o.m_size);
+		if(m_newbody)
+			delete [] m_body;
+		Key::operator=(o);
+		m_newbody = true;
+		m_size = o.m_size;
+		m_sender = o.m_sender;
+		m_body = body;
+	}
+	return *this;
+}
+
 dp_packetType_t *NETFunc::Message::Get(void) {
 	return (dp_packetType_t *)m_body;
 }
@@ -3184,7 +3207,9 @@ void NETFunc::Execute(void) {
 		SDL_WaitThread(m_threadHandle, &dw);
 
 			m_threadHandle = NULL;
-			if (dw > 0) {
+			// A failed dpCreate (e.g. port already in use) must not be treated
+			// as connected: the netshell would then poll a NULL dp handle.
+			if (dw > 0 || s_result != dp_RES_OK || !s_dp) {
 #else
 		DWORD dw;
 
@@ -3193,7 +3218,7 @@ void NETFunc::Execute(void) {
 			CloseHandle(m_threadHandle);
 
 			m_threadHandle = NULL;
-			if (dw) {
+			if (dw || s_result != dp_RES_OK || !s_dp) {
 #endif
 				s_status = START;
 

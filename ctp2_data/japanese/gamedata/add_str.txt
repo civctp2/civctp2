@@ -105,7 +105,7 @@ str_ldl_CityWinStatisticsTab "ó‘Ô"
 #str_code_CityWinTotalHappinessFormat "Total: %d"
 
 str_code_QueryRebuildCapitol "–{“–‚És­•{‚ğˆÚ“]‚µ‚Ü‚·‚©H"
-str_code_QuerySwitchProduction "Switch production type? (City will lose %d%% stored production)"
+str_code_QuerySwitchProduction "¶Y‚Ìí—Ş‚ğ•ÏX‚µ‚Ü‚·‚©Hi“ss‚Í’~Ï‚³‚ê‚½¶Y‚Ì%d%%‚ğ¸‚¢‚Ü‚·j"
 
 # Trade manager strings
 str_ldl_TradeManagerCities "“ss‚Ì•\¦:"
@@ -390,10 +390,6 @@ REGARD_EVENT_WONDER "{player[0].civ_name_plural}‚Í¤‰ä‘‚ªŠ—L‚µ‚Ä‚¢‚é‘f°‚ç‚µ‚¢
 
 # for the keymap screen
 str_tbl_ldl_Advanced_Options "‚“x‚ÈµÌß¼®İ"
-
-# Two items on the options menu
-str_ldl_ZoomOut "ƒY[ƒ€ƒAƒEƒg"
-str_ldl_ZoomIn "ƒY[ƒ€ƒCƒ“"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
 str_code_CantInitiateDiplomacyNow "©•ª‚Ìƒ^[ƒ“‚Å‚È‚¢ê‡¤‚ ‚é‚¢‚Í‘O‚Ì’ñˆÄ‚Ì•Ô–‚ğ‘Ò‚Á‚Ä‚¢‚éê‡¤V‚µ‚¢’ñˆÄ‚Í‘—M‚Å‚«‚Ü‚¹‚ñ¡"

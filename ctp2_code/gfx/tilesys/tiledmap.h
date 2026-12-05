@@ -74,6 +74,7 @@ struct  TILEHITMASK;
 #define k_ZOOM_NORMAL               6
 #define k_ZOOM_SMALLEST             0
 #define k_ZOOM_LARGEST              6
+#define k_MAX_SUPER_ZOOM            4    // map pixels drawn up to 4x past 1:1
 
 extern TiledMap *   g_tiledMap;
 
@@ -227,6 +228,9 @@ public:
 	void			RepaintBorders(const RECT & repaintRect, bool clip=false);
 	void			RepaintEdgeX(const RECT & repaintRect);
 	void			RepaintEdgeY(const RECT & repaintRect);
+	void			RepaintOffMap(const RECT & repaintRect);
+	void			RepaintOffMapAbove(sint32 i, sint32 j);
+	void			DrawOffMapTile(sint32 i, sint32 j);
 	sint32			Refresh(void);
 
 	sint32			DrawCityRadius(const MapPoint &cpos, COLOR color,sint32 size=1);
@@ -401,6 +405,7 @@ public:
 	void		MouseDrag(aui_MouseEvent *data);
 	void		Click(aui_MouseEvent *data, bool doubleClick);
 	void		Drop(aui_MouseEvent *data);
+	void		RightDrop(aui_MouseEvent *data);
 	void		Idle(void);
 
 	bool		GetMousePos(POINT &pos) const;
@@ -439,6 +444,8 @@ public:
 	void		NextPlayer(void);
 	void		CopyVision();
 	const Vision		*GetLocalVision(void) const { return m_localVision; }
+	// ctp2-redux: call before the players (and their Vision) are deleted
+	void				ForgetLocalVision(void) { m_localVision = NULL; }
 	void		AddVisible(MapPoint& pos, double& radius) { m_localVision->AddVisible(pos, radius); };
 	void		RemoveVisible(MapPoint& pos, double& radius) { m_localVision->RemoveVisible(pos, radius); };
 
@@ -474,6 +481,20 @@ public:
 	bool ZoomIn();
 	bool CanZoomOut() const;
 	bool ZoomOut();
+
+	// Super zoom: past the largest zoom level the map is drawn at 1:1 into a
+	// smaller mix surface, which is scaled up (nearest neighbour) into the
+	// background window when its dirty rectangles are copied.
+	// MapFullResolution generalises it: with the interface enlarged to the
+	// screen, the mix is drawn at the screen's own pixels and shown by the
+	// SDL UI under the interface (aui_UI::SetMapLayer).
+	sint32       GetSuperZoom() const { return m_superZoom; }
+	bool         SetSuperZoom(sint32 factor);
+	void         CheckMapScale();
+	bool         HasMapLayer() const { return m_scaleNum != m_scaleDen; }
+	aui_Surface *GetMixSurface() const;
+	POINT        WindowToMapPoint(POINT point) const;
+	sint32       MapToWindowLength(sint32 length) const;
 
 	sint32 GetZoomLevel() const { return m_zoomLevel; }
 	sint32 GetZoomTilePixelWidth() const { return m_zoomTilePixelWidth[m_zoomLevel];}
@@ -541,6 +562,22 @@ protected:
 	sint32	m_zoomTileHeadroom[k_MAX_ZOOM_LEVELS];
 	double	m_zoomTileScale[k_MAX_ZOOM_LEVELS];
 	void	(*m_zoomCallback)();
+
+	void	CreateViewSurfaces(const RECT & viewRect);
+	void	DeleteViewSurfaces();
+	void	ScaleMixRect(const RECT & rect, aui_Surface * dest, aui_DirtyList * destList);
+	void	RebuildView(sint32 factor, sint32 num, sint32 den);
+	// Mix pixels per background window pixel: MixNum() / MixDen()
+	sint32	MixNum() const { return m_scaleNum; }
+	sint32	MixDen() const { return m_scaleDen * m_superZoom; }
+	bool	IsMixScaled() const { return MixNum() != MixDen(); }
+
+	sint32		m_superZoom;
+	sint32		m_scaleNum;          // output pixels per interface pixel,
+	sint32		m_scaleDen;          // 1/1 without the map layer
+	aui_Surface	*m_superMix;
+	RECT		m_fullViewRect;      // background window rect at super zoom 1
+	RECT		m_fullViewport;      // g_backgroundViewport at super zoom 1
 
 	bool				 m_isScrolling;
 

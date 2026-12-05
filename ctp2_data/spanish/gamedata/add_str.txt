@@ -89,7 +89,7 @@ str_ldl_CityWinStatisticsTab "Estado"
 #str_code_CityWinTotalHappinessFormat "Total: %d"
 
 str_code_QueryRebuildCapitol "¿Estás seguro de que quieres reconstruir tu capitolio?"
-str_code_QuerySwitchProduction "Switch production type? (City will lose %d%% stored production)"
+str_code_QuerySwitchProduction "¿Cambiar el tipo de producción? (La ciudad perderá el %d%% de la producción acumulada)"
 
 # Trade manager strings
 str_ldl_TradeManagerCities "Most. ciud.:"
@@ -324,10 +324,6 @@ str_ldl_Confirm_Restart		"Esto reiniciará la partida. ¿Estás seguro?"
 # for the keymap screen
 str_tbl_ldl_Advanced_Options "Opciones avanzadas"
 
-# Two items on the options menu
-str_ldl_ZoomOut "Alejar"
-str_ldl_ZoomIn "Acercar"
-
 # Added for network games, there are more restrictions on when you can initiate diplomacy
 str_code_CantInitiateDiplomacyNow "Sólo puedes enviar una nueva proposición cuando sea tu turno o cuando estés esperando la respuesta de una proposición anterior."
 
@@ -364,4 +360,3 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Haz clic aquí para crear un nuevo ejército
 CONTEXT_TILE_INFO "Información del mapa"
 
 str_ldl_EditQueueReallyDelete "¿Eliminar de forma permanente la cola %s?"
-

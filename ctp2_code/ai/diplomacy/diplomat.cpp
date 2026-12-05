@@ -1268,6 +1268,9 @@ void Diplomat::ApplyGlobalTrustChange(const PLAYER_INDEX & foreignerId, const ai
 
 void Diplomat::ApplyTrustChange(const PLAYER_INDEX & foreignerId, const ai::Regard &trust_delta, const MBCHAR *reason)
 {
+	// Global changes also visit diplomats whose records were cleared on defeat.
+	if (foreignerId < 0 || static_cast<size_t>(foreignerId) >= m_foreigners.size()) return;
+
 #ifndef _BFR_
 	gslog_dipprint("\nApplyTrustChange: player %d receives %d trust for player %d.\n",m_playerId, trust_delta, foreignerId);
 	if (reason != NULL)
@@ -4690,7 +4693,8 @@ uint32 Diplomat::GetIncursionPermission() const
 
 bool Diplomat::IncursionPermission(const PLAYER_INDEX foreignerId) const
 {
-	return (m_incursionPermission & (1 << foreignerId)) != 0;
+	if (foreignerId < 0 || foreignerId >= k_MAX_PLAYERS) return false;
+	return (m_incursionPermission & (uint32(1) << foreignerId)) != 0;
 }
 
 void Diplomat::SetHotwarAttack(const PLAYER_INDEX foreignerId, const sint16 last_hot_war_attack)

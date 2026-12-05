@@ -176,7 +176,7 @@ AT_LEAST_ONE_COULDNT_BE_EXPELLED "{player[0].civ_name_plural}は､我国の領土に部隊
 ATTACK_WARNING "This action is an act of war! Do you REALLY want to declare war on the {player[0].civ_name_plural}?"
 CIV2DOVES "The Dove Party dominates parliament! They have vetoed this aggression."
 CIV2HAWKs "The Hawk Party backs this war against this Axis of Evil!"
-BARBWAR "These savages threaten our citizens. Pacification operations have begun!" 
+BARBWAR "これらの野蛮人が我々の市民を脅かしています。鎮圧作戦を開始しました！" 
 
 
 str_ldl_RES_CHANGE_BUTTON	"画面サイズ"
@@ -364,6 +364,8 @@ str_ldl_Music_Off "音楽のOFF"
 str_ldl_Music_On "音楽のON"
 str_ldl_Show_City_Inflence_Off "都市の影響範囲の非表示"
 str_ldl_Show_City_Inflence_On "都市の影響範囲の表示"
+str_ldl_ShowMapEdge_Off "マップ端の非表示"
+str_ldl_ShowMapEdge_On "マップ端の表示"
 str_ldl_Auto_Tab_Select_Off "自動タブ選択の不使用"
 str_ldl_Auto_Tab_Select_On "自動タブ選択の使用"
 
@@ -413,8 +415,8 @@ str_ldl_Veter "ベテラン"
 str_ldl_Activ "防衛"
 str_ldl_Space "スペース画面の切り替え"
 str_ldl_Tile "地形改善の配置"
-str_ldl_Zoomin "ズームイン"
-str_ldl_Zoomout "ズームアウト"
+str_ldl_ZoomIn "ズームイン"
+str_ldl_ZoomOut "ズームアウト"
 str_ldl_Year "ゲームの年/ターン"
 str_ldl_Public "公共労働力の合計"
 str_ldl_Savings "国庫のゴールド"
@@ -689,7 +691,7 @@ str_ldl_Available_Scenarios	"利用可能なシナリオ"
 str_ldl_Average	"平均"
 str_ldl_Average_Happiness	"平均の幸福度"
 str_ldl_BACK	"戻る"
-#str_ldl_BANKERS "商人"
+str_ldl_BANKERS "商人"
 str_ldl_BATTLE_VIEW	"[戦闘]画面"
 str_ldl_Blood_Lust	"流血"
 str_ldl_Bold	"勇敢"
@@ -816,9 +818,9 @@ str_ldl_Cities	"都市"
 str_ldl_CITIES_COLON	"都市:"
 str_ldl_City	"都市"
 str_ldl_City_Bonus_COLON	"都市防衛:"
-str_ldl_City_Air_Attack_Bonus_COLON		"City Air Attack:"
-str_ldl_City_Land_Attack_Bonus_COLON		"City Land Attack:"
-str_ldl_City_Sea_Attack_Bonus_COLON		"City Sea Attack:"
+str_ldl_City_Air_Attack_Bonus_COLON		"都市の空軍攻撃："
+str_ldl_City_Land_Attack_Bonus_COLON		"都市の陸軍攻撃："
+str_ldl_City_Sea_Attack_Bonus_COLON		"都市の海軍攻撃："
 str_ldl_City_Builder	"都市の建設者"
 str_ldl_CITY_ESPIONAGE	"都市の探索"
 str_ldl_CITY_GOLD	"都市のゴールド"
@@ -2582,8 +2584,8 @@ str_ldl_TradeSellingToCity 		"販売先"
 str_ldl_CaravansAvailable 		"利用可能なｷｬﾗﾊﾞﾝ:"
 str_ldl_CaravansInUse 			"使用中のｷｬﾗﾊﾞﾝ:"
 str_ldl_TotalTradeProfit 		"貿易の合計収益:"
-str_ldl_TotalPiracyLoss				"Expected Piracy Loss:"
-str_ldl_TotalTransitProfit			"Total Transit Profit:"
+str_ldl_TotalPiracyLoss				"海賊による予想損失："
+str_ldl_TotalTransitProfit			"総中継利益："
 str_ldl_TotalTradeRoutes 		"貿易ﾙｰﾄの合計数:"
 
 str_ldl_TradeTitle 			"貿易管理"
@@ -3289,6 +3291,12 @@ str_profile_UseAttackMessages                   "<OBS>"
 str_profile_MoveHoldTime                        "<OBS>"
 str_profile_BattleSpeed                         "戦闘画面の戦闘速度"
 str_profile_ScrollDelay                         "ﾏｳｽ ｽｸﾛｰﾙの遅延（10ths/秒）"
+str_profile_EdgeScroll                          "画面端でマップをスクロール"
+str_profile_WASDScroll                          "W/A/S/Dキーでマップをスクロール"  # Replaces their keymap functions without Shift
+str_profile_DragScroll                          "中ボタンドラッグでマップをスクロール"
+str_profile_WheelZoom                           "マウスホイールでマップをズーム"
+str_profile_RightClickMove                      "右クリックで選択中の軍団を移動"
+str_profile_MapFullResolution                   "画面のフル解像度でマップを描画"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "コントロールパネル タブの自動切替"
 str_profile_AutoRenameCities                    "建設時に都市名の変更を許す"
 str_profile_AutoOpenCityWindow                  "都市建設時に生産管理画面を表示する"
@@ -3311,20 +3319,20 @@ str_profile_CivFlags                            "Show Civilization Unit flags"
 str_profile_NoAIProductionDeficit               "AI No Production Deficit"
 str_profile_NoAIGoldDeficit                     "No negative Gold for AI Cities"                # AI cities don't go negative in gold
 str_profile_AICityDefenderBonus                 "AI City Defense Bonus"                         # AI population adds to city defenses
-str_profile_BarbarianCities                     "Entrenched Barbarians settle cities"           # Entrenched barbarians create a city
-str_profile_SectarianHappiness                  "Conflicting citystyle unhappiness"             # Conflicting religious, citystyles and city govts cause unhappiness
-str_profile_RevoltCasualties                    "Revolting Cities lose Population"              # Revolting city loses 1/3 of population
-str_profile_RevoltInsurgents                    "Revolting cities create barbarians"            # Revolting city creates barbarians
-str_profile_BarbarianCamps                      "Entrenched Barbarians create Tile Imps"        # Entrenched barbarians create an imp
-str_profile_BarbarianSpawnsBarbarian            "Entrenched Barbarians spawn Barbarians"        # Entrenched barbs create more barbs
+str_profile_BarbarianCities                     "立てこもった野蛮人が都市を築く"           # Entrenched barbarians create a city
+str_profile_SectarianHappiness                  "対立する都市様式による不満"             # Conflicting religious, citystyles and city govts cause unhappiness
+str_profile_RevoltCasualties                    "反乱都市は人口を失う"              # Revolting city loses 1/3 of population
+str_profile_RevoltInsurgents                    "反乱都市は野蛮人を生み出す"            # Revolting city creates barbarians
+str_profile_BarbarianCamps                      "立てこもった野蛮人がタイル施設を作る"        # Entrenched barbarians create an imp
+str_profile_BarbarianSpawnsBarbarian            "立てこもった野蛮人が野蛮人を生み出す"        # Entrenched barbs create more barbs
 str_profile_AINoSinking                         "AI ships don't sink"                           # AI ships don't sink
 str_profile_AINoCityLimit                       "AI No City Limit"                              # AI not affected by city limit
-str_profile_GoldPerUnitSupport                  "1 Gold Per Unit Cost"                          # All pay thins int times unit support calculation
-str_profile_GoldPerCity                         "2 Gold Per City x City Limit"                  # Everyone pays gold amount per city
+str_profile_GoldPerUnitSupport                  "ユニット1体につき金1枚の維持費"                          # All pay thins int times unit support calculation
+str_profile_GoldPerCity                         "都市につき金2枚 × 都市制限"                  # Everyone pays gold amount per city
 str_profile_AINoShieldHunger                    "AI does not pay Shield Hunger"                 # AI doesn't pay shield hunger (gets lots of units)
 str_profile_AINoGoldHunger                      "AI does not pay Unit Gold"                     # AI doesnt pay unit gold hunger
-str_profile_AIFreeUpgrade                       "AI Free Upgrades"                              # AI doesn't pay goldfor upgrades
-str_profile_AIMilitiaUnit                       "AI Free Militia Unit"                          # If city is empty at turn start AI gets cheapest unit
+str_profile_AIFreeUpgrade                       "AIはアップグレード費用を支払わない"                              # AI doesn't pay goldfor upgrades
+str_profile_AIMilitiaUnit                       "AIは無料で民兵を得る"                          # If city is empty at turn start AI gets cheapest unit
 str_profile_OneCityChallenge                    "One City Challenge"                            # One city challenge
 str_profile_CityCaptureOptions                  "City Capture Options"                          # Captured city options
 str_profile_DebugCityAstar                      "Debug road build path"

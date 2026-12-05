@@ -52,7 +52,7 @@ FEAT_GOT_MASS_PRODUCTION	"Félicitations ! Votre nation est la première à mettre 
 FEAT_GOT_COMPUTER		"Félicitations ! Votre nation invente l'informatique ! Vos laboratoires de recherche peuvent désormais traiter des nombres plus grands, multiplier leurs expériences et accroître leur efficacité. Votre production scientifique augmente de {FeatDB(Value[0]).EffectIncreaseScience} % pendant les {FeatDB(Value[0]).Duration} prochains tours !"  
 FEAT_GOT_ROBOTICS		"Félicitations ! Votre nation invente la robotique ! Cette force de travail affiche une productivité et une efficacité bien supérieures à celles des humains. Pendant les {FeatDB(Value[0]).Duration} prochains tours, votre production augmente de {FeatDB(Value[0]).EffectIncreaseProduction} % !"
 FEAT_GOT_LIFE_EXTENSION		"Félicitations ! Votre nation met au point le prolongement de la vie. Votre peuple est quasiment immortel : chacun peut échanger son corps décrépit contre un nouvel organisme plein de vigueur ! Le bonheur de votre nation augmente de {FeatDB(Value[0]).EffectIncreaseHappiness} points pendant les {FeatDB(Value[0]).Duration} tours suivants !"  
-FEAT_GOT_METALLURGY	"We have unravelled the secrets of Metallurgy! Unfortunately, older gunpowder weapons have been distributed to less advanced civilizations"
+FEAT_GOT_METALLURGY	"Nous avons percé les secrets de la métallurgie ! Malheureusement, d'anciennes armes à poudre ont été distribuées à des civilisations moins avancées"
 
 ## CONSTRUCTION-RELATED FEATS
 
@@ -68,13 +68,13 @@ FEAT_CONQUERED_BY_FORCE		"Vous êtes un conquérant ! A force de stratégie, de cou
 FEAT_RECAPTURED_CITY		"Vous avez reconquis une cité qui appartenait autrefois à votre empire ! En reprenant ce territoire qui vous revenait de droit, vous avez remonté le moral de votre population. Le niveau de bonheur augmente de {FeatDB(Value[0]).EffectIncreaseHappiness} points dans tout votre empire durant les {FeatDB(Value[0]).Duration} prochains tours."
 
 #RELIGION FEATS
-FEAT_GOT_JUDAISM	"Moses had lead God's chosen people on a exodus to find a holy land!"  
-FEAT_GOT_CHRISTIANITY	"Disciples of a martyr called Jesus Christ have begun preaching a gospel!"  
-FEAT_GOT_ISLAM		"Muhammed has begun teaching the word of Allah!"  
-FEAT_GOT_HINDU		"Hinduism has grown rapidly among your people and is reaching the far corners of the planet!"  
-FEAT_GOT_BUDDHA		"The wisdom of Buddha has spread throughout beyond your empire!"
-FEAT_GOT_EGYPT		"You are seen as a living god!  This is part of the Apolyton Edition example of how religion can be added to the game. No bonuses will be given by the wonder, but the wonder will add a religious shrine to each of your cities and display the religion icon. With Theology you will be able to build clerics of that religion and spread it to other cities."  
-FEAT_GOT_ZOROASTER	"Zoroaster is preaching in our lands! This is part ofthe Apolyton Edition example of how religion can be added to the game. No bonuses will be given by the wonder, but the wonder will add a religious shrine to each of your cities and display the religion icon. With Theology you will be able to build clerics of that religion and spread it to other cities."  
-FEAT_GOT_EGYPT2		"The first civilization that builds the Pharoah shrine wonder will be seen as a living god!  This is part ofthe Apolyton Edition sample of how religion can be added to the game. No bonuses will be given to wonder. But thewonder will add a religious shrine to each of your cities and display the religion icon. With Theology you will be able to build clerics of that religion and spread it to other cities."  
-FEAT_GOT_ZOROASTER2	"The first civilization that builds the Zoroaster shrine wonder will be seen as a living god!  This is part ofthe Apolyton Edition sample of how religion can be added to the game. No bonuses will be given to wonder. But thewonder will add a religious shrine to each of your cities and display the religion icon. With Theology you will be able to build clerics of that religion and spread it to other cities."  
+FEAT_GOT_JUDAISM	"Moïse a guidé le peuple élu de Dieu dans un exode à la recherche d'une terre sainte !"  
+FEAT_GOT_CHRISTIANITY	"Les disciples d'un martyr appelé Jésus-Christ ont commencé à prêcher un évangile !"  
+FEAT_GOT_ISLAM		"Mahomet a commencé à enseigner la parole d'Allah !"  
+FEAT_GOT_HINDU		"L'hindouisme s'est rapidement répandu parmi votre peuple et atteint désormais les confins de la planète !"  
+FEAT_GOT_BUDDHA		"La sagesse de Bouddha s'est répandue bien au-delà de votre empire !"
+FEAT_GOT_EGYPT		"Vous êtes considéré comme un dieu vivant ! Ceci fait partie de l'exemple de l'Apolyton Edition montrant comment la religion peut être ajoutée au jeu. La merveille ne confère aucun bonus, mais ajoute un sanctuaire religieux à chacune de vos villes et affiche l'icône de la religion. Avec la théologie, vous pourrez former des clercs de cette religion et la répandre dans d'autres villes."  
+FEAT_GOT_ZOROASTER	"Zoroastre prêche sur nos terres ! Ceci fait partie de l'exemple de l'Apolyton Edition montrant comment la religion peut être ajoutée au jeu. La merveille ne confère aucun bonus, mais ajoute un sanctuaire religieux à chacune de vos villes et affiche l'icône de la religion. Avec la théologie, vous pourrez former des clercs de cette religion et la répandre dans d'autres villes."  
+FEAT_GOT_EGYPT2		"La première civilisation qui construit la merveille du sanctuaire du Pharaon sera considérée comme un dieu vivant ! Ceci fait partie de l'exemple de l'Apolyton Edition montrant comment la religion peut être ajoutée au jeu. La merveille ne confère aucun bonus, mais ajoute un sanctuaire religieux à chacune de vos villes et affiche l'icône de la religion. Avec la théologie, vous pourrez former des clercs de cette religion et la répandre dans d'autres villes."  
+FEAT_GOT_ZOROASTER2	"La première civilisation qui construit la merveille du sanctuaire de Zoroastre sera considérée comme un dieu vivant ! Ceci fait partie de l'exemple de l'Apolyton Edition montrant comment la religion peut être ajoutée au jeu. La merveille ne confère aucun bonus, mais ajoute un sanctuaire religieux à chacune de vos villes et affiche l'icône de la religion. Avec la théologie, vous pourrez former des clercs de cette religion et la répandre dans d'autres villes."  
 

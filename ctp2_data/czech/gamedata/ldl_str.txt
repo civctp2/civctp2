@@ -127,7 +127,7 @@ str_tbl_ldl_Toggle_Space "Space On/Off"
 str_tbl_ldl_Open_Network_Screen "Network Screen"
 str_tbl_ldl_Civ_Tab "Tab Ríse"
 str_tbl_ldl_Max_Tab "Max Tab"
-str_tbl_ldl_Pop__Tab "Labor Tab"
+str_tbl_ldl_Pop_Tab "Labor Tab"
 str_tbl_ldl_Prod_Tab "Tab Produkce"
 str_tbl_ldl_City_Tab "Tab Mesta"
 str_tbl_ldl_Unit_Tab "Tab Jednotek"
@@ -329,6 +329,8 @@ str_ldl_Music_Off "Hudba Vyp"
 str_ldl_Music_On "Hudba Zap"
 str_ldl_Show_City_Inflence_Off "Skrýt Dosah Mesta"
 str_ldl_Show_City_Inflence_On "Ukázat Dosah Mest"
+str_ldl_ShowMapEdge_Off "Okraj Mapy Vyp"
+str_ldl_ShowMapEdge_On "Okraj Mapy Zap"
 str_ldl_Auto_Tab_Select_Off "Auto Tab Select Off"
 str_ldl_Auto_Tab_Select_On "Auto Tab Select On"
 
@@ -378,8 +380,8 @@ str_ldl_Veter "Veterán"
 str_ldl_Activ "Aktivní Defenzíva"
 str_ldl_Space "Toggle Space View"
 str_ldl_Tile "Umístit Vylepsení Ctverecku"
-str_ldl_Zoomin "Zoom Do"
-str_ldl_Zoomout "Zoom Ven"
+str_ldl_ZoomIn "Zoom Do"
+str_ldl_ZoomOut "Zoom Ven"
 str_ldl_Year "Herní Rok/Kolo"
 str_ldl_Public "Konto Verejných Prací"
 str_ldl_Savings "Úspory Zlata"
@@ -539,7 +541,7 @@ str_ldl_Available_Scenarios	"Prístupné scénáre"
 str_ldl_Average	"Prumerný"
 str_ldl_Average_Happiness	"Prumerná Nálada"
 str_ldl_BACK	"ZPET"
-#str_ldl_BANKERS "Obchodníci"
+str_ldl_BANKERS "Obchodníci"
 str_ldl_BATTLE_VIEW	"OKNO BITVY"
 str_ldl_Blood_Lust	"Bloodlust"
 str_ldl_Bold	"Bold"
@@ -664,9 +666,9 @@ str_ldl_Cities	"Mesta"
 str_ldl_CITIES_COLON	"MESTA:"
 str_ldl_City	"Mesto"
 str_ldl_City_Bonus_COLON	"Defenzíva mesta:"
-str_ldl_City_Air_Attack_Bonus_COLON		"City Air Attack:"
-str_ldl_City_Land_Attack_Bonus_COLON		"City Land Attack:"
-str_ldl_City_Sea_Attack_Bonus_COLON		"City Sea Attack:"
+str_ldl_City_Air_Attack_Bonus_COLON		"Letecký útok mìsta:"
+str_ldl_City_Land_Attack_Bonus_COLON		"Pozemní útok mìsta:"
+str_ldl_City_Sea_Attack_Bonus_COLON		"Námoøní útok mìsta:"
 str_ldl_City_Builder	"Stavitel Mesta"
 str_ldl_CITY_ESPIONAGE	"SPOINÁZ MESTA"
 str_ldl_CITY_GOLD	"MESTSKÉ ZLATO"
@@ -2423,8 +2425,8 @@ str_ldl_TradeSellingToCity 		"Do Tohoto Mesta"
 str_ldl_CaravansAvailable 		"K Dispozici Karavan:"
 str_ldl_CaravansInUse 			"Pouzívá se Karavan:"
 str_ldl_TotalTradeProfit 		"Celkový Obchodní Výnos:"
-str_ldl_TotalPiracyLoss				"Expected Piracy Loss:"
-str_ldl_TotalTransitProfit			"Total Transit Profit:"
+str_ldl_TotalPiracyLoss				"Oèekávaná ztráta piráty:"
+str_ldl_TotalTransitProfit			"Celkový tranzitní zisk:"
 str_ldl_TotalTradeRoutes 		"Celkove Obchodních Cest:"
 
 str_ldl_TradeTitle 			"O B C H  O D N  Í  M A  N A Z E R"
@@ -3084,6 +3086,12 @@ str_profile_UseAttackMessages 			"<OBS>"
 str_profile_MoveHoldTime 			"<OBS>"
 str_profile_BattleSpeed 			"Rychlost Boje v Bitevním Zobrazení"
 str_profile_ScrollDelay 			"Mouse Scroll Delay (10ths/sec)"
+str_profile_EdgeScroll 			"Posouvat mapu na okrajích obrazovky"
+str_profile_WASDScroll 			"Klávesy W/A/S/D posouvají mapu"  # Replaces their keymap functions without Shift
+str_profile_DragScroll 			"Tažení prostøedním tlaèítkem posouvá mapu"
+str_profile_WheelZoom 			"Koleèko myši pøibližuje/oddaluje mapu"
+str_profile_RightClickMove 			"Pravé tlaèítko pøesune vybranou armádu"
+str_profile_MapFullResolution 			"Vykreslovat mapu v plném rozlišení obrazovky"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs 			"Auto-Switch Control Panel Tab"
 str_profile_AutoRenameCities 			"Moznost Prejmenovat Mìsto pøi jeho vytvorení"
 str_profile_AutoOpenCityWindow 			"Open Build Manager When Creating City"
@@ -3106,20 +3114,20 @@ str_profile_CivFlags                            "Show Civilization Unit flags"
 str_profile_NoAIProductionDeficit               "AI No Production Deficit"
 str_profile_NoAIGoldDeficit                     "No negative Gold for AI Cities"                # AI cities don't go negative in gold
 str_profile_AICityDefenderBonus                 "AI City Defense Bonus"                         # AI population adds to city defenses
-str_profile_BarbarianCities                     "Entrenched Barbarians settle cities"           # Entrenched barbarians create a city
-str_profile_SectarianHappiness                  "Conflicting citystyle unhappiness"             # Conflicting religious, citystyles and city govts cause unhappiness
-str_profile_RevoltCasualties                    "Revolting Cities lose Population"              # Revolting city loses 1/3 of population
-str_profile_RevoltInsurgents                    "Revolting cities create barbarians"            # Revolting city creates barbarians
-str_profile_BarbarianCamps                      "Entrenched Barbarians create Tile Imps"        # Entrenched barbarians create an imp
-str_profile_BarbarianSpawnsBarbarian            "Entrenched Barbarians spawn Barbarians"        # Entrenched barbs create more barbs
+str_profile_BarbarianCities                     "Zakopaní barbaøi zakládají mìsta"           # Entrenched barbarians create a city
+str_profile_SectarianHappiness                  "Nespokojenost z odlišných stylù mìst"             # Conflicting religious, citystyles and city govts cause unhappiness
+str_profile_RevoltCasualties                    "Vzbouøená mìsta ztrácejí obyvatelstvo"              # Revolting city loses 1/3 of population
+str_profile_RevoltInsurgents                    "Vzbouøená mìsta vytváøejí barbary"            # Revolting city creates barbarians
+str_profile_BarbarianCamps                      "Zakopaní barbaøi staví vylepšení pole"        # Entrenched barbarians create an imp
+str_profile_BarbarianSpawnsBarbarian            "Zakopaní barbaøi plodí další barbary"        # Entrenched barbs create more barbs
 str_profile_AINoSinking                         "AI ships don't sink"                           # AI ships don't sink
 str_profile_AINoCityLimit                       "AI No City Limit"                              # AI not affected by city limit
-str_profile_GoldPerUnitSupport                  "1 Gold Per Unit Cost"                          # All pay thins int times unit support calculation
-str_profile_GoldPerCity                         "2 Gold Per City x City Limit"                  # Everyone pays gold amount per city
+str_profile_GoldPerUnitSupport                  "1 zlato za údržbu jednotky"                          # All pay thins int times unit support calculation
+str_profile_GoldPerCity                         "2 zlato za mìsto x limit mìst"                  # Everyone pays gold amount per city
 str_profile_AINoShieldHunger                    "AI does not pay Shield Hunger"                 # AI doesn't pay shield hunger (gets lots of units)
 str_profile_AINoGoldHunger                      "AI does not pay Unit Gold"                     # AI doesnt pay unit gold hunger
-str_profile_AIFreeUpgrade                       "AI Free Upgrades"                              # AI doesn't pay goldfor upgrades
-str_profile_AIMilitiaUnit                       "AI Free Militia Unit"                          # If city is empty at turn start AI gets cheapest unit
+str_profile_AIFreeUpgrade                       "UI neplatí za vylepšení"                              # AI doesn't pay goldfor upgrades
+str_profile_AIMilitiaUnit                       "UI má milici zdarma"                          # If city is empty at turn start AI gets cheapest unit
 str_profile_OneCityChallenge                    "One City Challenge"                            # One city challenge
 str_profile_CityCaptureOptions                  "City Capture Options"                          # Captured city options
 str_profile_DebugCityAstar                      "Debug road build path"

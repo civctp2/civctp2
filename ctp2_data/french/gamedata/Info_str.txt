@@ -99,7 +99,6 @@ CANT_ATTACK_TEAMMATES			"{player[0].leader_name} fait partie de votre équipe, vo
 ## Useful diplomacy messages that should be reimplemented ##
 CEASE_FIRE_BROKEN			"Les infâmes {player[0].civ_name_plural} ont violé le traité de paix que nous avions conclu, ils nous ont attaqués sans la moindre provocation de notre part."
 LEAVE_OUR_LANDS_BROKEN			"Les {player[0].civ_name_plural} ont violé l'accord de non-intrusion conclu avec nous."
-LEAVE_OUR_LANDS_BROKEN_BY_YOU		"Vous n'avez pas respecté votre promesse de retirer vos troupes du territoire {player[0].civ_name_singular}."
 REDUCE_POLLUTION_BROKEN			"Les {player[0].civ_name_plural} ont violé l'accord anti-pollution."
 REDUCE_POLLUTION_BROKEN_BY_YOU		"Vous avez violé l'accord anti-pollution conclu avec les {player[0].civ_name_plural}."
 STOP_TRADE_WITH_BROKEN			"Les misérables {player[0].civ_name_plural} ont violé l'embargo décrété contre les {player[1].civ_name_plural}."
@@ -573,12 +572,12 @@ GUERRILLA_SPAWN				"Our {unitrecord[0].name} has raised guerrillas to aid our ca
 ATTACK_WARNING				"This action is an act of war! Do you REALLY want to declare war on the {player[0].civ_name_plural}?"
 CIV2DOVES				"The Dove Party dominates parliament! They have vetoed this aggression."
 CIV2HAWKS				"The Hawk Party backs this war against this Axis of Evil!"
-BARBWAR					"These savages threaten our citizens. Pacification operations have begun!" 
+BARBWAR					"Ces sauvages menacent nos citoyens. Les opérations de pacification ont commencé !" 
 
 # New Messages #
-UNIT_ELITE				"Elite status has been bestowed on your {unit[0].name}."
-UNIT_LEADER				"Out of our victory, a great leader has risen to command our armies."
-RIOT_CASUALTIES			"Blood stains the streets of {city[0].name}. All this lawlessness has cost the lives of {gold[0].value} citizens! Can't we all just get along?"
+UNIT_ELITE				"Le statut d'élite a été accordé à votre {unit[0].name}."
+UNIT_LEADER				"De notre victoire est né un grand chef pour commander nos armées."
+RIOT_CASUALTIES			"Le sang tache les rues de {city[0].name}. Ce chaos a coûté la vie à {gold[0].value} citoyens ! Ne pourrions-nous pas simplement nous entendre ?"
 
 # Langauages #
 INFO_CHINESE			"The Chinese version is a fan translation and so there are no language specific sound files and videos in Chinese. The translation is quite complete. Just some  text from the Apolyton Edition is missing. The text files are saved as unicode, which however is not compatible with Call to Power II. Until Call to Power 2 accepts unicode text files or another soltion is found Chinese is disabled. Of course, of course you can help with this if you know how you ."

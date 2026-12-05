@@ -167,7 +167,10 @@ Goal::Goal()
     m_sub_task                      (SUB_TASK_GOAL),
     m_goal_type                     (GOAL_TYPE_NULL),
     m_playerId                      (PLAYER_UNASSIGNED),
-    m_needs_sorting                 (false)
+    m_needs_sorting                 (false),
+    m_rally_attempted               (false),
+    m_transport_just_filled         (false),
+    m_group_retry_needed            (false)
 {
 }
 
@@ -186,7 +189,10 @@ Goal::Goal(const Goal &goal)
     m_sub_task                      (goal.m_sub_task),
     m_goal_type                     (goal.m_goal_type),
     m_playerId                      (goal.m_playerId),
-    m_needs_sorting                 (goal.m_needs_sorting)
+    m_needs_sorting                 (goal.m_needs_sorting),
+    m_rally_attempted               (goal.m_rally_attempted),
+    m_transport_just_filled         (false),                     // Transient per-call signal, not copied
+    m_group_retry_needed            (false)                      // Transient per-call signal, not copied
 {
 }
 
@@ -206,6 +212,9 @@ Goal& Goal::operator= (const Goal &goal)
 	m_agents                     = goal.m_agents;
 	m_combinedUtility            = goal.m_combinedUtility;
 	m_needs_sorting              = goal.m_needs_sorting;
+	m_rally_attempted            = goal.m_rally_attempted;
+	m_transport_just_filled      = false;                      // Transient per-call signal, not copied
+	m_group_retry_needed         = false;                      // Transient per-call signal, not copied
 	m_target_pos                 = goal.m_target_pos;
 	m_target_city                = goal.m_target_city;
 	m_target_army                = goal.m_target_army;
@@ -368,6 +377,33 @@ void Goal::Commit_Agent(const Agent_ptr & agent)
 			     Get_Agent_Count()));
 
 			agent->Set_Goal(this);
+
+			// Get_Last_Move_Points()/Get_Last_Cargo_Num() are meant to
+			// catch "my last attempt THIS SAME retry chain achieved
+			// nothing" - sound only within one goal's own chain, but
+			// nothing scopes them to a goal. Reset_Agent_Execution()
+			// clears them once per outer cycle, which isn't enough: an
+			// agent freshly committing to THIS goal, right here, can
+			// still be carrying a value some OTHER goal wrote earlier
+			// THIS SAME cycle (e.g. just rolled back from one goal and
+			// immediately picked up by another). Since both goals'
+			// checks happen before either has actually moved the agent
+			// this cycle, the reading is almost always identical
+			// (typically the agent's full, unspent per-turn movement
+			// allowance) - RallyTroops() then reads that coincidental
+			// match as "stuck" and disables the agent on its very first
+			// real chance with the new goal, confirmed via playtest log
+			// (army 0xd0001f50: rolled back from GOAL_SEIGE Sulcis with
+			// 400 movement points untouched, immediately re-matched to
+			// a different GOAL_SEIGE, disabled there on the very next
+			// check with the exact same stale 400 reading, and sat
+			// idle entrenching the rest of the turn). Resetting here,
+			// at the one point an agent's goal ownership changes,
+			// scopes the comparison to this goal's own chain the way
+			// it was always meant to. See rally_unnecessary_delay
+			// memory.
+			agent->Set_Last_Move_Points(-1.0);
+			agent->Set_Last_Cargo_Num(-1);
 		}
 		else
 		{
@@ -413,6 +449,51 @@ void Goal::Rollback_Agent(Agent_List::iterator & agent_iter)
 	Agent_ptr agent_ptr = *agent_iter;
 
 	Assert(agent_ptr);
+
+	// TEMP DIAGNOSTIC (2026-11-18) - every path that releases an agent
+	// from a goal funnels through here (both Rollback_Agent overloads).
+	// Catching cargo state at the exact moment of release, to find
+	// whether a transport still carrying this goal's cargo ever gets
+	// rolled back while loaded - a Navajoa GOAL_GARRISON goal was seen
+	// releasing a Karavelle with 3 units still aboard, which then got
+	// picked up fresh (not stolen) by an unrelated GOAL_DEFEND goal and
+	// stranded the cargo when it ran out of movement en route.
+	if(agent_ptr->Get_Army().IsValid())
+	{
+		sint32 cargoTransports = 0, cargoMax = 0, cargoEmpty = 0;
+		agent_ptr->Get_Army()->GetCargo(cargoTransports, cargoMax, cargoEmpty);
+		bool const hasCargo = agent_ptr->Get_Army()->HasCargo();
+		DPRINTF(k_DBG_SCHEDULER,
+		    ("ROLLBACKDIAG goal %x goal_type %d player %d army 0x%lx pos (%d,%d) hasCargo %d cargoNum %d max %d empty %d\n",
+		     this, m_goal_type, m_playerId, agent_ptr->Get_Army().m_id,
+		     agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+		     hasCargo, agent_ptr->Get_Army()->GetCargoNum(),
+		     cargoMax, cargoEmpty));
+
+		// TEMP DIAGNOSTIC (2026-11-23) - ROLLBACKDIAG above only ever
+		// confirmed the mechanism (a loaded transport losing its goal)
+		// still happens, not whether it actually strands the cargo the
+		// original 2026-11-18 comment described. The real signature of
+		// that: this transport still carrying cargo, but with no
+		// movement left to carry it anywhere THIS turn, at the exact
+		// moment it also loses the goal that was steering it - the
+		// combination most likely to leave that cargo sitting wherever
+		// it happens to be, picked up fresh by whatever goal wants the
+		// hull next, without regard for the passenger still aboard.
+		if(hasCargo)
+		{
+			double curMovePoints = 0.0;
+			agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
+			if(curMovePoints <= 0.0)
+			{
+				DPRINTF(k_DBG_SCHEDULER,
+				    ("STRANDDIAG goal %x goal_type %d player %d army 0x%lx pos (%d,%d) cargoNum %d out of movement at the exact moment it lost its goal\n",
+				     this, m_goal_type, m_playerId, agent_ptr->Get_Army().m_id,
+				     agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+				     agent_ptr->Get_Army()->GetCargoNum()));
+			}
+		}
+	}
 
 	if(!agent_ptr->Get_Is_Dead()
 	&&  g_player[m_playerId]
@@ -841,20 +922,7 @@ Utility Goal::Mark_For_Garrison(Plan_List & matches)
 			("\t\t[%3d] Ressources missing for goal %s\n", count, g_theGoalDB->Get(m_goal_type)->GetNameText()));
 	}
 
-	if(CtpAiDebug::DebugLogCheck(m_playerId, -1, -1))
-	{
-		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\n"));
-		projected_strength          .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Projected Strength:          ");
-		m_current_needed_strength   .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Needed Strength:             ");
-		Squad_Strength strength;
-		strength.Set_Pos_Strength(Get_Target_Pos());
-		strength                    .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Pos Strength:         ");
-		Squad_Strength grid_strength;
-		grid_strength.Set_Enemy_Grid_Strength(Get_Target_Pos(), m_playerId);
-		grid_strength               .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Enemy Grid Strength:  ");
-		grid_strength.Set_Allied_Grid_Strength(Get_Target_Pos(), m_playerId);
-		grid_strength               .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Allied Grid Strength: ");
-	}
+	Log_Strength_Debug_Info(projected_strength);
 #endif
 
 	if(count == 0)
@@ -1001,54 +1069,25 @@ Utility Goal::Recompute_Matching_Value(Plan_List & matches, const bool update)
 		           ("\t\t[%3d] Ressources missing for goal %s\n", count, g_theGoalDB->Get(m_goal_type)->GetNameText()));
 	}
 
-	if(CtpAiDebug::DebugLogCheck(m_playerId, -1, -1))
-	{
-		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\n"));
-		projected_strength          .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Projected Strength:          ");
-		m_current_needed_strength   .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Needed Strength:             ");
-		Squad_Strength strength;
-		strength.Set_Pos_Strength(Get_Target_Pos());
-		strength                    .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Pos Strength:         ");
-		Squad_Strength grid_strength;
-		grid_strength.Set_Enemy_Grid_Strength(Get_Target_Pos(), m_playerId);
-		grid_strength               .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Enemy Grid Strength:  ");
-		grid_strength.Set_Allied_Grid_Strength(Get_Target_Pos(), m_playerId);
-		grid_strength               .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Allied Grid Strength: ");
-	}
+	Log_Strength_Debug_Info(projected_strength);
 #endif
 
 	// RallyFirst goals (e.g. GOAL_SEIGE) are designed to accumulate force
 	// over multiple turns via their own RallyComplete()/Is_Satisfied() gate
 	// in Execute_Task, so being under-strength mid-rally shouldn't wipe
 	// every already-committed agent and start over from zero - but only
-	// once the rally has visibly started: an agent whose army already has
-	// more than one unit has already had some grouping happen, and an
-	// agent whose army HasCargo() is actively carrying units toward the
-	// target. A goal that has only ever picked up a single, still-idle,
-	// not-yet-loaded unit hasn't made any real progress; holding onto that
-	// unit indefinitely would just take it away from other uses (e.g.
-	// defense) for nothing.
-	bool rallyInProgress = false;
-	if (goal_record->GetRallyFirst())
-	{
-		for
-		(
-		    Agent_List::const_iterator agent_iter  = m_agents.begin();
-		                               agent_iter != m_agents.end();
-		                             ++agent_iter
-		)
-		{
-			Agent_ptr agent_ptr = (Agent_ptr) *agent_iter;
-			if (agent_ptr->Get_Is_Dead())
-				continue;
-
-			if (agent_ptr->Get_Army()->Num() > 1 || agent_ptr->Get_Army()->HasCargo())
-			{
-				rallyInProgress = true;
-				break;
-			}
-		}
-	}
+	// once the rally has visibly started. Get_Rally_Attempted() (not a
+	// per-agent Num() > 1 || HasCargo() test - that tested a static
+	// property of the army that can already be true the moment it's
+	// first committed, with no connection to whether this goal's own
+	// rallying ever actually did anything, see
+	// scheduler_process_cycles_replacement_idea memory) is true once
+	// RallyTroops() has made a genuine attempt with the current set of
+	// committed agents. A goal that hasn't gotten that far yet hasn't
+	// made any real progress; holding onto its agents indefinitely
+	// would just take them away from other uses (e.g. defense) for
+	// nothing.
+	bool rallyInProgress = goal_record->GetRallyFirst() && Get_Rally_Attempted();
 
 	if
 	  (
@@ -1084,6 +1123,35 @@ Utility Goal::Recompute_Matching_Value(Plan_List & matches, const bool update)
 	}
 }
 
+#if defined(_DEBUG) || defined(USE_LOGGING)
+void Goal::Log_Strength_Debug_Info(const Squad_Strength & projected_strength) const
+{
+	if(CtpAiDebug::DebugLogCheck(m_playerId, -1, -1))
+	{
+		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\n"));
+		projected_strength           .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Projected Strength:          ");
+		m_current_needed_strength    .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Needed Strength:             ");
+		// The real, actually-committed total (unlike projected_strength,
+		// which Mark_For_Garrison only ever builds by skipping every
+		// Get_Needs_Cargo() match - so it never reflects transport
+		// capacity/need at all). This is the Squad_Strength that
+		// Needs_Transporter() actually compares m_current_needed_strength
+		// against, so logging it here is what lets a caller elsewhere
+		// (e.g. right where Needs_Transporter() is checked in
+		// Execute_Task()) see the real numbers behind that decision.
+		m_current_attacking_strength .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Current Attacking Strength:  ");
+		Squad_Strength strength;
+		strength.Set_Pos_Strength(Get_Target_Pos());
+		strength                     .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Pos Strength:         ");
+		Squad_Strength grid_strength;
+		grid_strength.Set_Enemy_Grid_Strength(Get_Target_Pos(), m_playerId);
+		grid_strength                .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Enemy Grid Strength:  ");
+		grid_strength.Set_Allied_Grid_Strength(Get_Target_Pos(), m_playerId);
+		grid_strength                .Log_Debug_Info(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, "The Target Allied Grid Strength: ");
+	}
+}
+#endif
+
 Utility Goal::Get_Matching_Value() const
 {
 	return (  !g_theGoalDB->Get(m_goal_type)->GetIsGlobalGoal()
@@ -1106,6 +1174,25 @@ bool Goal::Add_Match(const Agent_ptr & agent, const bool update_match_value, con
 	                        ++plan_test_iter
 	   )
 	{
+		// TEMP DIAGNOSTIC (2026-12-05) - a fresh Windows playtest hit this
+		// 141 times, always for a just-constructed Agent (per the
+		// Agent::Agent "created" trace right before it in the log) whose
+		// address never appeared anywhere earlier in the whole log, so
+		// simple pointer-reuse-from-a-dead-Agent doesn't explain it on its
+		// own. Dump what's actually sitting in m_matches at the colliding
+		// slot so the next log can show whether it's a real duplicate
+		// Plan for this agent, a stale/corrupted node, or something else -
+		// see transfergoalfrom_stale_agent_pointer memory.
+		if (plan_test_iter->Get_Agent() == agent)
+		{
+			DPRINTF(k_DBG_SCHEDULER,
+			    ("DUPEMATCHDIAG goal %x (%s) target %s: Add_Match called for agent %x army 0x%lx player %d, already present in m_matches (size %zu), agent dead %d, agent has goal %d\n",
+			     this, g_theGoalDB->Get(m_goal_type)->GetNameText(), GetTargetName(),
+			     agent, agent->Get_Army().m_id, m_playerId,
+			     m_matches.size(),
+			     agent->Get_Is_Dead(),
+			     agent->Has_Any_Goal()));
+		}
 		Assert(plan_test_iter->Get_Agent() != agent);
 	}
 #endif
@@ -1151,26 +1238,10 @@ bool Goal::Commited_Agents_Need_Orders() const
 	// (Scheduler::Raw_Prioritize_Goals) responds to a true return here by
 	// rolling back every committed agent, which would otherwise scatter an
 	// in-progress rally on every raw-priority pass. Once the rally has
-	// visibly started (same criteria as the BAD_UTILITY exemption in
-	// Recompute_Matching_Value), don't treat idle waiting as needing orders.
-	bool rallyInProgress = false;
-	if (g_theGoalDB->Get(m_goal_type)->GetRallyFirst())
-	{
-		for
-		(
-		    Plan_List::const_iterator   match_iter  = m_matches.begin();
-		                                match_iter != m_matches.end();
-		                              ++match_iter
-		)
-		{
-			if(match_iter->Get_Agent()->Has_Goal(this)
-			&& (match_iter->Get_Agent()->Get_Army()->Num() > 1 || match_iter->Get_Agent()->Get_Army()->HasCargo())
-			){
-				rallyInProgress = true;
-				break;
-			}
-		}
-	}
+	// visibly started (same Get_Rally_Attempted() criteria as the
+	// BAD_UTILITY exemption in Recompute_Matching_Value), don't treat
+	// idle waiting as needing orders.
+	bool rallyInProgress = g_theGoalDB->Get(m_goal_type)->GetRallyFirst() && Get_Rally_Attempted();
 
 	if (rallyInProgress)
 		return false;
@@ -1194,6 +1265,12 @@ bool Goal::Commited_Agents_Need_Orders() const
 
 void Goal::Rollback_All_Agents()
 {
+	// A full wipe - whatever rally progress m_rally_attempted was
+	// protecting is gone with the agents it was committed for; the next
+	// set that gets matched in hasn't been attempted yet and should say
+	// so honestly, not inherit a stale true from before this rollback.
+	m_rally_attempted = false;
+
 	if(m_agents.size() == 0)
 		return;
 
@@ -1240,9 +1317,24 @@ void Goal::Commit_Agents()
 	const GoalRecord * goal_record  = g_theGoalDB->Get(m_goal_type);
 	bool isGarrison = goal_record->GetIsGarrison();
 
+	// Was: m_current_attacking_strength += m_sub_goal->m_current_attacking_
+	// strength; - Commit_Agents() runs again on every GOAL_IN_PROGRESS
+	// retry of this same goal (e.g. SUB_TASK_TRANSPORT_TO_BOARD/
+	// Has_Agent_Still_Boarding() keeps retrying the same goal without
+	// advancing, see Dispatch_Goal_Result), and that blind += re-added the
+	// sub-goal's whole current total every single retry with no matching
+	// subtract anywhere - confirmed via a playtest log where a GOAL_DEFEND
+	// stuck boarding its GOAL_GARRISON sub_goal's agents retried enough
+	// times to overflow m_current_attacking_strength.m_unit_count's sint8
+	// and wrap negative, permanently defeating Commit_Agent's own
+	// k_MaxGoalUnitCount cap (a negative count always compares less than
+	// the cap). Recompute_Current_Attacking_Strength() already does this
+	// same own-agents-plus-sub-goal aggregation correctly, from a zeroed
+	// base each time - same fix already used for the same invariant in
+	// Rollback_All_Agents, for the same reason (see its own comment).
 	if(m_sub_goal != nullptr)
 	{
-		m_current_attacking_strength += m_sub_goal->m_current_attacking_strength;
+		Recompute_Current_Attacking_Strength();
 	}
 
 	for
@@ -1338,12 +1430,22 @@ void Goal::Remove_Matches()
 
 void Goal::Remove_Match(const Agent_ptr & agent)
 {
-	for
-	(
-	    Plan_List::iterator match_iter  = m_matches.begin();
-	                        match_iter != m_matches.end();
-	                      ++match_iter
-	)
+	// Was "erase the first match, then return" - left any OTHER duplicate
+	// Plan for this same agent still sitting in m_matches. Confirmed root
+	// cause of the Add_Match duplicate-guard assert (Goal.cpp's own
+	// DUPEMATCHDIAG, see transfergoalfrom_stale_agent_pointer memory): once
+	// an agent somehow gets 2+ Plan entries in one goal's m_matches, this
+	// function's caller (Process_Agent_Changes, right before `delete
+	// theAgent`) only ever purged the first one - the Agent object was then
+	// deleted while a stale second Plan still pointed at it. The freed
+	// address gets reused by a later, unrelated Agent, which then
+	// "collides" with that dangling Plan the instant it's added anywhere.
+	// Removing every match for this agent (not just the first) closes that
+	// resurrection path, and also explains why long-lived siege goals'
+	// m_matches kept growing unbounded (100+ entries) - stale duplicates
+	// were never fully cleaned up, only ever added to.
+	Plan_List::iterator match_iter = m_matches.begin();
+	while(match_iter != m_matches.end())
 	{
 		if(agent == match_iter->Get_Agent())
 		{
@@ -1353,9 +1455,11 @@ void Goal::Remove_Match(const Agent_ptr & agent)
 				Rollback_Agent(agent);
 			}
 
-			m_matches.erase(match_iter);
-
-			return;
+			match_iter = m_matches.erase(match_iter);
+		}
+		else
+		{
+			++match_iter;
 		}
 	}
 }
@@ -1368,10 +1472,41 @@ void Goal::Rollback_Emptied_Transporters()
 	while (agent_iter != m_agents.end())
 	{
 		Agent_ptr agent_ptr = *agent_iter;
+
+		// This function now runs on every single GEV_FinishUnload (see
+		// CtpAi_FinishUnloadEvent, transport_cargo_pingpong_fix memory),
+		// not just once a turn like Process_Goal_Match's own
+		// Remove_Dead_Agents() pass - so an agent whose army died via
+		// some unrelated event in between (same general gap Remove_
+		// Dead_Agents() exists to close) is far more likely to still be
+		// sitting in m_agents here. Pretest_Bid() below dereferences
+		// Get_Army() unconditionally (ArmyData::GetMinFuel()) with no
+		// validity guard of its own - confirmed via an actual SIGSEGV,
+		// not just an Assert, with "GameObj.cpp Error, No such object"
+		// logged right before it. Same skip-and-rollback idiom as
+		// Remove_Dead_Agents() just below.
+		if(agent_ptr->Get_Is_Dead())
+		{
+			Rollback_Agent(agent_iter); // increases the agent iterator
+			continue;
+		}
+
 		const MapPoint pos     = agent_ptr->Get_Target_Pos();
 		MapPoint goalPos(-1,-1);
 
-		if(Get_Target_Army().m_id == 0 || Get_Target_Army().IsValid())
+		// Mirrors Get_Target_Pos()'s own two branches - a dead target ARMY
+		// was already guarded here, but a dead target CITY wasn't (e.g.
+		// this goal's city was captured/destroyed): Get_Target_Pos() would
+		// still get called below, hit its own dead-city fallback
+		// (pos.x=pos.y=-1), trip its Assert(pos.IsValid()), and return that
+		// invalid pos straight into Pretest_Bid's CanEnter(point) check,
+		// tripping CellUnitList::CanEnter's own Assert(point.IsValid()) too
+		// - confirmed via a playtest log burst of both asserts repeating
+		// many times once this function started getting called right
+		// after every transport delivery instead of just once a turn. See
+		// transport_cargo_pingpong_fix memory.
+		if((Get_Target_Army().m_id == 0 || Get_Target_Army().IsValid())
+		&& (Get_Target_City().m_id == 0 || Get_Target_City().IsValid()))
 		{
 			goalPos = Get_Target_Pos();
 		}
@@ -1388,6 +1523,41 @@ void Goal::Rollback_Emptied_Transporters()
 			}
 		}
 		++agent_iter;
+	}
+}
+
+// No event runs during Process_Goal_Step()/Execute_Task() itself - it's
+// plain synchronous C++ - but whatever ran in between two GEV_ProcessGoal
+// dispatches for this goal (e.g. some other goal's cargo finishing
+// MoveIntoTransport) can leave an agent this goal still holds - in
+// m_agents (a committed transport/cargo, scanned live by e.g.
+// FindTransporters()) or m_matches (an uncommitted candidate, Commit_Agents()
+// does not clear it out of there) - pointing at an Army that's gone
+// (Agent::Get_Is_Dead()). Scoped to just this one goal's own two lists,
+// unlike Scheduler::Process_Agent_Changes() which walks every agent and
+// every goal and only runs once per outer cycle.
+void Goal::Remove_Dead_Agents()
+{
+	Agent_List::iterator agent_iter = m_agents.begin();
+	while (agent_iter != m_agents.end())
+	{
+		if((*agent_iter)->Get_Is_Dead())
+		{
+			Rollback_Agent(agent_iter); // increases the agent iterator
+			continue;
+		}
+		++agent_iter;
+	}
+
+	Plan_List::iterator match_iter = m_matches.begin();
+	while (match_iter != m_matches.end())
+	{
+		if(match_iter->Get_Agent()->Get_Is_Dead())
+		{
+			match_iter = m_matches.erase(match_iter);
+			continue;
+		}
+		++match_iter;
 	}
 }
 
@@ -1999,6 +2169,22 @@ Utility Goal::Compute_Agent_Matching_Value(const Agent_ptr agent_ptr) const
 		return Goal::BAD_UTILITY;
 	}
 
+	// The real, reliable source of the long-chased pos.IsValid() assert -
+	// this is called from Compute_Matching_Value() during
+	// Process_Goal_Match(), which runs before Execute_Task()'s own
+	// IsTotallyComplete() guard ever gets a chance to catch a target that
+	// died since this turn's one-time Raw_Prioritize_Goals() check. Same
+	// army/city validity check as Commit_Agent/Rollback_Emptied_
+	// Transporters/RallyTroops needed before calling Get_Target_Pos() -
+	// this one was missing it too, and unlike those, nothing upstream of
+	// it ever checks first. See transport_cargo_pingpong_fix memory.
+	if((Get_Target_Army().m_id != 0 && !Get_Target_Army().IsValid())
+	|| (Get_Target_City().m_id != 0 && !Get_Target_City().IsValid()))
+	{
+		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\t\tGoal::BAD_UTILITY: \t%s, target died since last reprioritize\n", g_theGoalDB->Get(m_goal_type)->GetNameText()));
+		return Goal::BAD_UTILITY;
+	}
+
 	MapPoint dest_pos = Get_Target_Pos();     // Get cheap target position first, no need for pillage checking, yet.
 	MapPoint curr_pos = agent_ptr->Get_Pos();
 
@@ -2306,8 +2492,8 @@ Utility Goal::Compute_Agent_Matching_Value(const Agent_ptr agent_ptr) const
 	{
 		PLAYER_INDEX pos_owner = g_theWorld->GetCell(curr_pos)->GetOwner();
 
-		bool incursion_permissin = Diplomat::GetDiplomat(m_playerId).IncursionPermission(pos_owner);
-		if (pos_owner >= 0 && !(incursion_permissin))
+		// Unowned tiles (owner -1) have no permission to ask about: 1 << -1 is undefined
+		if (pos_owner >= 0 && !Diplomat::GetDiplomat(m_playerId).IncursionPermission(pos_owner))
 		{
 			bonus += g_theGoalDB->Get(m_goal_type)->GetTreaspassingArmyBonus();
 		}
@@ -2981,6 +3167,20 @@ Utility Goal::Compute_Raw_Priority()
 	return m_raw_priority;
 }
 
+bool Goal::CanGoWithoutGrouping(const Agent_ptr & agent_ptr) const
+{
+	// Add this condition to avoid that a 12 units army with SEIGE goal retreat
+	// at 1 tile near the city, because it has left 1 unit and has to group with
+	// another one. I Think it is better to go on an seige the city (if there is
+	// more than 2/3 left, if more than 8 units).
+	MapPoint const target_pos  = Get_Target_Pos(agent_ptr->Get_Army());
+	MapPoint const current_pos = agent_ptr->Get_Pos();
+
+	return MapPoint::GetSquaredDistance(target_pos, current_pos) <= 1
+	    && (agent_ptr->Get_Army()->Num() > (2*k_MAX_ARMY_SIZE/3)
+	     || agent_ptr->Get_Army()->Num() > m_current_attacking_strength.Get_Unit_Count());
+}
+
 GOAL_RESULT Goal::Execute_Task()
 {
 	if(IsTotallyComplete())
@@ -2994,6 +3194,23 @@ GOAL_RESULT Goal::Execute_Task()
 	const GoalRecord * goal_record  = g_theGoalDB->Get(m_goal_type);
 
 	Set_Sub_Task(SUB_TASK_GOAL);
+
+	// Only ever meant to reflect what LoadTransporters()/RallyTroops()
+	// does during THIS call - cleared here so a retry's
+	// Dispatch_Goal_Result read sees this call's own outcome, not a
+	// stale true left over from an earlier one.
+	m_transport_just_filled = false;
+
+	// Captured before resetting - true here means the PREVIOUS call
+	// gave an agent a fresh order straight into the rally point, which
+	// is exactly the call whose queued order(s) (move, and/or
+	// GroupTroops()' own Group_With() merge) have now actually
+	// executed by the time this call runs (same ordering guarantee
+	// Queue_Execute_Orders_For_Goal relies on elsewhere). Used below to
+	// re-enable this goal's agents, scoped to exactly the one call
+	// where that matters - see rally_unnecessary_delay memory.
+	bool const groupRetryWasPending = m_group_retry_needed;
+	m_group_retry_needed = false;
 
 	bool hastogowithoutgrouping = false;
 
@@ -3030,22 +3247,8 @@ GOAL_RESULT Goal::Execute_Task()
 		{
 			Agent_ptr    agent_ptr       = (Agent_ptr) *agent_iter;
 
-			// Add this condition to avoid that a 12 units army with SEIGE goal retreat
-			// at 1 tile near the city, because it has left 1 unit and has to group with
-			// another one. I Think it is better to go on an seige the city (if there is
-			// more than 2/3 left, if more than 8 units).
 			/// @ToDo: Reconsider NeverSatisfied
-			MapPoint     target__pos     = Get_Target_Pos(agent_ptr->Get_Army());
-			MapPoint     current_pos     = agent_ptr->Get_Pos();
-
-			if
-			  (
-			      MapPoint::GetSquaredDistance(target__pos, current_pos) <= 1
-			   && (
-			           agent_ptr->Get_Army()->Num() > (2*k_MAX_ARMY_SIZE/3)
-			        || agent_ptr->Get_Army()->Num() > m_current_attacking_strength.Get_Unit_Count()
-			      )
-			  )
+			if(CanGoWithoutGrouping(agent_ptr))
 			{
 				hastogowithoutgrouping = true;
 				break;
@@ -3072,8 +3275,22 @@ GOAL_RESULT Goal::Execute_Task()
 					}
 					else
 					{
-						// If hastogowithoutgrouping is true, execute the goal
-						// even if the rally is not complete
+						// RallyTroops()' own order-giving (move orders,
+						// GroupTroops()' Group_With() merge) is entirely
+						// queued/asynchronous - nothing it does can make
+						// RallyComplete() synchronously true within this
+						// same call, so there's no "did rally just
+						// finish THIS call" case to catch here the way
+						// UnGroupFirst's sibling branch below catches
+						// UnGroupComplete(). The actual fix for that
+						// shape (rally completing one call later, once
+						// the queued merge has executed) is at this
+						// if's own outer `else` below, using
+						// groupRetryWasPending - see its comment and
+						// rally_unnecessary_delay memory.
+						//
+						// If hastogowithoutgrouping is true, execute the
+						// goal even if the rally is not complete.
 						if(!hastogowithoutgrouping)
 						{
 							return GOAL_IN_PROGRESS;
@@ -3081,12 +3298,119 @@ GOAL_RESULT Goal::Execute_Task()
 						else
 						{
 							Set_Sub_Task(SUB_TASK_GOAL);
+
+							// TEMP DIAGNOSTIC (2026-12-01) - Semarang siege
+							// investigation, player 10. Unlike the sibling
+							// groupRetryWasPending branch below (which
+							// re-enables EVERY agent because RallyComplete()
+							// being true there means the whole force just
+							// finished converging), hastogowithoutgrouping
+							// firing means the opposite: RallyComplete() is
+							// still false, most of this goal is deliberately
+							// NOT ready yet - only the specific stack(s)
+							// CanGoWithoutGrouping() found are. Without this,
+							// RallyTroops()' own per-agent loop had already
+							// cleared Get_Can_Be_Executed() on everyone it
+							// touched this same call (arrived-at-rally-point,
+							// given a move order, or is the rallyAgent
+							// itself), so the attack loop just below finds
+							// nothing executable and gives no order at all
+							// THIS pass - confirmed live (civ3log004.txt
+							// turn=761, goal cd3f6fa0, pass 28: sub_task hit
+							// SUB_TASK_GOAL with 11 agents, but zero orders
+							// logged, force just sat at its rally point and
+							// auto-entrenched). Re-enabling the WHOLE goal
+							// here instead (mirroring the sibling branch
+							// verbatim) would send every still-scattered
+							// straggler into its own solo attack order too -
+							// the fragmented, piecemeal-loss shape this
+							// mechanism exists specifically to avoid.
+							sint32 reenabledCount = 0;
+							for
+							(
+							    Agent_List::iterator cgwg_iter  = m_agents.begin();
+							                         cgwg_iter != m_agents.end();
+							                       ++cgwg_iter
+							)
+							{
+								Agent_ptr cgwg_ptr = (Agent_ptr) *cgwg_iter;
+
+								if(!cgwg_ptr->Get_Is_Dead() && CanGoWithoutGrouping(cgwg_ptr))
+								{
+									cgwg_ptr->Set_Can_Be_Executed(true);
+									++reenabledCount;
+								}
+							}
+							DPRINTF(k_DBG_GAMESTATE,
+							    ("CANGOWITHOUTGROUPINGDIAG goal %x re-enabled %d of %zu agents for the attack order\n",
+							     this, reenabledCount, m_agents.size()));
 						}
 					}
+				}
+				else
+				{
+					// Ok_To_Rally() can legitimately stay false forever
+					// (e.g. an agent stranded on a continent different
+					// from the target, never boarding a transport - see
+					// its own IsOnSameContinent() check) - confirmed live
+					// via gdb (Ok_To_Rally() false, Get_Sub_Task() still
+					// SUB_TASK_RALLY, Has_Agent_Still_Rallying() true) for
+					// a goal stuck retrying GOAL_IN_PROGRESS forever.
+					// RallyTroops() never runs down this path, so without
+					// this, m_sub_task stays SUB_TASK_RALLY (set just
+					// above) permanently - Dispatch_Goal_Result keeps
+					// reading Has_Agent_Still_Rallying()'s per-agent
+					// canExec/move-points state, which only RallyTroops()
+					// ever updates, so it can never resolve. Same idiom
+					// as the two sibling branches right here that already
+					// correct it (RallyComplete()==true below, and
+					// hastogowithoutgrouping==true just above).
+					Set_Sub_Task(SUB_TASK_GOAL);
 				}
 			}
 			else
 			{
+				// RallyComplete() is already true at entry here - either
+				// this goal was never incomplete this cycle, or (the
+				// case groupRetryWasPending catches) the PREVIOUS call
+				// gave an agent a successful order straight into the
+				// rally point, and that order's queued effects (the
+				// move, and/or GroupTroops()' own Group_With() merge)
+				// have now actually executed, which is exactly what
+				// just made RallyComplete() go true for THIS call.
+				// Group_With() unconditionally disables both merging
+				// parties (agent.cpp) the same way any other successful
+				// order-giving call does - correct for the rally sub-
+				// task itself, but without re-enabling here, the main
+				// per-agent loop below (gated on the same flag,
+				// Goal.cpp:3304) would skip the now-complete stack too
+				// and never give it its real attack/move order until a
+				// fresh outer cycle, even with movement points to
+				// spare. Scoped to this goal's own non-dead agents and
+				// to exactly this one call (groupRetryWasPending is
+				// only ever true once per merge) - not a blanket
+				// Reset_Agent_Execution(). See rally_unnecessary_delay
+				// memory (Truppe #864 had movement points left to
+				// reach Malaca the same turn it finished grouping, but
+				// the AI never tried).
+				if(groupRetryWasPending)
+				{
+					for
+					(
+					    Agent_List::iterator reenable_iter  = m_agents.begin();
+					                         reenable_iter != m_agents.end();
+					                       ++reenable_iter
+					)
+					{
+						Agent_ptr reenable_ptr = (Agent_ptr) *reenable_iter;
+
+						if(!reenable_ptr->Get_Is_Dead())
+						{
+							reenable_ptr->Set_Can_Be_Executed(true);
+						}
+					}
+				}
+
 				Set_Sub_Task(SUB_TASK_GOAL);
 			}
 		}
@@ -3135,10 +3459,47 @@ GOAL_RESULT Goal::Execute_Task()
 
 			if(!GotoGoalTaskSolution(agent_ptr, pos))
 			{
-				if(Needs_Transporter() && Get_Transporters_Num() < 1)
+				// Partial transport is now accepted (Scheduler::Commit_
+				// Transporters_For_Goal only requires at least one
+				// transporter, not full capacity), but Needs_Transporter()
+				// can still be true afterward (more cargo still wants a
+				// ride) - check it first, regardless of how many
+				// transporters are already committed, so the goal keeps
+				// actively searching for more via Dispatch_Goal_Result's
+				// GOAL_NEEDS_TRANSPORT case (Add_Transport_Matches_For_Goal
+				// is only ever called from there) instead of settling
+				// permanently for whatever it happened to find first.
+				if(Needs_Transporter())
 				{
+					// Which agent gets flagged here is whichever m_agents
+					// happens to iterate to first this pass - see if that's
+					// a different agent turn to turn even when the
+					// top-ranked candidates' own scores barely move (the
+					// "boat changes its mind" investigation).
+					AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, agent_ptr->Get_Army().m_id,
+					    ("\t\tSet_Needs_Transporter: goal %x (%s) flags agent %9x (%9x) at (%d,%d) for ride to (%d,%d)\n",
+					     this, g_theGoalDB->Get(m_goal_type)->GetNameText(), agent_ptr, agent_ptr->Get_Army().m_id,
+					     agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y, pos.x, pos.y));
+
+					// No separate "projected" value exists at this call
+					// site (unlike Mark_For_Garrison's own walk) - pass
+					// the real committed total for both so the Needed vs
+					// Current Attacking Strength lines show what
+					// Needs_Transporter() itself just compared.
+					Log_Strength_Debug_Info(m_current_attacking_strength);
+
 					Set_Needs_Transporter(agent_ptr);
 					return GOAL_NEEDS_TRANSPORT;
+				}
+				else if(Get_Transporters_Num() >= 1)
+				{
+					// Doesn't need any more transport, but already has at
+					// least one committed (possibly already loaded with
+					// cargo from an earlier retry) - this one straggler's
+					// own path failure is unrelated to transport, so leave
+					// it for a later retry instead of failing the whole
+					// goal and rolling back what's already working.
+					continue;
 				}
 				else
 				{
@@ -4466,9 +4827,24 @@ bool Goal::GotoTransportTaskSolution(Agent_ptr the_army, Agent_ptr the_transport
 			        delete[] myString;
 		}
 
-		if (found && FollowPathToTask(the_army, the_transport, dest_pos, found_path) )
+		if (found)
 		{
-			return true;
+			if (found_path.GetMovesRemaining() == 0)
+			{
+				// Same reasoning as SUB_TASK_TRANSPORT_TO_BOARD's own
+				// GetMovesRemaining() == 0 case just above - calling
+				// FollowPathToTask here would just give a fresh, useless
+				// order every retry (it has no movement-points gate of
+				// its own). Disable instead and report waiting, same as
+				// that case already does for the_transport.
+				the_army->Set_Can_Be_Executed(false);
+				return true;
+			}
+
+			if (FollowPathToTask(the_army, the_transport, dest_pos, found_path))
+			{
+				return true;
+			}
 		}
 	/*	else
 		{
@@ -4717,7 +5093,21 @@ bool Goal::GotoGoalTaskSolution(Agent_ptr the_army, MapPoint & goal_pos)
 	     &&   g_theWorld->IsOnSameContinent(goal_pos, the_army->Get_Pos())
 	     &&   the_army->Get_Army()->Num() + g_theWorld->GetCell(goal_pos)->GetNumUnits() > k_MAX_ARMY_SIZE)
 	{
-		the_army->UnloadCargo();
+		// Same cargo-no-progress hazard as RallyTroops' own UnloadCargo()
+		// call (see Agent::Get_Last_Cargo_Num()'s comment) - cargo that
+		// boarded this same turn can't be unloaded this same turn, and
+		// this call has no Get_Can_Be_Executed() guard at all, so it
+		// would otherwise retry every single pass forever.
+		sint32 const cargoNum = the_army->Get_Army()->GetCargoNum();
+		bool const cargoNoProgressSinceLastCheck =
+		    the_army->Get_Last_Cargo_Num() >= 0
+		 && the_army->Get_Last_Cargo_Num() == cargoNum;
+		the_army->Set_Last_Cargo_Num(cargoNum);
+
+		if(!cargoNoProgressSinceLastCheck)
+		{
+			the_army->UnloadCargo();
+		}
 	}
 	else
 	{
@@ -4906,10 +5296,235 @@ bool Goal::RallyComplete() const
 	return true;
 }
 
+bool Goal::Has_Executable_Agent() const
+{
+	// Only used by Dispatch_Goal_Result's SUB_TASK_UNGROUP retry check
+	// (stillUngrouping), so this means "is there still an agent this
+	// goal could usefully send another Ungroup_Order() to" - NOT "has
+	// every agent been given some decision this pass" the way
+	// Get_Can_Be_Executed() reads everywhere else. An agent with
+	// Num() <= 1 has nothing left to ungroup and UnGroupTroops()
+	// deliberately leaves its flag untouched (see its own comment) so
+	// Execute_Task()'s main loop can still give it its real order the
+	// same pass - counting it here too would make this always return
+	// true for as long as that single-unit agent exists, regardless of
+	// whether anything else can still progress, hard-freezing the goal
+	// in an unconditional GOAL_IN_PROGRESS retry loop (confirmed via a
+	// playtest log showing the same NOCAPDIAG line repeating tens of
+	// thousands of times with nothing else interleaved). See
+	// ungrouptroops_hard_freeze memory.
+	for
+	(
+	    Agent_List::const_iterator agent_iter  = m_agents.begin();
+	                               agent_iter != m_agents.end();
+	                             ++agent_iter
+	)
+	{
+		Agent_ptr agent_ptr = (Agent_ptr) *agent_iter;
+
+		if(!agent_ptr->Get_Is_Dead()
+		&&  agent_ptr->Get_Can_Be_Executed()
+		&&  agent_ptr->Get_Army().Num() > 1)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool Goal::Has_Agent_Still_Rallying() const
+{
+	// The anchor's own job (wait here, or go straight to the goal if its
+	// own stack is already full) never involves moving to the rally
+	// point - RallyTroops' own main loop excludes it from this exact
+	// question the same way (agent_ptr == rallyAgent), so re-derive it
+	// here too rather than treating it like a regular mover.
+	Agent_ptr rallyAgent = GetRallyAgent();
+
+	for
+	(
+	    Agent_List::const_iterator agent_iter  = m_agents.begin();
+	                               agent_iter != m_agents.end();
+	                             ++agent_iter
+	)
+	{
+		Agent_ptr agent_ptr = (Agent_ptr) *agent_iter;
+
+		if(agent_ptr->Get_Is_Dead() || agent_ptr == rallyAgent)
+		{
+			continue;
+		}
+
+		if(agent_ptr->Get_Pos() == agent_ptr->Get_Target_Pos())
+		{
+			// Already at the real, reachable endpoint of whatever order
+			// it was last given - nothing left for this one to move
+			// toward right now. Per-agent rather than a single shared
+			// rally point, since that point can itself shift mid-pass
+			// (an overflow split retargets the split-off remainder to a
+			// new point of its own).
+			continue;
+		}
+
+		// Same condition RallyTroops' own loop uses to decide an agent
+		// is genuinely done for the turn (not just done for now) -
+		// mirrored here, not reinvented. CanMove()/curMovePoints alone
+		// both stay "yes, can move" forever for an agent that already
+		// moved once this turn and is now short of the exact terrain
+		// cost ahead, so they can't be recomputed independently here -
+		// Get_Can_Be_Executed() instead trusts RallyTroops' own, richer
+		// verdict (it just ran, same pass, moments ago, and compares
+		// this agent's own move-points reading across passes to catch
+		// exactly this case - see its own comment).
+		double curMovePoints;
+		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
+
+		// HasCargo() alone isn't earned unless it's actually somewhere
+		// its cargo could disembark right now - see RallyTroops' own
+		// comment (same fix, same army 0xd0000065/turn 63 evidence).
+		// Get_Can_Be_Executed() gates BOTH branches, not just the move
+		// one - RallyTroops' valve already folds its own equivalent
+		// cargo exemption together with noProgressSinceLastCheck (see
+		// its own comment, army 0xd00003fa/turn 170), so trusting that
+		// one verdict covers this function's cargo branch too, instead
+		// of this function granting the SAME exemption all over again
+		// independently of whatever RallyTroops just decided.
+		// TEMP DIAGNOSTIC (2026-11-18) - find out which branch/agent
+		// keeps this goal "in progress" forever with no outer cycle
+		// cap to ever interrupt it.
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("RALLYSTILLDIAG goal %x army 0x%lx pos (%d,%d) target (%d,%d) canMove %d cur %.4f hasCargo %d cargoCanEnter %d canExec %d\n",
+		     this, agent_ptr->Get_Army().m_id, agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+		     agent_ptr->Get_Target_Pos().x, agent_ptr->Get_Target_Pos().y,
+		     agent_ptr->CanMove(), curMovePoints, agent_ptr->Get_Army()->HasCargo(),
+		     agent_ptr->CargoCanEnter(), agent_ptr->Get_Can_Be_Executed()));
+
+		if(agent_ptr->Get_Can_Be_Executed()
+		&& (  (agent_ptr->CanMove() && curMovePoints > 0.0)
+		   || (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter()))
+		){
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool Goal::Has_Agent_Still_Boarding() const
+{
+	for
+	(
+	    Agent_List::const_iterator agent_iter  = m_agents.begin();
+	                               agent_iter != m_agents.end();
+	                             ++agent_iter
+	)
+	{
+		Agent_ptr agent_ptr = (Agent_ptr) *agent_iter;
+
+		if(agent_ptr->Get_Is_Dead() || agent_ptr->Get_Army()->Num() == 0)
+		{
+			continue;
+		}
+
+		if(agent_ptr->Get_Pos() == agent_ptr->Get_Target_Pos())
+		{
+			// Already at the real, reachable endpoint of whatever order
+			// it was last given. Per-agent rather than a single shared
+			// rendezvous point: covers the transport once it reaches
+			// the rendezvous, the cargo once boarded (its position then
+			// tracks wherever the transport is), and - the reason this
+			// isn't just a single goal-level point - a cargo unit that
+			// can't yet occupy a water rendezvous tile until the
+			// transport is actually there. Its Get_Target_Pos() tracks
+			// the real reachable endpoint of its last order (e.g. the
+			// coast), not the far-side boarding tile, so it correctly
+			// reads as "arrived" once it's as close as it can currently
+			// get, instead of comparing against an unreachable exact
+			// point forever.
+			continue;
+		}
+
+		double curMovePoints;
+		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
+
+		// Confirmed via a playtest diagnostic to hit the exact same gap
+		// as Has_Agent_Still_Rallying() (see its own comment) - a ZOC
+		// "Move Failure" (CanMoveIntoCell) or an unaffordable next step
+		// both leave curMovePoints unchanged without ever advancing
+		// Get_Pos(), and CanMove()/curMovePoints alone can't tell that
+		// apart from genuinely still progressing. This sub-task's own
+		// order-giving (GotoTransportTaskSolution et al.) isn't audited
+		// closely enough to reuse Get_Can_Be_Executed() the way
+		// RallyTroops' valve does, but there's only one reader/writer
+		// of Get_Last_Move_Points() for this sub-task (this function
+		// alone, once per pass) so comparing and recording it directly
+		// here, with no intermediate step, is safe.
+		bool const noProgressSinceLastCheck =
+		    agent_ptr->Get_Last_Move_Points() >= 0.0
+		 && agent_ptr->Get_Last_Move_Points() == curMovePoints;
+		agent_ptr->Set_Last_Move_Points(curMovePoints);
+
+		// Same HasCargo()-needs-CargoCanEnter() fix as RallyTroops' own
+		// valve - a stranded carrier with nowhere to unload isn't
+		// earning the exemption just by carrying cargo. Also gate the
+		// cargo branch on !noProgressSinceLastCheck, same as
+		// RallyTroops' own valve now does (see its comment, army
+		// 0xd00003fa/turn 170) - a carrier stuck mid-transit was
+		// getting exempted here too just because CargoCanEnter()
+		// happened to be true for its current, not-yet-arrived
+		// position.
+		// TEMP DIAGNOSTIC (2026-11-18) - find out which branch/agent
+		// keeps this goal "in progress" forever with no outer cycle
+		// cap to ever interrupt it.
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("BOARDDIAG goal %x army 0x%lx pos (%d,%d) target (%d,%d) canMove %d cur %.4f last %.4f noProgress %d hasCargo %d cargoCanEnter %d canExec %d\n",
+		     this, agent_ptr->Get_Army().m_id, agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+		     agent_ptr->Get_Target_Pos().x, agent_ptr->Get_Target_Pos().y,
+		     agent_ptr->CanMove(), curMovePoints, agent_ptr->Get_Last_Move_Points(),
+		     noProgressSinceLastCheck, agent_ptr->Get_Army()->HasCargo(), agent_ptr->CargoCanEnter(),
+		     agent_ptr->Get_Can_Be_Executed()));
+
+		if((agent_ptr->CanMove() && curMovePoints > 0.0 && !noProgressSinceLastCheck)
+		|| (agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter() && !noProgressSinceLastCheck))
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void Goal::GroupTroops()
 {
 	// Maybe sort the agent list by id
 	// so that we use the lower ids.
+
+	// Call-local only - tracks agents already used as an ABSORBER
+	// (agent1_ptr) earlier in THIS call, so none of them can also be
+	// picked up as agent2_ptr (the absorbed party) by a later, different
+	// agent1_ptr in the same call. Confirmed live (2026-12-01, Semarang
+	// siege, player 10): without this, a same-tile chain like
+	// 0xd0003642 absorbs 0xd0003ad5, then 0xd0003b3b absorbs 0xd0003642,
+	// then 0xd0003786 absorbs 0xd0003b3b, all within one call. Group_With()
+	// reads the absorbed army's units synchronously at QUEUE time
+	// (agent.cpp's army.Access()), before any earlier merge in the same
+	// chain has actually executed - so the middle links (0xd0003642,
+	// 0xd0003b3b) each get drained of their ORIGINAL unit by the next
+	// link up the chain, while the unit queued INTO them from the link
+	// below lands separately, leaving them existing as a perpetually
+	// reshuffled 1-unit straggler instead of ever actually consolidating.
+	// Deliberately NOT using Get_Group_Order_Pending() for this - that
+	// flag is set (only) on the absorbed side and read by both this
+	// function's loops AND Execute_Task()'s groupRetryWasPending, so
+	// setting it on the absorber too was already tried and reverted
+	// (see Agent::Group_With()'s own comment): it blocked the absorber
+	// from merging with any OTHER partner later the same turn, even
+	// though nothing about its own identity was in flight. This list is
+	// scoped to one GroupTroops() call only, so it can't affect that -
+	// an absorber from this call is free to absorb someone else again
+	// next pass, it just can't be swallowed by a third party THIS call.
+	Agent_List absorbers_this_call;
 
 	for
 	(
@@ -4927,11 +5542,29 @@ void Goal::GroupTroops()
 		// movement-type stacks stop merging with each other. The inner
 		// loop below is already bounded by this goal's own agent count
 		// and correctly no-ops when nothing eligible is left.
-		if
-		  (
-		        agent1_ptr->Get_Is_Dead()
-		    || !agent1_ptr->Get_Can_Be_Executed()
-		  )
+		//
+		// Deliberately NOT gated on Get_Can_Be_Executed() (dropped
+		// 2026-11-27) - that flag means "already given a movement
+		// decision this pass," which is irrelevant to whether this army
+		// can still be grouped with a buddy that just arrived at the
+		// same tile. An agent that was disabled by a successful rally
+		// move THIS SAME turn (see RallyTroops()' own "just arrived"
+		// retry flag) is exactly the case that needs to still be
+		// groupable on the immediate retry - excluding it here was why
+		// two armies already sharing a tile only merged next turn. See
+		// rally_unnecessary_delay memory.
+		//
+		// Still gated on Get_Group_Order_Pending() though (added
+		// 2026-11-27, same memory) - Group_With() only queues its merge
+		// (GEV_GroupUnitOrder per unit), it doesn't execute
+		// synchronously, so without this an agent whose merge is
+		// already queued but not yet landed would get re-selected and
+		// re-merged on every retry until it does. Confirmed via
+		// playtest log: several unit ids grouped into army 0xd0001f9c
+		// (Truppe #1087) 2-3 times each over consecutive retries one
+		// turn. Harmless (UnitData::ChangeArmy() no-ops once a unit is
+		// already in the target army) but pure waste.
+		if (agent1_ptr->Get_Is_Dead() || agent1_ptr->Get_Group_Order_Pending())
 		{
 			continue;
 		}
@@ -4946,19 +5579,61 @@ void Goal::GroupTroops()
 			Agent_ptr agent2_ptr = (Agent_ptr) *agent2_iter;
 
 			if( agent2_ptr->Get_Is_Dead()
-			|| !agent2_ptr->Get_Can_Be_Executed()
+			||  agent2_ptr->Get_Group_Order_Pending()
 			||  agent1_ptr == agent2_ptr
 			){
 				continue;
 			}
 
+			// See absorbers_this_call's own comment above - agent2_ptr
+			// already absorbed someone else earlier in this very call,
+			// so its current Num()/unit list is a stale snapshot of what
+			// it's ABOUT to hold, not what Group_With() would actually
+			// transfer if picked again now.
+			bool agent2_already_absorbed_this_call = false;
+			for
+			(
+			    Agent_List::const_iterator absorber_iter  = absorbers_this_call.begin();
+			                               absorber_iter != absorbers_this_call.end();
+			                             ++absorber_iter
+			)
+			{
+				if((Agent_ptr) *absorber_iter == agent2_ptr)
+				{
+					agent2_already_absorbed_this_call = true;
+					break;
+				}
+			}
+			if(agent2_already_absorbed_this_call)
+			{
+				continue;
+			}
+
 			if(agent1_ptr->Get_Pos() == agent2_ptr->Get_Pos())
 			{
-				if(agent1_ptr->CargoCanEnter())
+				// Same cargo-no-progress hazard as RallyTroops' own
+				// UnloadCargo() call (see Agent::Get_Last_Cargo_Num()'s
+				// comment) - cargo that boarded this same turn can't be
+				// unloaded this same turn. Tracked and recorded for
+				// both agents regardless of which branch below actually
+				// ends up taken, same as RallyTroops' own single check.
+				sint32 const cargoNum1 = agent1_ptr->Get_Army()->GetCargoNum();
+				bool const agent1NoProgress =
+				    agent1_ptr->Get_Last_Cargo_Num() >= 0
+				 && agent1_ptr->Get_Last_Cargo_Num() == cargoNum1;
+				agent1_ptr->Set_Last_Cargo_Num(cargoNum1);
+
+				sint32 const cargoNum2 = agent2_ptr->Get_Army()->GetCargoNum();
+				bool const agent2NoProgress =
+				    agent2_ptr->Get_Last_Cargo_Num() >= 0
+				 && agent2_ptr->Get_Last_Cargo_Num() == cargoNum2;
+				agent2_ptr->Set_Last_Cargo_Num(cargoNum2);
+
+				if(agent1_ptr->CargoCanEnter() && !agent1NoProgress)
 				{
 					agent1_ptr->UnloadCargo();
 				}
-				else if(agent2_ptr->CargoCanEnter())
+				else if(agent2_ptr->CargoCanEnter() && !agent2NoProgress)
 				{
 					agent2_ptr->UnloadCargo();
 				}
@@ -4969,6 +5644,20 @@ void Goal::GroupTroops()
 				  )
 				{
 					agent1_ptr->Group_With(agent2_ptr);
+					absorbers_this_call.push_back(agent1_ptr);
+
+					// Group_With() only queues its merge (GEV_GroupUnitOrder
+					// per unit) - the actual unit transfer, and therefore
+					// RallyComplete() ever seeing this as one army, only
+					// happens once that executes, after this call returns.
+					// Force one more retry so the goal gets looked at again
+					// once it has - otherwise a goal that just became fully
+					// grouped sits with the merge queued but unobserved
+					// until next turn's fresh cycle. Reuses RallyTroops()'
+					// own "just arrived" flag - same shape, same consumer
+					// (Execute_Task()'s groupRetryWasPending). See
+					// rally_unnecessary_delay memory.
+					m_group_retry_needed = true;
 				}
 				else
 				{
@@ -4996,6 +5685,22 @@ void Goal::GroupTroops()
 
 MapPoint Goal::MoveToTarget(Agent_ptr rallyAgent)
 {
+	// Called unconditionally every single RallyTroops() call, before any
+	// of the per-agent loop's own Get_Can_Be_Executed() guard even comes
+	// into play for this specific agent (the rally anchor) - an already-
+	// executed-this-pass rallyAgent (its decision already made, whether
+	// it succeeded or genuinely failed) would otherwise get a brand new
+	// Agent::FindPath search and a fresh FollowPathToTask order every
+	// single retry regardless, forever. Confirmed via a hard loop: an
+	// army repeatedly executing then clearing an identical order at the
+	// same position, no event yield in between (same mechanism as
+	// gototaskgoal_endless_dialog_loop, just a different, previously
+	// unguarded call site).
+	if(!rallyAgent->Get_Can_Be_Executed())
+	{
+		return rallyAgent->Get_Pos();
+	}
+
 	bool check_dest;
 	const GoalRecord * goal_rec = g_theGoalDB->Get(m_goal_type);
 	sint32 range = 0;
@@ -5069,6 +5774,14 @@ MapPoint Goal::MoveToTarget(Agent_ptr rallyAgent)
 
 MapPoint Goal::MoveAwayFromTargetCity(Agent_ptr rallyAgent)
 {
+	// Same reasoning as MoveToTarget's own guard above - called
+	// unconditionally every RallyTroops() call, with no regard for
+	// whether rallyAgent already got its decision this pass.
+	if(!rallyAgent->Get_Can_Be_Executed())
+	{
+		return rallyAgent->Get_Pos();
+	}
+
 	MapPoint  rallyPos = rallyAgent->Get_Pos();
 	MapPoint targetPos = Get_Target_Pos();
 
@@ -5139,6 +5852,12 @@ MapPoint Goal::MoveAwayFromTargetCity(Agent_ptr rallyAgent)
 
 MapPoint Goal::MoveOutOfCity(Agent_ptr rallyAgent)
 {
+	// Same reasoning as MoveToTarget's own guard above.
+	if(!rallyAgent->Get_Can_Be_Executed())
+	{
+		return rallyAgent->Get_Pos();
+	}
+
 	MapPoint rallyPos = rallyAgent->Get_Pos();
 	if(g_theWorld->GetCity(rallyPos).IsValid())
 	{
@@ -5351,9 +6070,79 @@ MapPoint Goal::GetFreeNeighborPos(MapPoint pos) const
 	return nextPos;
 }
 
+bool Goal::Handle_Rally_Agent_Move_Failure(const Agent_ptr & agent_ptr, Squad_Strength & strength)
+{
+	// HasEnough() doesn't look at Get_Transport() at all (see
+	// Squad_Strength::HasEnough()), so losing this agent could
+	// silently drop the goal's transport capacity to zero without
+	// ever being caught here. Since partial transport is now
+	// accepted (Scheduler::Commit_Transporters_For_Goal only
+	// requires at least one transporter, not full capacity - see
+	// scheduler_process_cycles_replacement_idea memory), the bar
+	// here is the same: only abort over transport if the goal
+	// actually needs one AND losing this agent would drop the
+	// count to zero, not merely below what was originally needed.
+	strength -= agent_ptr->Get_Squad_Strength();
+
+	// No reason to abort the whole rally over losing this one
+	// agent if some other already-committed agent qualifies to
+	// go without grouping (e.g. a unit got bombed away last
+	// turn, but the rest of the stack is already at the city) -
+	// same helper Execute_Task()'s own hastogowithoutgrouping
+	// check uses, just not gated behind GetNeverSatisfied()
+	// here: being next to the target with enough strength on
+	// its own makes the overall shortfall moot regardless of
+	// goal type.
+	bool canGoWithoutGrouping = false;
+	for
+	(
+	    Agent_List::const_iterator check_iter  = m_agents.begin();
+	                               check_iter != m_agents.end();
+	                             ++check_iter
+	)
+	{
+		Agent_ptr check_ptr = (Agent_ptr) *check_iter;
+
+		if(!check_ptr->Get_Is_Dead() && CanGoWithoutGrouping(check_ptr))
+		{
+			canGoWithoutGrouping = true;
+			break;
+		}
+	}
+
+	return canGoWithoutGrouping
+	    || (strength.HasEnough(m_current_needed_strength)
+	     && (m_current_needed_strength.Get_Transport() <= 0 || strength.Get_Transport() >= 1));
+}
+
 bool Goal::RallyTroops()
 {
 	Set_Sub_Task(SUB_TASK_RALLY);
+
+	// Same army/city validity check Commit_Agent and
+	// Rollback_Emptied_Transporters already needed before calling
+	// Get_Target_Pos() - this function calls it too (via
+	// Get_Target_Pos(rallyAgent->Get_Army()) further down), with no
+	// guard of its own. Execute_Task() checks IsTotallyComplete() before
+	// ever calling RallyTroops(), but a playtest still hit the assert
+	// inside Get_Target_Pos() from right here (confirmed via its own
+	// stack trace's one reliable frame), meaning the target died too
+	// late for that earlier check to catch - treat it the same as
+	// GetRallyAgent() returning NULL below: nothing useful to do this
+	// pass, not a failure. See transport_cargo_pingpong_fix memory.
+	if((Get_Target_Army().m_id != 0 && !Get_Target_Army().IsValid())
+	|| (Get_Target_City().m_id != 0 && !Get_Target_City().IsValid()))
+	{
+		// TEMP DIAGNOSTIC (2026-11-26) - RALLYLOOPDIAG (per-agent loop
+		// below) never fires at all for the goal 7ed6b110/519c6440 hang,
+		// meaning RallyTroops() returns before reaching it every single
+		// retry. This is the first of its two early "return true" sites -
+		// if this is the one firing, the per-agent canExec/move-points
+		// state Has_Agent_Still_Rallying() reads afterward is stale
+		// (nothing here ever updates it), explaining the forever-retry.
+		DPRINTF(k_DBG_GAMESTATE, ("RALLYEARLYDIAG goal %x target_invalid\n", this));
+		return true;
+	}
 
 // A new rally algorithm, but actually the old one is better in principle
 // but unfortunately less complete
@@ -5364,34 +6153,86 @@ bool Goal::RallyTroops()
 
 	if(rallyAgent == NULL)
 	{
+		// TEMP DIAGNOSTIC (2026-11-26) - see the sibling diagnostic above.
+		DPRINTF(k_DBG_GAMESTATE, ("RALLYEARLYDIAG goal %x no_rally_agent\n", this));
 		return true;
 	}
 
+	// A genuine attempt, not just "the function ran" - see
+	// Get_Rally_Attempted()'s own comment.
+	m_rally_attempted = true;
+
 	MapPoint     rallyPos = rallyAgent->Get_Army()->HasCargo() ? MoveToTarget(rallyAgent) : MoveOutOfCity(rallyAgent);
 	             rallyPos = MoveAwayFromTargetCity(rallyAgent);
+
+	// Cargo that boarded its transport this same turn genuinely cannot
+	// be unloaded again this same turn (confirmed by the user - a real
+	// game rule) - ExecuteUnloadOrder's own checks then silently refuse
+	// every single call, consuming nothing, and (same as every other
+	// case this session) Set_Can_Be_Executed(false) alone doesn't stop
+	// the retry since Process_Goal_Match resets it every pass. Compare
+	// GetCargoNum() against its own value as of the last check, same
+	// idiom as the move-points comparison above/below - see
+	// Get_Last_Cargo_Num()'s own comment.
+	sint32 const cargoNum = rallyAgent->Get_Army()->GetCargoNum();
+	bool const cargoNoProgressSinceLastCheck =
+	    rallyAgent->Get_Last_Cargo_Num() >= 0
+	 && rallyAgent->Get_Last_Cargo_Num() == cargoNum;
+	rallyAgent->Set_Last_Cargo_Num(cargoNum);
 
 	if(rallyPos == rallyAgent->Get_Pos()
 	&& rallyAgent->Get_Army()->HasCargo()
 	&& rallyAgent->CargoCanEnter()
 	&& rallyAgent->Get_Can_Be_Executed()
+	&& !cargoNoProgressSinceLastCheck
 	){
 		rallyAgent->UnloadCargo();
 	}
 
-	// GetRallyAgent() only falls back to an already-full stack as the
-	// anchor when every candidate is in a full city - let it go straight
-	// to the goal instead of sitting here as an anchor for nobody.
-	if(rallyAgent->Get_Army()->Num() >= k_MAX_ARMY_SIZE)
-	{
-		MapPoint rallyAgentGoalPos = Get_Target_Pos(rallyAgent->Get_Army());
-		GotoGoalTaskSolution(rallyAgent, rallyAgentGoalPos);
-	}
-	else
-	{
-		rallyAgent->WaitHere(Get_Target_Pos(rallyAgent->Get_Army()));
-	}
-
 	Squad_Strength strength = m_current_attacking_strength;
+
+	// This whole block - like MoveToTarget/MoveOutOfCity/MoveAwayFrom
+	// TargetCity above - only has anything useful to do for rallyAgent
+	// once per pass; without this guard, its own else branch's
+	// GotoGoalTaskSolution call would re-fire every single retry
+	// regardless of whether rallyAgent already got its decision earlier
+	// in this very call (via one of those three helpers) or on an
+	// earlier retry.
+	if(rallyAgent->Get_Can_Be_Executed())
+	{
+		// GetRallyAgent() only falls back to an already-full stack as the
+		// anchor when every candidate is in a full city - let it go straight
+		// to the goal instead of sitting here as an anchor for nobody.
+		if(rallyAgent->Get_Army()->Num() >= k_MAX_ARMY_SIZE)
+		{
+			MapPoint rallyAgentGoalPos = Get_Target_Pos(rallyAgent->Get_Army());
+
+			if(rallyAgent->Get_Pos() == rallyAgentGoalPos)
+			{
+				// Same idiom as the WaitHere branch below - also posts the
+				// "waiting" text on the map. WaitHere() already disables
+				// Get_Can_Be_Executed() internally (gated on it currently
+				// being true), so nothing more is needed here.
+				rallyAgent->WaitHere(rallyAgentGoalPos);
+			}
+			else
+			{
+				// Was: return value silently discarded - same gap as the
+				// per-agent loop's own full-stack branch (see Handle_Rally_
+				// Agent_Move_Failure's own callers), just never fixed here
+				// for the rallyAgent itself.
+				if(!GotoGoalTaskSolution(rallyAgent, rallyAgentGoalPos)
+				&& !Handle_Rally_Agent_Move_Failure(rallyAgent, strength))
+				{
+					return false;
+				}
+			}
+		}
+		else
+		{
+			rallyAgent->WaitHere(Get_Target_Pos(rallyAgent->Get_Army()));
+		}
+	}
 
 //	Assert(rallyPos != Get_Target_Pos(rallyAgent->Get_Army())); // Actually a valid situation, for choke points
 
@@ -5413,8 +6254,92 @@ bool Goal::RallyTroops()
 			continue;
 		}
 
-		if(!agent_ptr->CanMove()
-		&& !agent_ptr->Get_Army()->HasCargo()
+		// CanMove() alone isn't enough to tell "nothing left to do this
+		// turn" - it reflects whether the unit TYPE/army is capable of
+		// moving at all, not whether any movement points actually remain
+		// right now. GotoGoalTaskSolution below still happily re-gives a
+		// fresh (no-op) move order every single call regardless of
+		// remaining points, which would otherwise leave this agent
+		// looking "executable" forever within one cycle's chain.
+		double curMovePoints;
+		agent_ptr->Get_Army()->CurMinMovementPoints(curMovePoints);
+
+		// An agent already sitting at rallyPos never spends a single
+		// movement point on GotoGoalTaskSolution's no-op re-order
+		// (nothing to cross), so curMovePoints alone never catches this
+		// case - it would stay "executable" every single retry pass of
+		// a goal still in progress because some other agent isn't at
+		// rallyPos yet (same idiom as Has_Agent_Still_Rallying()'s own
+		// Get_Pos() == Get_Target_Pos() check). Observed as an infinite
+		// loop: the same no-op ORDER_MOVE logged forever, same turn.
+		//
+		// Separately: curMovePoints > 0 doesn't mean this agent can
+		// actually afford the specific next step of its own path - a
+		// unit that already moved once this turn and is now short of
+		// the exact terrain cost ahead (road vs. no road, say 50 vs.
+		// 200) gets a real, non-trivial GotoGoalTaskSolution order every
+		// pass that silently fails (ArmyMoveEvent's own
+		// IsMovePointsEnough(newPos) check refuses it) without spending
+		// anything - curMovePoints stays pinned forever. Observed as the
+		// exact same infinite loop even with the rallyPos check above in
+		// place (army 0xd0000069, turn 50, rallyPos 4 tiles away).
+		// Can't inspect the failed order itself after the fact (its own
+		// companion GEV_ClearOrders always beats the next retry pass to
+		// it - confirmed via a playtest diagnostic), so compare this
+		// reading against its own value as of the last check instead -
+		// unchanged while not yet arrived means that last attempt
+		// demonstrably achieved nothing. One pass of lag the first time
+		// this starts (sentinel/first reading can't be "unchanged" yet),
+		// not an infinite one.
+		bool const noProgressSinceLastCheck =
+		    agent_ptr->Get_Last_Move_Points() >= 0.0
+		 && agent_ptr->Get_Last_Move_Points() == curMovePoints;
+		agent_ptr->Set_Last_Move_Points(curMovePoints);
+
+		// HasCargo() alone exempted a transport from ever being judged
+		// stuck, on the assumption it might still have cargo-related
+		// business (unloading) left even with 0 move points - but that
+		// exemption is only actually earned while it's somewhere its
+		// cargo could disembark right now; otherwise it's just dead
+		// weight. Observed as an infinite loop in its own right (army
+		// 0xd0000065, turn 63, 10000+ retries, both curMovePoints<=0.0
+		// and noProgressSinceLastCheck correctly true throughout) - the
+		// blanket HasCargo() exemption was the only thing still saving
+		// it from the disable below.
+		// noProgressSinceLastCheck already proves this agent's last
+		// attempt achieved nothing, regardless of cargo status - a
+		// stuck-mid-transit carrier (e.g. ZOC/terrain-blocked, nowhere
+		// near rallyPos yet) was getting exempted here just because
+		// CargoCanEnter() happened to be true for its CURRENT (wrong,
+		// not-yet-arrived) position, even though nothing about its
+		// cargo is actually being acted on. Confirmed via a playtest
+		// diagnostic: army 0xd00003fa, pos (54,86) vs. rallyPos
+		// (61,77), cur/last both 300.0000, noProgress correctly true,
+		// yet hasCargo+cargoCanEnter kept exempting it forever. The
+		// exemption's real intent (a transport genuinely out of its
+		// own points but with cargo that could still disembark) is
+		// unaffected - that case never sets noProgressSinceLastCheck
+		// in the first place unless it's ALSO stuck, in which case it
+		// shouldn't be exempt either.
+		bool const stillHasCargoBusiness =
+		    agent_ptr->Get_Army()->HasCargo() && agent_ptr->CargoCanEnter() && !noProgressSinceLastCheck;
+
+		// TEMP DIAGNOSTIC (2026-11-26) - army 0xd0000749/goal 7ed6b110 sits
+		// at canMove 1/cur 100.0 forever per RALLYSTILLDIAG, which should
+		// be caught by noProgressSinceLastCheck above on the very next
+		// retry - but never gets disabled. Print every input to that
+		// disable decision for every agent this loop actually reaches, to
+		// find out whether this agent is even getting here at all, and if
+		// so, which of the three disjuncts is failing to fire.
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("RALLYLOOPDIAG goal %x army 0x%lx pos (%d,%d) rallyPos (%d,%d) canMove %d cur %.4f noProgress %d stillCargo %d canExec %d\n",
+		     this, agent_ptr->Get_Army().m_id, agent_ptr->Get_Pos().x, agent_ptr->Get_Pos().y,
+		     rallyPos.x, rallyPos.y, agent_ptr->CanMove(), curMovePoints, noProgressSinceLastCheck,
+		     stillHasCargoBusiness, agent_ptr->Get_Can_Be_Executed()));
+
+		if(agent_ptr->Get_Pos() == rallyPos
+		|| (!agent_ptr->CanMove() || curMovePoints <= 0.0 || noProgressSinceLastCheck)
+		&& !stillHasCargoBusiness
 		||  agent_ptr == rallyAgent
 		){
 			agent_ptr->Set_Can_Be_Executed(false);
@@ -5428,24 +6353,69 @@ bool Goal::RallyTroops()
 			// point. Just this army's own size, not IsArmyPosFilled()/
 			// IsOneArmyAtPos() - see GotoGoalTaskSolution's comment.
 			MapPoint agentGoalPos = Get_Target_Pos(agent_ptr->Get_Army());
-			GotoGoalTaskSolution(agent_ptr, agentGoalPos);
+
+			// agentGoalPos, not rallyPos - the "already there" check
+			// above doesn't catch this agent once it's reached ITS OWN
+			// goal rather than the rally point. Same zero-distance
+			// no-op hazard as the rallyAgent full-stack branch above:
+			// once arrived, GotoGoalTaskSolution's no-op re-order never
+			// spends a movement point, so without this check it would
+			// repeat every single retry pass forever. An agent still
+			// actually travelling (real move, real points spent) is
+			// left alone - the movement-points valve above is what
+			// correctly disables it once those run out.
+			if(agent_ptr->Get_Pos() == agentGoalPos)
+			{
+				// Same idiom as rallyAgent's own WaitHere branch above -
+				// also posts the "waiting" text on the map. WaitHere()
+				// already disables Get_Can_Be_Executed() internally
+				// (gated on it currently being true), so nothing more
+				// is needed here.
+				agent_ptr->WaitHere(agentGoalPos);
+			}
+			else
+			{
+				// Was: return value silently discarded - a genuine,
+				// permanent move failure here (e.g. a destination with
+				// no adjacent free land) never got a chance to drop
+				// this agent from the rally's own strength accounting
+				// or to fail the goal properly, unlike the identical
+				// failure handled a few lines down for the rallyPos
+				// case. Left this agent executable forever with
+				// nothing to actually do, retried every GOAL_IN_PROGRESS
+				// pass with no event yield in between - observed as
+				// an endless loop of GotoGoalTaskSolution's own
+				// Assert(found) and its MessageBoxDialog. See
+				// gototaskgoal_endless_dialog_loop memory.
+				if(!GotoGoalTaskSolution(agent_ptr, agentGoalPos)
+				&& !Handle_Rally_Agent_Move_Failure(agent_ptr, strength))
+				{
+					return false;
+				}
+			}
 			continue;
 		}
 
 		// Send units to rally position
 		if(!GotoGoalTaskSolution(agent_ptr, rallyPos))
 		{
-			// @ToDo: Check for transports, too.
-			strength -= agent_ptr->Get_Squad_Strength();
-			if(strength.HasEnough(m_current_needed_strength))
-			{
-				continue;
-			}
-			else
+			if(!Handle_Rally_Agent_Move_Failure(agent_ptr, strength))
 			{
 				return false;
 			}
+
+			continue;
 		}
+
+		// A successful order here means Get_Can_Be_Executed() is now
+		// false (GotoGoalTaskSolution's own tail), which would hide this
+		// agent from a same-turn retry even once the order above has
+		// actually landed it at rallyPos - force one anyway, so
+		// GroupTroops() (RallyTroops()' own top) gets a chance to merge
+		// it with whoever else is waiting there, same turn instead of
+		// next. Harmless if the order doesn't fully reach rallyPos this
+		// pass - the retry's GroupTroops() just finds nothing new yet.
+		m_group_retry_needed = true;
 
 		if(unitsAtRallyPos + agent_ptr->Get_Army()->Num() > k_MAX_ARMY_SIZE
 		&& agent_ptr->Get_Pos().IsNextTo(rallyPos))
@@ -5657,7 +6627,25 @@ bool Goal::UnGroupTroops()
 
 		if (!agent1_ptr->Get_Is_Dead())
 		{
-			if (agent1_ptr->Get_Army().Num() > 1)
+			// Agent::Ungroup_Order() asserts Get_Can_Be_Executed() as a
+			// precondition, same as every other order-giving primitive -
+			// GroupTroops()'s own calls to UnloadCargo()/Group_With()
+			// already guard it this way, this call site was missing it.
+			//
+			// Deliberately NOT clearing Get_Can_Be_Executed() for an
+			// agent with nothing to ungroup (Num() <= 1): that flag is
+			// also what Execute_Task()'s own main order-giving loop
+			// checks right after this sub-task finishes, in the very
+			// same call, once UnGroupComplete() goes true - clearing it
+			// here left every already-single-unit agent (the common
+			// case) skipped by that loop too, never receiving its real
+			// order (e.g. move into garrison) at all. A previous attempt
+			// at the hard-freeze fix below did exactly that and caused
+			// units to sit idle instead of garrisoning - see
+			// ungrouptroops_hard_freeze memory. The freeze itself is
+			// fixed in Has_Executable_Agent() instead, which is the only
+			// thing actually reading this flag for this sub-task.
+			if (agent1_ptr->Get_Army().Num() > 1 && agent1_ptr->Get_Can_Be_Executed())
 			{
 				agent1_ptr->Ungroup_Order();
 			}
@@ -5724,6 +6712,35 @@ bool Goal::FindTransporters(const Agent_ptr & agent_ptr, std::list< std::pair<Ut
 	{
 		Agent_ptr    possible_transport  = (Agent_ptr) *agent_iter;
 
+		// Same contradiction GetRallyAgent() already guards against
+		// (see its own comment, Goal.cpp): Commit_Agent only lets a
+		// garrison-needed agent join this goal when it doesn't need to
+		// move (dest_pos == curr_pos), so this should be unreachable -
+		// yet GotoTransportTaskSolution's SUB_TASK_TRANSPORT_TO_BOARD
+		// branch calls FollowPathToTask(the_transport, ...) further down
+		// this same call chain (LoadTransporters -> GotoTransportTaskSolution
+		// -> FollowPathToTask), which correctly refuses to move a
+		// garrison-needed army (Assert(false)) once it's too late to
+		// just skip the candidate instead. Hit 21x in a 2026-12-04
+		// playtest, via this exact path - AI_DPRINTF's own player/goal
+		// filter meant none of those hits left a readable trace, unlike
+		// the rally-anchor sibling case. Skip it here instead of relying
+		// on that downstream refusal, same as GetRallyAgent().
+		if(possible_transport->IsNeededForGarrison())
+		{
+			if(possible_transport->Get_Pos() != targetPos)
+			{
+				DPRINTF(k_DBG_SCHEDULER,
+				    ("GOAL %x (%s): FindTransporters: skipping garrison-needed army 0x%lx at (x=%d,y=%d) - this goal's target (x=%d,y=%d)\n",
+				     this, g_theGoalDB->Get(m_goal_type)->GetNameText(),
+				     possible_transport->Get_Army().m_id,
+				     possible_transport->Get_Pos().x, possible_transport->Get_Pos().y,
+				     targetPos.x, targetPos.y));
+			}
+			Assert(possible_transport->Get_Pos() == targetPos);
+			continue;
+		}
+
 		sint32          transports          = 0;
 		sint32          max_slots           = 0;
 		sint32          empty_slots         = 0;
@@ -5782,7 +6799,7 @@ bool Goal::FindTransporters(const Agent_ptr & agent_ptr, std::list< std::pair<Ut
 	// Probably more stuff needs to be done here
 	m_current_needed_strength.Set_Transport(static_cast<sint8>(agent_ptr->Get_Army()->Num()));
 
-	transporter_list.sort(std::greater<std::pair<Utility,class Agent *> >());
+	transporter_list.sort(Greater_Utility());
 	return transporter_list.size() > 0;
 }
 
@@ -5856,6 +6873,32 @@ bool Goal::LoadTransporters(Agent_ptr agent_ptr)
 
 		g_player[m_playerId]->
 			AddCargoCapacity(static_cast<sint16>(-1 * agent_ptr->Get_Army().Num()));
+
+		// Once boarding actually completed this same call (not just a
+		// move-toward-the-rendezvous order for a future retry) and the
+		// transport is now full, flag it so Dispatch_Goal_Result retries
+		// this goal once more THIS SAME pass instead of advancing - the
+		// retry's own fresh Execute_Task() call lets the normal per-agent
+		// loop give transport_ptr its real departure order through
+		// GotoGoalTaskSolution's own cargo-carrying branch, the same path
+		// every other transport uses, rather than reaching into it
+		// directly from here. Only once full, not after every single
+		// unit boards: a still-partially-empty transport may still be
+		// the best ride for other cargo this same pass, and departing
+		// early would strand it. See transport_departure_one_turn_late
+		// memory.
+		if(success)
+		{
+			sint32 transports = 0;
+			sint32 max        = 0;
+			sint32 empty      = 0;
+			transport_ptr->Get_Army()->GetCargo(transports, max, empty);
+
+			if(empty == 0)
+			{
+				m_transport_just_filled = true;
+			}
+		}
 	}
 	else
 	{

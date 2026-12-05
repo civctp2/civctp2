@@ -329,6 +329,8 @@ str_ldl_Music_Off				"Música - No"
 str_ldl_Music_On				"Música - Sí"
 str_ldl_Show_City_Inflence_Off			"Ocultar influencia ciudad"
 str_ldl_Show_City_Inflence_On			"Mostrar influencia ciudad "
+str_ldl_ShowMapEdge_Off			"Borde mapa - No"
+str_ldl_ShowMapEdge_On			"Borde mapa - Sí"
 str_ldl_Auto_Tab_Select_Off			"Selec. auto pestaña - No"
 str_ldl_Auto_Tab_Select_On			"Selec. auto pestaña - Sí"
 
@@ -378,8 +380,8 @@ str_ldl_Veter					"Veterana"
 str_ldl_Activ					"Defensa activa"
 str_ldl_Space					"Vista espacial"
 str_ldl_Tile					"Colocar mejoras de casilla"
-str_ldl_Zoomin					"Acercar"
-str_ldl_Zoomout					"Alejar"
+str_ldl_ZoomIn					"Acercar"
+str_ldl_ZoomOut					"Alejar"
 str_ldl_Year					"Año de Juego/Turno"
 str_ldl_Public					"Cuenta de obras públicas"
 str_ldl_Savings					"Oro en ahorros"
@@ -664,9 +666,9 @@ str_ldl_Cities					"Ciudades"
 str_ldl_CITIES_COLON				"CIUDAD:"
 str_ldl_City					"Ciudad"
 str_ldl_City_Bonus_COLON			"Bonus ciudad:"
-str_ldl_City_Air_Attack_Bonus_COLON		"City Air Attack:"
-str_ldl_City_Land_Attack_Bonus_COLON		"City Land Attack:"
-str_ldl_City_Sea_Attack_Bonus_COLON		"City Sea Attack:"
+str_ldl_City_Air_Attack_Bonus_COLON		"Ataque Aéreo de la Ciudad:"
+str_ldl_City_Land_Attack_Bonus_COLON		"Ataque Terrestre de la Ciudad:"
+str_ldl_City_Sea_Attack_Bonus_COLON		"Ataque Naval de la Ciudad:"
 str_ldl_City_Builder				"Constructor de ciudades"
 str_ldl_CITY_ESPIONAGE				"ESPIONAJE EN CIUDAD"
 str_ldl_CITY_GOLD				"ORO"
@@ -2423,8 +2425,8 @@ str_ldl_TradeSellingToCity			"Destination"
 str_ldl_CaravansAvailable			"Caravanas disponibles:"
 str_ldl_CaravansInUse				"Caravanas en uso:"
 str_ldl_TotalTradeProfit			"Benef. com. total:"
-str_ldl_TotalPiracyLoss				"Expected Piracy Loss:"
-str_ldl_TotalTransitProfit			"Total Transit Profit:"
+str_ldl_TotalPiracyLoss				"Pérdida de Piratería Esperada:"
+str_ldl_TotalTransitProfit			"Beneficio Total de Tránsito:"
 str_ldl_TotalTradeRoutes			"Rutas com. totales:"
 
 str_ldl_TradeTitle				"A D M I N I S T R A C I Ó N   C O M E R C I A L"
@@ -3084,6 +3086,12 @@ str_profile_UseAttackMessages                   "<OBS>"
 str_profile_MoveHoldTime                        "<OBS>"
 str_profile_BattleSpeed                         "Vel. combate en Vista de batalla"
 str_profile_ScrollDelay                         "Desfase desplaz. ratón (déc./seg)"
+str_profile_EdgeScroll                          "Desplazar mapa en los bordes de la pantalla"
+str_profile_WASDScroll                          "Teclas W/A/S/D desplazan el mapa"  # Replaces their keymap functions without Shift
+str_profile_DragScroll                          "Arrastrar con botón central desplaza el mapa"
+str_profile_WheelZoom                           "Rueda del ratón hace zoom en el mapa"
+str_profile_RightClickMove                      "Clic derecho mueve el ejército seleccionado"
+str_profile_MapFullResolution                   "Dibujar mapa a resolución de pantalla completa"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "Cambiar autom. pestañas Panel de control"
 str_profile_AutoRenameCities                    "Activar Renombrar ciudad cuando se crea una"
 str_profile_AutoOpenCityWindow                  "Abrir Cola de construc. al crear una ciudad"
@@ -3106,20 +3114,20 @@ str_profile_CivFlags                            "Show Civilization Unit flags"
 str_profile_NoAIProductionDeficit               "AI No Production Deficit"
 str_profile_NoAIGoldDeficit                     "No negative Gold for AI Cities"                # AI cities don't go negative in gold
 str_profile_AICityDefenderBonus                 "AI City Defense bonus"                         # AI population adds to city defenses
-str_profile_BarbarianCities                     "Entrenched Barbarians settle cities"           # Entrenched barbarians create a city
-str_profile_SectarianHappiness                  "Conflicting citystyle unhappiness"             # Conflicting religious, citystyles and city govts cause unhappiness
-str_profile_RevoltCasualties                    "Revolting Cities lose Population"              # Revolting city loses 1/3 of population
-str_profile_RevoltInsurgents                    "Revolting cities create barbarians"            # Revolting city creates barbarians
-str_profile_BarbarianCamps                      "Entrenched Barbarians create Tile Imps"        # Entrenched barbarians create an imp
-str_profile_BarbarianSpawnsBarbarian            "Entrenched Barbarians spawn Barbarians"        # Entrenched barbs create more barbs
+str_profile_BarbarianCities                     "Los Bárbaros atrincherados fundan ciudades"           # Entrenched barbarians create a city
+str_profile_SectarianHappiness                  "Descontento por estilos urbanos en conflicto"             # Conflicting religious, citystyles and city govts cause unhappiness
+str_profile_RevoltCasualties                    "Las ciudades en revuelta pierden población"              # Revolting city loses 1/3 of population
+str_profile_RevoltInsurgents                    "Las ciudades en revuelta crean bárbaros"            # Revolting city creates barbarians
+str_profile_BarbarianCamps                      "Los Bárbaros atrincherados crean mejoras de casilla"        # Entrenched barbarians create an imp
+str_profile_BarbarianSpawnsBarbarian            "Los Bárbaros atrincherados generan más Bárbaros"        # Entrenched barbs create more barbs
 str_profile_AINoSinking                         "AI ships don't sink"                           # AI ships don't sink
 str_profile_AINoCityLimit                       "AI No City Limit"                              # AI not affected by city limit
-str_profile_GoldPerUnitSupport                  "1 Gold Per Unit Cost"                          # All pay thins int times unit support calculation
-str_profile_GoldPerCity                         "2 Gold Per City x City Limit"                  # Everyone pays gold amount per city
+str_profile_GoldPerUnitSupport                  "1 Oro por mantenimiento de unidad"                          # All pay thins int times unit support calculation
+str_profile_GoldPerCity                         "2 Oro por Ciudad x Límite de Ciudades"                  # Everyone pays gold amount per city
 str_profile_AINoShieldHunger                    "AI does not pay Shield Hunger"                 # AI doesn't pay shield hunger (gets lots of units)
 str_profile_AINoGoldHunger                      "AI does not pay Unit Gold"                     # AI doesnt pay unit gold hunger
-str_profile_AIFreeUpgrade                       "AI Free Upgrades"                              # AI doesn't pay goldfor upgrades
-str_profile_AIMilitiaUnit                       "AI Free Militia Unit"                          # If city is empty at turn start AI gets cheapest unit
+str_profile_AIFreeUpgrade                       "La IA no paga mejoras"                              # AI doesn't pay goldfor upgrades
+str_profile_AIMilitiaUnit                       "Milicia gratuita para la IA"                          # If city is empty at turn start AI gets cheapest unit
 str_profile_OneCityChallenge                    "One City Challenge"                            # One city challenge
 str_profile_CityCaptureOptions                  "City Capture Options"                          # Captured city options
 str_profile_DebugCityAstar                      "Debug road build path"

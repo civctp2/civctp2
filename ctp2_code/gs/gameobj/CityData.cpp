@@ -1332,8 +1332,15 @@ CityData::CityData(CivArchive &archive)
 	m_sentInefficientMessageAlready = false;
 	Serialize(archive);
 
+	// Not saved: recalculated each turn, but read before that after a load
 	m_bonusFood      = 0.0;
 	m_bonusFoodCoeff = 0.0;
+	m_bonusProd      = 0.0;
+	m_bonusProdCoeff = 0.0;
+	m_bonusGold      = 0.0;
+	m_bonusGoldCoeff = 0.0;
+	m_bonusScie      = 0.0;
+	m_bonusScieCoeff = 0.0;
 
 	//m_secthappy = 0; //emod  - didnot initialize
 }
@@ -2726,8 +2733,12 @@ void CityData::CollectResourcesFinally()
 		fullProdTerrainTotal += m_ringProd[i];
 		fullGoldTerrainTotal += m_ringGold[i];
 	}
-	partFoodTerrainTotal = m_ringFood[m_workerPartialUtilizationIndex];
-	partProdTerrainTotal = m_ringProd[m_workerPartialUtilizationIndex];
+	// A city that has filled its last ring has no ring being filled: its
+	// partial index is then one past the ring arrays
+	bool const hasPartialRing = m_workerPartialUtilizationIndex >= 0
+	                         && static_cast<size_t>(m_workerPartialUtilizationIndex) < maxRing;
+	partFoodTerrainTotal = hasPartialRing ? m_ringFood[m_workerPartialUtilizationIndex] : 0;
+	partProdTerrainTotal = hasPartialRing ? m_ringProd[m_workerPartialUtilizationIndex] : 0;
 
 	if (m_is_rioting)
 	{
@@ -2737,7 +2748,7 @@ void CityData::CollectResourcesFinally()
 	}
 	else
 	{
-		partGoldTerrainTotal = m_ringGold[m_workerPartialUtilizationIndex];
+		partGoldTerrainTotal = hasPartialRing ? m_ringGold[m_workerPartialUtilizationIndex] : 0;
 	}
 
 	double const	utilizationRatio	= GetUtilisationRatio(partSquaredRadius);
@@ -7816,6 +7827,13 @@ bool CityData::CanBuildBuilding(sint32 type) const
 			return false;
 	}
 
+	// Nor under a government that would destroy it (CityGovernmentModifiers)
+	for(sint32 i = 0; i < rec->GetNumExcludedByGovernmentType(); i++)
+	{
+		if(rec->GetExcludedByGovernmentTypeIndex(i) == g_player[m_owner]->GetGovernmentType())
+			return false;
+	}
+
 	// Added by E - Compares Building CityStyle to the CityStyle of the City
 	if(rec->GetNumCityStyleOnly() > 0)
 	{
@@ -11849,17 +11867,20 @@ void CityData::CityGovernmentModifiers()
 		}
 	}
 
-	//EMOD if Player PrereqBuilding is different than the government than destroy it
+	// EMOD: a building is destroyed under a government in its ExcludedByGovernmentType list
+	// (AE_Mod: the shrines under Communism and Ecotopia). A building limited to some
+	// governments (GovernmentType) only stops working under others (IsBuildingOperational).
 	for(sint32 b = 0; b < g_theBuildingDB->NumRecords(); b++)
 	{
 		if(HasBuilding(b))
 		{
 			const BuildingRecord *rec = buildingutil_Get(b, m_owner);
-			for(sint32 i = 0; i < rec->GetNumGovernmentType(); i++)
+			for(sint32 i = 0; i < rec->GetNumExcludedByGovernmentType(); i++)
 			{
-				if(rec->GetExcludedByGovernmentTypeIndex(i) != g_player[m_owner]->GetGovernmentType())
+				if(rec->GetExcludedByGovernmentTypeIndex(i) == g_player[m_owner]->GetGovernmentType())
 				{
 					DestroyImprovement(b);
+					break;
 				}
 			}
 		}

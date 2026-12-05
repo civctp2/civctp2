@@ -127,7 +127,8 @@ World::World(const MapPoint & m, const int xw, const int yw)
     m_goodValue             (NULL),
     m_num_civ_starts        (0),
     m_current_plugin        (NULL),
-    m_distanceQueue         (NULL)
+    m_distanceQueue         (NULL),
+    m_capitolDistanceDirtyFlags(0xffffffff)  // every player's distances to compute once
 {
     Assert(0 < m_size.x);
     Assert(0 < m_size.y);
@@ -224,7 +225,8 @@ World::World(CivArchive &archive, BOOL fromMapFile)
     m_goodValue             (NULL),
     m_num_civ_starts        (0),
     m_current_plugin        (NULL),
-    m_distanceQueue         (NULL)
+    m_distanceQueue         (NULL),
+    m_capitolDistanceDirtyFlags(0xffffffff)  // not saved: compute them once after a load
 //  m_isXwrap, m_isYwrap, m_size: set by Serialize
 {
 	if ( fromMapFile )
@@ -2556,7 +2558,11 @@ IMapGenerator *World::LoadMapPlugin(sint32 pass)
 		return NULL;
 #ifndef USE_COM_REPLACEMENT
 #if defined(_DEBUG)
-	char* name_dbg = strdup(name);
+	// "d.dll" is one byte longer than ".dll"; strdup() left no room for it,
+	// so the terminator was written past the allocated block (heap damage).
+	size_t name_len = strlen(name);
+	char* name_dbg = (char*)malloc(name_len + 2);
+	strcpy(name_dbg, name);
 	char *p = strrchr(name_dbg, '.');
 	if (p) strcpy(p, "d.dll"); // Change quickly to debug version
 	plugin = LoadLibrary(name_dbg);
@@ -2569,7 +2575,6 @@ IMapGenerator *World::LoadMapPlugin(sint32 pass)
 	if(p) strcpy(p, ".so"); // Quickly change .dll to .so
 	//printf("DLL, open %s => %s\n", name, CI_FixName(name_so));
 	plugin = dlopen(CI_FixName(name_so), RTLD_LAZY);
-	free(name_so);
 #endif
 	if(plugin == NULL) {
 #ifndef USE_COM_REPLACEMENT
@@ -2580,6 +2585,7 @@ IMapGenerator *World::LoadMapPlugin(sint32 pass)
 #endif
 #else
 		fprintf(stderr, "Could not load library %s, using builtin map generator: %s", name_so, dlerror());
+		free(name_so);
 #endif
 		return NULL;
 	}
@@ -2599,9 +2605,13 @@ IMapGenerator *World::LoadMapPlugin(sint32 pass)
 #else
 		dlclose(plugin);
 		c3errors_ErrorDialog("Map Generator", "Plugin %s is not a valid map generator", name_so);
+		free(name_so);
 #endif
 		return NULL;
 	}
+#ifdef USE_COM_REPLACEMENT
+	free(name_so);
+#endif
 #ifndef USE_COM_REPLACEMENT
 	IUnknown *unknown;
 	if(creator(&unknown) != S_OK) {
