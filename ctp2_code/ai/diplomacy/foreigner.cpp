@@ -185,7 +185,49 @@ void Foreigner::Load(CivArchive & archive)
 		m_embargo = false;
 }
 
-void Foreigner::Save(CivArchive & archive) const
+bool Foreigner::GetPendingNegotiation(const Response &otherResponse, NegotiationEvent &pending) const
+{
+	// Unsent AI candidates and completed deals are not waiting for an answer.
+	if (m_myLastNewProposal.id < 0)
+		return false;
+	const Response &response = m_hasInitiative ? m_myLastResponse : otherResponse;
+	if (response.type == RESPONSE_ACCEPT || (m_hasInitiative && response.type == RESPONSE_REJECT))
+		return false;
+
+	pending.proposal = m_myLastNewProposal;
+	pending.response = response;
+	// Delayed negotiations already carry the counteroffer and threat together.
+	pending.response.counter = otherResponse.counter;
+	pending.response.threat = m_myLastResponse.threat;
+	return true;
+}
+
+void Foreigner::RestoreSavedNegotiations()
+{
+	for (NegotiationEventList::iterator it = m_negotiationEvents.begin(); it != m_negotiationEvents.end();)
+	{
+		if (it->round >= 0)
+		{
+			++it;
+			continue;
+		}
+		const NewProposal &proposal = it->proposal;
+		if (proposal.id >= 0 && Diplomat::HasDiplomat(proposal.senderId) &&
+		    Diplomat::HasDiplomat(proposal.receiverId))
+		{
+			Diplomat &sender = Diplomat::GetDiplomat(proposal.senderId);
+			Diplomat &receiver = Diplomat::GetDiplomat(proposal.receiverId);
+			// Restore the waiting message without sending it again or executing a deal.
+			// The saved initiative determines which participant must answer next.
+			sender.SetMyLastNewProposal(proposal.receiverId, proposal);
+			sender.SetMyLastResponse(proposal.receiverId, it->response);
+			receiver.SetMyLastResponse(proposal.senderId, it->response);
+		}
+		it = m_negotiationEvents.erase(it);
+	}
+}
+
+void Foreigner::Save(CivArchive & archive, const Response *otherResponse) const
 {
 	RegardEventList::const_iterator event_iter;
 	const MBCHAR *name_str;
@@ -222,7 +264,10 @@ void Foreigner::Save(CivArchive & archive) const
 
 	}
 
-	archive << (sint16) m_negotiationEvents.size();
+	NegotiationEvent pending;
+	const bool savePending = otherResponse && GetPendingNegotiation(*otherResponse, pending);
+	// Store a waiting LAN message as an existing delayed-negotiation record.
+	archive << (sint16) (m_negotiationEvents.size() + (savePending ? 1 : 0));
 	NegotiationEventList::const_iterator negotiation_iter;
 	for (negotiation_iter = m_negotiationEvents.begin();
 		 negotiation_iter != m_negotiationEvents.end();
@@ -230,6 +275,9 @@ void Foreigner::Save(CivArchive & archive) const
 	{
 		archive.Store((uint8 *) &(*negotiation_iter), sizeof(NegotiationEvent));
 	}
+
+	if (savePending)
+		archive.Store((uint8 *) &pending, sizeof(NegotiationEvent));
 
 	archive << m_hotwarAttackedMe;
 	archive << m_coldwarAttackedMe;

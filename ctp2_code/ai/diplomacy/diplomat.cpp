@@ -279,6 +279,14 @@ void Diplomat::LoadAll(CivArchive & archive)
 	{
 		s_theDiplomats[i].Load(archive);
 	}
+
+	// Hotseat/PBEM keeps its turn-delayed delivery. LAN resumes an already sent message.
+	if (!g_turn->IsHotSeat() && !g_turn->IsEmail())
+	{
+		for (size_t i = 0; i < s_theDiplomats.size(); ++i)
+			for (size_t other = 0; other < s_theDiplomats[i].m_foreigners.size(); ++other)
+				s_theDiplomats[i].m_foreigners[other].RestoreSavedNegotiations();
+	}
 }
 
 void Diplomat::SaveAll(CivArchive & archive)
@@ -616,7 +624,11 @@ void Diplomat::Save(CivArchive & archive) const
 	archive << static_cast<uint16>(m_foreigners.size());
 	for (uint32 foreigner=0; foreigner < m_foreigners.size(); foreigner++)
 	{
-		m_foreigners[foreigner].Save(archive);
+		const bool savePending = g_network.IsActive() && !g_turn->IsHotSeat() && !g_turn->IsEmail() &&
+			g_player[m_playerId] && g_player[foreigner] && foreigner != m_playerId;
+		const Response *otherResponse = savePending
+			? &GetDiplomat(foreigner).GetMyLastResponse(m_playerId) : NULL;
+		m_foreigners[foreigner].Save(archive, otherResponse);
 
 		archive.Store((uint8 *) &(m_diplomaticStates[foreigner]), sizeof(AiState));
 	}
