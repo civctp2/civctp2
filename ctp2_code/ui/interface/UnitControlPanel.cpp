@@ -1042,6 +1042,7 @@ AUI_ERRCODE UnitControlPanel::FuelBarDrawCallback(ctp2_Static * control, aui_Sur
 		const sint32 levelWidth = 5;
 		RECT levelRect = { rect.left + 8, rect.top + 8, rect.left + 6 + levelWidth, rect.top + 9 };
 		primitives_ClippedPaintRect16(*surface, levelRect, color);
+		levelRect = { levelRect.right + 2, levelRect.top - 1, levelRect.right + levelWidth, levelRect.bottom };
 		if (fuelPercent > 0.2)
 		{
 			primitives_ClippedPaintRect16(*surface, levelRect, color);
