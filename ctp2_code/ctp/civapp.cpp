@@ -2494,6 +2494,15 @@ sint32 CivApp::ProcessProfile(void)
 	return 0;
 }
 
+bool CivApp::IsInBackground(void) const
+{
+	// The network shell services its connection through the UI idle loop.
+	if (!m_gameLoaded && g_netshell && g_netfunc && g_netfunc->Connected())
+		return false;
+
+	return m_inBackground && !g_theProfileDB->IsRunInBackground() && !g_runInBackground;
+}
+
 sint32 CivApp::Process(void)
 {
 #ifdef _DEBUG

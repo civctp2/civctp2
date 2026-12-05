@@ -95,10 +95,7 @@ public:
 		return m_gameLoaded;
 	};
 
-	bool		IsInBackground(void) const
-	{
-		return m_inBackground && !g_theProfileDB->IsRunInBackground() && !g_runInBackground;
-	};
+	bool		IsInBackground(void) const;
 
 	bool		IsKeyboardScrolling(void) const
 	{
