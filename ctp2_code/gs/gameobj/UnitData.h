@@ -200,6 +200,8 @@ private:
 
 	// 4 byte
 	Unit                m_transport;
+	// Retained while the passenger waits for the landing to resolve.
+	Unit                m_unloadingTransport;
 	Unit                m_target_city;
 	Army                m_army;
 
@@ -683,6 +685,8 @@ public:
 	void BuildInfrastructure();
 
 	const Unit &GetTransport() const;
+	const Unit &GetUnloadingTransport() const { return m_unloadingTransport; }
+	void ClearUnloadingTransport() { m_unloadingTransport = Unit(); }
 	void RemoveTransportedUnit(const Unit &u);
 
 	void DisbandCity();

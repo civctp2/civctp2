@@ -224,6 +224,7 @@ void Unit::RemoveAllReferences(const CAUSE_REMOVE_ARMY cause, PLAYER_INDEX kille
 	if(!GetDBRec()->GetIsTrader()
 	&& !IsTempSlaveUnit() // kept, because there should be no g_theWorld->InsertUnit for the TempSlaveUnit
 	&& !IsBeingTransported()
+	&& !GetData()->GetUnloadingTransport().m_id
 	&& !HasLeftMap()
 	){
 		r = g_theWorld->RemoveUnitReference(pos, *this);

@@ -654,7 +654,7 @@ bool ArmyData::Insert(const Unit &id)
 	Unit u(id);
 	u.SetArmy(Army(m_id));
 
-	if(m_nElements > 0)
+	if(m_nElements > 0 && !id.GetData()->GetUnloadingTransport().m_id)
 	{
 		g_director->AddShow(id);
 	}
@@ -8323,6 +8323,147 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 
 //----------------------------------------------------------------------------
 //
+// Name       : ArmyData::CheckEnteredCell
+//
+// Apply the same effects after a normal step or a confirmed landing.
+//----------------------------------------------------------------------------
+
+void ArmyData::CheckEnteredCell(const MapPoint &to)
+{
+	Army a(m_id);
+	sint32 new_cell_owner = g_theWorld->GetCell(to)->GetOwner();
+	sint32 army_owner = a->GetOwner();
+
+	Player *player_ptr = new_cell_owner >= 0 ? g_player[new_cell_owner] : NULL;
+	if ( new_cell_owner != -1 &&
+		 new_cell_owner != army_owner &&
+		 player_ptr &&
+		 player_ptr->IsVisible(to)) {
+
+		const Diplomat & new_cell_diplomat = Diplomat::GetDiplomat(new_cell_owner);
+		uint32 incursion_permission = new_cell_diplomat.GetIncursionPermission();
+		if (!(incursion_permission & (0x1 << army_owner)) &&
+			!new_cell_diplomat.GetBorderIncursionBy(army_owner))
+		{
+			bool is_threat = (a->HasCargo() || !a->IsCivilian()) &&
+			                 a->PlayerCanSee(new_cell_owner);
+
+			if (is_threat)
+			{
+				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BorderIncursion,
+					GEA_Player, new_cell_owner,
+					GEA_Player, army_owner,
+					GEA_End);
+			}
+		}
+	}
+
+	if(g_theWorld->HasCity(to))
+	{
+		Unit c = g_theWorld->GetCity(to);
+		PLAYER_INDEX city_owner = c.GetOwner();
+		if(city_owner != a->GetOwner())
+		{
+			if(!a->IsEnemy(city_owner))
+			{
+				SlicObject *so;
+				if(g_network.IsActive()
+				&& g_network.TeamsEnabled()
+				&& g_player[a->GetOwner()]->m_networkGroup == g_player[city_owner]->m_networkGroup
+				){
+					so = new SlicObject("110aCantAttackTeammates");
+				}
+				else
+				{
+					so = new SlicObject("110CantAttackAllies");
+				}
+				so->AddRecipient(a->GetOwner());
+				so->AddCivilisation(city_owner);
+				so->AddUnit(a[0]);
+				so->AddLocation(to);
+				g_slicEngine->Execute(so);
+			}
+			else
+			{
+				for(sint32 i = 0; i < a->Num(); i++)
+				{
+					if(!a[i].IsCantCaptureCity())
+					{
+						PLAYER_INDEX originalOwner = c.GetOwner();
+
+						if(g_rand->Next(100) < g_theConstDB->Get(0)->GetCaptureKillPopChance() * 100)
+						{
+							g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_KillPop,
+												   GEA_City, c.m_id,
+												   GEA_End);
+#if 0
+							if(g_network.IsHost())
+							{
+								g_network.Block(a.GetOwner());
+							}
+							c.CD()->ChangePopulation(-1);
+							if(g_network.IsHost())
+							{
+								g_network.Unblock(a.GetOwner());
+							}
+#endif
+						}
+
+						if (c.IsCapitol())
+						{
+							//civil war code didnt work here either  EMOD
+
+							SlicObject *so = new SlicObject("127CapitalCityCapturedVictim");
+							so->AddRecipient(originalOwner);
+							so->AddCity(c);
+							g_slicEngine->Execute(so);
+
+							so = new SlicObject("126CapitalCityCapturedAttacker");
+							so->AddRecipient(a->GetOwner());
+							so->AddCivilisation(originalOwner);
+							so->AddCity(c);
+							g_slicEngine->Execute(so);
+						}
+						else if (c.GetData()->GetCityData()->PopCount() >= 1)
+						{
+						//	Maybe we find another use for this message
+						//	SlicObject *so = new SlicObject("123CitiesCapturedVictim");
+						//	so->AddRecipient(originalOwner);
+						//	so->AddCity(c);
+						//	g_slicEngine->Execute(so);
+						}
+
+						if(c.GetOwner() == g_selected_item->GetVisiblePlayer())
+							g_director->AddCenterMap(to);
+
+						for(sint32 k = 0; k < a->Num(); k++)
+						{
+							a[k].SetMovementPoints(0.0);
+						}
+
+						g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
+											   GEV_CaptureCity,
+											   GEA_City, c,
+											   GEA_Player, a->GetOwner(),
+											   GEA_Int, (sint32)CAUSE_REMOVE_CITY_ATTACK,
+											   GEA_End);
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	MapPoint enteredPos = to;
+	a->CheckActiveDefenders(enteredPos, false);
+
+	if(a.IsValid())
+		a->CheckTerrainEvents();
+
+}
+
+//----------------------------------------------------------------------------
+//
 // Name       : ArmyData::CheckTerrainEvents
 //
 // Description: If this army's m_pos contains a GoodyHut, open it. Then look around
@@ -8729,9 +8870,27 @@ bool ArmyData::ExecuteUnloadOrder(Order *order)
 		return true;
 	}
 
+	CellUnitList *a = g_theWorld->GetArmyPtr(to_pt);
+	if (a && a->Num() > 0 && a->GetOwner() != m_owner &&
+	    !g_player[m_owner]->IsRobot() && !g_player[m_owner]->HasWarWith(a->GetOwner()) &&
+	    CanAtLeastOneCargoUnloadAt(to_pt, false) && CanCargoFight(*a))
+	{
+		for (sint32 i = 0; i < a->Num(); ++i)
+		{
+			if (a->Access(i).Flag(k_UDF_CANT_BE_ATTACKED))
+				return true;
+		}
+
+		// A confirmation must replay the unload on the carrier's army.
+		// Once removed from cargo, passengers cannot retry that order.
+		const UNIT_ORDER_TYPE retry = order->m_order == UNIT_ORDER_UNLOAD_SELECTED_STACK ?
+		                              UNIT_ORDER_UNLOAD_SELECTED_STACK : UNIT_ORDER_UNLOAD;
+		if (!VerifyAttack(retry, to_pt, a->GetOwner()))
+			return true;
+	}
+
 	//if we already have a max stack at to_pt
 	sint32 max_debark = k_MAX_ARMY_SIZE;
-	CellUnitList *a = g_theWorld->GetArmyPtr(to_pt);
 	if(a && (0 < a->Num()))
 	{
 		if(m_owner == a->GetOwner())
@@ -8806,203 +8965,112 @@ bool ArmyData::ExecuteUnloadOrder(Order *order)
 	return unitUnloadDone;
 }
 
-void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
+static void ReturnUnlandedPassenger(Unit passenger)
 {
-	if(debark.Num() <= 0)
+	Unit transport = passenger.GetData()->GetUnloadingTransport();
+	if (transport.IsValid() && transport.GetData()->GetCargoList() && transport.InsertCargo(passenger))
 	{
-		sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
-		if ((visiblePlayer == m_array[0].GetOwner())
-//		|| (m_array[0].GetVisibility() & (1 << visiblePlayer)) // not an attack sound, so not appropriate to hear for any unit not owned by visible player
-		   )
-		{
-			g_soundManager->AddSound(SOUNDTYPE_SFX, (uint32)0,
-			                         m_array[0].GetCantMoveSoundID(),
-			                         to_pt.x,
-			                         to_pt.y);
-		}
-
-		debark.Kill();
+		passenger.SetPosAndNothingElse(transport.RetPos());
+		passenger.ClearFlag(k_UDF_BEACH_ASSAULT_LEGAL);
+		passenger.AccessData()->ClearUnloadingTransport();
+		passenger.SetIsInTransport(transport);
+		if (passenger.GetActor())
+			g_director->AddHide(passenger);
 	}
 	else
 	{
-		sint32 i;
-//		sint32 n = debark.Num();
+		passenger.Kill(CAUSE_REMOVE_ARMY_TRANSPORT_DIED, -1);
+	}
+}
 
-		if(IsOccupiedByForeigner(to_pt))
+void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
+{
+	if (!debark.IsValid() || debark.Num() == 0)
+		return;
+
+	if (!debark->IsOccupiedByForeigner(to_pt))
+	{
+		debark->CompleteUnload(to_pt);
+		return;
+	}
+
+	// A late defender can prevent an ordinary passenger from landing.
+	for (sint32 i = debark.Num() - 1; i >= 0 && debark.IsValid(); --i)
+	{
+		Unit passenger = debark[i];
+		if (!passenger.Flag(k_UDF_BEACH_ASSAULT_LEGAL))
 		{
-			for(i = 0; i < debark.Num(); i++)
-			{
-				if((!debark[i]->Flag(k_UDF_BEACH_ASSAULT_LEGAL)))
-				{
-					CheckWasEnemyVisible(to_pt);
-
-					Unit u = debark[i];
-					bool inserted = false;
-					for(sint32 j = 0; j < m_nElements && !inserted; j++)
-					{
-						inserted = m_array[j].InsertCargo(u);
-						if(inserted)
-						{
-							u.GetInserted(m_array[j]);
-							break;
-						}
-					}
-
-					Assert(inserted);
-					// GetInserted has taken it out of debark already; deleting
-					// index i again would drop the next unit
-					if (i < debark.Num() && debark[i].m_id == u.m_id)
-					{
-						debark.DelIndex(i);
-					}
-					i--;
-				}
-			}
-
-			// Whatever's left in debark is beach-assault/paratrooper-legal
-			// and is about to be InsertUnit()'d directly onto an occupied
-			// enemy tile below - unlike a normal attacking move, nothing
-			// routes through ArmyMoveEvent's IsOccupiedByForeigner ->
-			// FinishAttack -> MoveIntoForeigner combat resolution to get
-			// here, since this army's position was already committed
-			// directly (SetPosAndNothingElse), bypassing that path
-			// entirely. Resolve the fight now, before debark has any
-			// presence on the cell, so MoveIntoForeigner's own
-			// GetArmy(to_pt, defender) lookup sees only the real defenders,
-			// not debark's own not-yet-inserted units. See
-			// foreign_tile_sharing_root_cause memory.
-			if(debark.IsValid() && debark.Num() > 0)
-			{
-				debark.AccessData()->MoveIntoForeigner(to_pt);
-			}
-		}
-		else if(g_theWorld->GetCity(to_pt).m_id != 0 &&
-		        g_theWorld->GetCity(to_pt).GetOwner() != m_owner)
-		{
-			if(!g_theArmyPool->AccessArmy(debark)->CanAtLeastOneCaptureCity())
-			{
-				for(i = debark.Num() - 1; i >= 0; i--)
-				{
-					Unit u = debark[i];
-					bool inserted = false;
-					for(sint32 j = 0; j < m_nElements && !inserted; j++)
-					{
-						inserted = m_array[j].InsertCargo(u);
-						if(inserted)
-						{
-							u.GetInserted(m_array[j]);
-							break;
-						}
-					}
-
-					Assert(inserted);
-					// as above: GetInserted may have taken it out already
-					if (i < debark.Num() && debark[i].m_id == u.m_id)
-					{
-						debark.DelIndex(i);
-					}
-				}
-			}
-		}
-
-		if(debark.Num() > 0)
-		{
-			if (g_soundManager)
-			{
-				sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
-				if (visiblePlayer == debark[0].GetOwner() ||
-				    (g_player[visiblePlayer] && g_player[visiblePlayer]->IsVisible(to_pt) &&
-				     (debark[0].GetVisibility() & (1u << visiblePlayer))))
-				{
-					g_soundManager->AddSound(SOUNDTYPE_SFX, (uint32)0,
-					                         m_array[0].GetUnloadSoundID(),
-					                         to_pt.x,
-					                         to_pt.y);
-				}
-			}
-
-			if (debark.IsValid())
-			{
-				for(sint32 i = 0; i < debark.Num(); i++)
-				{
-					if(!debark[i]->Flag(k_UDF_BEACH_ASSAULT_LEGAL) &&
-					   !debark[i].GetMovementTypeAir())
-					{
-						g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_SetUnloadMovementUnit,
-						                       GEA_Unit, debark[i].m_id,
-						                       GEA_End);
-					}
-				}
-			}
-
-			if(m_pos != to_pt)
-			{
-				// These units are landing on a genuinely separate,
-				// independently-occupiable tile (unlike the m_pos==to_pt
-				// beach-assault branch below, where a passenger can't
-				// occupy the transport's own tile - see UnloadCargo's own
-				// "Used to call InsertUnit here" comment) - register them
-				// in the world right away instead of relying solely on
-				// their own queued UNIT_ORDER_MOVE_TO below to do it via
-				// ArmyData::MoveUnits(). That order is only queued, not
-				// executed synchronously - a unit landing next to a
-				// TargetOwner:HotEnemy goal (e.g. GOAL_PARADROP) can be
-				// attacked and killed before its own move ever runs,
-				// leaving RemoveAllReferences() to remove-by-position a
-				// unit that was never actually inserted anywhere,
-				// corrupting the QuadTree exactly like the already-fixed
-				// leaked-rebase-entry bug (see quadtree_leaked_rebase_entry
-				// memory). The subsequent MoveUnits() call, when it does
-				// run, still works correctly on an already-inserted unit -
-				// it just removes and re-inserts at the same position.
-				for(sint32 i = 0; i < debark.Num(); i++)
-				{
-					// UnitData::UnloadCargo already committed this
-					// passenger's position to to_pt via
-					// SetPosAndNothingElse() before this runs - if
-					// InsertUnit() is rejected here (to_pt's cell already
-					// at k_MAX_ARMY_SIZE), the passenger is left believing
-					// it arrived while the cell's own CellUnitList doesn't
-					// include it. Same ghost-registration shape as
-					// Unit::SetPosition's own diagnostic (see
-					// citydata_setcurrentgarrison_overflow memory) - a
-					// separate path to the same symptom, since this call
-					// bypasses Unit::SetPosition entirely.
-					if(!g_theWorld->InsertUnit(to_pt, debark[i]))
-					{
-						DPRINTF(k_DBG_GAMESTATE,
-						    ("ArmyData::FinishUnloadOrder: InsertUnit rejected for debarking unit 0x%lx at (%d,%d) - cell already at k_MAX_ARMY_SIZE=%d, unit not in CellUnitList\n",
-						     debark[i].m_id, to_pt.x, to_pt.y, k_MAX_ARMY_SIZE));
-					}
-				}
-
-				for(sint32 i = 0; i < debark.Num(); i++)
-				{
-					if (debark[i].GetActor())
-					{
-						debark[i].GetActor()->Hide();
-						debark[i].GetActor()->PositionActor(m_pos);
-						g_director->AddShow(debark[i]);
-					}
-				}
-				debark.AutoAddOrders(UNIT_ORDER_MOVE_TO, NULL, to_pt, 0);
-			}
-			else
-			{
-				for(sint32 i = 0; i < debark.Num(); i++)
-				{
-					g_director->AddShow(debark[i]);
-				}
-				// Argument 1: these units were never InsertUnit()'d - they
-				// can't coexist with the transport's own QuadTree entry at
-				// this same tile (see UnloadCargo's own comment on that),
-				// so their first real move must skip trying to remove a
-				// registration that was never created. See
-				// ExecuteTeleportOrder/MoveUnits' skipRemoval.
-				debark.AutoAddOrders(UNIT_ORDER_TELEPORT_TO, NULL, m_pos, 1);
-			}
+			CheckWasEnemyVisible(to_pt);
+			ReturnUnlandedPassenger(passenger);
 		}
 	}
+
+	if (!debark.IsValid())
+		return;
+
+	// Combat adds its events ahead of this continuation. Keep the
+	// passengers off the map until the defenders have been removed.
+	g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_CompleteUnload,
+	                       GEA_Army, debark, GEA_MapPoint, to_pt, GEA_End);
+
+	CellUnitList *defenders = g_theWorld->GetCell(to_pt)->UnitArmy();
+	for (sint32 i = 0; i < defenders->Num(); ++i)
+	{
+		if (defenders->Access(i).Flag(k_UDF_CANT_BE_ATTACKED))
+			return;
+	}
+	debark->MoveIntoForeigner(to_pt);
+}
+
+void ArmyData::CompleteUnload(const MapPoint &pos)
+{
+	Army landing(m_id);
+	bool zocViolation;
+	bool alliedCity;
+	if (IsOccupiedByForeigner(pos) || !CanMoveIntoCell(pos, zocViolation, true, alliedCity))
+	{
+		for (sint32 i = landing.Num() - 1; i >= 0 && landing.IsValid(); --i)
+			ReturnUnlandedPassenger(landing[i]);
+		return;
+	}
+
+	Unit transport = landing[0].GetData()->GetUnloadingTransport();
+	for (sint32 i = landing.Num() - 1; i >= 0 && landing.IsValid(); --i)
+	{
+		Unit passenger = landing[i];
+		passenger.AddUnitVision();
+		if (!g_theWorld->InsertUnit(pos, passenger))
+		{
+			g_theWorld->RemoveUnitReference(pos, passenger);
+			passenger.RemoveUnitVision();
+			ReturnUnlandedPassenger(passenger);
+			continue;
+		}
+
+		passenger.AccessData()->ClearUnloadingTransport();
+		passenger.UpdateZOCForInsertion();
+		if (passenger.GetActor())
+			g_director->AddShow(passenger);
+
+		if (!passenger.Flag(k_UDF_BEACH_ASSAULT_LEGAL) && !passenger.GetMovementTypeAir())
+		{
+			g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_SetUnloadMovementUnit,
+			                       GEA_Unit, passenger, GEA_End);
+		}
+	}
+	if (!landing.IsValid() || landing.Num() == 0)
+		return;
+
+	const sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
+	if (transport.IsValid() && g_soundManager &&
+	    (visiblePlayer == landing.GetOwner() ||
+	     (g_player[visiblePlayer] && g_player[visiblePlayer]->IsVisible(pos) &&
+	      (landing[0].GetVisibility() & (1u << visiblePlayer)))))
+	{
+		g_soundManager->AddSound(SOUNDTYPE_SFX, 0, transport.GetUnloadSoundID(), pos.x, pos.y);
+	}
+
+	CheckEnteredCell(pos);
 }
 
 //----------------------------------------------------------------------------

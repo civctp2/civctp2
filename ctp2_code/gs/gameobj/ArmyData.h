@@ -455,6 +455,7 @@ public:
     void MoveUnits(const MapPoint &pos, bool skipRemoval = false);
     void DeductMoveCost(const MapPoint &pos);
 
+    void CheckEnteredCell(const MapPoint &pos);
     void CheckTerrainEvents();
 
     void Disband();
@@ -476,6 +477,7 @@ public:
     bool DoLeaveOurLandsCheck(const MapPoint &newPos, UNIT_ORDER_TYPE order_type);
 
     void FinishUnloadOrder(Army &unloadingArmy, MapPoint &to_pt);
+    void CompleteUnload(const MapPoint &pos);
 
     Path *RemovePathedOrder();
 

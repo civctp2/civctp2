@@ -1092,45 +1092,20 @@ bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &cou
 		if (max_debark <= count)
 			break;
 
+		const Unit candidate = m_cargo_list->Access(i);
+		if (debark.IsValid() && candidate.GetOwner() != debark.GetOwner())
+			continue;
+
 		// Report an enemy-blocked landing so the confirmed order can reveal the blocker.
-		if (CanThisCargoUnloadAt(m_cargo_list->Access(i), unload_pos, false, true, blockedByDefenders))
+		if (CanThisCargoUnloadAt(candidate, unload_pos, false, true, blockedByDefenders))
 		{
 			count++;
 
 			passenger = (*m_cargo_list)[i];
 			m_cargo_list->DelIndex(i);
-			// Was m_pos (this transport's own position) - wrong whenever
-			// unload_pos is a different, adjacent tile (the normal case:
-			// ArmyData::ExecuteSpecialOrder's UNIT_ORDER_UNLOAD handling
-			// explicitly allows to_pt to be next to, not just equal to,
-			// the transport's from_pt). A passenger's own m_pos ending up
-			// at the transport's stale position - rather than where it
-			// actually disembarks - means the brand-new debark army's
-			// first MoveUnits() call later removes-by-position from a
-			// tile this unit was never inserted at (cargo isn't tracked
-			// in the QuadTree while riding), which can corrupt the tree
-			// exactly like the already-fixed leaked-rebase-entry bug -
-			// see quadtree_leaked_rebase_entry memory.
-			passenger .SetPosAndNothingElse(unload_pos);
-			passenger .UnsetIsInTransport();
-
-			// Used to call g_theWorld->InsertUnit(m_pos, passenger) here
-			// whenever the unload target was this transport's own tile
-			// (e.g. a beach assault, CanBeachAssault - see
-			// UNIT_MARINE - attacking directly from a Crawler without
-			// first stepping onto a separate land tile). A passenger
-			// can't actually, independently occupy the transport's own
-			// tile (a Marine has no water movement type), so registering
-			// it there mixed its entry into the same cell/QuadTree slot
-			// as the transport's own unit - confirmed via a playtest
-			// where a beach-assaulting Marine's own death repeatedly
-			// failed to find itself registered at that tile at all
-			// (Unit.cpp's RemoveUnitReference-failure diagnostic; the
-			// cell only ever reported the still-present Crawler). Now
-			// deferred uniformly to "will be handled when the unit
-			// moves" for every unload target, not just adjacent ones.
-
-			passenger.AddUnitVision();
+			passenger.SetPosAndNothingElse(unload_pos);
+			passenger.UnsetIsInTransport();
+			passenger.AccessData()->m_unloadingTransport = Unit(m_id);
 
 			if(debark.m_id == 0)
 			{
