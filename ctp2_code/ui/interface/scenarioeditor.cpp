@@ -170,6 +170,9 @@ extern void WhackScreen();
 
 static const MBCHAR *s_scenarioEditorBlock = "ScenarioEditor";
 static ScenarioEditor *s_scenarioEditor = NULL;
+static PLAYER_TYPE s_hotseatPlayerTypes[k_MAX_PLAYERS];
+static bool s_restoreHotseatPlayerTypes = false;
+static PLAYER_INDEX s_hotseatEditorPlayer = PLAYER_INDEX_INVALID;
 static const MBCHAR *s_scenarioAddStuffBlock = "ScenAddStuffWindow";
 
 #define k_TERRAIN_COLS_PER_ROW 6
@@ -530,6 +533,7 @@ AUI_ERRCODE ScenarioEditor::Initialize()
 
 AUI_ERRCODE ScenarioEditor::Cleanup()
 {
+	s_restoreHotseatPlayerTypes = false;
 	if(s_scenarioEditor) {
 
 		// Only execute the necessary stuff from ScenarioEditor::Hide
@@ -595,7 +599,7 @@ AUI_ERRCODE ScenarioEditor::Display()
 	return err;
 }
 
-AUI_ERRCODE ScenarioEditor::Hide()
+AUI_ERRCODE ScenarioEditor::Hide(bool transferControl)
 {
 	if(!s_scenarioEditor)
 		return AUI_ERRCODE_OK;
@@ -620,7 +624,7 @@ AUI_ERRCODE ScenarioEditor::Hide()
 		g_theWorld->NumberContinents();
 
 	if(s_scenarioEditor->IsShown())
-		ScenarioEditor::Reupdate();
+		ScenarioEditor::Reupdate(transferControl);
 
 	return g_c3ui->RemoveWindow(s_scenarioEditor->m_window->Id());
 }
@@ -653,7 +657,17 @@ void ScenarioEditor::NotifySelection()
 
 void ScenarioEditor::Update()
 {
-	if(!s_scenarioEditor) return;
+	if(!s_scenarioEditor || !IsShown()) return;
+
+	if(g_turn->IsHotSeat() && !s_restoreHotseatPlayerTypes)
+	{
+		for(sint32 i = 0; i < k_MAX_PLAYERS; i++)
+		{
+			s_hotseatPlayerTypes[i] = g_player[i] ? g_player[i]->GetPlayerType() : PLAYER_TYPE_ROBOT;
+		}
+		s_hotseatEditorPlayer = g_selected_item->GetCurPlayer();
+		s_restoreHotseatPlayerTypes = true;
+	}
 
 	for(sint32 i = 0; i < k_MAX_PLAYERS; i++)
 	{
@@ -664,7 +678,7 @@ void ScenarioEditor::Update()
 	}
 }
 
-void ScenarioEditor::Reupdate()
+void ScenarioEditor::Reupdate(bool transferControl)
 {
 	if(!s_scenarioEditor) return;
 
@@ -672,14 +686,43 @@ void ScenarioEditor::Reupdate()
 	{
 		if(g_player[i])
 		{
-			g_player[i]->m_playerType = PLAYER_TYPE_ROBOT;
+			g_player[i]->m_playerType = s_restoreHotseatPlayerTypes
+				? s_hotseatPlayerTypes[i] : PLAYER_TYPE_ROBOT;
 		}
 	}
 
-	if(g_player[g_selected_item->GetVisiblePlayer()]) {
-		g_player[g_selected_item->GetVisiblePlayer()]->m_playerType = PLAYER_TYPE_HUMAN;
-		NewTurnCount::SetStopPlayer(g_selected_item->GetVisiblePlayer());
+	const PLAYER_INDEX visible = g_selected_item->GetVisiblePlayer();
+	if(!s_restoreHotseatPlayerTypes && g_player[visible])
+	{
+		g_player[visible]->m_playerType = PLAYER_TYPE_HUMAN;
+		NewTurnCount::SetStopPlayer(visible);
 	}
+	else if(s_restoreHotseatPlayerTypes && transferControl &&
+	        visible == g_selected_item->GetCurPlayer() && visible != s_hotseatEditorPlayer &&
+	        s_hotseatEditorPlayer >= 0 && s_hotseatEditorPlayer < k_MAX_PLAYERS &&
+	        g_player[s_hotseatEditorPlayer] && g_player[s_hotseatEditorPlayer]->IsHuman() &&
+	        visible >= 0 && visible < k_MAX_PLAYERS && g_player[visible])
+	{
+		if(g_player[visible]->IsRobot())
+		{
+			// Transfer only the human who opened the editor.
+			g_player[s_hotseatEditorPlayer]->m_playerType = PLAYER_TYPE_ROBOT;
+			g_player[visible]->m_playerType = PLAYER_TYPE_HUMAN;
+			NewTurnCount::SetStopPlayer(visible);
+		}
+		else
+		{
+			// Another human's empire can be edited without taking their turn.
+			g_selected_item->Deselect(visible);
+			g_selected_item->SetPlayerOnScreen(s_hotseatEditorPlayer);
+			g_selected_item->SetCurPlayer(s_hotseatEditorPlayer);
+			g_director->AddCopyVision();
+			g_tiledMap->InvalidateMix();
+			g_turn->InformMessages();
+			MainControlPanel::UpdateCityList();
+		}
+	}
+	s_restoreHotseatPlayerTypes = false;
 
 	if (g_toeMode)
 	{
@@ -1659,7 +1702,7 @@ void ScenarioEditor::Exit(aui_Control *control, uint32 action, uint32 data, Cook
 {
 	if(action != AUI_BUTTON_ACTION_EXECUTE) return;
 
-	ScenarioEditor::Hide();
+	ScenarioEditor::Hide(true);
 }
 
 void ScenarioEditor::CivAddAdvances(aui_Control *control, uint32 action, uint32 data, Cookie cookie)

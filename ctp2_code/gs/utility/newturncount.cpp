@@ -85,6 +85,7 @@
 #include "Gold.h"
 #include "radarwindow.h"
 #include "screenutils.h"
+#include "scenarioeditor.h"
 
 extern SelectedItem             *g_selected_item;
 extern World                    *g_world;
@@ -130,6 +131,12 @@ void NewTurnCount::StartNextPlayer(bool stop)
 		return;
 	}
 	warned=false;
+
+	// Restore hotseat roles before the turn logic decides where to stop.
+	if (g_turn->IsHotSeat() && ScenarioEditor::IsShown())
+	{
+		close_ScenarioEditor();
+	}
 
 	PLAYER_INDEX current_player = g_selected_item->GetCurPlayer();
 
