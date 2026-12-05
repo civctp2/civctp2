@@ -5711,6 +5711,13 @@ sint32 Governor::ComputeBestMilitaryReadiness() const
 	sint32 new_level = 0;
 	(void) strategy.GetReadinessLevel(new_level);
 
+	// At peace with everybody: alert instead of war readiness, units cost
+	// less support (ReadyAlertCoef) for slightly fewer hit points.
+	if (new_level > READINESS_LEVEL_ALERT && Diplomat::GetDiplomat(m_playerId).AtWarCount() == 0)
+	{
+		new_level = READINESS_LEVEL_ALERT;
+	}
+
 #if 0
 // Probably intended to test whether the economy is able to support the military budget.
 	Assert(g_player[m_playerId]);
