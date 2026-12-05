@@ -673,7 +673,7 @@ public:
 		SpriteState *projectileEndState,
 		sint32      projectilePath
 	);
-	virtual void AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID);
+	virtual void AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID, uint32 visiblePlayers);
 	virtual void AddMorphUnit(UnitActor *morphingActor, SpriteState *spriteState, sint32 type, const Unit &id);
 	virtual void AddHide(const Unit &hider);
 	virtual void AddShow(const Unit &hider);
@@ -1417,10 +1417,11 @@ public:
 class DQActionSpecialEffect : public DQActionEffect
 {
 public:
-	DQActionSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID)
+	DQActionSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID, uint32 visiblePlayers)
 		: DQActionEffect(spriteID, pos),
 		spriteID (spriteID),
-		soundID  (soundID)
+		soundID  (soundID),
+		visiblePlayers (visiblePlayers)
 	{}
 	virtual ~DQActionSpecialEffect() {}
 	virtual DQACTION_TYPE GetType() { return DQACTION_SPECEFFECT; }
@@ -1428,7 +1429,9 @@ public:
 	virtual void Execute()
 	{
 	        const MapPoint pos = m_activeActor->GetMapPos();
-		if(g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(pos)){ // only play animation and sound if pos is generally visible to current player
+		const sint32 player = g_selected_item->GetVisiblePlayer();
+		// A consumed missile may have supplied the only vision when the blast was queued.
+		if ((visiblePlayers & (uint32(1) << player)) || g_player[player]->IsVisible(pos)) {
 			Anim *animation = m_activeActor->CreatePlayAnim();
 			if (animation)
 			{
@@ -1456,6 +1459,7 @@ public:
 protected:
 	sint32 spriteID;
 	sint32 soundID;
+	uint32 visiblePlayers;
 };
 
 class DQActionMove : public DQActionActive
@@ -2706,7 +2710,7 @@ void DirectorImpl::AddProjectileAttack(
 	m_actionQueue->AddTail(action);
 }
 
-void DirectorImpl::AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID)
+void DirectorImpl::AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID, uint32 visiblePlayers)
 {
 	if(g_selected_item->IsAutoCenterOn() 
 	    && !TileWillBeCompletelyVisible(pos.x, pos.y)
@@ -2714,7 +2718,7 @@ void DirectorImpl::AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32
 	    ){ // center on pos if generally visible but not in current view
 	    AddCenterMap(pos);
 	    }
-	DQActionSpecialEffect *action = new DQActionSpecialEffect(pos, spriteID, soundID);
+	DQActionSpecialEffect *action = new DQActionSpecialEffect(pos, spriteID, soundID, visiblePlayers);
 	m_actionQueue->AddTail(action);
 }
 

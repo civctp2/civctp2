@@ -80,7 +80,12 @@ namespace {
 				}
 			}
 
-			g_director->AddSpecialEffect(pos, spriteID, soundID);
+			// Retain who could witness the impact before the missile is removed.
+			uint32 visiblePlayers = uint32(1) << unit.GetOwner();
+			for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+				if (g_player[player] && g_player[player]->IsVisible(pos))
+					visiblePlayers |= uint32(1) << player;
+			g_director->AddSpecialEffect(pos, spriteID, soundID, visiblePlayers);
 		} else {
 			if (soundID != -1) {
 				sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
