@@ -263,6 +263,7 @@
 #include "MessagePool.h"
 #include "net_action.h"
 #include "net_info.h"
+#include "net_cell.h"
 #include "network.h"
 #include "player.h"                     // g_player
 #include "pollution.h"
@@ -6089,9 +6090,8 @@ void CityData::CityRadiusFunc(const MapPoint &pos)
 
 					if(g_network.IsHost())
 					{
-						g_network.Block(m_owner);
-						g_network.Enqueue(g_theWorld->GetCell(pos), pos.x, pos.y);
-						g_network.Unblock(m_owner);
+						// CutImprovements sent a pre-Kill snapshot; the owner needs the final tile too.
+						g_network.QueuePacketToAll(new NetCellData(cell, pos.x, pos.y), true);
 					}
 				}
 			}
