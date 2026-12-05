@@ -1386,19 +1386,21 @@ sint32 Unit::CollectProduction(sint32 &mil, sint32 &mat)
 void Unit::PayFederalProduction(double percent_military,
                                 sint32 &mil_paid,
                                 double percent_terrain,
-                                sint32 &mat_paid)
+                                sint32 &mat_paid,
+                                bool projectedOnly)
 
 {
 	AccessData()->PayFederalProduction(percent_military, mil_paid,
-	                                   percent_terrain, mat_paid);
+	                                   percent_terrain, mat_paid, projectedOnly);
 }
 
 void Unit::PayFederalProductionAbs(sint32 mil_paid,
                                    double percent_mat,
-                                   sint32 &mat_paid)
+                                   sint32 &mat_paid,
+                                   bool projectedOnly)
 
 {
-	AccessData()->PayFederalProductionAbs (mil_paid, percent_mat, mat_paid);
+	AccessData()->PayFederalProductionAbs (mil_paid, percent_mat, mat_paid, projectedOnly);
 }
 
 void Unit::SetMaterialContribution(bool on)

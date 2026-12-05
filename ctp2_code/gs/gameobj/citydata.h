@@ -371,15 +371,17 @@ public:
 	sint32 GetNetCityProduction() const { return m_net_production; }
 	sint32 GetGrossCityProduction() const { return m_gross_production; }
 
-	sint32 ComputeMaterialsPaid(double percent_terrain);
+	sint32 ComputeMaterialsPaid(double percent_terrain, sint32 militaryPaid = 0) const;
 
 	void PayFederalProduction(double percent_military,
 	                          sint32 &mil_paid,
 	                          double percent_terrain,
-	                          sint32 &mat_paid);
+	                          sint32 &mat_paid,
+	                          bool projectedOnly = false);
 	void PayFederalProductionAbs(sint32 mil_paid,
 	                             double percent_mat,
-	                             sint32 &mat_paid);
+	                             sint32 &mat_paid,
+	                             bool projectedOnly = false);
 
 	void ShieldSupportTroops();
 	void AddShieldsToBuilding();

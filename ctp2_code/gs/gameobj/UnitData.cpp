@@ -2885,23 +2885,25 @@ sint32 UnitData::CollectProduction(sint32 &mil, sint32 &mat)
 void UnitData::PayFederalProduction (double percent_military,
                                      sint32 &mil_paid,
                                      double percent_terrain,
-                                     sint32 &mat_paid)
+                                     sint32 &mat_paid,
+                                     bool projectedOnly)
 {
 	Assert(m_city_data);
 	if(!m_city_data)
 		return;
 	m_city_data->PayFederalProduction(percent_military, mil_paid, percent_terrain,
-	    mat_paid);
+	    mat_paid, projectedOnly);
 }
 
 void UnitData::PayFederalProductionAbs (sint32 mil_paid,
                                         double percent_mat,
-                                        sint32 &mat_paid)
+                                        sint32 &mat_paid,
+                                        bool projectedOnly)
 {
 	Assert(m_city_data);
 	if(!m_city_data)
 		return;
-	m_city_data->PayFederalProductionAbs (mil_paid, percent_mat, mat_paid);
+	m_city_data->PayFederalProductionAbs (mil_paid, percent_mat, mat_paid, projectedOnly);
 }
 
 void UnitData::SetMaterialContribution(bool on)

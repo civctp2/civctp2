@@ -1879,47 +1879,7 @@ void Player::BeginTurnProduction()
 		m_readiness->KillUnitsOverBudget(m_government_type, *m_all_armies, int(mil_total) + m_productionFromFranchises);
 	}
 
-	double p;
-	sint32 roundedCost = 0;
-	if (mil_total < 1)
-	{
-		p = 0;
-	}
-	else
-	{
-		roundedCost = (sint32)(m_readiness->GetCost() + 0.0000001) - m_productionFromFranchises;
-		p = double(roundedCost)/double(mil_total);
-	}
-
-	DPRINTF(k_DBG_GAMESTATE, ("cost: %d, mil_total: %d, franchises: %d, total prod: %d\n",
-							  roundedCost, mil_total,
-							  m_productionFromFranchises,
-							  m_total_production));
-
-	m_readiness->SetPecentLastTurn(p);
-
-	Assert (p <= 1.000001);
-
-	sint32 mil_paid, mat_paid;
-	sint32 mil_paid_total=0;
-	sint32 r;
-
-	if (0 < n)
-	{
-		for (i=0; i<(n-1); i++)
-		{
-			m_all_cities->Access(i).PayFederalProduction (p, mil_paid, m_materialsTax, mat_paid);
-			mil_paid_total += mil_paid;
-			m_materialPool->AddMaterials(mat_paid);
-		}
-
-		r = roundedCost - mil_paid_total;
-
-		m_all_cities->Access(i).PayFederalProductionAbs (r,
-														 m_materialsTax,
-														 mat_paid);
-		m_materialPool->AddMaterials(mat_paid);
-	}
+	ProcessFederalProduction(mil_total, false);
 
 	if(materialsFromFranchise > 0) {
 		m_materialPool->AddMaterials(materialsFromFranchise);
@@ -1928,6 +1888,57 @@ void Player::BeginTurnProduction()
 	// End EMOD
 
 	m_productionFromFranchises = 0;
+}
+
+sint32 Player::GetProjectedCityPublicWorks()
+{
+	sint32 totalProduction = 0;
+	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+		totalProduction += m_all_cities->Access(i).GetNetCityProduction();
+
+	return ProcessFederalProduction(totalProduction, true);
+}
+
+sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOnly)
+{
+	const sint32 militaryCost = totalProduction > 0
+		? static_cast<sint32>(m_readiness->GetCost() + 0.0000001) - m_productionFromFranchises
+		: 0;
+	double militaryRate = totalProduction > 0
+		? static_cast<double>(militaryCost) / totalProduction
+		: 0.0;
+
+	if (!projectedOnly)
+	{
+		DPRINTF(k_DBG_GAMESTATE, ("cost: %d, mil_total: %d, franchises: %d, total prod: %d\n",
+			militaryCost, totalProduction, m_productionFromFranchises, m_total_production));
+		m_readiness->SetPecentLastTurn(militaryRate);
+		Assert(militaryRate <= 1.000001);
+	}
+
+	sint32 remainingCost = militaryCost;
+	sint32 projectedPublicWorks = 0;
+	const sint32 cityCount = m_all_cities->Num();
+	for (sint32 i = 0; i < cityCount; ++i)
+	{
+		Unit city = m_all_cities->Access(i);
+		sint32 publicWorks = 0;
+		if (i + 1 == cityCount)
+		{
+			city.PayFederalProductionAbs(remainingCost, m_materialsTax, publicWorks, projectedOnly);
+		}
+		else
+		{
+			sint32 militaryPaid = 0;
+			city.PayFederalProduction(militaryRate, militaryPaid, m_materialsTax, publicWorks, projectedOnly);
+			remainingCost -= militaryPaid;
+		}
+		if (projectedOnly)
+			projectedPublicWorks += publicWorks;
+		else
+			m_materialPool->AddMaterials(publicWorks);
+	}
+	return projectedPublicWorks;
 }
 
 void Player::BeginTurnImprovements()  //this might only be for tileimps under construction

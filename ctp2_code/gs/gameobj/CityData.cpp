@@ -2299,46 +2299,42 @@ double CityData::ProjectMilitaryContribution()
 //
 // Description: Test whether this city should save some shields.
 //
-// Parameters : double percent_terrain  :  actually, player->m_materialsTax
+// Parameters : percent_terrain : player's public works rate
+//              militaryPaid   : shields allocated to military upkeep
 //
 // Globals    : -
 //
-// Returns    : sint32 (1 or 0)
+// Returns    : the city's public works contribution
 //
 // Remark(s)  :
 //
 //----------------------------------------------------------------------------
-sint32 CityData::ComputeMaterialsPaid(double percent_terrain)
+sint32 CityData::ComputeMaterialsPaid(double percent_terrain, sint32 militaryPaid) const
 {
 	return(m_contribute_materials ? (static_cast<sint32>(
-	              (static_cast<double>(m_net_production) *
+	              (static_cast<double>(m_net_production - militaryPaid) *
 	               percent_terrain) + 0.000001)) : 0);
 }
 
 void CityData::PayFederalProduction (double percent_military,
                                      sint32 &mil_paid,
                                      double percent_terrain,
-                                     sint32 &mat_paid)
+                                     sint32 &mat_paid,
+                                     bool projectedOnly)
 {
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	sint32 origShields = m_net_production;
 #endif
 
-	if(m_contribute_military)
-	{
-		mil_paid  = (sint32)(ceil((double)m_net_production * percent_military));
-		m_net_production -= mil_paid;
-	}
-	else
-	{
-		mil_paid = 0;
-	}
+	mil_paid = m_contribute_military
+		? static_cast<sint32>(ceil(static_cast<double>(m_net_production) * percent_military))
+		: 0;
+	mat_paid = ComputeMaterialsPaid(percent_terrain, mil_paid);
+	if (projectedOnly)
+		return;
 
-	mat_paid = ComputeMaterialsPaid(percent_terrain);
-	if(m_contribute_materials)
-	{
-		m_net_production -= mat_paid;
-	}
+	m_net_production -= mil_paid;
+	m_net_production -= mat_paid;
 
 	DPRINTF(k_DBG_GAMESTATE, ("City %lx: S: %d, %d mil(%lf), %d mat(%lf)\n", (uint32)m_home_city, origShields, mil_paid, percent_military, mat_paid, percent_terrain));
 	Assert (0 <= m_net_production);
@@ -2346,23 +2342,22 @@ void CityData::PayFederalProduction (double percent_military,
 
 void CityData::PayFederalProductionAbs (sint32 mil_paid,
                                         double percent_mat,
-                                        sint32 &mat_paid)
+                                        sint32 &mat_paid,
+                                        bool projectedOnly)
 {
-
 #ifdef _DEBUG
-	if(0 < mil_paid)
+	if (!projectedOnly && mil_paid > 0 && !m_contribute_military)
 	{
-		if (!m_contribute_military)
-		{
-			Assert(0);
-			return;
-		}
+		Assert(0);
+		return;
 	}
 #endif
 
-	m_net_production -= mil_paid;
+	mat_paid = ComputeMaterialsPaid(percent_mat, mil_paid);
+	if (projectedOnly)
+		return;
 
-	mat_paid = ComputeMaterialsPaid(percent_mat);
+	m_net_production -= mil_paid;
 	m_net_production -= mat_paid;
 
 	Assert (0 <= m_net_production);

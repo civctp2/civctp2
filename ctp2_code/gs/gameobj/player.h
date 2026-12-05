@@ -719,6 +719,7 @@ public:
 	void Serialize(CivArchive &archive) ;
 
 	void BeginTurnProduction();
+	sint32 GetProjectedCityPublicWorks();
 
 	void AddGold (const sint32 d);
 	void SubGold (const sint32 d);
@@ -1031,6 +1032,8 @@ public:
 	void   PreResourceCalculation(CityData* city = NULL);
 
 private:
+	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly);
+
 	/// @ToDo: This is a copy from governor, merge both.
 	struct CityDist
 	{
