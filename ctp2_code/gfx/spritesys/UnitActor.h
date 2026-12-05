@@ -74,7 +74,7 @@ public:
 
 	virtual ~UnitActor();
 
-	void             Serialize(CivArchive & archive);
+	void             Serialize(CivArchive & archive, MapPoint const * unitPosition = NULL);
 
 	uint32           GetUnitID() const { return m_unitID.m_id; }
 	sint32           GetUnitDBIndex() const { return m_unitDBIndex; }

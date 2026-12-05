@@ -2266,7 +2266,9 @@ void UnitData::Serialize(CivArchive &archive)
 		else
 			archive<<(uint8)(false);
 
-		m_actor->Serialize(archive);
+		// A save can run before the director moves the actor to this tile.
+		const bool onMap = m_pos.IsValid() && !IsBeingTransported() && !Flag(k_UDF_IN_SPACE) && !HasLeftMap();
+		m_actor->Serialize(archive, onMap ? &m_pos : NULL);
 
 		m_temp_visibility_array.Serialize(archive);
 		m_transport.Serialize(archive);

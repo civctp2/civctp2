@@ -8075,7 +8075,9 @@ bool ArmyData::MoveIntoCell(const MapPoint &pos, UNIT_ORDER_TYPE order, WORLD_DI
 
 void ArmyData::MoveActors(const MapPoint &pos, bool teleport)
 {
-	if(g_selected_item->GetPlayerOnScreen() < 0
+	// The local network player supplies the map view even without a display-turn player.
+	if(!g_network.IsActive()
+	&& g_selected_item->GetPlayerOnScreen() < 0
 	&& g_selected_item->GetPlayerOnScreen() != g_selected_item->GetVisiblePlayer())
 		return;
 
@@ -9390,6 +9392,9 @@ void ArmyData::UpdateZOCForRemoval()
 
 bool ArmyData::ExecuteTeleportOrder(Order *order)
 {
+	// Revealing a unit during MoveUnits can clear the queue and delete this order.
+	const MapPoint destination = order->m_point;
+
 	// Teleport (used by the expel mechanic and by a debarking army's own
 	// position announcement) bypasses ArmyMoveEvent's IsOccupiedByForeigner
 	// gate entirely - unlike a plain move, nothing here resolves combat or
@@ -9399,12 +9404,12 @@ bool ArmyData::ExecuteTeleportOrder(Order *order)
 	// Insert's own owner-mismatch assert firing for real while unloading a
 	// transport's cargo - see foreign_tile_sharing_root_cause memory).
 	// Drop the order instead of teleporting onto an already-foreign tile.
-	if (IsOccupiedByForeigner(order->m_point))
+	if (IsOccupiedByForeigner(destination))
 	{
 		DPRINTF(k_DBG_GAMESTATE,
 		    ("ArmyData::ExecuteTeleportOrder: army 0x%lx (player %d) teleport to (%d,%d) blocked - already occupied by foreign player %d\n",
-		     m_id, m_owner, order->m_point.x, order->m_point.y,
-		     g_theWorld->GetCell(order->m_point)->UnitArmy()->GetOwner()));
+		     m_id, m_owner, destination.x, destination.y,
+		     g_theWorld->GetCell(destination)->UnitArmy()->GetOwner()));
 		bool teleportTargetOccupiedByForeigner = false;
 		Assert(teleportTargetOccupiedByForeigner);
 		return true;
@@ -9415,15 +9420,15 @@ bool ArmyData::ExecuteTeleportOrder(Order *order)
 	// m_argument != 0: this army was never inserted into the QuadTree to
 	// begin with (see MoveUnits' skipRemoval parameter) - skip trying to
 	// remove a registration that was never created.
-	MoveUnits(order->m_point, order->m_argument != 0);
+	MoveUnits(destination, order->m_argument != 0);
 
 	for (sint32 i = 0; i < m_nElements; i++)
 	{
 		m_array[i].UpdateZOCForInsertion();
 	}
 
-	MoveActors(order->m_point, true);
-	m_pos = order->m_point;
+	MoveActors(destination, true);
+	m_pos = destination;
 
 	CheckTerrainEvents();
 

@@ -1323,7 +1323,7 @@ void UnitActor::GetBoundingRect(RECT *rect) const
 	rect->bottom = y + (sint32)((double)GetHeight() * scale);
 }
 
-void UnitActor::Serialize(CivArchive &archive)
+void UnitActor::Serialize(CivArchive &archive, MapPoint const *unitPosition)
 {
 	if (archive.IsStoring())
 	{
@@ -1366,7 +1366,8 @@ void UnitActor::Serialize(CivArchive &archive)
 		}
 		archive << m_unitVisibility;
 
-		m_pos.Serialize(archive);
+		MapPoint savedPosition = unitPosition ? *unitPosition : m_pos;
+		savedPosition.Serialize(archive);
 		m_spriteState->Serialize(archive);
 	}
 	else
