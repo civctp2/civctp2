@@ -358,7 +358,7 @@ void TradeManager::UpdateCreateList(const PLAYER_INDEX & player_id)
 			if(city.CD()->IsLocalResource(g)) { // only consider collected goods (not bought goods)
 
 				sint32 op;
-				sint32 maxValuePerCaravan[k_MAX_CITIES_PER_GOOD];
+				double maxValuePerCaravan[k_MAX_CITIES_PER_GOOD];
 				double sellingVPC = -1;
 				sint32 sellingCost = -1;
 				TradeRoute curDestRoute;
@@ -422,7 +422,7 @@ void TradeManager::UpdateCreateList(const PLAYER_INDEX & player_id)
 									maxValuePerCaravan[j] = maxValuePerCaravan[j - 1];
 									maxCity[j].m_id = maxCity[j - 1].m_id;
 								}
-								maxValuePerCaravan[i] = static_cast<sint32>(valuePerCaravan);
+								maxValuePerCaravan[i] = valuePerCaravan;
 								maxCity[i] = destCity;
 								break;
 							}
