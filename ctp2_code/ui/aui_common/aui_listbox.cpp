@@ -1232,7 +1232,7 @@ AUI_ERRCODE aui_ListBox::DragSelect(sint32 relativeY)
 	}
 	else
 	{
-		if (!m_forceSelect && !m_multiSelect && m_visualSelectedList->L() )
+		if (!m_multiSelect && m_visualSelectedList->L() )
 			m_visualSelectedList->RemoveHead();
 
 		if ( m_selectStatus == AUI_LISTBOX_SELECTSTATUS_SELECTING )
