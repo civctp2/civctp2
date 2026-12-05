@@ -49,4 +49,7 @@ void spriteutils_DecodeToBuffer(Pixel16 *data, sint32 width, sint32 height);
 
 sint32 spriteutils_DeltaToFacing(sint32 x, sint32 y);
 
+class MapPoint;
+sint32 spriteutils_MapToFacing(const MapPoint &from, const MapPoint &to);
+
 #endif

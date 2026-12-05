@@ -80,6 +80,7 @@
 #include "citywindow.h"         // s_cityWindow
 #include "gamefile.h"           // g_saveFileVersion
 #include "maputils.h"
+#include "spriteutils.h"
 #include "primitives.h"
 #include "profileDB.h"          // g_theProfileDB
 #include "screenmanager.h"
@@ -238,6 +239,12 @@ void UnitActor::Initialize()
 	m_actionQueue.Allocate(k_MAX_ACTION_QUEUE_SIZE);
 
 	AddIdle();
+}
+
+void UnitActor::FacePath(MapPoint const &startPos, MapPoint const &endPos)
+{
+	if (g_theWorld && startPos != endPos)
+		m_facing = spriteutils_MapToFacing(startPos, endPos);
 }
 
 void UnitActor::PositionActor(const MapPoint & pos)

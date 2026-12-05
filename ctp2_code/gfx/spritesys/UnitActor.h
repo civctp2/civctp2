@@ -95,6 +95,7 @@ public:
 	void             GetBoundingRect(RECT * rect) const;
 
 	void             PositionActor(const MapPoint & pos);
+	void             FacePath(MapPoint const &startPos, MapPoint const &endPos);
 	const MapPoint & GetMapPos() const { return m_pos; }
 	void             Show();
 	void             Hide();

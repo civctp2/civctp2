@@ -1480,10 +1480,13 @@ public:
 	}
 	virtual ~DQActionMove()
 	{
+		// Skipped moves never run PrepareAnimation, so commit their facing too.
+		moveActor->FacePath(startPos, endPos);
 		moveActor->PositionActor(endPos);
 
 		for (int i = 0; i < numberOfMoveActors; i++)
 		{
+			moveActors[i]->FacePath(startPos, endPos);
 			moveActors[i]->PositionActor(endPos);
 		}
 
@@ -2435,6 +2438,11 @@ void DirectorImpl::HandleNextAction()
 		if (m_lockingAction && !m_lockingAction->IsAnimationFinished()) {
 			m_animatingActions.insert(m_lockingAction);
 		}
+	}
+
+	// Skipped animations finish immediately; their destructor commits actor positions.
+	if (m_lockingAction && m_lockingAction->IsDone()) {
+		FinalizeAction(m_lockingAction);
 	}
 
 	if (m_actionQueue->IsEmpty()) {

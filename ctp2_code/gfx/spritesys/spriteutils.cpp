@@ -33,6 +33,7 @@
 
 #include "pixelutils.h"
 #include "spriteutils.h"
+#include "MapPoint.h"
 
 extern sint32 g_is565Format;
 
@@ -732,6 +733,12 @@ void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 
 			}
 		}
 	}
+}
+
+sint32 spriteutils_MapToFacing(const MapPoint &from, const MapPoint &to)
+{
+	const MapPointData delta = from.NormalizedSubtract(to);
+	return spriteutils_DeltaToFacing(delta.x, delta.y);
 }
 
 sint32 spriteutils_DeltaToFacing(sint32 x, sint32 y)
