@@ -203,11 +203,16 @@ AUI_ERRCODE custommapscreen_Initialize( aui_Control::ControlActionCallback *call
 	MBCHAR		windowBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
 	MBCHAR		controlBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
 
+	if (s_customMapWindow)
+	{
+		if (callback)
+			return s_customMapWindow->Ok()->SetActionFuncAndCookie(callback, nullptr);
+		return AUI_ERRCODE_OK;
+	}
+
 	uint32 seed = GetTickCount();
 	srand(seed);
 	custommapscreenRand = new RandomGenerator(seed);
-
-	if ( s_customMapWindow ) return AUI_ERRCODE_OK;
 
 	strcpy(windowBlock, "CustomMapWindow");
 	{

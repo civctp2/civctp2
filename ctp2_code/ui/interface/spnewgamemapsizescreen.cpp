@@ -178,7 +178,12 @@ AUI_ERRCODE spnewgamemapsizescreen_Initialize( aui_Control::ControlActionCallbac
 	MBCHAR		switchBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
 	sint32 i;
 
-	if ( s_spNewGameMapSizeScreen ) return AUI_ERRCODE_OK;
+	if (s_spNewGameMapSizeScreen)
+	{
+		if (callback)
+			return s_spNewGameMapSizeScreen->Ok()->SetActionFuncAndCookie(callback, nullptr);
+		return AUI_ERRCODE_OK;
+	}
 
 	strcpy(windowBlock, "SPNewGameMapSizeScreen");
 
