@@ -1110,24 +1110,47 @@ void loadsavescreen_delete( void )
 		{
 			// FIXME ? Do we want to worry about deleting .gw files?
 
-			// Refill list two.
-			sint32 one = g_loadsaveWindow->GetListOne()->GetSelectedItemIndex();
-			sint32 two = g_loadsaveWindow->GetListTwo()->GetSelectedItemIndex();
+			c3_ListBox *saves = g_loadsaveWindow->GetListTwo();
+			LSSavesListItem *selected = static_cast<LSSavesListItem *>(saves->GetSelectedItem());
+			auto *entry = gameInfo->files->Find(saveInfo);
+			if (selected && selected->GetSaveInfo() == saveInfo && entry)
+			{
+				const sint32 row = saves->GetSelectedItemIndex();
+				const sint32 neighbor = row + 1 < saves->NumItems() ? row + 1 : row - 1;
+				aui_Item *next = neighbor >= 0 ? saves->GetItemByIndex(neighbor) : NULL;
 
-			g_loadsaveWindow->SetType( g_loadsaveWindow->GetType() );
+				saves->RemoveItem(selected->Id());
+				delete selected;
+				gameInfo->files->Remove(entry);
 
-			g_loadsaveWindow->GetListOne()->SelectItem( one );
+				if (next)
+				{
+					saves->SelectItem(next);
+					aui_Ranger *ranger = saves->GetVerticalRanger();
+					const sint32 newRow = saves->GetSelectedItemIndex();
+					const sint32 top = ranger->GetValueY();
+					const sint32 page = ranger->GetPageY();
+					if (newRow < top)
+						ranger->SetValue(ranger->GetValueX(), newRow);
+					else if (newRow >= top + page)
+						ranger->SetValue(ranger->GetValueX(), newRow - page + 1);
+					saves->SetKeyboardFocus();
+				}
+				else
+				{
+					// Keep the campaign selected and clear the save preview and Load button.
+					c3_ListBox *games = g_loadsaveWindow->GetListOne();
+					games->SelectItem(games->GetSelectedItemIndex());
+				}
 
-			if ( two && two == g_loadsaveWindow->GetListTwo()->NumItems() ) --two;
-			g_loadsaveWindow->GetListTwo()->SelectItem( two );
+				delete saveInfo;
+				return;
+			}
 
-	// This wasn't working.
-	//  		aui_Item *item = g_loadsaveWindow->GetListTwo()->GetSelectedItem();
-	//  		if ( item )
-	//  		{
-	//  			g_loadsaveWindow->GetListTwo()->RemoveItem( item->Id() );
-	//  			delete item;
-	//  		}
+			// Preserve the refresh path when there is no corresponding list item.
+			const sint32 gameRow = g_loadsaveWindow->GetListOne()->GetSelectedItemIndex();
+			g_loadsaveWindow->SetType(g_loadsaveWindow->GetType());
+			g_loadsaveWindow->GetListOne()->SelectItem(gameRow);
 		}
 		else
 		{
