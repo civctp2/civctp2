@@ -1431,9 +1431,13 @@ sint32 Diplomat::AddAgreement(const PLAYER_INDEX & foreignerId)
 	negotiation_event.round = static_cast<sint16>(NewTurnCount::GetCurrentRound());
 	AddNewNegotiationEvent(foreignerId, negotiation_event);
 
+	AgreementMatrix previousAgreements;
+	if (g_network.IsHost()) previousAgreements = AgreementMatrix::s_agreements;
 	if (Execute_Agreement( agreement ))
 	{
 		AgreementMatrix::s_agreements.SetAgreement( agreement );
+		// Publish the result to observers too; otherwise they can miss an accepted peace treaty.
+		if (g_network.IsHost()) NetAgreementMatrix::SendChanges(previousAgreements);
 	}
 
 	return agreement.id;
@@ -1834,6 +1838,8 @@ void Diplomat::DeclareWar(const PLAYER_INDEX foreignerId)
 		}
 	}
 
+	AgreementMatrix previousAgreements;
+	if (g_network.IsHost()) previousAgreements = AgreementMatrix::s_agreements;
 	ai::Agreement agreement;
 	agreement.senderId = m_playerId;
 	agreement.receiverId = foreignerId;
@@ -1866,7 +1872,7 @@ void Diplomat::DeclareWar(const PLAYER_INDEX foreignerId)
 
 	if(g_network.IsHost()) {
 		g_network.Block(m_playerId);
-		g_network.QueuePacketToAll(new NetAgreementMatrix());
+		NetAgreementMatrix::SendChanges(previousAgreements);
 		g_network.Unblock(m_playerId);
 	}
 

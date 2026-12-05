@@ -373,6 +373,7 @@ Network::~Network()
 void
 Network::Cleanup()
 {
+	NetAgreementMatrix::Reset();
 	uint16 i;
 
 	c3_RemoveAbortMessage();
@@ -1532,7 +1533,7 @@ void Network::SetReady(uint16 id)
 
 	PROGRESS(95);
 
-	chunkPackets.AddTail(new NetAgreementMatrix);
+	NetAgreementMatrix::AppendPackets(chunkPackets);
 
 	chunkPackets.AddTail(new NetRand());
 
@@ -3731,6 +3732,7 @@ void Network::Resync(sint32 playerIndex)
 
 void Network::StartResync()
 {
+	NetAgreementMatrix::Reset();
 	Assert(m_iAmClient);
 	if(!m_iAmClient)
 		return;
