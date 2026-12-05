@@ -8744,8 +8744,10 @@ bool ArmyData::MoveIntoTransport(const MapPoint &pos, CellUnitList &transports)
 				if (g_soundManager && top_src.IsValid())
 				{
 					sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
-					if ((visiblePlayer == top_src.GetOwner()) ||
-					    (top_src.GetVisibility() & (1 << visiblePlayer)))
+					// Temporary fog guard: map sharing sets a short-lived unit visibility bit.
+					if (visiblePlayer == top_src.GetOwner() ||
+					    (g_player[visiblePlayer] && g_player[visiblePlayer]->IsVisible(pos) &&
+					     (top_src.GetVisibility() & (1u << visiblePlayer))))
 					{
 						if(transports[j].GetLoadSoundID() >= 0)
 						{

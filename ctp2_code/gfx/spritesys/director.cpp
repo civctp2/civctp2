@@ -2651,9 +2651,11 @@ void DirectorImpl::AddMove (
 	}
 	Assert(actor->GetUnitID() == mover.m_id);
 
-	if (g_theProfileDB->IsEnemyMoves() &&
-		mover.GetOwner() != g_selected_item->GetVisiblePlayer() &&
-		(mover.GetVisibility() & (1 << g_selected_item->GetVisiblePlayer())) &&
+	const sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
+	// Temporary fog guard: map sharing sets a short-lived unit visibility bit.
+	if (g_theProfileDB->IsEnemyMoves() && mover.GetOwner() != visiblePlayer &&
+		g_player[visiblePlayer] && g_player[visiblePlayer]->IsVisible(endPos) &&
+		(mover.GetVisibility() & (1u << visiblePlayer)) &&
 		!TileWillBeCompletelyVisible(endPos.x, endPos.y))
 	{
 		AddCenterMap(endPos);
@@ -2820,7 +2822,10 @@ void DirectorImpl::AddSpaceLaunch(const Unit & launcher, const MapPoint & destin
 	// keeps its own, separate IsEnemyMoves() gate, unchanged.
 	bool playerInvolved = g_selected_item->IsAutoCenterOn()
 	                      && (launcher->GetOwner() == g_selected_item->GetVisiblePlayer());
+	// Temporary unit visibility from a map gift is not a source of tile vision.
 	bool visibleEnemyUnit = g_theProfileDB->IsEnemyMoves()
+	                        && g_player[g_selected_item->GetVisiblePlayer()]
+	                        && g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(launcher.RetPos())
 	                        && (launcher->GetVisibility() & (1 << g_selected_item->GetVisiblePlayer()));
 	if ((playerInvolved || visibleEnemyUnit)
 		&& !TileWillBeCompletelyVisible(launcher.RetPos().x, launcher.RetPos().y)) {
@@ -2903,7 +2908,10 @@ void DirectorImpl::AddDeath(UnitActor *dead, const MapPoint &deadPos, sint32 dea
 
 	bool playerInvolved = (dead->GetPlayerNum() == g_selected_item->GetVisiblePlayer())
 			|| (killedBy == g_selected_item->GetVisiblePlayer());
+	// Temporary unit visibility from a map gift is not a source of tile vision.
 	bool visibleEnemyUnit = g_theProfileDB->IsEnemyMoves()
+	                        && g_player[g_selected_item->GetVisiblePlayer()]
+	                        && g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(deadPos)
 							&& dead->GetPlayerNum() != g_selected_item->GetVisiblePlayer()
 							&& (dead->GetUnitVisibility() & (1 << g_selected_item->GetVisiblePlayer()));
 	if ((playerInvolved || visibleEnemyUnit) && !TileWillBeCompletelyVisible(deadPos.x, deadPos.y) && g_theProfileDB->IsAutoCenter()) {
