@@ -1003,12 +1003,17 @@ bool UnitData::CanThisCargoUnloadAt
 		}
 	}
 
-	if (    the_dest->HasCity()
-	     && (the_dest->GetCity().GetOwner() != m_owner)
-	     && the_cargo.GetDBRec()->GetCantCaptureCity()
-	   )
+	if (the_dest->HasCity())
 	{
-		return false;
+		const Unit city = the_dest->GetCity();
+		const PLAYER_INDEX passengerOwner = the_cargo.GetOwner();
+		if (city.GetOwner() != passengerOwner &&
+		    (the_cargo.GetDBRec()->GetCantCaptureCity() ||
+		     ((!use_vision || (city.GetVisibility() & (1u << passengerOwner))) &&
+		      !CellUnitList::MayEnterForeignCity(passengerOwner, city.GetOwner()))))
+		{
+			return false;
+		}
 	}
 
 	if (    the_dest->HasCity()
