@@ -224,6 +224,8 @@ public:
 	void			RepaintImprovements(const RECT & repaintRect, bool clip=false);
 	void			RepaintCellText(const RECT & repaintRect);
 	void			RepaintHats(const RECT & repaintRect, bool clip=false);
+	void			RedrawRiver(sint32 row, sint32 col);
+	void			RepaintRivers(const RECT &repaintRect, bool clip = false);
 	void			RepaintBorders(const RECT & repaintRect, bool clip=false);
 	void			RepaintEdgeX(const RECT & repaintRect);
 	void			RepaintEdgeY(const RECT & repaintRect);
