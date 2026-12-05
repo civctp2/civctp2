@@ -104,6 +104,7 @@ public:
 	static void NotifyCityCaptured(const Unit & city);
 	static void NotifyUnitChange();
 	static void NotifyBuildChange(const Unit & city);
+	static void NotifyResourceChange(const Unit & city);
 	static void Project(const Unit & city);
 
 	static void PopulateQueueList(const Unit & city, ctp2_ListBox * listBox, const char * itemBlock);

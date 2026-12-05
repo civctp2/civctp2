@@ -2414,6 +2414,15 @@ void CityWindow::NotifyUnitChange()
 	s_cityWindow->UpdateUnitButtons();
 }
 
+void CityWindow::NotifyResourceChange(const Unit & city)
+{
+	if(!s_cityWindow || s_cityWindow->m_city != city) return;
+	if(!g_c3ui->GetWindow(s_cityWindow->m_window->Id())) return;
+
+	s_cityWindow->Update();
+	s_cityWindow->UpdateBuildTabs();
+}
+
 void CityWindow::NotifyBuildChange(const Unit & city)
 {
 	if(!s_cityWindow) return;

@@ -99,6 +99,14 @@ void DomesticManagementDialog::CloseButtonActionCallback(aui_Control *control,
 	static_cast<DomesticManagementDialog*>(cookie.m_voidPtr)->Hide();
 }
 
+void DomesticManagementDialog::NotifyResourceChange()
+{
+	if(!g_domesticManagementDialog || !g_c3ui) return;
+	if(!g_c3ui->GetWindow(g_domesticManagementDialog->m_window->Id())) return;
+
+	g_domesticManagementDialog->Update();
+}
+
 void DomesticManagementDialog::Update()
 {
 	m_causeAndEffectTab->Update();
