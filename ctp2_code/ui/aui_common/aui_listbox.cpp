@@ -165,6 +165,7 @@ AUI_ERRCODE aui_ListBox::InitCommon( void )
 	m_sortColumn = -1;
 	m_sortAscending = TRUE;
 	m_ignoreOutsideDrops = false;
+	m_ignoreEmptyLeftClicks = false;
 	m_keyboardActionControl = NULL;
 
 	m_buildingTheList = FALSE;
@@ -1509,18 +1510,24 @@ void aui_ListBox::MouseLGrabInside( aui_MouseEvent *mouseData )
 	{
 		SetWhichSeesMouse( this );
 
+		sint32 relativeY = CalculateRelativeY(mouseData->position.y);
+
+		sint32 maxY = m_itemsPerHeight;
+		if ( maxY > static_cast<sint32>(m_numRows) ) maxY = static_cast<sint32>(m_numRows);
+		maxY *= m_maxItemHeight;
+
+		if (m_ignoreEmptyLeftClicks && relativeY >= maxY)
+		{
+			m_mouseCode = AUI_ERRCODE_HANDLEDEXCLUSIVE;
+			return;
+		}
+
 		PlaySound( AUI_SOUNDBASE_SOUND_ENGAGE );
 
 		HideTipWindow();
 
 		SetMouseOwnership();
 		SetKeyboardFocus();
-
-		sint32 relativeY = CalculateRelativeY(mouseData->position.y);
-
-		sint32 maxY = m_itemsPerHeight;
-		if ( maxY > static_cast<sint32>(m_numRows) ) maxY = static_cast<sint32>(m_numRows);
-		maxY *= m_maxItemHeight;
 
 		if (relativeY < maxY )
 		{

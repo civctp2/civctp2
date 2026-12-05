@@ -97,6 +97,7 @@ public:
 
 	void SetType(uint32 type);
 	uint32 GetType() { return m_type; }
+	bool IsLoadMode() const;
 
 	void SetGameName(const MBCHAR *name);
 	void SetSaveName(const MBCHAR *name);

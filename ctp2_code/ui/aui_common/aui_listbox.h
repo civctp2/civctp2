@@ -207,6 +207,7 @@ public:
 	aui_Item *ConstructAndAddTextItem(const MBCHAR *ldlblock, const MBCHAR *text, void *userData);
 
 	void SetIgnoreOutsideDrops(bool ignore) { m_ignoreOutsideDrops = ignore; }
+	void SetIgnoreEmptyLeftClicks(bool ignore) { m_ignoreEmptyLeftClicks = ignore; }
 
 	virtual void SendKeyboardAction();
 	virtual bool HandleKey(uint32 wParam);
@@ -303,6 +304,7 @@ protected:
 
 	BOOL		m_savedForceSelect;
 	bool        m_ignoreOutsideDrops;
+	bool        m_ignoreEmptyLeftClicks;
 
 	aui_Control *m_keyboardActionControl;
 

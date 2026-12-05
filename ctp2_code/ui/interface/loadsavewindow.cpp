@@ -363,6 +363,12 @@ void LoadSaveWindow::SelectCurrentSave(void)
 	}
 }
 
+bool LoadSaveWindow::IsLoadMode() const
+{
+	return m_type == LSS_LOAD_GAME || m_type == LSS_LOAD_MP
+		|| m_type == LSS_LOAD_SCEN || m_type == LSS_LOAD_SCEN_MP;
+}
+
 void LoadSaveWindow::SetType(uint32 type)
 {
 	m_type = type;
@@ -374,19 +380,10 @@ void LoadSaveWindow::SetType(uint32 type)
 	else
 		Assert(0);
 
-	switch (m_type)
-	{
-	case LSS_LOAD_GAME:
-	case LSS_LOAD_MP :
-	case LSS_LOAD_SCEN :
-	case LSS_LOAD_SCEN_MP:
-		EnableFields( FALSE );
-		break;
-
-	default:
-		EnableFields( TRUE );
-		break;
-	}
+	const bool loadMode = IsLoadMode();
+	m_listOne->SetIgnoreEmptyLeftClicks(loadMode);
+	m_listTwo->SetIgnoreEmptyLeftClicks(loadMode);
+	EnableFields(!loadMode);
 
 	switch (m_type)
 	{

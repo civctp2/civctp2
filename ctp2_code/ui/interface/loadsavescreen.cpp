@@ -1190,8 +1190,8 @@ void loadsavescreen_ListOneHandler(aui_Control *control, uint32 action, uint32 d
 	{
 		g_loadsaveWindow->SetGameInfo(NULL);
 
-		// Force the default names to come back.
-		g_loadsaveWindow->SetType( g_loadsaveWindow->GetType() );
+		if (!g_loadsaveWindow->IsLoadMode())
+			g_loadsaveWindow->SetType( g_loadsaveWindow->GetType() );
 
 		g_loadsaveWindow->GetDeleteButton()->Enable( FALSE );
 	}
@@ -1268,24 +1268,12 @@ void loadsavescreen_ListTwoHandler(aui_Control *control, uint32 action, uint32 d
 	LSSavesListItem *item = (LSSavesListItem *)list->GetSelectedItem();
 	if (item == NULL)
 	{
-		switch ( g_loadsaveWindow->GetType() )
-		{
-		case LSS_LOAD_GAME:
-		case LSS_LOAD_MP:
-		case LSS_LOAD_SCEN:
-		case LSS_LOAD_SCEN_MP:
-			g_loadsaveWindow->GetOkButton()->Enable( FALSE );
-			break;
-
-		default:
-			g_loadsaveWindow->GetOkButton()->Enable( TRUE );
-			break;
-		}
-
+		const bool loadMode = g_loadsaveWindow->IsLoadMode();
+		g_loadsaveWindow->GetOkButton()->Enable(!loadMode);
 		g_loadsaveWindow->SetSaveInfo(NULL);
 
-		// Force the default names to come back.
-		g_loadsaveWindow->SetType( g_loadsaveWindow->GetType() );
+		if (!loadMode)
+			g_loadsaveWindow->SetType( g_loadsaveWindow->GetType() );
 
 		g_loadsaveWindow->GetDeleteButton()->Enable( FALSE );
 	}
