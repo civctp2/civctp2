@@ -1269,6 +1269,7 @@ void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
 void SelectedItem::SetSelectGood(const MapPoint &pos)
 {
 	PLAYER_INDEX o = GetVisiblePlayer();
+	if (o < 0 || o >= k_MAX_PLAYERS || !g_player[o] || !g_player[o]->IsExplored(pos)) return;
 
 	Assert(g_theWorld->IsGood(pos));
 
