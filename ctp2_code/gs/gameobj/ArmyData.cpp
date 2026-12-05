@@ -9954,17 +9954,15 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 		odb = 0;
 
 	const OrderRecord *order_rec = g_theOrderDB->Get(odb);
+	// Generic command feedback belongs to the issuing player, even when an
+	// observer can see the unit. Order-specific effects keep their visibility rules.
+	bool const showFeedback = g_selected_item->GetVisiblePlayer() == m_owner;
 	// If not enough gold, just do failure special effects and return
 	if(order_rec && order_rec->GetGold() > 0)
 	{
 		if(g_player[m_owner]->m_gold->GetLevel() < order_rec->GetGold())
 		{
-			sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
-			if
-			  (
-			       visiblePlayer == m_owner
-			    || (m_array[0].GetVisibility() & (1 << visiblePlayer))
-			  )
+			if(showFeedback)
 			{
 				sint32	spriteID = g_theSpecialEffectDB->Get(g_theSpecialEffectDB->FindTypeIndex("SPECEFFECT_GENERAL_CANT"))->GetValue();
 				sint32	soundID  = gamesounds_GetGameSoundID(GAMESOUNDS_TOOEXPENSIVE);
@@ -10109,9 +10107,7 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 
 	if(result == ORDER_RESULT_ILLEGAL)
 	{
-		sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
-		if ((visiblePlayer == m_owner) ||
-		    (m_array[0].GetVisibility() & (1 << visiblePlayer)))
+		if(showFeedback)
 		{
 			sint32	spriteID = g_theSpecialEffectDB->Get(g_theSpecialEffectDB->FindTypeIndex("SPECEFFECT_GENERAL_CANT"))->GetValue();
 			sint32	soundID = gamesounds_GetGameSoundID(GAMESOUNDS_ILLEGAL_SPECIAL);
@@ -10140,28 +10136,31 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 		{
 			deduct = true;
 
-			sint32	spriteID = g_theSpecialEffectDB->Get(g_theSpecialEffectDB->FindTypeIndex("SPECEFFECT_GENERAL_FAIL"))->GetValue();
-			sint32 soundID = order_rec->GetFailSoundIndex();
-			if(soundID < 0)
+			if(showFeedback)
 			{
-				soundID = gamesounds_GetGameSoundID(GAMESOUNDS_GENERALFAIL);
-			}
+				sint32	spriteID = g_theSpecialEffectDB->Get(g_theSpecialEffectDB->FindTypeIndex("SPECEFFECT_GENERAL_FAIL"))->GetValue();
+				sint32 soundID = order_rec->GetFailSoundIndex();
+				if(soundID < 0)
+				{
+					soundID = gamesounds_GetGameSoundID(GAMESOUNDS_GENERALFAIL);
+				}
 
-			if(g_selected_item->IsAutoCenterOn()
-			&&!g_director->TileWillBeCompletelyVisible(order->m_point.x, order->m_point.y)
-			&& g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(order->m_point)
-			){
-				g_director->AddCenterMap(m_pos);
-			}
+				if(g_selected_item->IsAutoCenterOn()
+				&&!g_director->TileWillBeCompletelyVisible(order->m_point.x, order->m_point.y)
+				&& g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(order->m_point)
+				){
+					g_director->AddCenterMap(m_pos);
+				}
 
-			g_director->AddSpecialEffect(order->m_point, spriteID, soundID);
+				g_director->AddSpecialEffect(order->m_point, spriteID, soundID);
+			}
 			break;
 		}
 		case ORDER_RESULT_SUCCEEDED:
 		case ORDER_RESULT_SUCCEEDED_INCOMPLETE:
 			deduct = true;
 
-			if (useDefaultSuccessSound)
+			if (useDefaultSuccessSound && showFeedback)
 			{
 				if(g_selected_item->IsAutoCenterOn()
 				&&!g_director->TileWillBeCompletelyVisible(order->m_point.x, order->m_point.y)
