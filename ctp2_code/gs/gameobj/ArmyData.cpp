@@ -9501,6 +9501,7 @@ void ArmyData::SetUnloadMovementPoints()
 		    !m_array[i].GetMovementTypeAir())
 		{
 			m_array[i].SetMovementPoints(0.0);
+			m_array[i].ClearFlag(k_UDF_FIRST_MOVE);
 			if(g_network.IsHost())
 			{
 				g_network.Block(m_owner);

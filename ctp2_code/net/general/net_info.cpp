@@ -998,6 +998,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			Unit unit(m_data);
 			if(unit.IsValid()) {
 				unit.SetMovementPoints(0.0);
+				unit.ClearFlag(k_UDF_FIRST_MOVE);
 			} else {
 				g_network.RequestResync(RESYNC_INVALID_UNIT);
 			}

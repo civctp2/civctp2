@@ -728,6 +728,7 @@ STDEHANDLER(SetUnloadMovementUnitEvent)
 	if(!args->GetUnit(0, u)) return GEV_HD_Continue;
 
 	u.SetMovementPoints(0.0);
+	u.ClearFlag(k_UDF_FIRST_MOVE);
 	if(g_network.IsHost()) {
 		g_network.Block(u.GetOwner());
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_SET_MOVEMENT_TO_ZERO, u.m_id));
