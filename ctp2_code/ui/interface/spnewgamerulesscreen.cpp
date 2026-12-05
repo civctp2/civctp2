@@ -165,22 +165,6 @@ sint32 spnewgamerulesscreen_updateData()
 	return 1;
 }
 
-sint32	spnewgamerulesscreen_displayMyWindow()
-{
-	sint32 retval=0;
-	if(!s_spNewGameRulesScreen) { retval = spnewgamerulesscreen_Initialize(); }
-
-	spnewgamerulesscreen_updateData();
-
-	AUI_ERRCODE auiErr;
-
-	auiErr = g_c3ui->AddWindow(s_spNewGameRulesScreen);
-	keypress_RegisterHandler(s_spNewGameRulesScreen);
-
-	Assert( auiErr == AUI_ERRCODE_OK );
-
-	return retval;
-}
 sint32 spnewgamerulesscreen_removeMyWindow(uint32 action)
 {
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return 0;
@@ -198,19 +182,14 @@ sint32 spnewgamerulesscreen_removeMyWindow(uint32 action)
 }
 
 
-AUI_ERRCODE spnewgamerulesscreen_Initialize( aui_Control::ControlActionCallback *callback )
+static AUI_ERRCODE spnewgamerulesscreen_Initialize(aui_Control::ControlActionCallback *closeCallback)
 {
 	AUI_ERRCODE errcode = AUI_ERRCODE_OK;
 	MBCHAR		windowBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
 
 	if(s_spNewGameRulesScreen)
 	{
-		if(callback)
-		{
-			s_spNewGameRulesScreen->Ok()->SetActionFuncAndCookie(callback, nullptr);
-		}
-
-		return AUI_ERRCODE_OK;
+		return s_spNewGameRulesScreen->Ok()->SetActionFuncAndCookie(closeCallback, nullptr);
 	}
 
 	strcpy(windowBlock, "SPNewGameRulesScreen");
@@ -248,21 +227,28 @@ AUI_ERRCODE spnewgamerulesscreen_Initialize( aui_Control::ControlActionCallback 
 	m_ruleDetailsStrings = new aui_StringTable(&errcode, "RuleDetailsStringTable");
 	//Assert(errcode == AUI_ERRCODE_OK);
 
-	spnewgamerulesscreen_updateData();
-
 	MBCHAR block[ k_AUI_LDL_MAXBLOCK + 1 ];
 	sprintf( block, "%s.%s", windowBlock, "Name" );
 	s_spNewGameRulesScreen->AddTitle( block );
 
-	if(callback == NULL)
-		s_spNewGameRulesScreen->AddClose( spnewgamerulesscreen_exitPress );
-	else
-		s_spNewGameRulesScreen->AddClose( callback );
+	s_spNewGameRulesScreen->AddClose(closeCallback);
 
 	errcode = aui_Ldl::SetupHeirarchyFromRoot( windowBlock );
 	Assert( AUI_SUCCESS(errcode) );
 
 	return AUI_ERRCODE_OK;
+}
+
+sint32 spnewgamerulesscreen_displayMyWindow(aui_Control::ControlActionCallback *closeCallback)
+{
+	AUI_ERRCODE err = spnewgamerulesscreen_Initialize(closeCallback);
+	if (err != AUI_ERRCODE_OK) return err;
+
+	spnewgamerulesscreen_updateData();
+	err = g_c3ui->AddWindow(s_spNewGameRulesScreen);
+	Assert(err == AUI_ERRCODE_OK);
+	if (err == AUI_ERRCODE_OK) keypress_RegisterHandler(s_spNewGameRulesScreen);
+	return err;
 }
 
 AUI_ERRCODE spnewgamerulesscreen_Cleanup()

@@ -227,7 +227,6 @@ AUI_ERRCODE AllinoneWindow::InitCommon( void )
 
 	custommapscreen_Initialize( AllinoneWorldTypeCallback );
 	spnewgamediffscreen_Initialize( AllinoneDifficultyCallback );
-	spnewgamerulesscreen_Initialize( AllinoneMoreRulesCallback );
 
 	m_numAvailUnits = 0;
 	memset( m_units, 0, sizeof( m_units ) );
@@ -4459,7 +4458,7 @@ void AllinoneWindow::MoreRulesButtonAction::Execute(
 {
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
 	
-	spnewgamerulesscreen_displayMyWindow();
+	spnewgamerulesscreen_displayMyWindow(AllinoneMoreRulesCallback);
 }
 
 void AllinoneMoreRulesCallback(
