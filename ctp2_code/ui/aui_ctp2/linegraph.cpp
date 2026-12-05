@@ -228,7 +228,8 @@ LineGraph::LineGraph
 	m_enableYLabel      (true),
 	m_enableYNumber     (true),
 	m_enablePrecision   (true),
-    m_graphType         (GRAPH_TYPE_LINE)
+	m_graphType         (GRAPH_TYPE_LINE),
+	m_events            (NULL)
 {
 	InitCommon();
 }
