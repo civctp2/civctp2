@@ -150,6 +150,14 @@ void NetOrder::Packetize(uint8 *buf, uint16 &size)
 
 void NetOrder::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 {
+	if (g_network.IsHost())
+	{
+		const sint32 playerIndex = g_network.IdToIndex(id);
+		// The client will replace its orders with the snapshot already queued by Resync.
+		if (playerIndex < 0 || playerIndex >= k_MAX_PLAYERS || g_network.SentResync(playerIndex))
+			return;
+	}
+
 	sint32 pos = 0;
 	uint16 packid;
 
