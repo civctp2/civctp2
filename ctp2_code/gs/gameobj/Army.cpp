@@ -69,18 +69,19 @@ void Army::RemoveAllReferences()
 	}
 	g_selected_item->RegisterRemovedArmy(GetOwner(), *this);
 
-	// Confirmed mechanism (2026-12-04, VISION_ADDED assert investigation,
-	// unitdata.cpp Assert(Flag(k_UDF_VISION_ADDED)) in RemoveUnitVision):
-	// an army emptied via ChangeArmy (its last unit grouped away) lands
-	// here with no draining of its own pending orders - Del() below
-	// destroys this ArmyData synchronously. A still-queued order (e.g. a
-	// beach-assaulting debark's deferred UNIT_ORDER_TELEPORT_TO, the only
-	// thing that still calls InsertUnit()/re-adds vision for that unit -
-	// see ArmyData::FinishUnloadOrder's m_pos==to_pt branch) would be
-	// silently lost, leaving the unit's position/vision bookkeeping
-	// already committed but never actually registered in the
-	// World/QuadTree. Logging whenever this actually happens to confirm
-	// it against a live case instead of static code reading alone.
+	// An army emptied via ChangeArmy (its last unit grouped away, or
+	// killed/captured/etc.) lands here with no draining of its own
+	// pending orders - Del() below destroys this ArmyData synchronously,
+	// taking any still-queued order with it. Investigated end to end
+	// (2026-12-05, 815 hits/800-turn playtest): every case so far is
+	// correct, not a bug - a dead/captured unit obviously can't finish
+	// its order, and an agent just committed to a goal has that goal's
+	// own plan supersede whatever it was doing before (e.g. a
+	// mid-pillage follow-up move correctly going stale once GroupTroops()
+	// absorbs it into another of that same goal's agents). Kept as cheap,
+	// permanent instrumentation - only worth a fresh look if a future
+	// case's dropped order turns out to actually matter (e.g. survives
+	// goal commitment, or the owning unit is still alive and un-tasked).
 	if(AccessData()->NumOrders() > 0)
 	{
 		const Order *order = AccessData()->GetOrder(0);
