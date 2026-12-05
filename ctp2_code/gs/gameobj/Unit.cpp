@@ -220,6 +220,7 @@ void Unit::RemoveAllReferences(const CAUSE_REMOVE_ARMY cause, PLAYER_INDEX kille
 	GetPos(pos);
 	PLAYER_INDEX    owner   = GetOwner();
 	sint32          r       = TRUE;
+	Unit cityToUpdate;
 
 	if(!GetDBRec()->GetIsTrader()
 	&& !IsTempSlaveUnit() // kept, because there should be no g_theWorld->InsertUnit for the TempSlaveUnit
@@ -285,6 +286,10 @@ void Unit::RemoveAllReferences(const CAUSE_REMOVE_ARMY cause, PLAYER_INDEX kille
 			}
 		}
 		Assert(r);
+		if(r && !IsCity() && ExertsMartialLaw())
+		{
+			cityToUpdate = g_theWorld->GetCity(pos);
+		}
 	}
 
 	r = g_player[owner]->RemoveUnitReference(*this, cause, killedBy); // executed also for the TempSlaveUnit due to m_all_units->Insert(u); in Player::CreateUnitNoPosition such that m_all_units->Num() > 0 in Player::CheckPlayerDead()
@@ -351,6 +356,12 @@ void Unit::RemoveAllReferences(const CAUSE_REMOVE_ARMY cause, PLAYER_INDEX kille
 	}
 
 	g_theUnitPool->Del(m_id);
+
+	// Losing a garrison changes happiness and crime losses on every peer.
+	if(cityToUpdate.IsValid() && cityToUpdate.GetOwner() == owner)
+	{
+		cityToUpdate.CD()->ProcessAllResources();
+	}
 
 	if(is_renumber_cont)
 	{

@@ -806,6 +806,23 @@ public:
 	sint32 GetBestSpecialist(const POP_TYPE & type) const;
 
 	void AdjustSizeIndices();
+	class SpecialistUpdateBatch
+	{
+	public:
+		explicit SpecialistUpdateBatch(CityData &city);
+		~SpecialistUpdateBatch();
+
+		SpecialistUpdateBatch(const SpecialistUpdateBatch &) = delete;
+		SpecialistUpdateBatch &operator=(const SpecialistUpdateBatch &) = delete;
+
+	private:
+		friend class CityData;
+
+		CityData &m_city;
+		SpecialistUpdateBatch *m_previous;
+		bool m_pending = false;
+	};
+
 	void ChangeSpecialists(POP_TYPE type, sint32 delta);
 	void ChangePopulation(sint32 delta);
 	void FindBestSpecialists();
@@ -996,6 +1013,9 @@ public:
 	double  GetBonusScieCoeff() const { return m_bonusScieCoeff; };
 
 private:
+	SpecialistUpdateBatch *m_specialistUpdateBatch = nullptr;
+	void SendSpecialistUpdate();
+
 	void    SetNameLocal(const MBCHAR *name);
 	bool    IsBankrupting(void) const;
 	bool    PayWages(bool projectedOnly);

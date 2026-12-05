@@ -8957,6 +8957,35 @@ sint32 CityData::SpecialistCount(POP_TYPE type) const
 	return m_numSpecialists[type];
 }
 
+CityData::SpecialistUpdateBatch::SpecialistUpdateBatch(CityData &city)
+:
+	m_city(city),
+	m_previous(city.m_specialistUpdateBatch)
+{
+	m_city.m_specialistUpdateBatch = this;
+}
+
+CityData::SpecialistUpdateBatch::~SpecialistUpdateBatch()
+{
+	m_city.m_specialistUpdateBatch = m_previous;
+	if (m_pending)
+		m_city.SendSpecialistUpdate();
+}
+
+void CityData::SendSpecialistUpdate()
+{
+	if (m_specialistUpdateBatch)
+	{
+		m_specialistUpdateBatch->m_pending = true;
+		return;
+	}
+
+	g_network.Block(m_owner);
+	// The CityData-only overload sends the build queue, not specialists.
+	g_network.Enqueue(m_home_city.AccessData(), this);
+	g_network.Unblock(m_owner);
+}
+
 void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta)
 {
 	Assert(type != POP_WORKER);
@@ -8989,9 +9018,12 @@ void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta)
 
 	if(g_network.IsHost() && delta != 0)
 	{
-		g_network.Block(m_owner);
-		g_network.Enqueue(this);
-		g_network.Unblock(m_owner);
+		// Governor projections and an ownership change are not complete city states.
+		if(this == m_home_city.CD() && m_owner == m_home_city.GetOwner())
+		{
+			ProcessAllResources();
+			SendSpecialistUpdate();
+		}
 	}
 	else if(g_network.IsClient() && delta != 0)
 	{
