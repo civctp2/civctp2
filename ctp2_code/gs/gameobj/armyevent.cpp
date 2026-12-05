@@ -1136,7 +1136,7 @@ STDEHANDLER(AftermathEvent)
 	{
 		if(g_selected_item->IsPlayerVisible(defense_owner) && !c.m_id)
 		{
-			g_soundManager->AddGameSound(GAMESOUNDS_VICTORY_FANFARE);
+			g_soundManager->AddGameSound(GAMESOUNDS_LOSE_PLAYER_BATTLE);
 		}
 
 		if(g_selected_item->IsPlayerVisible(attack_owner) && !c.m_id)
@@ -1158,7 +1158,7 @@ STDEHANDLER(AftermathEvent)
 
 		if(g_selected_item->IsPlayerVisible(defense_owner) && !c.m_id)
 		{
-			g_soundManager->AddGameSound(GAMESOUNDS_LOSE_PLAYER_BATTLE);
+			g_soundManager->AddGameSound(GAMESOUNDS_VICTORY_FANFARE);
 		}
 
 		defender.DoVictoryEnslavement(attack_owner, ta);
