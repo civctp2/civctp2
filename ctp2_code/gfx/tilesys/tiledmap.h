@@ -443,6 +443,7 @@ public:
 
 	void		NextPlayer(void);
 	void		CopyVision();
+	void		ClearVision();
 	const Vision		*GetLocalVision(void) const { return m_localVision; }
 	void		AddVisible(MapPoint& pos, double& radius) { m_localVision->AddVisible(pos, radius); };
 	void		RemoveVisible(MapPoint& pos, double& radius) { m_localVision->RemoveVisible(pos, radius); };

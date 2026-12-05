@@ -4859,12 +4859,21 @@ void TiledMap::NextPlayer(void)
 	m_nextPlayer = TRUE;
 }
 
+void TiledMap::ClearVision()
+{
+	if (m_localVision)
+	{
+		m_localVision->SetAmOnScreen(false);
+		m_localVision = NULL;
+	}
+}
+
 void TiledMap::CopyVision()
 {
 	sint32  newPlayer   = g_selected_item->GetVisiblePlayer();
 	if (g_player[newPlayer])
 	{
-		m_localVision->SetAmOnScreen(false);
+		ClearVision();
 		m_localVision = g_player[newPlayer]->m_vision;
 		m_oldPlayer   = newPlayer;
 		m_localVision->SetAmOnScreen(true);
