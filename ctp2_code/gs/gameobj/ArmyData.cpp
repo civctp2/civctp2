@@ -217,6 +217,7 @@
 #include "unitutil.h"
 #include "WonderRecord.h"
 #include "wonderutil.h"
+#include "Vision.h"
 #include "World.h"
 
 extern AgreementPool *  g_theAgreementPool;
@@ -7947,6 +7948,25 @@ void ArmyData::RevealZOCUnits(const MapPoint &pos)
 			units[i].GetPos(hisPos);
 			units[i].ForceVisibleThisTurn(m_owner);
 			units[i].GetActor()->SetUnitVisibility(units[i].GetVisibility());
+			return;
+		}
+	}
+	// An uncharted city can control the approach even if no unit can be revealed.
+	if (g_theWorld->IsMoveZOC(m_owner, m_pos, pos, true))
+		return;
+
+	const uint32 blockingOwners = g_theWorld->GetCell(m_pos)->GetRawZoc() &
+		g_theWorld->GetCell(pos)->GetRawZoc() &
+		~((1u << m_owner) | g_player[m_owner]->GetMaskAlliance());
+	UnitDynamicArray cities;
+	g_theWorld->GetAdjacentCities(cities, pos);
+	for (sint32 i = 0; i < cities.Num(); ++i)
+	{
+		const Unit city = cities[i];
+		if ((blockingOwners & (1u << city.GetOwner())) &&
+		    g_theWorld->CanEnter(pos, city.GetMovementType()))
+		{
+			g_player[m_owner]->m_vision->RevealCity(city);
 			return;
 		}
 	}
