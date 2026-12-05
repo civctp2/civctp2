@@ -848,7 +848,8 @@ STDEHANDLER(ArmyMoveEvent)
 				return GEV_HD_Continue;
 			}
 
-			if(g_player[owner]->IsRobot() && army->CanFight(*defender) || g_player[owner]->IsHuman())
+			// A remote human has NETWORK type on the host.
+			if(!g_player[owner]->IsRobot() || army->CanFight(*defender))
 			{
 				DPRINTF(k_DBG_GAMESTATE, ("Army 0x%lx gets event to attack foreigner\n", army.m_id));
 				g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
