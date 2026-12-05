@@ -6059,15 +6059,6 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 		return ORDER_RESULT_ILLEGAL;
 	}
 
-	// Removed Verify because the player shouldn't
-	// accidentally bombard since its a button and aim
-	// Do not remove: There are always people who do not
-	// know what they are doing.
-	if(!g_player[m_owner]->IsRobot()
-	|| (g_network.IsClient()
-	&&  g_network.IsLocalPlayer(m_owner)))
-		if(!VerifyAttack(UNIT_ORDER_BOMBARD, point, defender.GetOwner()))
-			return ORDER_RESULT_ILLEGAL;
 
 	sint32 numAttacks = 0;
 	sint32 numAlive = m_nElements;
@@ -6091,6 +6082,12 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 
 		if (m_array[i].CanBombard(defender))
 		{
+			// Confirm war only after this unit can bombard the selected target.
+			if (!g_player[m_owner]->IsRobot() ||
+			    (g_network.IsClient() && g_network.IsLocalPlayer(m_owner)))
+				if (!VerifyAttack(UNIT_ORDER_BOMBARD, point, defender.GetOwner()))
+					return ORDER_RESULT_ILLEGAL;
+
 			DPRINTF(k_DBG_GAMESTATE, ("unit i=%d, CanBombard(defender)=%d\n", i, m_array[i].CanBombard(defender)));
 
 			if(m_array[i].Bombard(defender, false)) // This unit tries to bombard a random member of defender
@@ -6145,6 +6142,9 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 	}
 	//emod
 
+	if(numAttacks <= 0)
+		return ORDER_RESULT_ILLEGAL;
+
 	PLAYER_INDEX  defense_owner;
 	defense_owner = defender.GetOwner();
 
@@ -6196,8 +6196,6 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 
 	//end EMOD
 
-	if(numAttacks <= 0)
-		return ORDER_RESULT_ILLEGAL;
 
 	if(numAlive < 1)
 		return ORDER_RESULT_SUCCEEDED;//a Pyrrhic victory, these were our guys
