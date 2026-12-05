@@ -115,6 +115,8 @@ public:
 
 	static void SetResearch(const PLAYER_INDEX player);
 
+	static sint32 SciencePercentForTreasury(Player * player_ptr, sint32 sci_percent);
+
 	static void ComputeCityGarrisons(const PLAYER_INDEX player);
 
 private:

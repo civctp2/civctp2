@@ -1404,6 +1404,7 @@ void CtpAi::BeginTurn(const PLAYER_INDEX player)
 
 		strategy.GetPublicWorksPercent(pw_percent);
 		strategy.GetSciencePercent(sci_percent);
+		sci_percent = SciencePercentForTreasury(player_ptr, sci_percent);
 
 		player_ptr->SetMaterialsTax(pw_percent/100.0);
 		player_ptr->SetTaxes(sci_percent/100.0);
@@ -1896,6 +1897,7 @@ void CtpAi::NetworkClientBeginTurn(PLAYER_INDEX player)
 
 			strategy.GetPublicWorksPercent(pw_percent);
 			strategy.GetSciencePercent(sci_percent);
+			sci_percent = SciencePercentForTreasury(player_ptr, sci_percent);
 
 			player_ptr->SetMaterialsTax(pw_percent/100.0);
 			player_ptr->SetTaxes(sci_percent/100.0);
@@ -2597,6 +2599,25 @@ const sint32 CtpAi::GetGoalSeigeIndex()
 const sint32 CtpAi::GetEndgameWorldUnionIndex()
 {
 	return sm_endgameWorldUnionIndex;
+}
+
+// The strategy's science percent, or as much science as the government
+// allows while the treasury holds more than 25 turns of expenses (and at
+// least 500 gold): gold that only piles up is better spent on research.
+sint32 CtpAi::SciencePercentForTreasury(Player * player_ptr, sint32 sci_percent)
+{
+	sint32 income, cleric, crime, maintenance, wages, science, old_savings, savings;
+	player_ptr->m_gold->GetGoldLevels(&income, &cleric, &crime, &maintenance,
+	                                  &wages, &science, &old_savings, &savings);
+
+	sint32 const gold     = player_ptr->m_gold->GetLevel();
+	sint32 const expenses = maintenance + wages;
+	if (gold >= 500 && gold > 25 * expenses)
+	{
+		return 100;
+	}
+
+	return sci_percent;
 }
 
 void CtpAi::SetResearch(const PLAYER_INDEX player)
