@@ -1674,6 +1674,35 @@ bool ControlPanelWindow::CanUnloadAt(const Army &army, const MapPoint &pos) cons
 	return false;
 }
 
+// A city's garrison is not part of the movement preview: the same army
+// must get the same cursor over an empty city and an unseen defending army.
+CURSORINDEX ControlPanelWindow::GetMoveCursor(const Army &army, const MapPoint &pos) const
+{
+	if (!army->CheckWasEnemyVisible(pos, true))
+		return CURSORINDEX_MOVE;
+
+	const Unit city = g_theWorld->GetCity(pos);
+	if (city.IsValid() && city.GetOwner() != army.GetOwner())
+	{
+		for (sint32 i = 0; i < army.Num(); ++i)
+		{
+			const UnitRecord *unit = army[i].GetDBRec();
+			if (unit->GetAttack() > 0 || !unit->GetCantCaptureCity())
+				return CURSORINDEX_ASSAULT;
+		}
+		return CURSORINDEX_NOMOVE;
+	}
+
+	if (army->IsOccupiedByForeigner(pos))
+	{
+		CellUnitList defenders;
+		g_theWorld->GetArmy(pos, defenders);
+		return army->CanAtLeastOneCaptureCity() || army->CanFight(defenders)
+		     ? CURSORINDEX_ASSAULT : CURSORINDEX_NOMOVE;
+	}
+	return CURSORINDEX_MOVE;
+}
+
 void ControlPanelWindow::OrderDeliveryUpdate()
 {
 	MapPoint pos;
@@ -1701,9 +1730,24 @@ void ControlPanelWindow::OrderDeliveryUpdate()
 
 	if (IsUnloadTargeting())
 	{
-		g_cursorManager->SetCursor(!hasTarget || CursorOverControlPanel() ? CURSORINDEX_DEFAULT :
-		                          CanUnloadAt(army, pos) ? Order::GetCursor(m_currentOrder)
-		                                                : Order::GetInvalidCursor(m_currentOrder));
+		CURSORINDEX cursor = CURSORINDEX_DEFAULT;
+		if (hasTarget && !CursorOverControlPanel())
+		{
+			if (!CanUnloadAt(army, pos))
+				cursor = Order::GetInvalidCursor(m_currentOrder);
+			else
+			{
+				cursor = Order::GetCursor(m_currentOrder);
+				const PLAYER_INDEX owner = army.GetOwner();
+				if (g_player[owner]->IsVisible(pos))
+				{
+					const Unit city = g_theWorld->GetCity(pos);
+					if (city.IsValid() && city.GetOwner() != owner)
+						cursor = CURSORINDEX_ASSAULT;
+				}
+			}
+		}
+		g_cursorManager->SetCursor(cursor);
 		specialAttackWindow_DisplayData(pos, -1);
 		return;
 	}
@@ -1715,31 +1759,7 @@ void ControlPanelWindow::OrderDeliveryUpdate()
 	{
 		if(m_currentOrder->GetTargetPretestMovePosition())
 		{
-			if(army->IsOccupiedByForeigner(pos) && army->CheckWasEnemyVisible(pos, true))
-			{
-				static CellUnitList defender;
-				defender.Clear();
-				g_theWorld->GetArmy(pos, defender);
-				if(army->CanAtLeastOneCaptureCity() || army->CanFight(defender))
-				{
-					g_cursorManager->SetCursor(CURSORINDEX_ASSAULT);
-				}
-				else
-				{
-					g_cursorManager->SetCursor(CURSORINDEX_NOMOVE);
-				}
-			}
-			else if(g_theWorld->HasCity(pos)
-			&&      g_theWorld->GetCity(pos)->GetOwner() != army->GetOwner()
-			&&      army->CanAtLeastOneCaptureCity()
-			&&      army->CheckWasEnemyVisible(pos, true)
-			){
-				g_cursorManager->SetCursor(CURSORINDEX_ASSAULT);
-			}
-			else
-			{
-				g_cursorManager->SetCursor(CURSORINDEX_MOVE);
-			}
+			g_cursorManager->SetCursor(GetMoveCursor(army, pos));
 			specialAttackWindow_DisplayData(pos, -1);
 		}
 		else

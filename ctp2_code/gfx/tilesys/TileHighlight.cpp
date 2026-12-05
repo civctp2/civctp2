@@ -518,6 +518,12 @@ void TiledMap::DrawLegalMove
 				}
 			}
 
+			// Share the cursor's capability check without inspecting a city garrison.
+			if (sType == SELECT_TYPE_LOCAL_ARMY &&
+			    (!rec || rec->GetTargetPretestMovePosition()) &&
+			    g_controlPanel->GetMoveCursor(sel_army, currPos) == CURSORINDEX_NOMOVE)
+				lineColor = k_TURN_COLOR_STOP;
+
 			const Pixel16 pixelColor = g_colorSet->GetColor(lineColor);
 			if (num_tiles_to_half < line_segment_count)
 			{
