@@ -1112,14 +1112,15 @@ class DQActionCenterMap : public DQActionImmediate
 public:
 	DQActionCenterMap(const MapPoint &centerMapPos)
 		: DQActionImmediate(),
-		centerMapPos (centerMapPos)
+		centerMapPos (centerMapPos),
+		m_player(g_selected_item->GetVisiblePlayer())
 	{}
 	virtual ~DQActionCenterMap() {}
 	virtual DQACTION_TYPE GetType() { return DQACTION_CENTERMAP; }
 
 	virtual void Execute()
 	{
-		if(!g_selected_item->GetIsPathing()) {
+		if (m_player == g_selected_item->GetVisiblePlayer() && !g_selected_item->GetIsPathing()) {
 			CenterMap(centerMapPos);
 		}
 	}
@@ -1132,6 +1133,8 @@ public:
 
 	bool TileIsCompletelyVisible(sint32 x, sint32 y)
 	{
+		if (m_player != g_selected_item->GetVisiblePlayer())
+			return g_tiledMap->TileIsCompletelyVisible(x, y);
 		RECT tempViewRect = g_tiledMap->GetMapViewRect();
 		g_radarMap->ComputeCenteredMap(centerMapPos, &tempViewRect);
 		return g_tiledMap->TileIsCompletelyVisible(x, y, &tempViewRect);
@@ -1139,6 +1142,7 @@ public:
 
 protected:
 	MapPoint centerMapPos;
+	sint32 m_player;
 };
 
 class DQActionCopyVision : public DQActionImmediate
@@ -1523,15 +1527,12 @@ public:
 		}
 
 		const MapPoint & actorPosition = moveActor->GetMapPos();
-		// Sibling single-actor path (DirectorImpl::AddMove) gates this same
-		// "foreign move happened off-screen, snap the camera there" behavior
-		// on both the IsEnemyMoves() preference and the mover being visible
-		// to the watching player - this stack-move path was missing both,
-		// so it recentered on other players' moves even with "Show Enemy
-		// Moves" off, and could also reveal units outside current vision.
+		// Honor both the viewer's current tile knowledge and actor visibility.
+		const sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
 		if (g_theProfileDB->IsEnemyMoves()
-			&& g_selected_item->GetVisiblePlayer() != moveActor->GetPlayerNum()
-			&& (moveActor->GetUnitVisibility() & (1 << g_selected_item->GetVisiblePlayer()))
+			&& visiblePlayer != moveActor->GetPlayerNum() && g_player[visiblePlayer]
+			&& g_player[visiblePlayer]->IsVisible(actorPosition)
+			&& (moveActor->GetUnitVisibility() & (1 << visiblePlayer))
 			&& !g_tiledMap->TileIsVisible(actorPosition.x, actorPosition.y))
 		{
 			CenterMap(actorPosition);

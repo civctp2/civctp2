@@ -3546,12 +3546,16 @@ void Network::SetReadyToStart(BOOL ready)
 		g_tiledMap->Refresh();
 		g_radarMap->Update();
 
-		if(g_player[m_playerIndex]->m_first_city) {
-			MapPoint pos;
-			if(g_player[m_playerIndex]->m_all_armies->Num() > 0) {
-				g_player[m_playerIndex]->m_all_armies->Access(0).GetPos(pos);
-				g_director->AddCenterMap(pos);
-			}
+		const sint32 visible = g_selected_item->GetVisiblePlayer();
+		if (visible >= 0 && visible < k_MAX_PLAYERS && g_player[visible])
+		{
+			Player *player = g_player[visible];
+			MapPoint pos(-1, -1);
+			if (player->m_all_units->Num() > 0)
+				pos = player->m_all_units->Access(0).RetPos();
+			else if (player->m_all_cities->Num() > 0)
+				pos = player->m_all_cities->Access(0).RetPos();
+			if (pos.x >= 0) g_director->AddCenterMap(pos);
 		}
 
 		if(m_wasAttached) {
