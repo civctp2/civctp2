@@ -6606,7 +6606,8 @@ void ArmyData::AddOrders(UNIT_ORDER_TYPE order, Path *path, const MapPoint &poin
 	}
 #endif
 
-	if((Order::IsSpecialAttack(order) || order == UNIT_ORDER_ADD_EVENT) &&
+	if((Order::IsSpecialAttack(order) || order == UNIT_ORDER_ADD_EVENT ||
+	    order == UNIT_ORDER_SETTLE_IN_CITY) &&
 	   curOrder &&
 	   (curOrder->m_order == UNIT_ORDER_MOVE) &&
 	   (curOrder->m_path) &&
