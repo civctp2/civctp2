@@ -290,17 +290,14 @@ bool AgreementMatrix::HasAgreement(const PLAYER_INDEX & sender_player,
 	if (player_ptr == NULL)
 		return false;
 
-	sint32 round = NewTurnCount::GetCurrentRound();
-
 	const ai::Agreement & agreement = GetAgreement(sender_player, receiver_player, type);
 
 	if (agreement.start == -1)
 		return false;
 
-	if (agreement.end > round || agreement.end == -1)
-		return true;
-
-	return false;
+	// A finite end records a cancellation, not a scheduled expiration.
+	// Another player can have a lower round after a handoff or save load.
+	return agreement.end == -1;
 }
 
 bool AgreementMatrix::HasAgreement(const PLAYER_INDEX & sender_player,
@@ -410,17 +407,7 @@ sint32 AgreementMatrix::TurnsAtWar(const PLAYER_INDEX & player,
 		return -1;
 
 
-	// last_war.end != -1 here is not a bug: NewTurnCount::GetCurrentRound()
-	// reads whichever player is currently UI-selected/processing, not a
-	// global tick, and HasAgreement()'s own "still active" check just above
-	// (agreement.end > round || agreement.end == -1) already accepts a
-	// last_war.end that's ahead of *this* read's round - it only means the
-	// cancellation was stamped from a player whose own round counter was
-	// briefly ahead of the one selected now. Asserting the narrower
-	// last_war.end == -1 here re-checks something HasAgreement() already
-	// established true under its own broader definition, and fails
-	// whenever two players' round counters are staggered like this -
-	// confirmed via a playtest log (131 hits, no gameplay impact).
+	// HasAgreement already rejects cancelled wars.
 
 	return (NewTurnCount::GetCurrentRound() - last_war.start);
 }
