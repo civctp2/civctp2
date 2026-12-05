@@ -1213,10 +1213,8 @@ STDEHANDLER(AftermathEvent)
 			army[i].SetFlag(k_UDF_FIRST_MOVE);
 		}
 //		g_director->IncrementPendingGameActions();
-		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_VictoryMoveOrder,
-							   GEA_Army, army,
-							   GEA_MapPoint, pos,
-							   GEA_End);
+		// The combat producer queues the advance behind its deferred deaths,
+		// before unrelated orders can move the army away from the battlefield.
 	}
 
 	for(sint32 i = 0; i < defender.Num() ; i++)

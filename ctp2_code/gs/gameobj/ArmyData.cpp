@@ -9423,6 +9423,18 @@ sint32 ArmyData::Fight(CellUnitList &defender)
 		if(ta.IsValid())
 		{
 			g_director->AddAttack(ta, td);
+			// Queue before the deaths so AfterCurrent runs the advance after them.
+			for (sint32 attackerIndex = 0; attackerIndex < m_nElements; ++attackerIndex)
+			{
+				if (m_array[attackerIndex].IsValid() && m_array[attackerIndex].GetHP() >= 0.99999)
+				{
+					g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_VictoryMoveOrder,
+					                       GEA_Army, m_id,
+					                       GEA_MapPoint, pos,
+					                       GEA_End);
+					break;
+				}
+			}
 			for(i = 0; i < defender.Num(); i++) // insert unit kill event such that it is exectued after BattleAftermath event
 			{
 				// defender was snapshotted from the cell's raw unit list
