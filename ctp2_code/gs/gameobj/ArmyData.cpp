@@ -8747,17 +8747,18 @@ bool ArmyData::ExecuteUnloadOrder(Order *order)
 	Army debark;
 
 	bool unitUnloadDone = false;
+	bool blockedByDefenders = false;
 	sint32 count = 0; // Count the units to debark between the transporters so that we do not try to debark more units than fit at the unload position.
 	for(sint32 i = 0; i < m_nElements; i++)
 	{
 		if(order->m_order == UNIT_ORDER_UNLOAD
 		|| order->m_order == UNIT_ORDER_MOVE_THEN_UNLOAD)
 		{
-			unitUnloadDone |= m_array[i].UnloadCargo(to_pt, debark, count);
+			unitUnloadDone |= m_array[i]->UnloadCargo(to_pt, debark, count, false, &blockedByDefenders);
 		}
 		else if(order->m_order == UNIT_ORDER_UNLOAD_SELECTED_STACK)
 		{
-			unitUnloadDone |= m_array[i].UnloadCargo(to_pt, debark, count, true);
+			unitUnloadDone |= m_array[i]->UnloadCargo(to_pt, debark, count, true, &blockedByDefenders);
 		}
 		else
 		{
@@ -8787,6 +8788,9 @@ bool ArmyData::ExecuteUnloadOrder(Order *order)
 	}
 	else
 	{
+		if (blockedByDefenders)
+			CheckWasEnemyVisible(to_pt);
+
 		sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
 		if(visiblePlayer == m_array[0].GetOwner()
 //		|| (m_array[0].GetVisibility() & (1 << visiblePlayer)) // not an attack sound, so not appropriate to hear for any unit not owned by visible player

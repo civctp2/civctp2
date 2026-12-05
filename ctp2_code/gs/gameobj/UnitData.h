@@ -290,10 +290,12 @@ public:
 	    Unit                the_cargo,
 	    MapPoint const &    unload_pos,
 	    bool                use_vision,
-	    bool                check_move_points = true
+	    bool                check_move_points = true,
+	    bool *              blockedByDefenders = nullptr
 	) const;
 
-	bool UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &count, bool unloadSelected = false);
+	bool UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &count,
+	                 bool unloadSelected = false, bool *blockedByDefenders = nullptr);
 
 	bool IsBeingTransported() const { return Flag(k_UDF_IS_IN_TRANSPORT); };
 	void SetIsInTransport(const Unit &transport);

@@ -964,7 +964,8 @@ bool UnitData::CanThisCargoUnloadAt
     Unit             the_cargo,
     MapPoint const & unload_pos,
     bool             use_vision,
-    bool             check_move_points
+    bool             check_move_points,
+    bool *           blockedByDefenders
 ) const
 {
 	const UnitData * the_cargo_data = the_cargo.GetData();
@@ -989,15 +990,6 @@ bool UnitData::CanThisCargoUnloadAt
 
 	if (check_baddies)
 	{
-		if (    (0 < destUnitCount)
-		     && (the_dest_army->GetOwner() != m_owner)
-		     && !the_cargo->CanBeachAssaultRightNow()
-		   )
-		{
-			// Guarded beach
-			return false;
-		}
-
 		if (    (m_pos != unload_pos)
 		     && !the_cargo.IsIgnoresZOC()
 		     && g_theWorld->IsMoveZOC(m_owner, m_pos, unload_pos, false)
@@ -1030,7 +1022,18 @@ bool UnitData::CanThisCargoUnloadAt
 		return false;
 	}
 
-	return g_theWorld->CanEnter(unload_pos, the_cargo.GetMovementType());
+	if (!g_theWorld->CanEnter(unload_pos, the_cargo.GetMovementType()))
+		return false;
+
+	if (check_baddies && destUnitCount > 0 && the_dest_army->GetOwner() != m_owner &&
+	    !the_cargo->CanBeachAssaultRightNow())
+	{
+		if (blockedByDefenders)
+			*blockedByDefenders = true;
+		return false;
+	}
+
+	return true;
 }
 
 //----------------------------------------------------------------------------
@@ -1051,7 +1054,8 @@ bool UnitData::CanThisCargoUnloadAt
 // Remark(s)  : Better to check max_debark > 0 before returning true ?
 //
 //----------------------------------------------------------------------------
-bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &count, bool unloadSelected)
+bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &count,
+                          bool unloadSelected, bool *blockedByDefenders)
 {
 	if(!m_cargo_list)
 		return false;
@@ -1085,7 +1089,8 @@ bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &cou
 		if (max_debark <= count)
 			break;
 
-		if (CanThisCargoUnloadAt(m_cargo_list->Access(i), unload_pos, false))
+		// Report an enemy-blocked landing so the confirmed order can reveal the blocker.
+		if (CanThisCargoUnloadAt(m_cargo_list->Access(i), unload_pos, false, true, blockedByDefenders))
 		{
 			count++;
 
