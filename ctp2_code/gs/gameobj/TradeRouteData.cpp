@@ -339,7 +339,6 @@ bool TradeRouteData::GeneratePath()
 		m_astarPath->IncDir();
 	}
 
-	ENQUEUE();
 	return true;
 }
 
