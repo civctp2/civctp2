@@ -563,7 +563,7 @@ aui_Control *aui_Control::SetKeyboardFocus( void )
 	if (!IsDisabled())
 	{
 		s_whichHasFocus = this;
-		m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_KEYBOARDFOCUSCHANGE;
+		ShouldDraw(k_AUI_REGION_DRAWFLAG_KEYBOARDFOCUSCHANGE);
 	}
 
 	return prevFocus;
@@ -579,7 +579,7 @@ AUI_ERRCODE aui_Control::ReleaseKeyboardFocus(void)
 		return AUI_ERRCODE_NOCONTROL;
 
 	s_whichHasFocus = NULL;
-	m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_KEYBOARDFOCUSCHANGE;
+	ShouldDraw(k_AUI_REGION_DRAWFLAG_KEYBOARDFOCUSCHANGE);
 
 	if (g_ui)
 	{
@@ -829,7 +829,7 @@ void aui_Control::MouseMoveOver( aui_MouseEvent *mouseData )
 				m_mouseCode = AUI_ERRCODE_HANDLED;
 
 			GetAttributes().Set(ControlAttribute::Active);
-			m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_MOUSEMOVEOVER;
+			ShouldDraw(k_AUI_REGION_DRAWFLAG_MOUSEMOVEOVER);
 
 			if ( m_ActionFunc )
 				m_ActionFunc( this, 0, 0, m_cookie );
@@ -865,7 +865,7 @@ void aui_Control::MouseMoveAway( aui_MouseEvent *mouseData )
 			m_mouseCode = AUI_ERRCODE_HANDLED;
 
 		GetAttributes().Reset(ControlAttribute::Active);
-		m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_MOUSEMOVEAWAY;
+		ShouldDraw(k_AUI_REGION_DRAWFLAG_MOUSEMOVEAWAY);
 
 		if ( m_ActionFunc )
 			m_ActionFunc( this, 0, 0, m_cookie );
