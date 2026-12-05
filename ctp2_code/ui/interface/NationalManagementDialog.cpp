@@ -625,7 +625,9 @@ void NationalManagementDialog::UpdateResourceItem(ctp2_ListItem * item, const Un
 	if (!city.IsValid()) {
 		return;
 	}
-	CityData * cityData = city.GetCityData();
+	CityData projectedCity(city.GetCityData());
+	projectedCity.ProcessAllResources();
+	CityData * cityData = &projectedCity;
 	const COLORREF colorNorm = g_colorSet->GetColorRef(COLOR_BLACK);
 	const COLORREF colorCritical = g_colorSet->GetColorRef(COLOR_RED);
 
