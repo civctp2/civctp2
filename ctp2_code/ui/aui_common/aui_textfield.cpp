@@ -883,6 +883,8 @@ LRESULT CALLBACK TextFieldWindowProc( HWND hwnd, UINT message, WPARAM wParam, LP
 		if ( aui_TextField::IsFileName( hwnd ) ) {
 
 			switch (ch) {
+			case VK_RETURN: // HitEnter handles this key on WM_KEYDOWN.
+				return 0;
 			case '\\':
 			case '*':
 			case '"':

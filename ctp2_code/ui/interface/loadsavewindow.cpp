@@ -138,6 +138,16 @@ LoadSaveWindow::LoadSaveWindow(AUI_ERRCODE *retval, uint32 id,
 
 	m_saveTextBox = spNewTextEntry(retval, block, "SaveTextBox");
 	m_saveTextBox->SetIsFileName(TRUE);
+	m_saveTextBox->SetActionFuncAndCookie(
+		[](aui_Control *field, uint32 action, uint32, Cookie cookie)
+		{
+			LoadSaveWindow *window = static_cast<LoadSaveWindow *>(cookie.m_voidPtr);
+			if (action == AUI_TEXTFIELD_ACTION_EXECUTE && !window->IsLoadMode() &&
+			    !field->IsDisabled() && !field->IsHidden())
+			{
+				loadsavescreen_executePress(field, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
+			}
+		}, this);
 
 	m_noteText = spNew_c3_Static(retval, block, "NoteText");
 
