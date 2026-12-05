@@ -34,6 +34,8 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+
+#include <algorithm>
 #include "UnitControlPanel.h"
 
 #include "ArmyData.h"
@@ -902,8 +904,9 @@ AUI_ERRCODE UnitControlPanel::HealthBarActionCallback(ctp2_Static * control, aui
 		return AUI_ERRCODE_OK;
 	}
 
-	double healthPercent = (unit->CalculateTotalHP() > 0)
-			? static_cast<double>(unit.GetHP()) / static_cast<double>(unit->CalculateTotalHP()) : 1.0;
+	const sint32 maxHealth = unit->CalculateTotalHP();
+	const double healthPercent = maxHealth > 0
+		? std::max(0.0, std::min(1.0, unit.GetHP() / maxHealth)) : 1.0;
 
 	Pixel16 color = RGB(255, 0, 0);
 	if (healthPercent > 0.666) {
