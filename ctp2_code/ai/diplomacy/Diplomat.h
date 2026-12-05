@@ -458,6 +458,8 @@ public:
 	bool HasUnitsInOurTerritory(sint32 foreignerId) const;
 
 private:
+	bool HasPendingNegotiation(const PLAYER_INDEX foreignerId) const;
+
 
 	static sint32 s_nextId;
 	static Diplomat::DiplomatVector s_theDiplomats;
