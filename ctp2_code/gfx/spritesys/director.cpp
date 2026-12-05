@@ -1365,7 +1365,8 @@ public:
 			Anim * animation = m_activeActor->CreatePlayElseFlashAnim(effectAction);
 			Assert(animation);
 			if (animation) {
-				Action * action = Action::CreateEffectAction(effectAction, animation, startPos, endPos);
+				// The impact actor is already on its target; keep the original animation there.
+				Action * action = Action::CreateEffectAction(effectAction, animation);
 				m_activeActor->SetAction(action);
 			}
 		}

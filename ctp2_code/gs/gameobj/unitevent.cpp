@@ -569,7 +569,8 @@ STDEHANDLER(NukeCityUnitEvent)
 		GEA_Player, -1,
 		GEA_End);
 
-	u.GetArmy()->ActionSuccessful(SPECATTACK_NUKE, u, c);
+	// The blast is a stationary effect on the target, not a projectile.
+	NukeActionSuccessful(u, c.RetPos());
 	return GEV_HD_Continue;
 }
 
