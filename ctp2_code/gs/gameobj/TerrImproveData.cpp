@@ -176,6 +176,9 @@ BOOL TerrainImprovementData::Complete(void)
 		}
 	}
 
+	// Finishing our own work updates the remembered tile even outside unit sight.
+	g_player[m_owner]->m_vision->UpdateUnseen(m_point);
+
 	g_tiledMap->RedrawTile(&m_point);
 	if(g_network.IsHost())
 	{
