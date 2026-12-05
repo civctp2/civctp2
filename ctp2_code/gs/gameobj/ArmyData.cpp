@@ -6848,6 +6848,9 @@ bool ArmyData::ExecuteOrders(bool propagate)
 		if(propagate) {
 			if(m_orders->GetHead()->m_order != UNIT_ORDER_EXPEL_TO)
 			{
+				// Clients replay bombardment rolls; host-only AI decisions may advance the RNG.
+				if (m_orders->GetHead()->m_order == UNIT_ORDER_BOMBARD)
+					g_network.SyncRand();
 				g_network.Enqueue(new NetInfo(NET_INFO_CODE_EXECUTE_ORDERS,
 				                              (uint32)m_id));
 			}
