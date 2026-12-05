@@ -193,7 +193,7 @@ void NetUnit::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			}
 		}
 
-		if(m_unitData->m_army.m_id != (0)) {
+		if(m_unitData->m_army.IsValid()) {
 			m_unitData->m_army.ResetPos();
 		}
 	} else {
