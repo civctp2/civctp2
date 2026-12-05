@@ -10061,6 +10061,7 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 	Assert(s_orderDBToEventMap);
 
 	GAME_EVENT gev = Order::OrderToEvent(order->m_order);
+	if(gev < 0 || gev >= GEV_MAX) return true;
 	sint32 odb;
 	for(odb = 0; odb < g_theOrderDB->NumRecords(); odb++)
 	{
@@ -10071,7 +10072,7 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 	}
 	Assert(odb < g_theOrderDB->NumRecords());
 	if(odb >= g_theOrderDB->NumRecords())
-		odb = 0;
+		return true;
 
 	const OrderRecord *order_rec = g_theOrderDB->Get(odb);
 	// Generic command feedback belongs to the issuing player, even when an
