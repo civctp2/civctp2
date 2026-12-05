@@ -167,6 +167,10 @@ private:
 #define k_UDF_MAD_LAUNCHED                           0x10000000
 #define k_UDF_TELEPORT_DEATH                         0x20000000
 #define k_UDF_BEACH_ASSAULT_LEGAL                    0x40000000
+#define k_UDF_USED_EXPEL_THIS_TURN                   0x80000000u
+
+// Both flags use up the unit's special action. Only a non-expulsion special action blocks a regular attack.
+#define k_UDF_SPECIAL_ACTION_THIS_TURN_MASK          (k_UDF_USED_SPECIAL_ACTION_THIS_TURN | k_UDF_USED_EXPEL_THIS_TURN)
 
 class UnitData : public GameObj,
                  public CityRadiusCallback

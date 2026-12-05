@@ -470,7 +470,7 @@ public:
     void ActionSuccessful(SPECATTACK attack, Unit &unit, const Unit &c);
 
     bool ExecuteSpecialOrder(Order *order, bool &keepGoing);
-    void AddSpecialActionUsed(Unit &who);
+    void AddSpecialActionUsed(Unit &who, bool isExpulsion = false);
 
     bool CheckWasEnemyVisible(const MapPoint &pos, bool justCheck = false);
     bool DoLeaveOurLandsCheck(const MapPoint &newPos, UNIT_ORDER_TYPE order_type);

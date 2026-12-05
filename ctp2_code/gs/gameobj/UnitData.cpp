@@ -3053,8 +3053,8 @@ void UnitData::BeginTurn()
 		needsEnqueue = true;
 	}
 
-	if(Flag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN)) {
-		ClearFlag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN);
+	if(Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK)) {
+		ClearFlag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK);
 		needsEnqueue = true;
 	}
 
@@ -6255,7 +6255,7 @@ bool UnitData::CanPerformSpecialAction() const
 	if(m_movement_points < g_theConstDB->Get(0)->GetSpecialActionMoveCost())
 		return false;
 
-	if(Flag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN))
+	if(Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK))
 		return false;
 
 	if(Flag(k_UDF_FOUGHT_THIS_TURN))

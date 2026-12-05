@@ -1972,7 +1972,7 @@ ORDER_RESULT ArmyData::InvestigateCity(const MapPoint &point)
 
 	for(sint32 i = 0; i < m_nElements; i++)
 	{
-		if(m_array[i].Flag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN))
+		if(m_array[i].Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK))
 			continue;
 
 		if(m_array[i].GetDBRec()->HasInvestigateCity())
@@ -2144,7 +2144,7 @@ ORDER_RESULT ArmyData::InciteRevolution(const MapPoint &point, sint32 baseCharge
 
 	for(sint32 i = 0; i < m_nElements; i++)
 	{
-		if(m_array[i].Flag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN))
+		if(m_array[i].Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK))
 			continue;
 
 		if(m_array[i].GetDBRec()->HasInciteRevolution())
@@ -2197,7 +2197,7 @@ ORDER_RESULT ArmyData::AssassinateRuler(const MapPoint &point)
 
 	for(sint32 i = 0; i < m_nElements; i++)
 	{
-		if(m_array[i].Flag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN))
+		if(m_array[i].Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK))
 			continue;
 		if(m_array[i].GetDBRec()->HasAssasinateRuler())
 		{
@@ -2306,7 +2306,7 @@ bool ArmyData::CanFranchise(double &chance, sint32 &uindex) const
 	{
 		const UnitRecord::ChanceEffect *data;
 		if(m_array[i].GetDBRec()->GetCreateFranchise(data) &&
-		   !m_array[i].Flag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN) &&
+		   !m_array[i].Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK) &&
 		   m_array[i].CanPerformSpecialAction())
 		{
 			chance = data->GetChance();
@@ -2409,7 +2409,7 @@ bool ArmyData::CanSue(sint32 &index) const
 	for(sint32 i = 0; i < m_nElements; i++)
 	{
 		if(m_array[i].GetDBRec()->GetCanSue() &&
-		   !m_array[i].Flag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN) &&
+		   !m_array[i].Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK) &&
 		   m_array[i].CanPerformSpecialAction())
 		{
 			index = i;
@@ -2711,7 +2711,7 @@ ORDER_RESULT ArmyData::Expel(const MapPoint &point)
 
 		for(i = 0; i < Num(); ++i)
 		{
-			AddSpecialActionUsed(m_array[i]);
+			AddSpecialActionUsed(m_array[i], true);
 		}
 
 		return ORDER_RESULT_SUCCEEDED;
@@ -10247,12 +10247,12 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 	return (result != ORDER_RESULT_SUCCEEDED_INCOMPLETE);
 }
 
-void ArmyData::AddSpecialActionUsed(Unit &who)
+void ArmyData::AddSpecialActionUsed(Unit &who, bool isExpulsion)
 {
 	DPRINTF(k_DBG_SPECIAL_ACTION, ("SPECIAL_ACTION: AddSpecialActionUsed on unit id 0x%lx, type %s, owner %d\n%s\n",
 	                          who.m_id, g_theStringDB->GetIdStr(g_theUnitDB->GetName(who.GetType())),
 	                          who.GetOwner(), c3debug_StackTrace()));
-	who.SetFlag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN);
+	who.SetFlag(isExpulsion ? k_UDF_USED_EXPEL_THIS_TURN : k_UDF_USED_SPECIAL_ACTION_THIS_TURN);
 	who.SetFlag(k_UDF_USED_SPECIAL_ACTION_JUST_NOW);
 }
 
