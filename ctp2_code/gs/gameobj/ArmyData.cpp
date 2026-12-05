@@ -8908,8 +8908,9 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 			if (g_soundManager)
 			{
 				sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
-				if ((visiblePlayer == debark[0].GetOwner()) ||
-				    (debark[0].GetVisibility() & (1 << visiblePlayer)))
+				if (visiblePlayer == debark[0].GetOwner() ||
+				    (g_player[visiblePlayer] && g_player[visiblePlayer]->IsVisible(to_pt) &&
+				     (debark[0].GetVisibility() & (1u << visiblePlayer))))
 				{
 					g_soundManager->AddSound(SOUNDTYPE_SFX, (uint32)0,
 					                         m_array[0].GetUnloadSoundID(),
