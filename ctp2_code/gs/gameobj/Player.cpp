@@ -3107,6 +3107,16 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 
 	TradeRoute newRoute = g_theTradePool->Create(sourceCity, destCity, m_owner, sourceType, sourceResource, paying_for, gold_in_return); // creates route and determins actual transport cost
 
+	if (!newRoute.IsValid())
+	{
+		SlicObject *so = new SlicObject("TradeRouteNoPath");
+		so->AddRecipient(m_owner);
+		so->AddCity(sourceCity);
+		so->AddCity(destCity);
+		g_slicEngine->Execute(so);
+		return TradeRoute();
+	}
+
 	if (newRoute.IsValid())
 	    newRoute= g_player[paying_for]->PayForTrade(newRoute); // kills route if not enough caravans, reduces available trade units
 
