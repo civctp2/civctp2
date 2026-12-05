@@ -890,6 +890,16 @@ void SelectedItem::NewRegisterClick(const MapPoint &pos, const aui_MouseEvent *d
 	else if(leftDrop)
 		button = SELECT_BUTTON_LEFT_DROP;
 
+	// A selected construction tool handles map clicks before object selection.
+	if (g_controlPanel && g_controlPanel->GetTargetingMode() == CP_TARGETING_MODE_TILEIMP_PENDING)
+	{
+		if (button == SELECT_BUTTON_LEFT)
+			ActionClick(pos, data, doubleClick);
+		else if (button == SELECT_BUTTON_RIGHT)
+			CancelPathingClick(pos, data, doubleClick);
+		return;
+	}
+
 	SELECT_TYPE clickedThing = GetClickedThing(pos, button != SELECT_BUTTON_LEFT_DROP);
 
 	if(mode == SELECT_MODE_CTP2)
