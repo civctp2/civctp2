@@ -168,7 +168,7 @@ bool CellUnitList::GetMovementTypeLand() const
 {
     for (int i = 0; i < m_nElements; ++i)
 	{
-        if (!m_array[i].GetMovementTypeAir())
+        if (!m_array[i].GetMovementTypeLand())
 		{
             return false;
         }
