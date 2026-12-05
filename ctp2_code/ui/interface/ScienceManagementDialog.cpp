@@ -66,10 +66,11 @@
 #include "wonderutil.h"
 #include "buildingutil.h"
 
+#include <algorithm>
+
 extern C3UI			*g_c3ui;
 extern ProjectFile	*g_GreatLibPF;
 
-static const sint32 k_SMD_CIVILIZATION_COLUMNS	= 8;
 
 
 
@@ -131,7 +132,11 @@ m_scienceTotalValue(static_cast<ctp2_Static*>(aui_Ldl::GetObject(
 m_scienceDescription(static_cast<ctp2_HyperTextBox*>(aui_Ldl::GetObject(
 	"ScienceManagementDialog.CurrentResearch.Description"))),
 m_advanceList(static_cast<ctp2_ListBox*>(aui_Ldl::GetObject(
-	"ScienceManagementDialog.AdvanceList")))
+	"ScienceManagementDialog.AdvanceList"))),
+m_scrollLeft(static_cast<ctp2_Button*>(aui_Ldl::GetObject(
+	"ScienceManagementDialog.ScrollCivilizationsLeft"))),
+m_scrollRight(static_cast<ctp2_Button*>(aui_Ldl::GetObject(
+	"ScienceManagementDialog.ScrollCivilizationsRight")))
 {
 	g_c3ui->AddWindow(m_window);
 
@@ -144,6 +149,11 @@ m_advanceList(static_cast<ctp2_ListBox*>(aui_Ldl::GetObject(
 	Assert(m_scienceTotalValue);
 	Assert(m_scienceDescription);
 	Assert(m_advanceList);
+	if (m_scrollLeft && m_scrollRight)
+	{
+		m_scrollLeft->SetActionFuncAndCookie(ScrollCivilizationsCallback, this);
+		m_scrollRight->SetActionFuncAndCookie(ScrollCivilizationsCallback, this);
+	}
 
 	m_closeButton->SetActionFuncAndCookie(
 		CloseButtonActionCallback, this);
@@ -302,28 +312,18 @@ void ScienceManagementDialog::ClearScience()
 
 void ScienceManagementDialog::UpdateAdvanceList()
 {
-	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
-
-	for(sint32 index = 1; index <= k_SMD_CIVILIZATION_COLUMNS; index++) {
-
-		aui_Switch *header = m_advanceList->GetHeaderSwitchByIndex(index+1);
-
-		header->SetDrawCallbackAndCookie(ColorHeaderActionCallback,
-			index, false);
-
-		if (player && player->HasEmbassyWith(index))
-		{
-			header->SetImage("upic01.tga", 0);
-			header->SetImage("upic01.tga", 1);
-			header->SetImage("upic01.tga", 2);
-		}
-		else
-		{
-			header->SetImage(NULL, 0);
-			header->SetImage(NULL, 1);
-			header->SetImage(NULL, 2);
-		}
+	const sint32 viewer = g_selected_item->GetVisiblePlayer();
+	if (viewer != m_comparisonViewer)
+		m_civilizationOffset = 0;
+	m_comparisonViewer = viewer;
+	m_foreignCivilizations.clear();
+	const Player *player = g_player[viewer];
+	for (sint32 id = 1; id < k_MAX_PLAYERS; ++id)
+	{
+		if (id != viewer && player && player->HasEmbassyWith(id))
+			m_foreignCivilizations.push_back(id);
 	}
+	RefreshCivilizationColumns();
 
 	m_advanceList->BuildListStart();
 
@@ -343,8 +343,57 @@ void ScienceManagementDialog::UpdateAdvanceList()
 	m_advanceList->SortByColumn(0, true);
 }
 
+void ScienceManagementDialog::RefreshCivilizationColumns()
+{
+	const sint32 count = static_cast<sint32>(m_foreignCivilizations.size());
+	const sint32 maxOffset = std::max<sint32>(0, count - (k_CivilizationColumns - 1));
+	m_civilizationOffset = std::max<sint32>(0, std::min(m_civilizationOffset, maxOffset));
+	m_columnPlayers[0] = m_comparisonViewer;
+	for (sint32 slot = 1; slot < k_CivilizationColumns; ++slot)
+	{
+		const sint32 index = m_civilizationOffset + slot - 1;
+		m_columnPlayers[slot] = index < count ? m_foreignCivilizations[index] : -1;
+	}
+	for (sint32 slot = 0; slot < k_CivilizationColumns; ++slot)
+	{
+		aui_Switch *header = m_advanceList->GetHeaderSwitchByIndex(slot + 2);
+		const sint32 player = m_columnPlayers[slot];
+		header->SetDrawCallbackAndCookie(player > 0 ? ColorHeaderActionCallback : NULL, player, false);
+		for (sint32 state = 0; state < 3; ++state)
+			header->SetImage(player > 0 ? "upic01.tga" : NULL, state);
+	}
+	if (m_scrollLeft && m_scrollRight)
+	{
+		m_scrollLeft->Enable(m_civilizationOffset > 0);
+		m_scrollRight->Enable(m_civilizationOffset < maxOffset);
+	}
+}
+
+void ScienceManagementDialog::ScrollCivilizationsCallback(aui_Control *control,
+	uint32 action, uint32 data, Cookie cookie)
+{
+	if (action != AUI_BUTTON_ACTION_EXECUTE)
+		return;
+
+	auto *dialog = static_cast<ScienceManagementDialog *>(cookie.m_voidPtr);
+	dialog->m_civilizationOffset += control == dialog->m_scrollLeft ? -1 : 1;
+	dialog->RefreshCivilizationColumns();
+	for (sint32 i = 0; i < dialog->m_advanceList->NumItems(); ++i)
+	{
+		auto *item = static_cast<ctp2_ListItem *>(dialog->m_advanceList->GetItemByIndex(i));
+		dialog->UpdateAdvanceItem(item, g_theAdvanceDB->Get(item->GetUserDataSint32()));
+	}
+	dialog->m_advanceList->ShouldDraw(TRUE);
+}
+
 ctp2_ListItem *ScienceManagementDialog::CreateAdvanceItem(const AdvanceRecord *advance)
 {
+
+	const sint32 advanceId = advance->GetIndex();
+	if (!g_player[m_comparisonViewer]->HasAdvance(advanceId) &&
+	    std::none_of(m_foreignCivilizations.begin(), m_foreignCivilizations.end(),
+	                 [advanceId](sint32 id) { return g_player[id]->HasAdvance(advanceId); }))
+		return NULL;
 
 	ctp2_ListItem *item = static_cast<ctp2_ListItem*>(
 		aui_Ldl::BuildHierarchyFromRoot("ScienceAdvanceListItem"));
@@ -356,49 +405,29 @@ ctp2_ListItem *ScienceManagementDialog::CreateAdvanceItem(const AdvanceRecord *a
 	item->SetUserData(advance->GetIndex());
 	item->SetCompareCallback(CompareAdvance);
 
-	if (UpdateAdvanceItem(item, advance))
-	{
-		return item;
-	}
-	else
-	{
-		delete item;
-		return NULL;
-	}
+	UpdateAdvanceItem(item, advance);
+	return item;
 }
 
-BOOL ScienceManagementDialog::UpdateAdvanceItem(ctp2_ListItem *item,
-												const AdvanceRecord *advance)
+void ScienceManagementDialog::UpdateAdvanceItem(ctp2_ListItem *item,
+	const AdvanceRecord *advance)
 {
-	BOOL discovered = FALSE;
-
-	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
-
 	if (ctp2_Static *column = GetListItemColumn(item, k_SCI_COL_ADVANCE))
 	{
 		ctp2_Static * label = (ctp2_Static *)column->GetChildByIndex(0);
 		label->SetText(advance->GetNameText());
 	}
 
-	for(sint32 index = 1; index <= k_SMD_CIVILIZATION_COLUMNS; index++) {
-
-		if(ctp2_Static *column = GetListItemColumn(item, k_SCI_COL_ADVANCE + index)) {
-
-			if(g_player[index] && g_player[index]->HasAdvance(advance->GetIndex()) &&
-				((index == g_selected_item->GetVisiblePlayer()) ||
-				player->HasEmbassyWith(index))) {
-
-				column->SetDrawCallbackAndCookie(ColorBoxActionCallback, index);
-
-				discovered = TRUE;
-			} else {
-
-				column->SetDrawCallbackAndCookie(NULL, nullptr);
-			}
+	for (sint32 slot = 0; slot < k_CivilizationColumns; ++slot)
+	{
+		const sint32 player = m_columnPlayers[slot];
+		if (ctp2_Static *column = GetListItemColumn(item, slot + 1))
+		{
+			const bool discovered = player > 0 && g_player[player] &&
+			                        g_player[player]->HasAdvance(advance->GetIndex());
+			column->SetDrawCallbackAndCookie(discovered ? ColorBoxActionCallback : NULL, player);
 		}
 	}
-
-	return discovered;
 }
 
 ctp2_Static *ScienceManagementDialog::GetListItemColumn(ctp2_ListItem *item,
@@ -526,24 +555,19 @@ sint32 ScienceManagementDialog::CompareAdvance(ctp2_ListItem *item1,
 											   sint32 column)
 {
 
-	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
-
 	const AdvanceRecord *advance1 = g_theAdvanceDB->Get(
 		item1->GetUserDataSint32());
 	const AdvanceRecord *advance2 = g_theAdvanceDB->Get(
 		item2->GetUserDataSint32());
 
 
-	if(!column || ((column != g_selected_item->GetVisiblePlayer()) &&
-		!player->HasEmbassyWith(column))) {
+	const sint32 player = column > 0 && column <= k_CivilizationColumns
+		? g_scienceManagementDialog->m_columnPlayers[column - 1] : -1;
+	if (player < 1 || !g_player[player])
+		return advance1->GetCost() - advance2->GetCost();
 
-		return(advance1->GetCost() - advance2->GetCost());
-	}
-
-	sint32 result = (g_player[column] && g_player[column]->HasAdvance(advance1->GetIndex())) ?
-		((g_player[column] && g_player[column]->HasAdvance(advance2->GetIndex())) ? 0 : -1) :
-		((g_player[column] && g_player[column]->HasAdvance(advance2->GetIndex())) ? 1 : 0);
-
+	const sint32 result = static_cast<sint32>(g_player[player]->HasAdvance(advance2->GetIndex())) -
+	                      static_cast<sint32>(g_player[player]->HasAdvance(advance1->GetIndex()));
 	if(!result) {
 
 		return(advance1->GetCost() - advance2->GetCost());

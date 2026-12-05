@@ -42,6 +42,8 @@ class aui_Control;
 class aui_Surface;
 class aui_Switch;
 class ctp2_Button;
+#include <vector>
+
 class ctp2_HyperTextBox;
 class ctp2_ListBox;
 class ctp2_ListItem;
@@ -80,10 +82,15 @@ private:
 
 	ctp2_ListItem *CreateAdvanceItem(const AdvanceRecord *advance);
 
-	BOOL UpdateAdvanceItem(ctp2_ListItem *item,
+	void RefreshCivilizationColumns();
+
+	void UpdateAdvanceItem(ctp2_ListItem *item,
 		const AdvanceRecord *advance);
 
 	ctp2_Static *GetListItemColumn(ctp2_ListItem *item, sint32 column);
+
+	static void ScrollCivilizationsCallback(aui_Control *control,
+		uint32 action, uint32 data, Cookie cookie);
 
 	static void CloseButtonActionCallback(aui_Control *control,
 		uint32 action, uint32 data, Cookie cookie);
@@ -128,6 +135,14 @@ private:
 	ctp2_HyperTextBox	*m_scienceDescription;
 
 	ctp2_ListBox		*m_advanceList;
+	ctp2_Button *m_scrollLeft;
+	ctp2_Button *m_scrollRight;
+
+	static constexpr sint32 k_CivilizationColumns = 8;
+	std::vector<sint32> m_foreignCivilizations;
+	sint32 m_columnPlayers[k_CivilizationColumns] = {};
+	sint32 m_civilizationOffset = 0;
+	sint32 m_comparisonViewer = -1;
 };
 
 extern ScienceManagementDialog *g_scienceManagementDialog;
