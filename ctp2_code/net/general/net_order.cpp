@@ -12,6 +12,10 @@
 #include "player.h"
 #include "GameEventManager.h"
 #include "ArmyData.h"
+#include "UnitData.h"
+#include "UnitDynArr.h"
+
+#include <algorithm>
 
 extern Player **g_player;
 
@@ -33,6 +37,21 @@ NetOrder::NetOrder(sint32 owner, const Army &army,
 	m_point = point;
 	m_argument = arg;
 	m_event = event;
+
+	// The transport panel selects cargo only on the issuing machine.
+	if (m_order == UNIT_ORDER_UNLOAD_SELECTED_STACK)
+	{
+		for (sint32 i = 0; i < m_army.Num(); ++i)
+		{
+			const UnitDynamicArray *cargo = m_army[i]->GetCargoList();
+			for (sint32 j = 0; cargo && j < cargo->Num(); ++j)
+			{
+				const Unit passenger = cargo->Get(j);
+				if (passenger.Flag(k_UDF_TEMP_TRANSPORT_SELECT))
+					m_unloadSelection.push_back(passenger.m_id);
+			}
+		}
+	}
 }
 
 NetOrder::NetOrder()
@@ -118,6 +137,15 @@ void NetOrder::Packetize(uint8 *buf, uint16 &size)
 	}
 
 	PUSHLONG(m_argument);
+
+	if (m_order == UNIT_ORDER_UNLOAD_SELECTED_STACK)
+	{
+		PUSHSHORT(m_unloadSelection.size());
+		for (uint32 id : m_unloadSelection)
+		{
+			PUSHLONG(id);
+		}
+	}
 }
 
 void NetOrder::Unpacketize(uint16 id, uint8 *buf, uint16 size)
@@ -173,6 +201,48 @@ void NetOrder::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		}
 	}
 	PULLLONG(m_argument);
+
+	// Older selected unload orders ended after m_argument.
+	if (m_order == UNIT_ORDER_UNLOAD_SELECTED_STACK && pos < size)
+	{
+		uint16 count;
+		if (size - pos < sizeof(count))
+		{
+			delete path;
+			return;
+		}
+		PULLSHORT(count);
+		if (size - pos != count * sizeof(uint32))
+		{
+			delete path;
+			return;
+		}
+
+		m_unloadSelection.resize(count);
+		for (uint32 &unitId : m_unloadSelection)
+		{
+			PULLLONG(unitId);
+		}
+
+		// Apply the exact selection only to cargo of the ordered army.
+		for (sint32 i = 0; i < m_army.Num(); ++i)
+		{
+			const UnitDynamicArray *cargo = m_army[i]->GetCargoList();
+			for (sint32 j = 0; cargo && j < cargo->Num(); ++j)
+			{
+				Unit passenger = cargo->Get(j);
+				if (std::find(m_unloadSelection.begin(), m_unloadSelection.end(), passenger.m_id)
+				    != m_unloadSelection.end())
+				{
+					passenger.SetFlag(k_UDF_TEMP_TRANSPORT_SELECT);
+				}
+				else
+				{
+					passenger.ClearFlag(k_UDF_TEMP_TRANSPORT_SELECT);
+				}
+			}
+		}
+	}
 
 #ifdef _DEBUG
 	MapPoint armyPos;
