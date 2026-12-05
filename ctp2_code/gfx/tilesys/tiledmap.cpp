@@ -4291,7 +4291,8 @@ sint32 TiledMap::ReadTag(sint32 *mode, Pixel16 **rowData, sint32 *alpha)
 
 bool TiledMap::PointInMask(POINT hitPt) const
 {
-	sint32 x = (sint32)((double)hitPt.x / GetZoomScale(GetZoomLevel()));
+	// The hit-mask X limits are already scaled to screen pixels.
+	sint32 x = hitPt.x;
 	sint32 y = (sint32)(((double)hitPt.y / GetZoomScale(GetZoomLevel())) + k_TILE_PIXEL_HEADROOM);
 
 	return (x >= m_tileHitMask[y].start) && (x <= m_tileHitMask[y].end);
