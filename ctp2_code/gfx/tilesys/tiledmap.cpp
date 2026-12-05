@@ -3469,7 +3469,10 @@ bool TiledMap::ScrollMap(sint32 deltaX, sint32 deltaY)
 		return false;
 	}
 
-	RetargetTileSurface(g_background->TheSurface());
+	// Scroll the terrain buffer without baking units and cities into it.
+	// Sprites are composed again at their current positions after each step.
+	RetargetTileSurface(NULL);
+	aui_Surface *mixSurface = g_background->TheSurface();
 
 	if (!g_theWorld->IsXwrap())
 	{
@@ -3573,12 +3576,13 @@ bool TiledMap::ScrollMap(sint32 deltaX, sint32 deltaY)
 
 	UnlockSurface();
 
-	m_mapDirtyList->Flush();
+	InvalidateMap();
+	UpdateMixFromMap(mixSurface);
 
 	InvalidateMix();
 
-	g_theTradePool->Draw(m_surface, inflatedRepaintRect);
-	RepaintSprites(m_surface, inflatedRepaintRect, true);
+	g_theTradePool->Draw(mixSurface, m_mapViewRect);
+	RepaintSprites(mixSurface, m_mapViewRect, true);
 
 	return true;
 }
