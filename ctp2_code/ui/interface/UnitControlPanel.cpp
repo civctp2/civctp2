@@ -111,7 +111,8 @@ m_transportSelectionIcon(static_cast<ctp2_Static *>(aui_Ldl::GetObject(ldlBlock,
 m_transportSelectionIconArmySymbol(static_cast<ctp2_Static *>(aui_Ldl::GetObject(ldlBlock,
 		"UnitTab.TabPanel.UnitSelectionDisplay.TransportSelect.Background.Icon.ArmySymbol"))),
 m_cellUnitList(),
-m_cellArmyList()
+m_cellArmyList(),
+m_cellUnitTypes()
 {
 	Assert(m_unitDisplayGroup);
 	Assert(m_unitListLabel);
@@ -423,7 +424,10 @@ void UnitControlPanel::UpdateMultipleSelectionDisplay()
 	{
 		for (sint32 i = 0; i < newUnitList.Num(); ++i)
 		{
-			if (newUnitList[i].m_id != m_cellUnitList[i].m_id || newArmyList[i].m_id != m_cellArmyList[i].m_id)
+			// Upgrades change the unit type while keeping the unit and army IDs.
+			if (newUnitList[i].m_id != m_cellUnitList[i].m_id
+			    || newArmyList[i].m_id != m_cellArmyList[i].m_id
+			    || newUnitList[i].GetType() != m_cellUnitTypes[i])
 			{
 				changed = true;
 				break;
@@ -487,8 +491,10 @@ void UnitControlPanel::UpdateMultipleSelectionDisplay()
 
 	m_cellArmyList.swap(newArmyList);
 	m_cellUnitList.clear();
+	m_cellUnitTypes.clear();
 	for (sint32 newUnitIndex = 0; newUnitIndex < newUnitList.Num(); ++newUnitIndex) {
 		m_cellUnitList.push_back(newUnitList[newUnitIndex]);
+		m_cellUnitTypes.push_back(newUnitList[newUnitIndex].GetType());
 	}
 }
 
