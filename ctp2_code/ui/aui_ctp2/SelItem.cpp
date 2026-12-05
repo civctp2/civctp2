@@ -478,7 +478,7 @@ void SelectedItem::NextItem()
 	}
 }
 
-void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit)
+void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool executeOrders)
 {
 	PLAYER_INDEX player = GetVisiblePlayer();
 	Player *p = g_player[player];
@@ -620,7 +620,8 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit)
 						g_director->AddCenterMap(pos);
 					}
 				}
-				if(selectArmy.NumOrders() > 0)
+				// Loading selects an army without advancing its saved orders.
+				if(executeOrders && selectArmy.NumOrders() > 0)
 				{
 //					g_director->IncrementPendingGameActions();
 					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,

@@ -2671,7 +2671,7 @@ sint32 CivApp::LoadSavedGame(MBCHAR const * name)
 
 	if (!g_turn->IsHotSeat())
 	{
-		g_selected_item->NextUnmovedUnit(TRUE, TRUE);
+		g_selected_item->NextUnmovedUnit(TRUE, TRUE, false);
 	}
 
 	ProgressWindow::EndProgress( g_theProgressWindow );
