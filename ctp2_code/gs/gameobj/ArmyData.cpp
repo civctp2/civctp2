@@ -1865,11 +1865,11 @@ bool ArmyData::CanFight(CellUnitList &defender)
 			// at peace the enemy cant declare war and cant
 			// attack your troops?
 
+			// Use unit capabilities here; cell-environment masks are shifted by 24 bits.
 			if(!defender[j].GetDBRec()->GetMovementTypeSea()
 			&& !defender[j].GetDBRec()->GetMovementTypeAir()
 			&& g_theWorld->IsWater(pos)
-			&&(rec->GetCanAttack() &
-			  (k_BIT_MOVEMENT_TYPE_SHALLOW_WATER | k_BIT_MOVEMENT_TYPE_WATER))
+			&&(rec->GetCanAttackSea() || rec->GetCanAttackShallowWater())
 			){
 				return true;
 			}
@@ -1937,11 +1937,12 @@ bool ArmyData::CanCargoFight(CellUnitList &defender)
 					// at peace the enemy cant declare war and cant
 					// attack your troops?
 
+					// Keep cargo combat consistent with CanFight for land defenders on water.
+					// Custom cargo rules may need this fallback; use unit, not cell-environment, bits.
 					if(!defender[j].GetDBRec()->GetMovementTypeSea()
 					&& !defender[j].GetDBRec()->GetMovementTypeAir()
 					&& g_theWorld->IsWater(pos)
-					&&(rec->GetCanAttack() &
-					  (k_BIT_MOVEMENT_TYPE_SHALLOW_WATER | k_BIT_MOVEMENT_TYPE_WATER))
+					&&(rec->GetCanAttackSea() || rec->GetCanAttackShallowWater())
 					){
 						return true;
 					}
