@@ -976,7 +976,10 @@ bool UnitData::CanThisCargoUnloadAt
 
 	Cell *          the_dest        = g_theWorld->GetCell(unload_pos);
 	CellUnitList *  the_dest_army   = the_dest ? the_dest->UnitArmy() : NULL;
-	sint32          destUnitCount   = the_dest_army ? the_dest_army->Num() : 0;
+	const bool knownArmy = the_dest_army &&
+	                       (!use_vision || the_dest_army->GetOwner() == m_owner ||
+	                        the_dest_army->IsVisible(m_owner));
+	sint32 destUnitCount = knownArmy ? the_dest_army->Num() : 0;
 
 	if (    (destUnitCount >= k_MAX_ARMY_SIZE)
 	     && (m_owner == the_dest_army->GetOwner())
@@ -992,7 +995,7 @@ bool UnitData::CanThisCargoUnloadAt
 	{
 		if (    (m_pos != unload_pos)
 		     && !the_cargo.IsIgnoresZOC()
-		     && g_theWorld->IsMoveZOC(m_owner, m_pos, unload_pos, false)
+		     && g_theWorld->IsMoveZOC(m_owner, m_pos, unload_pos, use_vision)
 		   )
 		{
 			// Zone of control violation

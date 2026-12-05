@@ -169,12 +169,16 @@ BOOL World::IsMoveZOC(PLAYER_INDEX owner, const MapPoint &start,
 #if 1
 	Cell *toCell = m_map[dest.x][dest.y];
 	CellUnitList *toUnits = toCell->UnitArmy();
+	const bool checkVisibility = is_check_only_visible &&
+	                             (!g_player[owner]->IsRobot() ||
+	                              (g_network.IsClient() && g_network.IsLocalPlayer(owner)));
 	if(toUnits) {
 		if(toUnits->GetOwner() == owner &&
 		   toUnits->ExertsZOC()) {
 
 			return FALSE;
-		} else if(toUnits->GetOwner() != owner) {
+		} else if(toUnits->GetOwner() != owner &&
+		          (!checkVisibility || (g_player[owner]->IsVisible(dest) && toUnits->IsVisible(owner)))) {
 
 			return FALSE;
 		}
@@ -197,9 +201,7 @@ BOOL World::IsMoveZOC(PLAYER_INDEX owner, const MapPoint &start,
 		return FALSE;
 	}
 
-	if((g_player[owner]->IsRobot() &&
-		!(g_network.IsClient() && g_network.IsLocalPlayer(owner))) ||
-	   !is_check_only_visible) {
+	if(!checkVisibility) {
 
 		return TRUE;
 	}
