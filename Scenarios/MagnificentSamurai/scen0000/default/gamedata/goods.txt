@@ -111,7 +111,7 @@ TERRAIN_FOREST_GOOD_TWO {
 # Mushrooms #10
 TERRAIN_FOREST_GOOD_THREE {
    SpriteID 70
-   Sound SOUND_ID_APPELS
+   Sound SOUND_ID_MUSHROOMS
    Gold 10
    Food 15
    Production 0
