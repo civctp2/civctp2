@@ -482,8 +482,7 @@ AUI_ERRCODE aui_TextField::DrawThis( aui_Surface *surface, sint32 x, sint32 y )
 
 		FillRect( m_memdc, &srcRect, (HBRUSH)(COLOR_WINDOW + 1) );
 
-		InvalidateRect( m_hwnd, NULL, FALSE );
-		SendMessage( m_hwnd, WM_PAINT, (WPARAM)m_memdc, 0 );
+		SendMessage( m_hwnd, WM_PRINTCLIENT, (WPARAM)m_memdc, PRF_CLIENT );
 
 		static POINT point = { 0, 0 };
 		if ( GetKeyboardFocus() == this && GetCaretPos( &point ) )

@@ -2,7 +2,6 @@
 #include "aui_ui.h"
 #include "aui_window.h"
 #include "aui_surface.h"
-#include "aui_rectangle.h"
 
 #include "aui_win.h"
 
@@ -106,37 +105,19 @@ AUI_ERRCODE aui_Win::InitCommon( void )
 	m_offscreen.x = g_ui->Width() + 1;
 	m_offscreen.y = 0;
 
-	RECT playground;
 	if ( !m_winRefCount++ )
 	{
-		SetRect( &playground, 0, 0, g_ui->Width(), g_ui->Height() );
-
 		m_winList = new tech_WLList<aui_Win *>;
 		Assert( m_winList != NULL );
 		if ( !m_winList ) return AUI_ERRCODE_MEMALLOCFAILED;
+
+		// The native controls paint into memory outside the game viewport.
+		RECT viewport = { 0, 0, g_ui->Width(), g_ui->Height() };
+		BOOL clipped = ClipCursor( &viewport );
+		Assert( clipped );
 	}
-	else
-		GetClipCursor( &playground );
 
 	m_winList->AddTail( this );
-
-	RECT morePlayground =
-	{
-		m_offscreen.x,
-		m_offscreen.y,
-		m_offscreen.x + m_width,
-		m_offscreen.y + m_height
-	};
-
-	Rectangle_Consolidate( &playground, &playground, &morePlayground );
-
-	BOOL clipped = ClipCursor( &playground );
-	Assert( clipped );
-
-	MoveWindow(
-		g_ui->TheHWND(),
-		playground.left, playground.top, playground.right, playground.bottom,
-		FALSE );
 #endif // __AUI_USE_DIRECTX__
 	return AUI_ERRCODE_OK;
 }
@@ -228,8 +209,7 @@ AUI_ERRCODE aui_Win::DrawThis( aui_Surface *surface, sint32 x, sint32 y )
 #ifdef __AUI_USE_DIRECTX__
 	if ( m_hwnd && m_memdc )
 	{
-		InvalidateRect( m_hwnd, NULL, FALSE );
-		SendMessage( m_hwnd, WM_PAINT, (WPARAM)m_memdc, 0 );
+		SendMessage( m_hwnd, WM_PRINTCLIENT, (WPARAM)m_memdc, PRF_CLIENT );
 
 		HDC destDC = NULL;
 		AUI_ERRCODE errcode = surface->GetDC( &destDC );
