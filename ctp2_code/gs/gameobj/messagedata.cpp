@@ -396,7 +396,12 @@ void MessageData::Serialize(CivArchive &archive)
 
 		archive >> count;
 		for(i = 0; i < count; i++) {
-			m_buttonList->AddTail(new SlicButton(archive));
+			SlicButton *button = new SlicButton(archive);
+			m_buttonList->AddTail(button);
+			// The saved button context retains the originating messagebox.
+			// Recover its identity without changing the save format.
+			if (!m_slicSegment && button->GetContext())
+				m_slicSegment = button->GetContext()->GetSegment();
 		}
 
 		archive >> count;
