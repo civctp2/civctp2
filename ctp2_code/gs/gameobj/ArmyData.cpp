@@ -7291,15 +7291,17 @@ bool ArmyData::FinishMove(WORLD_DIRECTION d, MapPoint &newPos, UNIT_ORDER_TYPE o
 	CellUnitList transports;
 	sint32 canMoveIntoTransport = NumUnitsCanMoveIntoTransport(newPos, transports);
 
-	// Problem with AI: It load units into transport helis, even so they are not the target.
-	// However these things don't seem to fix it, properly.
+	const Order *moveOrder = m_orders->GetHead();
+	// A transport on a traversable intermediate tile must not interrupt the route.
+	// Keep boarding for explicit orders, the destination, and impassable water.
+	const bool passingTransport = order != UNIT_ORDER_BOARD_TRANSPORT &&
+	    moveOrder && moveOrder->m_path && moveOrder->m_path->GetEnd() != newPos &&
+	    CanEnter(newPos);
 	if
 	  (
 	      g_theWorld->GetCity(newPos).m_id == 0
 	   && canMoveIntoTransport > 0
-//	   && order == UNIT_ORDER_BOARD_TRANSPORT
-//	   && !g_player[m_owner]->IsRobot()
-//	   && !g_theWorld->IsOnSameContinent(newPos, m_pos)
+	   && !passingTransport
 	  )
 	{
 		Army army(m_id);
