@@ -207,7 +207,7 @@ double Happy::CalcSize(CityData &cd, Player *p)
 	return m_size;
 }
 
-double Happy::CalcTooManyCities(Player *p)
+double Happy::CalcTooManyCities(Player *p, bool showWarning)
 {
 	sint32 i;
 	sint32 gov_type = p->GetGovernmentType();
@@ -246,7 +246,7 @@ double Happy::CalcTooManyCities(Player *p)
 	{
 		res = -s * (num_cities - t);
 
-		if (g_slicEngine->GetSegment("28IAMaxCitiesReached")->TestLastShown(p->m_owner, 10)) {
+		if (showWarning && g_slicEngine->GetSegment("28IAMaxCitiesReached")->TestLastShown(p->m_owner, 10)) {
 			SlicObject *so = new SlicObject("28IAMaxCitiesReached");
 			so->AddRecipient(p->m_owner);
 			g_slicEngine->Execute(so);

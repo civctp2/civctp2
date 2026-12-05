@@ -6695,6 +6695,16 @@ bool Player::ActuallySetGovernment(sint32 type)
 	// recalc the military support costs under the new government
 	m_readiness->RecalcCost();
 
+	if (n > 0)
+	{
+		// Update the government-dependent penalties without advancing defeat history.
+		m_global_happiness->CalcPeaceMovement(this, *m_all_armies, *m_all_cities, false);
+		for (i = 0; i < n; ++i)
+		{
+			m_all_cities->Access(i).GetCityData()->RefreshGovernmentHappiness();
+		}
+	}
+
 	g_slicEngine->RunGovernmentChangedTriggers(m_owner);
 
 	return true;

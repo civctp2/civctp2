@@ -5421,6 +5421,14 @@ void CityData::CalcHappiness(bool isFirstPass)
 	m_happy->CalcHappiness(*this, false, delta_martial_law, isFirstPass);
 }
 
+void CityData::RefreshGovernmentHappiness()
+{
+	Player *player = g_player[m_owner];
+	m_happy->CalcTooManyCities(player, false);
+	m_happy->CalcDistanceFromCapitol(*this, player);
+	CalcHappiness(false);
+}
+
 void CityData::CheckRiot()
 {
 	m_is_rioting = FALSE;

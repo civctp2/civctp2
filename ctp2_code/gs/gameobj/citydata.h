@@ -559,6 +559,7 @@ public:
 	bool GetIsRioting(void) const { return m_is_rioting; }
 
 	void CalcHappiness(bool isFirstPass = false);
+	void RefreshGovernmentHappiness();
 	void CheckRiot();
 	double GetHappiness() const;
 	double GetHappySize() const;
