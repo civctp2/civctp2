@@ -272,6 +272,7 @@ NetPlayerHappy::Packetize(uint8 *buf, uint16 &size)
 
     PUSHDOUBLE(m_playerHappiness->m_dist_overseas);
     PUSHDOUBLE(m_playerHappiness->m_overseas);
+    PUSHDOUBLE(m_playerHappiness->m_warDiscontent);
 }
 
 void
@@ -303,4 +304,10 @@ NetPlayerHappy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
     PDCHK2(m_playerHappiness->m_dist_overseas);
     PDCHK2(m_playerHappiness->m_overseas);
+
+    // Packets from older hosts end with m_overseas.
+    if (size - pos >= static_cast<sint32>(sizeof(double)))
+    {
+        PULLDOUBLE(m_playerHappiness->m_warDiscontent);
+    }
 }
