@@ -111,6 +111,7 @@ private:
 	friend class NetVision;
 	friend class MapFile;
 
+	bool MergeUnseen(const MapPoint &point, const Vision *src, bool donorVisible);
 	void FillCircle
 	(
 		MapPoint const &			center,

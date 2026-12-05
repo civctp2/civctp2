@@ -231,12 +231,41 @@ bool Vision::GetLastSeen(const MapPoint &pos, UnseenCellCarton &ucell) const
 	return m_unseenCells->GetAt(pos, ucell);
 }
 
+// Keep our own memory when neither player currently sees the tile.
+bool Vision::MergeUnseen(const MapPoint &point, const Vision *src, bool donorVisible)
+{
+	UnseenCellCarton snapshot;
+	if (donorVisible)
+	{
+		if (m_unseenCells->RemoveAt(point, snapshot))
+			delete snapshot.m_unseenCell;
+		snapshot.m_unseenCell = new UnseenCell(point);
+	}
+	else
+	{
+		Cell *cell = g_theWorld->GetCell(point);
+		// The donor knows its own current borders even outside direct sight,
+		// just as TiledMap::GetVisibleCellOwner/GetVisibleCityOwner do.
+		if (m_unseenCells->GetAt(point, snapshot))
+		{
+			if (cell->GetOwner() != src->m_owner)
+				return false;
+			return snapshot.m_unseenCell->UpdateOwnership(src->m_owner, cell->GetCityOwner().m_id);
+		}
+		if (!src->m_unseenCells->GetAt(point, snapshot))
+			return false;
+		snapshot.m_unseenCell = new UnseenCell(snapshot.m_unseenCell);
+		if (cell->GetOwner() == src->m_owner)
+			snapshot.m_unseenCell->UpdateOwnership(src->m_owner, cell->GetCityOwner().m_id);
+	}
+	m_unseenCells->Insert(snapshot);
+	return true;
+}
+
 void Vision::MergeMap(Vision *src)
 {
 	Assert(m_width == src->m_width && m_height == src->m_height);
 	Assert(m_owner != src->m_owner);
-
-	UnseenCellCarton ucell;
 
 	for (int x = 0; x < m_width; x++)
 	{
@@ -257,16 +286,9 @@ void Vision::MergeMap(Vision *src)
 				MapPoint point(x, y);
 				Unconvert(point);
 
-				if
-				  (
-				    (*hisVersion & k_VISIBLE_REFERENCE_MASK) > 0
-				    || g_theWorld->GetOwner(point) == src->GetOwner()
-				  ) // He sees this tile but we don't or he owns it
+				bool donorVisible = (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0;
+				if (donorVisible)
 				{
-					if(m_unseenCells->RemoveAt(point, ucell))
-					{
-						delete ucell.m_unseenCell;
-					}
 					Cell* cell = g_theWorld->GetCell(point);
 					sint32 n = cell->GetNumUnits();
 					for(sint32 i = 0; i < n; i++)
@@ -279,17 +301,10 @@ void Vision::MergeMap(Vision *src)
 							}
 						}
 					}
-					// Create always an unseen cell
 					if(cell->GetCity().m_id != 0)
 						cell->GetCity().SetVisible(m_owner);
-
-					ucell.m_unseenCell = new UnseenCell(point);
-					m_unseenCells->Insert(ucell);
 				}
-				else
-				{
-					// Unfortunately there is no way to figure out whether our unseen cell is older than his
-				}
+				MergeUnseen(point, src, donorVisible);
 			}
 			else
 			{
@@ -316,16 +331,7 @@ void Vision::MergeMap(Vision *src)
 					cell->GetCity().SetVisible(m_owner);
 				}
 
-				if((*hisVersion & k_VISIBLE_REFERENCE_MASK) == 0)
-				{
-					if(src->m_unseenCells->GetAt(point, ucell))
-					{
-						UnseenCellCarton newUnseen(
-							new UnseenCell(ucell.m_unseenCell));
-
-						m_unseenCells->Insert(newUnseen);
-					}
-				}
+				MergeUnseen(point, src, (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0);
 			}
 		}
 	}
@@ -388,45 +394,15 @@ bool Vision::MergePoint(sint32 x, sint32 y)
 
 	uint16 *myVersion = &m_array[x][y];
 
-	if(*myVersion & k_EXPLORED_BIT)
-	{
-		if((*myVersion & k_VISIBLE_REFERENCE_MASK) > 0)
-		{
-			return false;
-		}
+	if (*myVersion & k_VISIBLE_REFERENCE_MASK)
+		return false;
 
-		if((*hisVersion & k_VISIBLE_REFERENCE_MASK) > 0)
-		{
-			MapPoint point(x, y);
-			Unconvert(point);
-			UnseenCellCarton ucell;
-			if(m_unseenCells->RemoveAt(point, ucell))
-			{
-				delete ucell.m_unseenCell;
-			}
-			return true;
-		}
-	}
-	else
-	{
-		*myVersion |= k_EXPLORED_BIT;
-
-		if((*hisVersion & k_VISIBLE_REFERENCE_MASK) == 0)
-		{
-			MapPoint point(x, y);
-			Unconvert(point);
-			UnseenCellCarton ucell;
-			if(m_mergeFrom->m_unseenCells->GetAt(point, ucell))
-			{
-				UnseenCellCarton newUnseen(
-					new UnseenCell(ucell.m_unseenCell));
-
-				m_unseenCells->Insert(newUnseen);
-			}
-		}
-		return true;
-	}
-	return false;
+	bool newlyExplored = (*myVersion & k_EXPLORED_BIT) == 0;
+	*myVersion |= k_EXPLORED_BIT;
+	MapPoint point(x, y);
+	Unconvert(point);
+	bool changed = MergeUnseen(point, m_mergeFrom, (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0);
+	return newlyExplored || changed;
 }
 
 //----------------------------------------------------------------------------
