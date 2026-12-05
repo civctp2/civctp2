@@ -6060,6 +6060,19 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 		return ORDER_RESULT_ILLEGAL;
 	}
 
+	// An incompatible garrison must not shield a city from bombardment.
+	bool canBombardDefender = false;
+	for (i = 0; i < m_nElements; ++i)
+	{
+		if (m_array[i].CanPerformSpecialAction() && m_array[i].CanBombard(defender))
+		{
+			canBombardDefender = true;
+			break;
+		}
+	}
+	if (!canBombardDefender)
+		return BombardCity(point, true) ? ORDER_RESULT_SUCCEEDED : ORDER_RESULT_ILLEGAL;
+
 
 	sint32 numAttacks = 0;
 	sint32 numAlive = m_nElements;

@@ -1176,6 +1176,16 @@ bool UnitData::CanConvertCity(Unit city) const
 	    && GetMovementPoints() >= g_theConstDB->Get(0)->GetSpecialActionMoveCost();
 }
 
+// Torpedoes can hit the sea colony enclosing any kind of garrison.
+static bool CanBombardSeaCity(const UnitRecord *rec, const MapPoint &pos)
+{
+	if (!rec->GetCanBombardWater())
+		return false;
+
+	const Unit city = g_theWorld->GetCity(pos);
+	return city.IsValid() && city.GetDBRec()->GetMovementTypeSea();
+}
+
 //----------------------------------------------------------------------------
 //
 // Name       : UnitData::CanBombard
@@ -1205,6 +1215,9 @@ bool UnitData::CanBombard(CellUnitList const & defender) const
 
 	if (dist > rge)
 		return false;
+
+	if (CanBombardSeaCity(rec, dpos))
+		return true;
 
 	if (rec->GetCanBombardLand() && defender.IsAtLeastOneMoveLand())
 		return true;
@@ -1454,6 +1467,9 @@ void UnitData::BombardOneRound(const UnitRecord *rec, Unit &defender,
 bool UnitData::CanBombardType(const Unit & defender) const
 {
 	const UnitRecord *rec = GetDBRec();
+
+	if (CanBombardSeaCity(rec, defender.RetPos()))
+		return true;
 
 	if (rec->GetCanBombardLand() || rec->GetDefendLand()) {
 		if (defender.GetMovementTypeLand()) {
