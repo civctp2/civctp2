@@ -689,9 +689,8 @@ void Vision::RevealTradeRouteState(const MapPoint &iso){ // reaveals or removes 
 		route.RemoveSeenByBit(m_owner);
 		}
 	    }
-	else { // in case route is invalid (should not happen)
-	    route.RemoveSeenByBit(m_owner);
-	    }
+	// During network recovery, cells can reference routes not received yet.
+	// Their authoritative visibility arrives with NetTradeRoute.
 	}
     }
 
