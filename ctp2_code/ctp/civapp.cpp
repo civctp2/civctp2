@@ -2812,8 +2812,15 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 	leaderName[SAVE_LEADER_NAME_SIZE] = '\0';
 	c3files_StripSpaces(leaderName);
 
+	// A guest's checkpoint must not rotate the host's autosave.
+	MBCHAR playerSuffix[16] = "";
+	if (!isQuickSave && g_network.IsActive() && player != g_network.GetPlayerIndex())
+	{
+		sprintf(playerSuffix, "-p%d", player);
+	}
+
 	MBCHAR			filename[_MAX_PATH];
-	sprintf(filename, "%s-%s", autosaveName, leaderName);
+	sprintf(filename, "%s-%s%s", autosaveName, leaderName, playerSuffix);
 
 	C3SAVEDIR       dir = (g_network.IsActive()) ? C3SAVEDIR_MP : C3SAVEDIR_GAME;
 
@@ -2852,7 +2859,7 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 			}
 
 			MBCHAR			previousFilename[_MAX_PATH];
-			sprintf(previousFilename, "%s-%s", previousAutosaveName, leaderName);
+			sprintf(previousFilename, "%s-%s%s", previousAutosaveName, leaderName, playerSuffix);
 
 			MBCHAR			previousFullpath[_MAX_PATH];
 			sprintf(previousFullpath, "%s%s%s%s%s", path, FILE_SEP, leaderName, FILE_SEP, previousFilename);
