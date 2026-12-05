@@ -5127,7 +5127,6 @@ void CityData::InitBeginTurnVariables()
 {
 	m_capturedThisTurn           = false;
 	m_terrainWasPolluted         = false;
-	m_happinessAttackedBy        = PLAYER_UNASSIGNED;
 	m_terrainImprovementWasBuilt = false;
 	m_improvementWasBuilt        = false;
 
@@ -5419,6 +5418,8 @@ void CityData::CalcHappiness(bool isFirstPass)
 {
 	sint32 delta_martial_law;
 	m_happy->CalcHappiness(*this, false, delta_martial_law, isFirstPass);
+	if (isFirstPass && !WasHappinessAttacked())
+		m_happinessAttackedBy = PLAYER_UNASSIGNED;
 }
 
 void CityData::RefreshGovernmentHappiness()
@@ -8323,9 +8324,6 @@ void CityData::HappinessAttackedBy(sint32 player)
 
 bool CityData::WasHappinessAttacked(void) const
 {
-	if(m_happinessAttackedBy >= 0)
-		return true;
-
 	double val;
 	StringId name;
 	m_happy->GetHappyTracker()->GetHappiness(HAPPY_REASON_HAPPINESS_ATTACK,

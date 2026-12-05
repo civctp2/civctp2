@@ -4080,7 +4080,8 @@ RECT TiledMap::DrawCityIcons(aui_Surface & surf, sint32 owner, bool fog, const R
 		{
 			POINT dimensions = tileSet->GetMapIconDimensions(unhappy);
 
-			Pixel16 color = GetPlayerColor(happinessAttackOwner);
+			Pixel16 color = happinessAttackOwner >= 0
+				? GetPlayerColor(happinessAttackOwner) : GetColor(COLOR_YELLOW);
 			DrawClippedColorizedOverlay(icon, surf, outerRect.right-1, outerRect.bottom - dimensions.y, color, alpha);
 			primitives_ClippedFrame16(surf, outerRect.right - 1, outerRect.bottom - dimensions.y, dimensions.x,
 					dimensions.y, color, alpha);
