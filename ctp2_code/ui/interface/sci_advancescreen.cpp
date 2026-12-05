@@ -147,7 +147,13 @@ void sci_advancescreen_GoalCallback(aui_Control *control, uint32 action, uint32 
 {
 	if(action != AUI_BUTTON_ACTION_EXECUTE) return;
 
-	open_GreatLibrary();
+	if (!open_GreatLibrary()) return;
+
+	sint32 goal = g_player[g_selected_item->GetVisiblePlayer()]->m_researchGoal;
+	if (goal >= 0 && goal < g_theAdvanceDB->NumRecords())
+	{
+		g_greatLibrary->SetLibrary(goal, DATABASE_ADVANCES);
+	}
 }
 
 void sci_advancescreen_listAction( aui_Control *control, uint32 action, uint32 data, Cookie cookie )
