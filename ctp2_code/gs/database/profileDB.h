@@ -425,6 +425,9 @@ private:
     sint32 m_windowedMode;
     /// Sleeping units automatically board
     sint32 m_sleepingUnitsBoard;
+    /// Play the intro movie at startup (the nointromovie command line
+    /// option skips it too)
+    sint32 m_playIntroMovie;
 
     PointerList<ProfileVar> *m_vars;
     BOOL m_loadedFromTutorial;
@@ -627,6 +630,7 @@ public:
 
     void SetWindowedMode(BOOL val)                      { m_windowedMode = val; }
     void SetSleepingUnitsBoard(BOOL val)                { m_sleepingUnitsBoard = val; }
+    void SetPlayIntroMovie(BOOL val)                    { m_playIntroMovie = val; }
 
     sint32      GetNPlayers() const             { return m_nPlayers; }
 
@@ -893,6 +897,7 @@ public:
 
     BOOL    IsWindowedMode() const              { return m_windowedMode; }
     BOOL    IsSleepingUnitsBoard() const        { return m_sleepingUnitsBoard; }
+    BOOL    IsPlayIntroMovie() const            { return m_playIntroMovie; }
 };
 
 extern ProfileDB *g_theProfileDB;

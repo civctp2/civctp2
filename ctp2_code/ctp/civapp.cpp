@@ -594,7 +594,11 @@ void CivApp::InitializeAppUI(void)
 	NETFunc::s_GameType	= GAMEID;				// CTP2 game id for Anet
 	NETFunc::s_DllPath	= "dll" FILE_SEP "net";	// Anet DLLs are in dll\net (relative to executable)
 
-	if (g_useIntroMovie && !g_no_shell)
+	// The intro plays unless the command line says nointromovie or the
+	// PlayIntroMovie profile option (Graphics options screen) is off. The
+	// profile is loaded in CivPaths_InitCivPaths, before this is called.
+	if (g_useIntroMovie && !g_no_shell
+	    && (!g_theProfileDB || g_theProfileDB->IsPlayIntroMovie()))
 	{
 		intromoviewin_Initialize();
 		intromoviewin_DisplayIntroMovie();

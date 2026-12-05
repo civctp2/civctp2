@@ -3167,6 +3167,8 @@ str_ldl_Windowed_Mode_Off			"Spiele im Vollbildmodus"
 str_ldl_Windowed_Mode_On			"Spiele im Festermodus"
 str_ldl_Run_In_Background_Off		"Spiel stoppt im Hintergrund"
 str_ldl_Run_In_Background_On		"Spiel läuft im Hintergrund"
+str_ldl_Play_Intro_Movie_Off		"Introfilm aus"
+str_ldl_Play_Intro_Movie_On		"Introfilm ein"
 
 str_tbl_ldl_AlienLife_Off				"Siegt ohne Gaia-Controller"
 str_tbl_ldl_AlienLife_On				"Siegt mit dem Gaia-Controller"

@@ -271,6 +271,7 @@ ProfileDB::ProfileDB()
     m_showCityProduction                (TRUE),
     m_windowedMode                      (FALSE),
     m_sleepingUnitsBoard                (FALSE),
+    m_playIntroMovie                    (TRUE),
     // Add above this line new profile options
     m_vars                              (new PointerList<ProfileVar>),
     m_loadedFromTutorial                (FALSE),
@@ -497,6 +498,9 @@ ProfileDB::ProfileDB()
 #endif
 
 	Var("SleepingUnitsBoard"          , PV_BOOL  , &m_sleepingUnitsBoard         , NULL);
+	// Play the intro movie at startup (the nointromovie command line option
+	// skips it too)
+	Var("PlayIntroMovie"             , PV_BOOL  , &m_playIntroMovie             , NULL);
 }
 
 void ProfileDB::DefaultSettings(void)
