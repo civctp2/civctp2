@@ -5049,16 +5049,15 @@ void CityData::DelTradeRoute(TradeRoute route)
 	Assert((route.GetSource() == m_home_city) ||
 	       (route.GetDestination() == m_home_city));
 
-	if(route.GetSource() == m_home_city)
+	if(route.GetSource() == m_home_city && m_tradeSourceList.Del(route))
 	{
-		m_tradeSourceList.Del(route);
 		ROUTE_TYPE type;
 		sint32 resource;
 		route.GetSourceResource(type, resource);
 		switch(type)
 		{
 			case ROUTE_TYPE_RESOURCE:
-				if(m_sellingResources[resource] > 0) // can be already zero if called 2nd time from TradeRoute::RemoveAllReferences
+				if(m_sellingResources[resource] > 0)
 				{
 					m_sellingResources.AddResource(resource, -1);
 				}
@@ -5068,16 +5067,15 @@ void CityData::DelTradeRoute(TradeRoute route)
 		}
 	}
 
-	if(route.GetDestination() == m_home_city)
+	if(route.GetDestination() == m_home_city && m_tradeDestinationList.Del(route))
 	{
-		m_tradeDestinationList.Del(route);
 		ROUTE_TYPE type;
 		sint32 resource;
 		route.GetSourceResource(type, resource);
 		switch(type)
 		{
 			case ROUTE_TYPE_RESOURCE:
-				if(m_buyingResources[resource] > 0) // can be already zero if called 2nd time from TradeRoute::RemoveAllReferences
+				if(m_buyingResources[resource] > 0)
 				{
 					m_buyingResources.AddResource(resource, -1);
 				}

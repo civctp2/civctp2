@@ -55,6 +55,15 @@ bool TradeRoute::IsValid() const
 
 void TradeRoute::KillRoute(CAUSE_KILL_TRADE_ROUTE cause) // Mapped to TradeRoute::Kill in TradeRoute.h
 {
+	if (!IsValid() || !IsActive())
+		return;
+
+	if (g_network.IsHost())
+	{
+		// Close the deal before sending the resulting transport and unit updates.
+		g_network.Enqueue(new NetInfo(NET_INFO_CODE_KILL_TRADE_ROUTE, m_id, cause));
+	}
+
 	TradeRouteData* data = AccessData();
 	data->Remove(cause); // Remove route from game but keep reference as long as m_seenBy is not zero
 	
@@ -119,15 +128,14 @@ void TradeRoute::KillRoute(CAUSE_KILL_TRADE_ROUTE cause) // Mapped to TradeRoute
 void TradeRoute::RemoveUnseenRoute() // Mapped to TradeRoute::Kill in TradeRoute.h
 {
 	TradeRouteData* data = AccessData();
-	if(data->SeenByBits() == 0)
+	if(!data->IsActive() && data->SeenByBits() == 0)
 	{
 		TradeRoute tmp(*this);
-		CAUSE_KILL_TRADE_ROUTE cause= data->IsRemoved();
-		tmp.RemoveAllReferences(cause);
+		tmp.RemoveAllReferences();
 	}
 }
 
-void TradeRoute::RemoveAllReferences(CAUSE_KILL_TRADE_ROUTE cause)
+void TradeRoute::RemoveAllReferences()
 {
 	g_director->RemoveTradeRouteAnimation(*this);  // Good animation
 	TradeRouteData* data = AccessData();
@@ -147,15 +155,6 @@ void TradeRoute::RemoveAllReferences(CAUSE_KILL_TRADE_ROUTE cause)
 		AccessRecip().KillRoute();
 	}
 #endif
-
-	if(g_network.IsHost())
-	{
-		g_network.Enqueue(new NetInfo(NET_INFO_CODE_KILL_TRADE_ROUTE, (uint32)*this, (uint32)cause));
-	}
-	else if(g_network.IsClient())
-	{
-		g_network.AddDeadUnit(m_id);
-	}
 
 	g_theTradePool->Remove(*this);
 }
