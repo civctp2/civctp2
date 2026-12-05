@@ -1887,10 +1887,19 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 	{
 		if (!archive)
 		{
+			const sint32 visible = g_selected_item->GetVisiblePlayer();
+			Player *player = visible >= 0 && visible < k_MAX_PLAYERS ? g_player[visible] : NULL;
+			if (player && !g_network.IsActive())
+			{
+				if (player->m_all_units->Num() > 0)
+					g_selected_item->SetSelectUnit(player->m_all_units->Access(0));
+				else if (player->m_all_cities->Num() > 0)
+					g_selected_item->SetSelectCity(player->m_all_cities->Access(0));
+			}
 			g_selected_item->Refresh();
 		}
 
-		if (g_director)
+		if (g_director && (archive || g_selected_item->GetState() != SELECT_TYPE_NONE))
 			g_director->AddCenterMap(g_selected_item->GetCurSelectPos());
 	}
 
