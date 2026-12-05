@@ -7629,7 +7629,10 @@ bool CityData::CanBuildUnit(sint32 type) const
 //----------------------------------------------------------------------------
 bool CityData::CanBuildBuilding(sint32 type) const
 {
-	if(HasBuilding(type)) // This does not excludes buildings given by wonders, maybe change this
+	// A wonder-provided building already supplies the same effect in this city.
+	if (HasBuilding(type) ||
+	    ((GetEffectiveBuildings() & (uint64(1) << type)) != 0 &&
+	     (GetProvidedBuildings() & (uint64(1) << type)) != 0))
 	{
 		return false;
 	}
@@ -9758,6 +9761,25 @@ double CityData::GetOffenseBonus(const Unit &defender)
 		bonus += buildingutil_GetOffenseBonusAir(GetEffectiveBuildings(), m_owner);
 
 	return bonus;
+}
+
+uint64 CityData::GetProvidedBuildings() const
+{
+	Player *owner = g_player[m_owner];
+	if (!owner || !owner->GetWonderBuildings())
+		return 0;
+
+	uint64 buildings = 0;
+	for (sint32 i = 0; i < g_theWonderDB->NumRecords(); ++i)
+	{
+		if (!owner->HasWonder(i) || wonderutil_IsObsolete(i))
+			continue;
+		sint32 building;
+		// BuildingEffectEverywhere supplies statistics without providing the building itself.
+		if (wonderutil_Get(i, m_owner)->GetBuildingEverywhereIndex(building))
+			buildings |= uint64(1) << building;
+	}
+	return buildings & owner->GetWonderBuildings();
 }
 
 uint64 CityData::GetEffectiveBuildings() const

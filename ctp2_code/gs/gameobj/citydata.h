@@ -881,6 +881,7 @@ public:
 	sint32 GetStarvationProtection();
 
 	double GetOffenseBonus(const Unit &defender);
+	uint64 GetProvidedBuildings() const;
 	uint64 GetEffectiveBuildings() const;
 
 	const AgeCityStyleRecord *GetAgeCityStyle() const;
