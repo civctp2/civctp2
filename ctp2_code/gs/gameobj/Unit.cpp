@@ -1057,12 +1057,20 @@ sint32 Unit::GetDeathSoundID(void)
 
 sint32 Unit::GetLoadSoundID(void)
 {
-	return GetDBRec()->GetSoundLoadIndex();
+	const UnitRecord *record = GetDBRec();
+	const UnitRecord::CargoData *cargo = record->GetCargoDataPtr();
+	if (cargo && cargo->GetLoadIndex() >= 0)
+		return cargo->GetLoadIndex();
+	return record->GetSoundLoadIndex();
 }
 
 sint32 Unit::GetUnloadSoundID(void)
 {
-	return GetDBRec()->GetSoundUnloadIndex();
+	const UnitRecord *record = GetDBRec();
+	const UnitRecord::CargoData *cargo = record->GetCargoDataPtr();
+	if (cargo && cargo->GetUnloadIndex() >= 0)
+		return cargo->GetUnloadIndex();
+	return record->GetSoundUnloadIndex();
 }
 
 bool Unit::GetSpecialAttackInfo(SPECATTACK attack, sint32 *soundID, sint32 *spriteID) const
