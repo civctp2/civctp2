@@ -2912,6 +2912,11 @@ sint32 TiledMap::OffsetSprites(const RECT & paintRect, sint32 deltaX, sint32 del
 	return 0;
 }
 
+void TiledMap::QueueUnitShield(const UnitActor *actor)
+{
+	m_unitShields.push_back(actor);
+}
+
 sint32 TiledMap::RepaintSprites(aui_Surface *surf, const RECT & paintRect, bool scrolling)
 {
 	if(!ReadyToDraw())
@@ -2936,6 +2941,13 @@ sint32 TiledMap::RepaintSprites(aui_Surface *surf, const RECT & paintRect, bool 
 		g_spriteEditWindow->DrawSprite();
 
 	g_tiledMap->DrawTerrainOverlay(surf);
+
+	// Keep the unit status badges above world sprites and their shadows.
+	for (const UnitActor *actor : m_unitShields)
+	{
+		actor->DrawShield();
+	}
+	m_unitShields.clear();
 
 	if (!scrolling)
 	{

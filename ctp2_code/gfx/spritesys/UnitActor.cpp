@@ -937,7 +937,7 @@ bool UnitActor::Draw(bool fogged)
 	}
 
 	if (drawShield) {
-		DrawShield();
+		g_tiledMap->QueueUnitShield(this);
 	}
 
 	return true;

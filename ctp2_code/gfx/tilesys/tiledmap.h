@@ -44,6 +44,8 @@
 #ifndef TILEDMAP_H__
 #define TILEDMAP_H__
 
+#include <vector>
+
 //----------------------------------------------------------------------------
 // Library dependencies
 //----------------------------------------------------------------------------
@@ -269,6 +271,7 @@ public:
 	void			PaintArmyActors(MapPoint &pos);
 
 	void			PaintUnitActor(UnitActor *actor, bool fog = false);
+	void			QueueUnitShield(const UnitActor *actor);
 
 	sint32			RepaintLayerSprites(const RECT & paintRect, sint32 layer);
 	sint32			RepaintSprites(aui_Surface *surf, const RECT & paintRect, bool scrolling);
@@ -603,6 +606,8 @@ protected:
 	RECT m_chatRect;
 
 private:
+	std::vector<const UnitActor *> m_unitShields;
+
 	void DrawUnfinishedPath(aui_Surface & surface, const Army & army);
 	void DrawUnfinishedTurnCount(aui_Surface & surface, const Army & army);
 
