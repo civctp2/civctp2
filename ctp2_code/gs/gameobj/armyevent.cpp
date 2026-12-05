@@ -1058,6 +1058,19 @@ STDEHANDLER(AftermathEvent)
 	CellUnitList    defender;
 	g_theWorld->GetArmy(pos, defender);
 
+	bool defenderAlive = false;
+	if(fromARealBattle)
+	{
+		for(sint32 i = 0; i < defender.Num(); i++)
+		{
+			if(defender[i].IsValid() && defender[i].GetHP() >= 0.99999)
+			{
+				defenderAlive = true;
+				break;
+			}
+		}
+	}
+
 	if(c.IsValid())
 	{
 		//add civil war here?  no because its in MoveEvent? Why?  EMOD
@@ -1068,8 +1081,8 @@ STDEHANDLER(AftermathEvent)
 			//shouldn't constDB allow players to set how many buildings be destroyed?
 			c.DestroyRandomBuilding();
 		}
-		//this code actually isn't used...
-		if(defender.Num() > 0)
+		// Dead defenders stay listed until their queued KillUnit events.
+		if(defenderAlive)
 		{
 			if(c.PopCount() > 1 && (g_rand->Next(100) < g_theConstDB->Get(0)->GetAssaultKillPopChance() * 100))
 			{
@@ -1113,19 +1126,6 @@ STDEHANDLER(AftermathEvent)
 			if(army[i].GetHP() >= 0.99999)
 			{
 				attackerAlive = true;
-				break;
-			}
-		}
-	}
-
-	bool defenderAlive = false;
-	if(fromARealBattle)
-	{
-		for(sint32 i = 0; i < defender.Num(); i++)
-		{
-			if(defender[i].IsValid() && defender[i].GetHP() >= 0.99999)
-			{
-				defenderAlive = true;
 				break;
 			}
 		}
