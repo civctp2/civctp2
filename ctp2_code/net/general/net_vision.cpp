@@ -48,6 +48,7 @@
 #include "UnitActor.h"
 #include "SpriteState.h"
 #include "UnitRecord.h"
+#include "ResourceRecord.h"
 
 //----------------------------------------------------------------------------
 //
@@ -481,6 +482,11 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		delete m_ucell;
 		return;
 	}
+
+	// Restore the actor from remembered knowledge, not the hidden world cell.
+	sint32 good;
+	if (m_ucell->GetGood(good))
+		m_ucell->m_tileInfo->SetGoodActor(g_theResourceDB->Get(good)->GetSpriteID(), m_ucell->m_point);
 
 	if (m_refresh)
 		g_player[m_owner]->m_vision->UpdateUnseen(m_ucell->m_point, m_ucell);
