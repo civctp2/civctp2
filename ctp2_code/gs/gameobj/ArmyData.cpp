@@ -8121,6 +8121,22 @@ bool ArmyData::MoveIntoCell(const MapPoint &pos, UNIT_ORDER_TYPE order, WORLD_DI
 		return false;
 	}
 
+	// An empty city has no defending army to perform the usual war check.
+	Unit city = g_theWorld->GetCity(pos);
+	if (city.IsValid() && city.GetOwner() != m_owner &&
+	    !g_player[m_owner]->HasWarWith(city.GetOwner()))
+	{
+		bool canCapture = false, sneakAttack = true;
+		for (sint32 i = 0; i < m_nElements; ++i)
+		{
+			canCapture |= !m_array[i].IsCantCaptureCity();
+			sneakAttack &= m_array[i].GetDBRec()->GetSneakAttack();
+		}
+		if (canCapture && !sneakAttack &&
+		    !VerifyAttack(UNIT_ORDER_MOVE_TO, pos, city.GetOwner()))
+			return false;
+	}
+
 	if(ExertsZOC())
 	{
 		UpdateZOCForMove(pos, d);
@@ -8941,6 +8957,33 @@ bool ArmyData::ExecuteUnloadOrder(Order *order)
 	}
 
 	CellUnitList *a = g_theWorld->GetArmyPtr(to_pt);
+	// Empty cities bypass combat. Confirm before removing any selected cargo,
+	// so declining leaves it aboard and accepting can replay the unload.
+	Unit city = g_theWorld->GetCity(to_pt);
+	if (city.IsValid() && city.GetOwner() != m_owner && (!a || a->Num() == 0) &&
+	    !g_player[m_owner]->IsRobot() && !g_player[m_owner]->HasWarWith(city.GetOwner()))
+	{
+		const bool selected = order->m_order == UNIT_ORDER_UNLOAD_SELECTED_STACK;
+		for (sint32 i = 0; i < m_nElements; ++i)
+		{
+			const UnitDynamicArray *cargo = m_array[i]->GetCargoList();
+			if (!cargo) continue;
+			for (sint32 j = 0; j < cargo->Num(); ++j)
+			{
+				Unit passenger = cargo->Access(j);
+				if (passenger.GetOwner() != m_owner || passenger.IsCantCaptureCity() ||
+				    passenger.GetDBRec()->GetSneakAttack() ||
+				    (selected && !passenger.Flag(k_UDF_TEMP_TRANSPORT_SELECT)) ||
+				    !m_array[i]->CanThisCargoUnloadAt(passenger, to_pt, false, true))
+					continue;
+
+				const UNIT_ORDER_TYPE retry = selected ? UNIT_ORDER_UNLOAD_SELECTED_STACK : UNIT_ORDER_UNLOAD;
+				if (!VerifyAttack(retry, to_pt, city.GetOwner()))
+					return true;
+			}
+		}
+	}
+
 	if (a && a->Num() > 0 && a->GetOwner() != m_owner &&
 	    !g_player[m_owner]->IsRobot() && !g_player[m_owner]->HasWarWith(a->GetOwner()) &&
 	    CanAtLeastOneCargoUnloadAt(to_pt, false) && CanCargoFight(*a))
