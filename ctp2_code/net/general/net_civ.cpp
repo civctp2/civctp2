@@ -29,6 +29,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "ctpai.h"
 #include "net_civ.h"
 #include "network.h"
 #include "net_util.h"
@@ -111,11 +112,22 @@ void NetCivilization::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		PULLBYTE(m_data->m_cityname_count[i]);
 	}
 
+	Player *player = g_player[m_data->m_owner];
+	const bool needsCivilisation = !g_theCivilisationPool->IsValid(*player->m_civilisation);
 	if(!g_theCivilisationPool->IsValid(cid)) {
 		g_theCivilisationPool->HackSetKey(((uint32)cid + k_ID_KEY_MASK) + 1);
 		g_theCivilisationPool->Insert(m_data);
-		*g_player[m_data->m_owner]->m_civilisation = cid;
+		*player->m_civilisation = cid;
 	}
+	else if (needsCivilisation)
+	{
+		*player->m_civilisation = cid;
+	}
+
+	// A new runtime player also needs diplomat, governor and map-analysis slots.
+	// Initial loading/resync rebuilds these separately; do not reset live negotiations there.
+	if (needsCivilisation && g_network.ReadyToStart())
+		CtpAi::AddPlayer(m_data->m_owner);
 }
 
 void NetSetLeaderName::Packetize(uint8 *buf, uint16 &size)
