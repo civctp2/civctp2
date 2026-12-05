@@ -574,8 +574,18 @@ void CityWindow::Project()
 	Project(m_city);
 }
 
+bool CityWindow::ValidateCity()
+{
+	if(m_city.IsValid() && m_city.IsCity() && m_city.GetCityData() &&
+	   g_selected_item && m_city.GetOwner() == g_selected_item->GetVisiblePlayer())
+		return true;
+	Hide();
+	return false;
+}
+
 void CityWindow::Update()
 {
+	if(!ValidateCity()) return;
 	if(m_updating)
 		return;
 
@@ -1177,6 +1187,7 @@ void CityWindow::Resource(aui_Control *control, uint32 action, uint32 data, Cook
 
 void CityWindow::WorkerSpinnerCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if(!s_cityWindow || !s_cityWindow->ValidateCity()) return;
 	static bool settingValueAutomatically = false;
 	if(action != AUI_RANGER_ACTION_VALUECHANGE)
 		return;
@@ -1228,6 +1239,7 @@ void CityWindow::WorkerSpinnerCallback(aui_Control *control, uint32 action, uint
 
 void CityWindow::GovernorToggle(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if(!s_cityWindow || !s_cityWindow->ValidateCity()) return;
 	if(action != AUI_BUTTON_ACTION_EXECUTE)
 		return;
 
@@ -1239,6 +1251,7 @@ void CityWindow::GovernorToggle(aui_Control *control, uint32 action, uint32 data
 
 void CityWindow::GovernorPriority(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if(!s_cityWindow || !s_cityWindow->ValidateCity()) return;
 	if(action != AUI_DROPDOWN_ACTION_SELECT)
 		return;
 

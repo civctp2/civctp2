@@ -153,6 +153,7 @@ private:
 									 Cookie cookie );
 
 	void SetCity(const Unit & city);
+	bool ValidateCity();
 	void Update();
 	void UpdateBuildTabs();
 	void UpdateBuildTabButtons();
