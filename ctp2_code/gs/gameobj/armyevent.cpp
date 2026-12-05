@@ -67,6 +67,8 @@
 #include "ArmyPool.h"
 #include "CTP2Combat.h"
 #include "net_action.h"
+#include "net_order.h"
+#include "net_info.h"
 #include "MainControlPanel.h"
 #include "gamesounds.h"
 #include "soundmanager.h"
@@ -640,6 +642,16 @@ STDEHANDLER(ArmyGetExpelledOrderEvent)
 	victim = a->GetOwner();
 
 	a->AutoAddOrdersWrongTurn(UNIT_ORDER_EXPEL_TO, NULL, pos, 0);
+
+	// Other clients do not predict the victim's new army IDs.
+	if (g_network.IsHost() && a.IsValid() && a.Num() > 0 && a->RetPos() == pos)
+	{
+		g_network.Block(victim);
+		g_network.Enqueue(new NetOrder(victim, a, UNIT_ORDER_EXPEL_TO, NULL, pos, 0, GEV_MAX));
+		g_network.Enqueue(new NetInfo(NET_INFO_CODE_EXECUTE_ORDERS, a.m_id));
+		g_network.Unblock(victim);
+	}
+
 
 	SlicObject *so = new SlicObject("42UnitExpelled");
 	so->AddCivilisation(player);

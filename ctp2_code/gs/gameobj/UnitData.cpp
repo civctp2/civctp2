@@ -5870,6 +5870,13 @@ void UnitData::ChangeArmy(const Army &army, CAUSE_NEW_ARMY cause)
 		if(cause != CAUSE_NEW_ARMY_INITIAL && cause != CAUSE_NEW_ARMY_REMOTE_UNGROUPING)
 			g_network.Block(m_owner);
 
+		// Expel creates armies while the acting player is blocked.
+		if (cause == CAUSE_NEW_ARMY_EXPELLED)
+		{
+			g_network.Enqueue(army.AccessData());
+			g_network.Enqueue(new NetInfo(NET_INFO_CODE_ADD_ARMY, m_owner, cause, army.m_id, 0));
+		}
+
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_CHANGE_ARMY,
 									  m_id, m_army, army));
 

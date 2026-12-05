@@ -1369,6 +1369,14 @@ void ArmyData::GroupUnit(Unit unit)
 // Ungroup this army into it's constituent units
 void ArmyData::UngroupUnits()
 {
+	// The host sends new army IDs and CHANGE_ARMY for remote owners.
+	// Replaying their creation locally can allocate different IDs; a later
+	// empty NetArmy packet can also erase the predicted membership.
+	if (g_network.IsClient() && !g_network.IsLocalPlayer(m_owner))
+	{
+		return;
+	}
+
 	RemainNumUnits(0);
 }
 
@@ -2674,6 +2682,12 @@ ORDER_RESULT ArmyData::Expel(const MapPoint &point)
 
 			if(foundCity)
 			{
+				// The host supplies canonical groups and their forced move.
+				if (g_network.IsClient() && !g_network.IsLocalPlayer(expelled[i].GetOwner()))
+				{
+					continue;
+				}
+
 				Army newArmy;
 				if(expelled[i].GetArmy().Num() > 1)
 				{
