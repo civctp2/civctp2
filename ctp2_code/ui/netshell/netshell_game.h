@@ -31,7 +31,7 @@
 
 // Should match the value in anet.inf
 // Full feat bitmaps must not be decoded as the old guessed snapshot.
-#define GAMEID 1506
+#define GAMEID 1508
 
 #include "aui_action.h"
 
