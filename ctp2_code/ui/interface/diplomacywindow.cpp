@@ -282,6 +282,31 @@ bool DiplomacyWindow::IsShown()
 	return true;
 }
 
+void DiplomacyWindow::SelectIntelligencePlayer(sint32 player)
+{
+	if (!IsShown())
+		return;
+
+	auto *list = static_cast<ctp2_ListBox *>(aui_Ldl::GetObject(
+		s_dipWindowBlock, "DiplomacyTabs.Intelligence.TabPanel.List"));
+	if (!list)
+		return;
+
+	for (sint32 i = 0; i < list->NumItems(); ++i)
+	{
+		auto *item = static_cast<ctp2_ListItem *>(list->GetItemByIndex(i));
+		if (item->GetUserDataSint32() == player && list->SelectItem(i) == AUI_ERRCODE_OK)
+		{
+			EnableButtons(TRUE, player);
+			return;
+		}
+	}
+
+	if (auto *item = list->GetSelectedItem())
+		list->DeselectItem(item);
+	EnableButtons(FALSE);
+}
+
 void DiplomacyWindow::ShowInitialSections()
 {
 

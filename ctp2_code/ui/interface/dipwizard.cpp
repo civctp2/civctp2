@@ -386,6 +386,15 @@ AUI_ERRCODE DipWizard::Hide()
 	if(!s_dipWizard->m_window)
 		return AUI_ERRCODE_INVALIDPARAM;
 
+	if (!s_dipWizard->m_window->IsHidden() && GetStage() == DIP_WIZ_STAGE_VIEW_PROPOSAL && g_selected_item)
+	{
+		const sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
+		if (m_viewSender == visiblePlayer)
+			DiplomacyWindow::SelectIntelligencePlayer(m_viewRecipient);
+		else if (m_viewRecipient == visiblePlayer)
+			DiplomacyWindow::SelectIntelligencePlayer(m_viewSender);
+	}
+
 	s_dipWizard->m_window->Hide();
 	return g_c3ui->RemoveWindow(s_dipWizard->m_window->Id());
 }
@@ -1686,6 +1695,7 @@ void DipWizard::SendCallback(aui_Control *control, uint32 action, uint32 data, C
 
 		}
 
+		DiplomacyWindow::SelectIntelligencePlayer(prop.receiverId);
 		Diplomat::GetDiplomat(g_selected_item->GetVisiblePlayer()).ExecuteNewProposal(prop);
 	} else {
 
