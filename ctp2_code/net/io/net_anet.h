@@ -9,7 +9,7 @@
 #include "net_array.h"
 #include "pointerlist.h"
 
-#define CIV3_SPECIES 1504
+#define CIV3_SPECIES 1506
 
 enum SESSION_STATE {
 	SESSION_STATE_READY,
