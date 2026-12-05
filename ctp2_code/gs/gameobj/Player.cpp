@@ -3205,6 +3205,10 @@ void Player::AddUsedTransportPoints(sint32 delta)
 	   !wonderutil_GetFreeTradeRoutes(m_builtWonders)) {
 		g_theTradeBids->CancelBidsFrom(m_owner);
 	}
+	if(g_network.IsHost()) {
+		g_network.Enqueue(new NetInfo(NET_INFO_CODE_PLAYER_TRADE_DATA,
+									  m_owner, m_usedTradeTransportPoints, m_tradeTransportPoints));
+	}
 	TradeManager::Notify();
 }
 
