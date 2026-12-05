@@ -1901,8 +1901,9 @@ sint32 Player::GetProjectedCityPublicWorks()
 
 sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOnly)
 {
+	// Franchise surplus goes to public works; it must not also increase city production.
 	const sint32 militaryCost = totalProduction > 0
-		? static_cast<sint32>(m_readiness->GetCost() + 0.0000001) - m_productionFromFranchises
+		? std::max<sint32>(0, static_cast<sint32>(m_readiness->GetCost() + 0.0000001) - m_productionFromFranchises)
 		: 0;
 	double militaryRate = totalProduction > 0
 		? static_cast<double>(militaryCost) / totalProduction
