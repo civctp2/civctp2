@@ -7395,6 +7395,24 @@ bool ArmyData::CheckSpecialUnitMove(const MapPoint &pos)
 
 	Unit city = g_theWorld->GetCell(pos)->GetCity();
 
+	// A path can become occupied after it was planned (fog or stealth).
+	// Nuclear units must stop there like other units, not attack a different
+	// target merely because it is the next step towards the selected one.
+	const Order *order = m_orders->GetHead();
+	if (order && order->m_order == UNIT_ORDER_MOVE &&
+	    order->m_path && order->m_path->GetEnd() != pos && CanNukeCity())
+	{
+		const CellUnitList *units = g_theWorld->GetCell(pos)->UnitArmy();
+		if ((city.IsValid() && city.GetOwner() != m_owner) ||
+		    (units && units->Num() > 0 && units->GetOwner() != m_owner))
+		{
+			CheckWasEnemyVisible(pos);
+			g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_ClearOrders,
+			                       GEA_Army, m_id, GEA_End);
+			return true;
+		}
+	}
+
 	if(city.IsValid())
 	{
 		if(city.GetOwner() != m_owner)
