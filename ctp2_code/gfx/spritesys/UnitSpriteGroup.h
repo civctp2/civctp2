@@ -51,7 +51,10 @@ class aui_Surface;
 class UnitSpriteGroup : public SpriteGroup
 {
 public:
-	UnitSpriteGroup(GROUPTYPE type);
+	UnitSpriteGroup(GROUPTYPE type, bool useMapMovementPose = false);
+
+	bool            UsesMapMovementPose() const { return m_useMapMovementPose; }
+	void            SetBasicMovementFrame(uint16 frame) { m_basicMovementFrame = frame; }
 
 	void			DeallocateStorage(void);
 	void			DeallocateFullLoadAnims(void);
@@ -88,6 +91,9 @@ public:
 							bool directionalAttack);
 
 private:
+	bool            ResolveMapFrame(UNITACTION &action, sint32 &frame, sint32 facing) const;
+	const bool      m_useMapMovementPose;
+	uint16          m_basicMovementFrame;
 	uint16			m_numFirePointsWork;
 	POINT			m_firePointsWork[k_NUM_FIREPOINTS][k_NUM_FACINGS];
 
