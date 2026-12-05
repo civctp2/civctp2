@@ -252,34 +252,45 @@ void TiledMap::DrawLegalMove
 	g_selected_item->GetTopCurItem(pIndex, id, sType);
 
 	const OrderRecord *order = g_controlPanel ? g_controlPanel->GetCurrentOrder() : NULL;
+	const bool unload = g_controlPanel && g_controlPanel->IsUnloadTargeting();
 	if (sType == SELECT_TYPE_LOCAL_ARMY && order &&
 	    g_controlPanel->GetTargetingMode() == CP_TARGETING_MODE_ORDER_PENDING &&
-	    strcmp(order->GetEventName(), "ExpelOrder") == 0)
+	    (unload || strcmp(order->GetEventName(), "ExpelOrder") == 0))
 	{
 		Army army(id);
 		MapPoint target;
-		if (army.IsValid() && GetMouseTilePos(target) && army->RetPos().IsNextTo(target))
+		if (army.IsValid() && GetMouseTilePos(target) && (unload || army->RetPos().IsNextTo(target)))
 		{
 			MapPoint start = army->RetPos();
-			if (TileIsVisible(start.x, start.y) && TileIsVisible(target.x, target.y))
+			if (start != target && TileIsVisible(start.x, start.y) && TileIsVisible(target.x, target.y))
 			{
 				sint32 x1, y1, x2, y2;
 				maputils_MapXY2PixelXY(start.x, start.y, &x1, &y1);
 				maputils_MapXY2PixelXY(target.x, target.y, &x2, &y2);
 				const sint32 xoffset = static_cast<sint32>(k_TILE_PIXEL_WIDTH * m_scale / 2);
 				const sint32 yoffset = static_cast<sint32>(k_TILE_PIXEL_HEIGHT * m_scale);
-				const ORDER_TEST test = army->TestOrderHere(order, target);
+				const ORDER_TEST test = unload
+				                      ? (g_controlPanel->CanUnloadAt(army, target) ? ORDER_TEST_OK : ORDER_TEST_INVALID_TARGET)
+				                      : army->TestOrderHere(order, target);
 				const COLOR color = test == ORDER_TEST_OK ? k_TURN_COLOR_GO
 				                  : test == ORDER_TEST_NO_MOVEMENT ? k_TURN_COLOR_WAIT
 				                  : k_TURN_COLOR_STOP;
 				primitives_ClippedLine16(*pSurface, x1 + xoffset, y1 + yoffset,
 				                        x2 + xoffset, y2 + yoffset,
 				                        g_colorSet->GetColor(color), LF_ANTI_ALIASED);
-				AddDirtyTileToMix(start);
-				AddDirtyTileToMix(target);
+				// Unload previews can span more than the two endpoint tiles.
+				// Restore the whole line, including its antialiased edge.
+				RECT lineRect;
+				lineRect.left = std::min(x1, x2) + xoffset - 1;
+				lineRect.top = std::min(y1, y2) + yoffset - 1;
+				lineRect.right = std::max(x1, x2) + xoffset + 2;
+				lineRect.bottom = std::max(y1, y2) + yoffset + 2;
+				AddDirtyRectToMix(lineRect);
 			}
 			return;
 		}
+		if (unload)
+			return;
 	}
 
 	if (!g_selected_item->GetIsPathing())

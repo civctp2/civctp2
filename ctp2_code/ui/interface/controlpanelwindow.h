@@ -325,6 +325,8 @@ public:
 	uint32  GetTargetingMode() const {return m_targetingMode;}
 
 	const OrderRecord *GetCurrentOrder() const { return m_currentOrder; }
+	bool IsUnloadTargeting() const;
+	bool CanUnloadAt(const Army &army, const MapPoint &pos) const;
 
 	void    ClearTargetingMode();
 

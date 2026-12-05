@@ -1647,11 +1647,38 @@ void ControlPanelWindow::TargetingMode()
 	}
 }
 
+bool ControlPanelWindow::IsUnloadTargeting() const
+{
+	return m_targetingMode == CP_TARGETING_MODE_ORDER_PENDING && m_currentOrder &&
+	       strcmp(m_currentOrder->GetEventName(), "UnloadOrder") == 0;
+}
+
+bool ControlPanelWindow::CanUnloadAt(const Army &army, const MapPoint &pos) const
+{
+	const MapPoint &start = army->RetPos();
+	if (!pos.IsValid() || (pos != start && !start.IsNextTo(pos)))
+		return false;
+
+	CellUnitList cargo;
+	if (!MainControlPanel::GetSelectedCargo(cargo))
+		return army.CanAtLeastOneCargoUnloadAt(pos, true);
+
+	for (sint32 i = 0; i < cargo.Num(); ++i)
+	{
+		const Unit passenger = cargo[i];
+		const Unit &transport = passenger.GetTransport();
+		if (transport.IsValid() && transport.GetArmy() == army &&
+		    transport->CanThisCargoUnloadAt(passenger, pos, true, true))
+			return true;
+	}
+	return false;
+}
+
 void ControlPanelWindow::OrderDeliveryUpdate()
 {
 	MapPoint pos;
 
-	g_tiledMap->GetMouseTilePos(pos);
+	const bool hasTarget = g_tiledMap->GetMouseTilePos(pos);
 
 	if(m_currentOrder==NULL)
 		ClearTargetingMode();
@@ -1668,6 +1695,15 @@ void ControlPanelWindow::OrderDeliveryUpdate()
 
 	if(data==NULL)
 	{
+		specialAttackWindow_DisplayData(pos, -1);
+		return;
+	}
+
+	if (IsUnloadTargeting())
+	{
+		g_cursorManager->SetCursor(!hasTarget || CursorOverControlPanel() ? CURSORINDEX_DEFAULT :
+		                          CanUnloadAt(army, pos) ? Order::GetCursor(m_currentOrder)
+		                                                : Order::GetInvalidCursor(m_currentOrder));
 		specialAttackWindow_DisplayData(pos, -1);
 		return;
 	}
@@ -1830,6 +1866,27 @@ bool ControlPanelWindow::OrderDeliveryClick(const MapPoint &pos)
 	{
 		ClearTargetingMode();
 		return false;
+	}
+
+	if (IsUnloadTargeting())
+	{
+		if (CanUnloadAt(army, pos))
+		{
+			CellUnitList cargo;
+			if (MainControlPanel::GetSelectedCargo(cargo))
+			{
+				for (sint32 i = 0; i < cargo.Num(); ++i)
+					cargo[i].SetFlag(k_UDF_TEMP_TRANSPORT_SELECT);
+			}
+			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_UnloadOrder,
+			                       GEA_Army, army.m_id, GEA_MapPoint, pos, GEA_End);
+		}
+		else
+		{
+			g_soundManager->AddGameSound(GAMESOUNDS_ILLEGAL_SPECIAL);
+		}
+		ClearTargetingMode();
+		return true;
 	}
 
 	ORDER_TEST test=army->TestOrderHere(m_currentOrder,pos);
