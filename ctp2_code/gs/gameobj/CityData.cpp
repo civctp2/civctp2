@@ -8986,13 +8986,13 @@ void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta)
 
 	AdjustSizeIndices();
 
-	if(g_network.IsHost())
+	if(g_network.IsHost() && delta != 0)
 	{
 		g_network.Block(m_owner);
 		g_network.Enqueue(this);
 		g_network.Unblock(m_owner);
 	}
-	else if(g_network.IsClient())
+	else if(g_network.IsClient() && delta != 0)
 	{
 		if(this == m_home_city.CD())
 		{

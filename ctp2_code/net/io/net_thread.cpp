@@ -231,9 +231,10 @@ void NetThread::Run()
 	while(!m_exit) {
 //		std::this_thread::sleep_for(std::chrono::microseconds(100));
 #ifdef WIN32
-		Sleep(100);
+		// Keep reliable packet bursts moving between acknowledgements.
+		Sleep(10);
 #else
-		usleep(100 * 1000);
+		usleep(10 * 1000);
 #endif
 		if(m_anet) {
 			if(m_dp) {
