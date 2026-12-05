@@ -4122,49 +4122,42 @@ bool UnitData::HasForceField() const
 
 bool UnitData::StoppedBySpies(const Unit &c)
 {
-	SlicObject	*so ;
-	MapPoint pos;
-	c.GetPos(pos);
-	Cell *cell = g_theWorld->GetCell(pos);
+	const sint32 owner = c.GetOwner();
+	Cell *cell = g_theWorld->GetCell(c.RetPos());
+	const sint32 n = cell->GetNumUnits();
 
-	sint32 n = cell->GetNumUnits();
-
-	for (sint32 i = 0; i < n; i++)
+	// The Agency provides one city-wide check, even without a garrison.
+	bool stopped = wonderutil_GetSpiesEverywhere(g_player[owner]->GetBuiltWonders()) &&
+	               g_rand->Next(100) < 50;
+	for (sint32 i = 0; i < n && !stopped; ++i)
 	{
 		double chance = 0.0;
 		cell->AccessUnit(i).GetDBRec()->GetDefendAgainstSpies(chance);
-
-		if (wonderutil_GetSpiesEverywhere(g_player[c.GetOwner()]->GetBuiltWonders()))
-		{
-			chance = std::max<double>(0.5, chance);
-		}
-
-		if(chance > 0.001)
-		{
-			if(g_rand->Next(100) <= static_cast<sint32>(chance * 100.0))
-			{
-				DPRINTF(k_DBG_GAMESTATE, ("Spy was stopped by spies stationed in city\n"));
-				so = new SlicObject("10zStoppedBySpies") ;
-				so->AddRecipient(c.GetOwner()) ;
-				so->AddCivilisation(m_owner) ;
-				so->AddCity(c) ;
-				so->AddUnitRecord(m_type);
-				g_slicEngine->Execute(so) ;
-
-				so = new SlicObject("11zStoppedBySpies") ;
-				so->AddRecipient(m_owner) ;
-				so->AddCivilisation(c.GetOwner()) ;
-				so->AddCity(c) ;
-				so->AddUnitRecord(m_type);
-				g_slicEngine->Execute(so) ;
-				Unit me(m_id);
-				me.Kill(CAUSE_REMOVE_ARMY_DIED_IN_SPYING, -1);
-
-				return true;
-			}
-		}
+		stopped = chance > 0.001 && g_rand->Next(100) <= static_cast<sint32>(chance * 100.0);
 	}
-	return false;
+	if (!stopped)
+		return false;
+
+	SlicObject *so;
+	DPRINTF(k_DBG_GAMESTATE, ("Spy was stopped by spies stationed in city\n"));
+	so = new SlicObject("10zStoppedBySpies") ;
+	so->AddRecipient(c.GetOwner()) ;
+	so->AddCivilisation(m_owner) ;
+	so->AddCity(c) ;
+	so->AddUnitRecord(m_type);
+	g_slicEngine->Execute(so) ;
+
+	so = new SlicObject("11zStoppedBySpies") ;
+	so->AddRecipient(m_owner) ;
+	so->AddCivilisation(c.GetOwner()) ;
+	so->AddCity(c) ;
+	so->AddUnitRecord(m_type);
+	g_slicEngine->Execute(so) ;
+	Unit me(m_id);
+	me.Kill(CAUSE_REMOVE_ARMY_DIED_IN_SPYING, -1);
+
+
+	return true;
 }
 
 //----------------------------------------------------------------------------
