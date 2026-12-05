@@ -2264,6 +2264,21 @@ SpriteFile::DeCompressData_Default(void *Data, size_t CompressedLen, size_t Actu
 {
   uint8 *ReturnVal = new uint8[ActualLen];
 
+  if (ActualLen > CompressedLen)
+  {
+	// SPRDATA_REGULAR means uncompressed, so ActualLen should always
+	// equal CompressedLen - a corrupt/truncated sprite file can claim
+	// a larger decompressed size than the data it actually shipped,
+	// which would read past Data (only CompressedLen bytes) here.
+	DPRINTF(k_DBG_FIX,
+		("SpriteFile::DeCompressData_Default: decompressed size %u exceeds compressed size %u - file %s\n",
+		 static_cast<unsigned>(ActualLen), static_cast<unsigned>(CompressedLen), m_filename));
+	Assert(ActualLen <= CompressedLen);
+	memcpy((void *)ReturnVal,Data,CompressedLen);
+	memset((void *)(ReturnVal + CompressedLen), 0, ActualLen - CompressedLen);
+	return ReturnVal;
+  }
+
   memcpy((void *)ReturnVal,Data,ActualLen);
 
   return ReturnVal;
@@ -2402,15 +2417,29 @@ SpriteFile::DeCompressData_LZW1(void *Data, size_t CompressedLen, size_t ActualL
 
  uint16 controlbits=0, control=0;
  uint8 *p_src=p_src_first+LZW1_FLAG_BYTES, *p_dst=p_dst_first,
-       *p_src_post=p_src_first+src_len;
+       *p_src_post=p_src_first+src_len,
+       *p_dst_post=p_dst_first+ActualLen;
 
  if (*p_src_first==LZW1_FLAG_COPY)
  {
-	memcpy(p_dst_first,p_src_first+LZW1_FLAG_BYTES,src_len-LZW1_FLAG_BYTES);
+	size_t copyLen = src_len-LZW1_FLAG_BYTES;
+	if (copyLen > ActualLen)
+	{
+		// A corrupt/truncated sprite file's raw-copy length can exceed
+		// its own header's decompressed size - copying the full amount
+		// anyway would write past ReturnVal and corrupt whatever heap
+		// object is allocated right after it.
+		DPRINTF(k_DBG_FIX,
+			("SpriteFile::DeCompressData_LZW1: raw copy length %u exceeds decompressed size %u - file %s\n",
+			 static_cast<unsigned>(copyLen), static_cast<unsigned>(ActualLen), m_filename));
+		Assert(copyLen <= ActualLen);
+		copyLen = ActualLen;
+	}
+	memcpy(p_dst_first,p_src_first+LZW1_FLAG_BYTES,copyLen);
   	return ReturnVal;
  }
 
- while (p_src<p_src_post)
+ while (p_src<p_src_post && p_dst<p_dst_post)
  {
 	subloops++;
 
@@ -2432,7 +2461,7 @@ SpriteFile::DeCompressData_LZW1(void *Data, size_t CompressedLen, size_t ActualL
 		offset+=*p_src++&0xFF;
 		uint8 * p       = p_dst-offset;
 
-		while (len--)
+		while (len-- && p_dst<p_dst_post)
 			*p_dst++=*p++;
 	}
     else
@@ -2442,6 +2471,19 @@ SpriteFile::DeCompressData_LZW1(void *Data, size_t CompressedLen, size_t ActualL
 	controlbits--;
  }
 
+ if (p_src<p_src_post)
+ {
+	// The compressed stream still had data once ReturnVal (sized to the
+	// file header's claimed decompressed size) was full - a corrupt or
+	// truncated sprite file decoded to more bytes than it said it would.
+	// Without the p_dst<p_dst_post bound above, this loop would keep
+	// writing past ReturnVal's end and corrupt whatever heap object
+	// happens to be allocated right after it.
+	DPRINTF(k_DBG_FIX,
+		("SpriteFile::DeCompressData_LZW1: decompressed output exceeds the expected size %u - file %s\n",
+		 static_cast<unsigned>(ActualLen), m_filename));
+	Assert(FALSE);
+ }
 
  return ReturnVal;
 }
