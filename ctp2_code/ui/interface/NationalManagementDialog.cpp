@@ -129,6 +129,15 @@ static const sint32 k_NMD_SPEC_COMBAT_UNITS = 9;
 
 NationalManagementDialog *g_nationalManagementDialog = NULL;
 
+// A selected row can outlive its city or a change of ownership.
+static CityData *GetOwnedCityData(const Unit &city)
+{
+	if (!city.IsValid() || !city.IsCity() || city.GetOwner() != g_selected_item->GetVisiblePlayer()) {
+		return NULL;
+	}
+	return city.GetCityData();
+}
+
 void NationalManagementDialog::Open()
 {
 
@@ -335,7 +344,8 @@ void NationalManagementDialog::Hide()
 
 void NationalManagementDialog::UpdateCity(const Unit & city)
 {
-	if (g_nationalManagementDialog) {
+	// Open rebuilds the city lists after the manager has been hidden.
+	if (IsShown()) {
 		NationalManagementDialog * dialog = g_nationalManagementDialog;
 		for (sint32 i = 0; i < dialog->m_statusList->NumItems(); i++) {
 			Unit listCity = GetCityAtIndex(dialog->m_statusList, i);
@@ -558,8 +568,12 @@ void NationalManagementDialog::UpdateRushBuy()
 
 	for(uint32 selectIndex = 0; selectIndex < selectedList->L(); selectIndex++)
 	{
-		CityData * cityData = GetCityAtIndex(m_statusList, selectedList->GetAtIndex(selectIndex)).GetCityData();
-		sint32 const cost = cityData ? cityData->GetOvertimeCost() : 0;
+		Unit city = GetCityAtIndex(m_statusList, selectedList->GetAtIndex(selectIndex));
+		CityData *cityData = GetOwnedCityData(city);
+		if (!cityData) {
+			continue;
+		}
+		sint32 const cost = cityData->GetOvertimeCost();
 		if ((cost <= 0) ||
 		    (cityData->GetBuildQueue()->GetLen() == 0) ||
 		    cityData->AlreadyBoughtFront() ||
@@ -1420,7 +1434,10 @@ void NationalManagementDialog::RushBuyButtonActionCallback(aui_Control *control,
 			selectedList->GetAtIndex(selectIndex)));
 
 		Unit city(item->GetUserDataUint32());
-		CityData * cityData = city.GetCityData();
+		CityData *cityData = GetOwnedCityData(city);
+		if (!cityData) {
+			continue;
+		}
 		if (!cityData->AlreadyBoughtFront() && city.GetOwner() == g_selected_item->GetCurPlayer()) {
 			cityData->AddBuyFront();
 		}
