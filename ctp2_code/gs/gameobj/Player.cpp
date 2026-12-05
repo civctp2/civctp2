@@ -1604,6 +1604,20 @@ bool Player::RemoveCityReferenceFromPlayer(const Unit &killme,  CAUSE_REMOVE_CIT
 		m_first_city = TRUE;
 	}
 
+	// A captured city of 1 pop loses its last pop and is destroyed right
+	// away (CAPTURE_KILL_POP_CHANCE). If it was the first city of a
+	// civilisation without cities (it has not settled yet), the civilisation
+	// has still not had a city of its own: it stays in the game with its
+	// settlers and units instead of being out like one that lost its cities.
+	if (m_all_cities->Num() < 1
+	 &&  m_maxCityCount <= 1
+	 &&  cause == CAUSE_REMOVE_CITY_NO_PEOPLE
+	 &&  killme.IsValid()
+	 &&  killme.CD()->CapturedThisTurn()
+	){
+		m_first_city = TRUE;
+	}
+
 	MapAnalysis::GetMapAnalysis().CalcEmpireCenter(m_owner);
 
 	GameOverCheck(killedBy);

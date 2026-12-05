@@ -1,0 +1,113 @@
+// A civilisation that is out of the game in its own turn does not take the
+// next player's turn with it.
+//
+// When a player was out of the game during its own turn (e.g. its last city
+// lost its last pop), SelectedItem::RemovePlayer made the next player the
+// current one, and NewTurnCount::StartNextPlayer then went on to the player
+// after that: the next player lost its turn. Seen in scenario tests as the
+// new round coming right after player 1's turn (TestTurn came twice with
+// the same round).
+//
+// Setup: player 1 has one city of 1 pop and no units. In player 1's move
+// phase of round 2 the city loses its pop (Event:KillPop): the city is
+// destroyed and player 1 is out of the game. Player 2 must still have its
+// turn in every round, that one included.
+// Both players are human (DetachRobot): nothing else moves.
+
+int_t E;                // the player out of the game: player 1
+int_t O;                // the next player: player 2
+city_t LAST_CITY;       // player 1's city
+int_t ORDER;            // 1: player 1's city loses its pop in player 1's next move phase
+int_t STAGE;            // what the next TestTurn does
+int_t TURNS;            // turns player 2 began
+int_t LAST_TURNS;       // TURNS at the last TestTurn
+int_t LAST_ROUND;       // the last TestTurn's round
+
+HandleEvent(BeginTurn) 'ScenTestOwnTurnCount' post {
+	int_t who;
+
+	who = player[0];
+	if (who == O) {
+		TURNS = TURNS + 1;
+	}
+}
+
+HandleEvent(StartMovePhase) 'ScenTestOwnTurnOrders' post {
+	int_t who;
+
+	who = player[0];
+	if (who == E && ORDER == 1) {
+		if (CityIsValid(LAST_CITY)) {
+			Event:KillPop(LAST_CITY);
+		}
+		ORDER = 0;
+	}
+}
+
+// Removes all units of the player; returns how many are left
+int_f KillAllUnits(int_t who)
+{
+	int_t i;
+	int_t n;
+	unit_t u;
+
+	player[0] = who;
+	n = player[0].units;
+	for (i = n - 1; i >= 0; i = i - 1) {
+		GetUnitByIndex(who, i, u);
+		if (u.valid) {
+			KillUnit(u);
+		}
+	}
+	player[0] = who;
+	return player[0].units;
+}
+
+void_f TestSetup()
+{
+	unit_t u;
+	location_t loc;
+	city_t c;
+
+	E = 1;
+	O = 2;
+	ORDER = 0;
+	STAGE = 1;
+	TURNS = 0;
+	LAST_TURNS = 0;
+	LAST_ROUND = 0;
+	DetachRobot(E);
+	DetachRobot(O);
+	AddGold(E, 1000);
+	AddGold(O, 1000);
+
+	GetUnitByIndex(E, 0, u);
+	loc = u.location;
+	TestCheck(CreateCity(E, loc, 0, LAST_CITY), "setup: player %d has a city", E);
+	TestCheck(KillAllUnits(E) == 0, "setup: player %d has no units", E);
+	GetUnitByIndex(O, 0, u);
+	loc = u.location;
+	TestCheck(CreateCity(O, loc, 0, c), "setup: player %d has a city", O);
+}
+
+void_f TestTurn(int_t round)
+{
+	TestLog("round %d: stage %d, player %d alive %d, player %d began %d turns (%d at the last round)",
+	        round, STAGE, E, IsPlayerAlive(E), O, TURNS, LAST_TURNS);
+	TestCheck(round == LAST_ROUND + 1, "TestTurn comes once per round (round %d after %d)", round, LAST_ROUND);
+	LAST_ROUND = round;
+
+	if (STAGE == 1) {
+		TestCheck(CityIsValid(LAST_CITY) && LAST_CITY.population == 1, "setup: player %d's city has 1 pop", E);
+		ORDER = 1;
+		STAGE = 2;
+	} elseif (STAGE == 2) {
+		TestCheck(!IsPlayerAlive(E), "player %d lost its city in its turn and is out of the game", E);
+		TestCheck(TURNS == LAST_TURNS + 1, "player %d had its turn in that round (%d turns, %d before)", O, TURNS, LAST_TURNS);
+		STAGE = 3;
+	} elseif (STAGE == 3) {
+		TestCheck(TURNS == LAST_TURNS + 1, "player %d had its turn in the next round (%d turns, %d before)", O, TURNS, LAST_TURNS);
+		TestFinish();
+	}
+	LAST_TURNS = TURNS;
+}

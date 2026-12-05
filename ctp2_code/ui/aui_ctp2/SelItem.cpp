@@ -947,11 +947,6 @@ void SelectedItem::RemovePlayer(PLAYER_INDEX p)
 	Assert(PLAYER_INDEX_0 <= p);
 	Assert(p < k_MAX_PLAYERS);
 
-	if(m_current_player == p)
-	{
-		NextPlayer();
-	}
-
 	for(sint32 i=0; i<k_MAX_PLAYERS; i++)
 	{
 		if(m_next_player[i] == p )
@@ -963,6 +958,15 @@ void SelectedItem::RemovePlayer(PLAYER_INDEX p)
 				g_keypress_stop_player = m_next_player[i];
 			}
 			m_next_player[p] = PLAYER_INDEX_INVALID;
+
+			if(m_current_player == p)
+			{
+				// A player out of the game in its own turn (its turn is ending):
+				// the player before it becomes the current one, so that the next
+				// NextPlayer() goes on with the player after it. Going to that
+				// player right away made it lose its turn.
+				SetCurPlayer(PLAYER_INDEX(i));
+			}
 			break;
 		}
 	}

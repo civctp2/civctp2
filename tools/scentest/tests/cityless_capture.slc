@@ -1,0 +1,147 @@
+// A civilisation without cities (it has not settled yet) captures a city of
+// 1 pop: the city is destroyed, and the civilisation stays in the game with
+// its settlers.
+//
+// Capturing a city kills one of its pop (CAPTURE_KILL_POP_CHANCE 1.0), so
+// the captured 1-pop city is destroyed in the attacker's hands. For a
+// civilisation that had no city yet, the captured city counted as its
+// first one (Player::AddCityReferenceToPlayer), and losing it right away
+// made it a civilisation that has lost all its cities: out of the game,
+// settlers and all (Player::CheckPlayerDead). Seen in a scenario test as
+// the game ending with exit code -1: player 1 was out, and the test's
+// AtWarWith(1, 2) then crashed (see last_city_capture).
+//
+// Setup: player 1 (at war with player 2) has its settlers and no city, and
+// a Marine next to an empty city of 1 pop of player 2; player 2 has a
+// second city. The Marine walks into the 1-pop city: the city must be
+// gone, player 1 must still be in the game with its settlers and the
+// Marine, and the game must go on. Then player 1 gets a city where its
+// settlers stand: it must still be able to have cities.
+// Both players are human (DetachRobot): nothing else moves. Orders are given
+// in player 1's move phase (StartMovePhase), when they are carried out.
+
+int_t P;                // the attacker
+int_t E;                // the defender
+location_t CITY_TILE;   // player 2's 1-pop city
+unit_t WALKER;          // player 1's Marine next to it
+unit_t SETTLER;         // player 1's settlers
+int_t ORDER;            // 1: walk into the city in player 1's next move phase
+int_t STAGE;            // what the next TestTurn does
+int_t LAST_ROUND;       // the last TestTurn's round
+
+int_f OwnerAt(location_t loc)
+{
+	city_t c;
+
+	if (GetCityByLocation(loc, c)) {
+		return c.owner;
+	}
+	return -1;
+}
+
+// 1 if the unit is valid and next to loc on land
+int_f NextTo(unit_t u, location_t loc)
+{
+	int_t d;
+	location_t n;
+	location_t at;
+
+	if (!u.valid) {
+		return 0;
+	}
+	at = u.location;
+	for (d = 0; d < 8; d = d + 1) {
+		GetNeighbor(loc, d, n);
+		if (n.x == at.x && n.y == at.y && !IsWater(n)) {
+			return 1;
+		}
+	}
+	return 0;
+}
+
+HandleEvent(StartMovePhase) 'ScenTestCitylessOrders' post {
+	army_t a;
+	int_t who;
+
+	who = player[0];         // the player whose move phase starts
+	if (who == P && ORDER == 1) {
+		GetArmyFromUnit(WALKER, a);
+		Event:MovePathOrder(a, CITY_TILE);
+	}
+	if (who == P) {
+		ORDER = 0;
+	}
+}
+
+void_f TestSetup()
+{
+	location_t loc;
+	city_t c;
+	city_t other;
+
+	P = 1;
+	E = 2;
+	ORDER = 0;
+	STAGE = 1;
+	LAST_ROUND = 0;
+	DetachRobot(P);
+	DetachRobot(E);
+	Event:ContactMade(P, E);
+	Event:ContactMade(E, P);
+	AddGold(P, 1000);
+	AddGold(E, 1000);
+
+	GetUnitByIndex(P, 0, SETTLER);
+	loc = SETTLER.location;
+	TestCheck(PlayerCityCount(P) == 0 && SETTLER.valid, "setup: player %d has settlers and no city", P);
+	if (CreateCity(E, loc, 6, c)) {
+		CITY_TILE = c.location;
+		CreateUnit(P, UnitDB(UNIT_MARINE), CITY_TILE, 1, WALKER);
+	}
+	TestCheck(NextTo(WALKER, CITY_TILE), "setup: a city of player %d at %d,%d with a Marine of player %d next to it",
+	          E, CITY_TILE.x, CITY_TILE.y, P);
+	if (CreateCity(E, loc, 10, other)) {
+		AddPops(other, 2);
+	}
+	TestCheck(PlayerCityCount(E) == 2, "setup: player %d has a second city", E);
+	if (!NextTo(WALKER, CITY_TILE)) {
+		TestFinish();
+	}
+}
+
+void_f TestTurn(int_t round)
+{
+	city_t c;
+	location_t loc;
+
+	TestLog("round %d: stage %d, city owner %d, player %d alive %d cities %d, player %d cities %d",
+	        round, STAGE, OwnerAt(CITY_TILE), P, IsPlayerAlive(P), PlayerCityCount(P), E, PlayerCityCount(E));
+	TestCheck(round == LAST_ROUND + 1, "TestTurn comes once per round (round %d after %d)", round, LAST_ROUND);
+	LAST_ROUND = round;
+
+	if (STAGE == 1) {
+		DeclareWar(P, E);
+		STAGE = 2;
+	} elseif (STAGE == 2) {
+		TestCheck(AtWarWith(P, E), "setup: players %d and %d are at war", P, E);
+		GetCityByLocation(CITY_TILE, c);
+		TestCheck(OwnerAt(CITY_TILE) == E && c.population == 1 && GetUnitsAtLocation(CITY_TILE) == 0,
+		          "setup: player %d's city is empty and has %d pop", E, c.population);
+		ORDER = 1;
+		STAGE = 3;
+	} elseif (STAGE == 3) {
+		TestCheck(OwnerAt(CITY_TILE) == -1, "the captured 1-pop city is destroyed (owner %d)", OwnerAt(CITY_TILE));
+		TestCheck(IsPlayerAlive(P), "player %d, without a city of its own, is still in the game", P);
+		TestCheck(SETTLER.valid && WALKER.valid, "player %d keeps its settlers and the Marine", P);
+		TestCheck(IsPlayerAlive(E) && PlayerCityCount(E) == 1, "player %d has its other city (%d)", E, PlayerCityCount(E));
+		if (IsPlayerAlive(P) && SETTLER.valid) {
+			loc = SETTLER.location;
+			CreateCity(P, loc, 0, c);
+		}
+		STAGE = 4;
+	} elseif (STAGE == 4) {
+		TestCheck(IsPlayerAlive(P) && PlayerCityCount(P) == 1, "control: player %d founds its first city (%d)",
+		          P, PlayerCityCount(P));
+		TestFinish();
+	}
+}

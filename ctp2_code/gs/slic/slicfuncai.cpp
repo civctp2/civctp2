@@ -1223,6 +1223,7 @@ SFN_ERROR Slic_AtWarWith::Call(SlicArgList *args)
 		return SFN_ERROR_TYPE_ARGS;
 
     m_result.m_int =    (player != foreigner)
+                     && g_player[player]  // a player out of the game is at war with nobody
                      && g_player[player]->HasWarWith(foreigner);
 
 	return SFN_ERROR_OK;
@@ -1773,7 +1774,7 @@ SFN_ERROR Slic_GetRelativeStrength::Call(SlicArgList *args)
 	if(!args->GetPlayer(argNum++, foreigner))
 		return SFN_ERROR_TYPE_ARGS;
 
-	m_result.m_int = g_player[player]->GetRelativeStrength(foreigner);
+	m_result.m_int = g_player[player] ? g_player[player]->GetRelativeStrength(foreigner) : 0;
 
     DPRINTF(k_DBG_SLIC, ("Slic_GetRelativeStrength:player %d, foreigner %d, returns %d\n",player,foreigner, m_result.m_int));
 
