@@ -658,7 +658,7 @@ void UnitControlPanel::UpdateOrderButtons()
 	Army army = GetSelectedArmy();
 	if ((m_lastSelectionUnit == m_armySelectionUnit) && (army.m_id == m_lastSelectedArmy.m_id)
 		&& ((army.IsValid() && army.Num() == m_lastSelectedArmyCount)
-			|| (!army.IsValid() && !m_lastSelectedArmy.IsValid())))
+			|| (!army.IsValid() && m_lastSelectedArmyCount == 0)))
 	{
 		return;
 	}
