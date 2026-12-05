@@ -86,6 +86,7 @@ public:
 	void FillCivList(SaveInfo *info);
 
 	void GetPowerGraph(SaveInfo *info);
+	static void GetAutoSavePowerGraph(SaveInfo *info);
 	void GetRadarMap(SaveInfo *info);
 
 	void SetPowerGraph(SaveInfo *info);
@@ -135,6 +136,7 @@ public:
 
 private:
 	bool        CreateSaveInfoIfNeeded(SaveInfo *& info);
+	static void CapturePowerGraph(SaveInfo *info, sint32 width, sint32 height);
 
 	uint32			 m_type;
 	aui_StringTable *m_nameString;

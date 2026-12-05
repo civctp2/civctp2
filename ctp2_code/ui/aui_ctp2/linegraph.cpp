@@ -616,7 +616,7 @@ void LineGraph::GenrateGraph(sint32     &infoXCount,
 		}
 	}
 
-	sint32* color = new sint32[infoYCount + g_deadPlayer->GetCount()];
+	std::unique_ptr<sint32[]> color(new sint32[infoYCount + g_deadPlayer->GetCount()]);
 
 	infoYCount = 0;
 
@@ -696,9 +696,7 @@ void LineGraph::GenrateGraph(sint32     &infoXCount,
 
 	Assert(playerCount == infoYCount);
 
-	SetLineData(infoYCount, infoXCount, (*infoGraphData), color);
+	SetLineData(infoYCount, infoXCount, (*infoGraphData), color.get());
 	SetGraphBounds(minRound, curRound, minPower, maxPower);
 	RenderGraph();
-
-	delete color;
 }

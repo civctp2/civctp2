@@ -40,6 +40,7 @@
 
 #include "aui.h"
 #include "aui_ldl.h"
+#include "ldl_data.hpp"
 #include "aui_control.h"
 #include "aui_surface.h"
 #include "aui_uniqueid.h"
@@ -68,6 +69,8 @@
 #include "pixelutils.h"
 #include "SelItem.h"                // g_selected_item
 #include "TurnYearStatus.h"
+
+#include <memory>
 
 extern C3UI							*g_c3ui;
 extern sint32						g_is565Format;
@@ -516,57 +519,61 @@ void LoadSaveWindow::CleanUpSaveInfo( void )
 
 void LoadSaveWindow::GetPowerGraph(SaveInfo *info)
 {
-	AUI_ERRCODE	    errcode = AUI_ERRCODE_OK;
-	sint32 const    width   = m_powerTabImage->Width();
-	sint32 const    height  = m_powerTabImage->Height();
-	LineGraph *     myGraph = new LineGraph(&errcode, aui_UniqueId(), 0, 0, width, height);
+	CapturePowerGraph(info, m_powerTabImage->Width(), m_powerTabImage->Height());
+}
 
-	myGraph->EnableYLabel(FALSE);
-	myGraph->EnableYNumber(FALSE);
-	myGraph->EnablePrecision(FALSE);
-
-	double **   graphData = NULL;
-	sint32		xCount, yCount;
-
-	myGraph->GenrateGraph(xCount, yCount, &graphData, kRankingOverall);
-	if(yCount <= 0) return;
-
-	if (info->powerGraphWidth > 0 &&
-		info->powerGraphHeight > 0)
+void LoadSaveWindow::GetAutoSavePowerGraph(SaveInfo *info)
+{
+	ldl_datablock *block =
+	    aui_Ldl::FindDataBlock("LoadSaveWindow.LoadTabGroup.InfoTab.pane.InfoImage");
+	if (block)
 	{
-		delete [] info->powerGraphData;
+		CapturePowerGraph(info, block->GetInt(k_AUI_LDL_HABSSIZE),
+		                        block->GetInt(k_AUI_LDL_VABSSIZE));
 	}
+}
 
-	info->powerGraphWidth   = width;
-	info->powerGraphHeight  = height;
-	info->powerGraphData    = new Pixel16[width*height];
+void LoadSaveWindow::CapturePowerGraph(SaveInfo *info, sint32 width, sint32 height)
+{
+	if (width <= 0 || height <= 0) return;
 
-	aui_Surface *   surf = myGraph->GetGraphSurface();
-	Pixel16	*       buffer;
-	if (surf->Lock(NULL, (LPVOID *)&buffer, 0) != AUI_ERRCODE_OK) return;
+	AUI_ERRCODE errcode = AUI_ERRCODE_OK;
+	LineGraph graph(&errcode, aui_UniqueId(), 0, 0, width, height);
+	aui_Surface *surface = graph.GetGraphSurface();
+	if (errcode != AUI_ERRCODE_OK || !surface) return;
 
-	Pixel16 *   graphDataPtr    = info->powerGraphData;
-	sint32      halfPitch       = surf->Pitch() / 2;
+	graph.EnableYLabel(FALSE);
+	graph.EnableYNumber(FALSE);
+	graph.EnablePrecision(FALSE);
 
-	for (sint32 i = 0; i < height; i++)
-	{
-		Pixel16 *   bufferDataPtr = buffer + i * halfPitch;
-		memcpy(graphDataPtr, bufferDataPtr, width * sizeof(Pixel16));
-		graphDataPtr += width;
-	}
-
-	surf->Unlock(buffer);
-
-	delete myGraph;
-
+	double **graphData = NULL;
+	sint32 xCount, yCount;
+	graph.GenrateGraph(xCount, yCount, &graphData, kRankingOverall);
 	if (graphData)
 	{
-		for (int i = 0; i < yCount; i++)
+		for (sint32 i = 0; i < yCount; ++i)
 		{
 			delete [] graphData[i];
 		}
 		delete [] graphData;
 	}
+	if (yCount <= 0) return;
+
+	std::unique_ptr<Pixel16[]> pixels(new Pixel16[width * height]);
+	Pixel16 *buffer;
+	if (surface->Lock(NULL, (LPVOID *)&buffer, 0) != AUI_ERRCODE_OK) return;
+
+	const sint32 pitch = surface->Pitch() / sizeof(Pixel16);
+	for (sint32 row = 0; row < height; ++row)
+	{
+		memcpy(pixels.get() + row * width, buffer + row * pitch, width * sizeof(Pixel16));
+	}
+	surface->Unlock(buffer);
+
+	delete [] info->powerGraphData;
+	info->powerGraphWidth = width;
+	info->powerGraphHeight = height;
+	info->powerGraphData = pixels.release();
 }
 
 void LoadSaveWindow::GetRadarMap(SaveInfo *info)
@@ -616,61 +623,31 @@ void LoadSaveWindow::GetRadarMap(SaveInfo *info)
 
 void LoadSaveWindow::SetPowerGraph(SaveInfo *info)
 {
-	aui_Image * image = m_powerTabImage->GetImage();
-	Assert( image != NULL );
-	if (image == NULL) return;
+	aui_Image *image = m_powerTabImage->GetImage();
+	Assert(image != NULL);
+	if (!image) return;
 
-	RECT rect =
+	aui_Surface *surface = image->TheSurface();
+	aui_Surface *background = m_powerTabImageBackup->TheSurface();
+	RECT rect = { 0, 0, background->Width(), background->Height() };
+	g_c3ui->TheBlitter()->Blt(surface, 0, 0, background, &rect, k_AUI_BLITTER_FLAG_COPY);
+	m_powerTabImage->ShouldDraw();
+
+	if (!info || !info->powerGraphData) return;
+
+	const sint32 width = info->powerGraphWidth;
+	const sint32 height = info->powerGraphHeight;
+	if (width <= 0 || width > surface->Width() ||
+	    height <= 0 || height > surface->Height()) return;
+
+	Pixel16 *buffer;
+	if (surface->Lock(NULL, (LPVOID *)&buffer, 0) != AUI_ERRCODE_OK) return;
+
+	const sint32 pitch = surface->Pitch() / sizeof(Pixel16);
+	for (sint32 row = 0; row < height; ++row)
 	{
-		0,
-		0,
-		m_powerTabImageBackup->TheSurface()->Width(),
-		m_powerTabImageBackup->TheSurface()->Height()
-	};
-
-	if ( !info )
-	{
-		g_c3ui->TheBlitter()->Blt(
-			m_powerTabImage->GetImage()->TheSurface(),
-			0, 0,
-			m_powerTabImageBackup->TheSurface(),
-			&rect,
-			k_AUI_BLITTER_FLAG_COPY );
-
-		m_powerTabImage->ShouldDraw();
-
-		return;
+		memcpy(buffer + row * pitch, info->powerGraphData + row * width, width * sizeof(Pixel16));
 	}
-
-	sint32 height = info->powerGraphHeight;
-	sint32 width = info->powerGraphWidth;
-
-	Assert( width <= rect.right );
-	if ( width > rect.right ) return;
-	Assert( height <= rect.bottom );
-	if ( height > rect.bottom ) return;
-
-	aui_Surface	*   surface = image->TheSurface();
-	Pixel16 *       buffer;
-
-	if (surface->Lock(NULL, (LPVOID *)&buffer, 0) != AUI_ERRCODE_OK)
-	{
-		delete surface;
-		delete image;
-		return;
-	}
-
-	Pixel16 *   radarDataPtr = info->powerGraphData;
-	sint32      pitch = surface->Pitch();
-
-	for (sint32 i = 0; i < height; i++)
-	{
-		Pixel16 * bufferDataPtr = buffer + i * (pitch/2);
-		memcpy(bufferDataPtr, radarDataPtr, width * sizeof(Pixel16));
-
-		radarDataPtr += width;
-	}
-
 	surface->Unlock(buffer);
 }
 

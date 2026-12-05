@@ -2819,7 +2819,10 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 		}
 
 		g_isScenario = FALSE;
-		GameFile().Save(fullpath, NULL);
+		SaveInfo info;
+		GameFile::GetExtendedInfoFromProfile(&info);
+		LoadSaveWindow::GetAutoSavePowerGraph(&info);
+		GameFile().Save(fullpath, &info);
 	}
 	else
 	{
