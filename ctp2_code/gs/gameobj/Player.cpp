@@ -5208,7 +5208,8 @@ void Player::AddMessage(Message &msg)
 #endif
 		){
 			if(msg.UseDirector()
-			&&(!g_currentMessageWindow
+			&&(msg.AccessData()->GetEndTurnWarningSegment()
+			|| !g_currentMessageWindow
 			|| !g_currentMessageWindow->GetMessage()
 			|| !g_theMessagePool->IsValid(*g_currentMessageWindow->GetMessage()))
 			){

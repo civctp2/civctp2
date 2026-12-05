@@ -39,7 +39,8 @@ public:
 		MESSAGE_RESPONSE_TYPE Reject(void) { return (AccessData()->Reject()) ; }
 		MESSAGE_RESPONSE_TYPE Accept(void) { return (AccessData()->Accept()) ; }
 		void Dump(const sint32 i) { AccessData()->Dump(i) ; }
-		void Show();
+		bool IsOpen() const;
+		void Show(bool toggle = true);
 
 		void SetSelectedAdvance(AdvanceType advance);
 		AdvanceType GetSelectedAdvance() const;

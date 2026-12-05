@@ -69,6 +69,8 @@
 #include "GameOver.h"
 #include "GameSettings.h"
 #include "messagemodal.h"
+#include "message.h"
+#include "MessagePool.h"
 #include "Unit.h"
 #include "UnitData.h"
 #include "UnitRecord.h"
@@ -395,6 +397,46 @@ void NewTurnCount::SendMsgToAllPlayers(const MBCHAR *s)
 	g_slicEngine->Execute(so) ;
 }
 
+namespace
+{
+bool ResolvePendingEndTurnWarning(const Player &player, bool confirmVisible)
+{
+	const PLAYER_INDEX viewer = g_selected_item->GetVisiblePlayer();
+	DynamicArray<Message> *messages = player.GetMessages();
+	Message pending;
+	for (sint32 i = 0; i < messages->Num(); ++i)
+	{
+		Message message = messages->Access(i);
+		if (!g_theMessagePool->IsValid(message))
+			continue;
+		MessageData *data = message.AccessData();
+		const SlicSegment *warning = data->GetEndTurnWarningSegment();
+		if (!warning || data->GetTimeStamp() != g_turn->GetYear() ||
+		    !g_theCriticalMessagesPrefs->IsEnabled(warning->GetName()))
+			continue;
+
+		const bool visible = message.GetOwner() == viewer && message.IsOpen();
+		if (confirmVisible && visible)
+		{
+			// One press acknowledges only the question currently on screen.
+			message.Kill();
+			confirmVisible = false;
+			--i; // Removing the message shifts the remaining entries.
+		}
+		else if (visible || pending.m_id == 0)
+		{
+			pending = message;
+		}
+	}
+
+	if (pending.m_id == 0)
+		return false;
+	if (pending.GetOwner() == viewer)
+		pending.Show(false);
+	return true;
+}
+}
+
 BOOL NewTurnCount::VerifyEndTurn(BOOL force)
 {
 	Player *player = g_player[g_selected_item->GetCurPlayer()];
@@ -409,6 +451,9 @@ BOOL NewTurnCount::VerifyEndTurn(BOOL force)
 	}
 
 	if (g_modalMessage && !force)
+		return FALSE;
+
+	if (ResolvePendingEndTurnWarning(*player, force && !g_modalMessage))
 		return FALSE;
 
 	if(g_theCriticalMessagesPrefs->IsEnabled("16IAOutOfFuel")) {
