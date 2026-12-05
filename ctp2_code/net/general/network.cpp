@@ -1465,6 +1465,9 @@ void Network::SetReady(uint16 id)
 		                                p, g_player[p]->m_gold->GetLevel(),
 		                                g_player[p]->GetCurrentScienceLevel()));
 
+		chunkPackets.AddTail(new NetInfo(NET_INFO_CODE_SET_FRANCHISE_PRODUCTION, p,
+		                                g_player[p]->GetProductionFromFranchises()));
+
 		chunkPackets.AddTail(new NetReadiness(g_player[p]->m_readiness));
 
 		chunkPackets.AddTail(new NetPlayerHappy((uint8)p, g_player[p]->m_global_happiness, TRUE));
