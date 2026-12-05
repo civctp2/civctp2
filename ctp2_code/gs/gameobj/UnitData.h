@@ -91,16 +91,22 @@ public:
 
 	}
 
-	uint32 GetCurrentVisibility(sint32 player) {
-		return m_array[GetArrayIndex(player) & (1 << player)];
+	uint32 GetCurrentVisibility(sint32 player) const {
+		return m_array[GetArrayIndex(player)] & (1u << player);
+	}
+
+	uint32 ClearDurations() {
+		const uint32 visibility = m_array[0] | m_array[1];
+		m_array[0] = m_array[1] = 0;
+		return visibility;
 	}
 	void NextTurn(sint32 player) {
-		m_array[GetArrayIndex(player)] &= ~(1 << player);
+		m_array[GetArrayIndex(player)] &= ~(1u << player);
 		IncArrayIndex(player);
 	}
 
 	void SetCurrentVisibility(const sint32 player) {
-		m_array[GetArrayIndex(player)] |= (1 << player);
+		m_array[GetArrayIndex(player)] |= (1u << player);
 	}
 
 	void SetVisibleDuration(const sint32 player, sint32 duration) {
@@ -111,19 +117,19 @@ public:
 
 		sint32 index = GetArrayIndex(player);
 		for(sint32 i = 0; i < duration; i++) {
-			m_array[index] |= (1 << player);
+			m_array[index] |= (1u << player);
 			index++;
 			if(index >= k_DEFAULT_VIS_DURATION_SIZE)
 				index = 0;
 		}
 	}
 
-	uint8 GetArrayIndex(sint32 player) {
-		return uint8((m_array_index & (1 << player)) >> player);
+	uint8 GetArrayIndex(sint32 player) const {
+		return uint8((m_array_index & (1u << player)) >> player);
 	}
 
 	void IncArrayIndex(sint32 player) {
-		m_array_index ^= (1 << player);
+		m_array_index ^= (1u << player);
 	}
 
 	void Serialize(CivArchive &archive);
@@ -423,6 +429,10 @@ public:
 	void KillVision();
 
 	uint32 GetVisibility() const;
+	bool IsRevealedByMap(PLAYER_INDEX player) const
+	{
+		return m_temp_visibility_array.GetCurrentVisibility(player) != 0;
+	}
 	uint32 GetRealVisibility() const { return m_visibility; }
 	uint32 GetRadarVisibility() const { return m_radar_visibility; }
 	uint32 GetEverVisible() const { return m_ever_visible; }

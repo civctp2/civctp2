@@ -402,6 +402,11 @@ UnitData::~UnitData()
 //----------------------------------------------------------------------------
 void UnitData::SetPosAndNothingElse(const MapPoint &p)
 {
+	if (m_pos != p)
+	{
+		// Moving a unit invalidates the position shown by a map gift.
+		m_temp_visibility &= ~m_temp_visibility_array.ClearDurations();
+	}
 	m_pos = p;
 }
 
@@ -414,7 +419,7 @@ void UnitData::SetPos(const MapPoint &p, bool &left_map)
 	RemoveUnitVision();
 
 	UndoVision();
-	m_pos = p;
+	SetPosAndNothingElse(p);
 
 	m_roundTheWorldMask->SetBit(m_pos.x);
 	const UnitRecord *rec = GetDBRec();
@@ -1900,11 +1905,12 @@ void UnitData::UnsetVisible(PLAYER_INDEX player)
 
 void UnitData::BeginTurnVision(PLAYER_INDEX player)
 {
-	if(m_visibility & (1 << player)) {
-		m_temp_visibility |= (1 << player);
+	const uint32 playerMask = 1u << player;
+	m_temp_visibility_array.NextTurn(player);
+	if(m_visibility & playerMask) {
+		m_temp_visibility |= playerMask;
 	} else {
-		m_temp_visibility &= ~(1 << player);
-		m_temp_visibility_array.NextTurn(player);
+		m_temp_visibility &= ~playerMask;
 		m_temp_visibility |= m_temp_visibility_array.GetCurrentVisibility(player);
 		if(g_player[player]->m_hasGlobalRadar && m_army.IsValid() && !m_army.IsInvisibleForGlobeSat() && GetDBRec()->GetVisionClassStandard()) {
 			m_temp_visibility |= (1 << player);
@@ -5095,7 +5101,7 @@ void UnitData::ForceVisibleDuration(const PLAYER_INDEX to_me, sint32 duration)
 {
 	Assert(duration >= 0);
 	m_temp_visibility_array.SetVisibleDuration(to_me, duration);
-	m_temp_visibility |= (1 << to_me);
+	m_temp_visibility |= (1u << to_me);
 }
 
 void VisibilityDurationArray::Serialize(CivArchive &archive)
@@ -5353,6 +5359,7 @@ sint32 UnitData::GetLastBattle() const
 
 void UnitData::SetIsInTransport(const Unit &transport)
 {
+	m_temp_visibility &= ~m_temp_visibility_array.ClearDurations();
 	SetFlag(k_UDF_IS_IN_TRANSPORT);
 	m_army.Del(Unit(m_id));
 	m_army      = Army();

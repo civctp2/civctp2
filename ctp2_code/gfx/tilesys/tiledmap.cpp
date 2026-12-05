@@ -2457,6 +2457,29 @@ void TiledMap::PaintGoodActor(GoodActor *actor, bool fog)
 
 
 
+static UnitActor *GetMapRevealedUnitActor(const Cell &cell, PLAYER_INDEX viewer)
+{
+	if (cell.GetCity().IsValid())
+		return nullptr;
+
+	const CellUnitList *units = cell.UnitArmy();
+	for (sint32 i = 0; units && i < units->Num(); ++i)
+	{
+		const Unit unit = units->Get(i);
+		if (!unit.IsValid() || !unit.GetData()->IsRevealedByMap(viewer))
+			continue;
+
+		UnitActor *actor = unit.GetActor();
+		if (actor && !actor->IsActive())
+		{
+			actor->SetUnitVisibility(unit.GetVisibility());
+			return actor;
+		}
+	}
+
+	return nullptr;
+}
+
 sint32 TiledMap::RepaintLayerSprites(const RECT & paintRect, sint32 layer)
 {
 	if(!ReadyToDraw())
@@ -2527,7 +2550,17 @@ sint32 TiledMap::RepaintLayerSprites(const RECT & paintRect, sint32 layer)
 			&&  m_localVision->GetLastSeen(pos, ucell))
 			{
 
-				UnitActor	*actor = ucell.m_unseenCell->GetActor();
+				UnitActor *actor = ucell.m_unseenCell->GetActor();
+				if (!actor && fog)
+				{
+					actor = GetMapRevealedUnitActor(*g_theWorld->GetCell(pos),
+					                               g_selected_item->GetVisiblePlayer());
+					if (actor)
+					{
+						actor->SetHiddenUnderStack(false);
+							actor->PositionActor(pos);
+					}
+				}
 
 				if (actor)
 				{
@@ -2773,7 +2806,9 @@ void TiledMap::ProcessLayerSprites(const RECT & paintRect, sint32 layer)
 			{
 
 				curUnitActor = ucell.m_unseenCell->GetActor();
-
+				if (!curUnitActor)
+					curUnitActor = GetMapRevealedUnitActor(*CurrentCell,
+					                                      g_selected_item->GetVisiblePlayer());
 				if (curUnitActor)
 					curUnitActor->Process();
 			}

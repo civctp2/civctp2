@@ -276,6 +276,7 @@ void Vision::MergeMap(Vision *src)
 				continue;
 
 			uint16 *myVersion = &m_array[x][y];
+			const bool donorVisible = (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0;
 			if(*myVersion & k_EXPLORED_BIT) // We know of this tile
 			{
 				if((*myVersion & k_VISIBLE_REFERENCE_MASK) > 0) // We see this tile
@@ -286,7 +287,6 @@ void Vision::MergeMap(Vision *src)
 				MapPoint point(x, y);
 				Unconvert(point);
 
-				bool donorVisible = (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0;
 				if (donorVisible)
 				{
 					Cell* cell = g_theWorld->GetCell(point);
@@ -313,12 +313,14 @@ void Vision::MergeMap(Vision *src)
 				Unconvert(point);
 
 				Cell* cell = g_theWorld->GetCell(point);
-				sint32 n = cell->GetNumUnits();
-				for(sint32 i = 0; i < n; i++)
+				if (donorVisible)
 				{
-					if(cell->AccessUnit(i).GetVisibility() & (1 << src->m_owner))
+					const sint32 n = cell->GetNumUnits();
+					for (sint32 i = 0; i < n; ++i)
 					{
-						if(cell->AccessUnit(i).GetVisibilityClass() & 1)
+						const Unit &unit = cell->AccessUnit(i);
+						if ((unit.GetVisibility() & (1u << src->m_owner)) &&
+						    (unit.GetVisibilityClass() & 1))
 						{
 							cell->AccessUnit(i).ForceVisibleDuration(m_owner, 1);
 						}
@@ -331,7 +333,7 @@ void Vision::MergeMap(Vision *src)
 					cell->GetCity().SetVisible(m_owner);
 				}
 
-				MergeUnseen(point, src, (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0);
+				MergeUnseen(point, src, donorVisible);
 			}
 		}
 	}

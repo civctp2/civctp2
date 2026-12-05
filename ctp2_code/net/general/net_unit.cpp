@@ -99,6 +99,13 @@ void NetUnit::Packetize(uint8* buf, uint16& size)
 	PacketizeUnit(&buf[size], unitSize, m_unitData);
 
 	size = size + unitSize;
+	// Sync scheduled visibility with the index already sent in the unit body.
+	const auto &duration = m_unitData->m_temp_visibility_array;
+	if (duration.m_array[0] || duration.m_array[1])
+	{
+		PUSHLONG(duration.m_array[0]);
+		PUSHLONG(duration.m_array[1]);
+	}
 }
 
 //----------------------------------------------------------------------------
@@ -267,6 +274,16 @@ void NetUnit::Unpacketize(uint16 id, uint8* buf, uint16 size)
                     (uid, CAUSE_NEW_ARMY_NETWORK, Unit());
 			}
 		}
+	}
+	auto &duration = m_unitData->m_temp_visibility_array;
+	if (size - pos == static_cast<sint32>(sizeof(duration.m_array)))
+	{
+		PULLLONG(duration.m_array[0]);
+		PULLLONG(duration.m_array[1]);
+	}
+	else
+	{
+		duration.ClearDurations();
 	}
 	Assert(pos == size);
 }
