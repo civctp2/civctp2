@@ -8378,6 +8378,11 @@ void ArmyData::CheckEnteredCell(const MapPoint &to)
 		}
 	}
 
+	MapPoint enteredPos = to;
+	a->CheckActiveDefenders(enteredPos, false);
+	if (!a.IsValid())
+		return;
+
 	if(g_theWorld->HasCity(to))
 	{
 		Unit c = g_theWorld->GetCity(to);
@@ -8474,11 +8479,7 @@ void ArmyData::CheckEnteredCell(const MapPoint &to)
 		}
 	}
 
-	MapPoint enteredPos = to;
-	a->CheckActiveDefenders(enteredPos, false);
-
-	if(a.IsValid())
-		a->CheckTerrainEvents();
+	a->CheckTerrainEvents();
 
 }
 
