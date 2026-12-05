@@ -131,6 +131,12 @@ void NetUnit::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 	g_network.CheckReceivedObject(uid.m_id);
 
+	const PLAYER_INDEX unitOwner = (PLAYER_INDEX)getshort(&buf[10]);
+	const uint32 unitType = getlong(&buf[12]);
+	const MapPoint unitPos((sint32)getshort(&buf[16]),
+	                       (sint32)getshort(&buf[18]));
+	const uint32 flags = getlong(&buf[20]);
+
 	uint16 unitSize;
 	if (uid.IsValid())
 	{
@@ -139,35 +145,33 @@ void NetUnit::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		PLAYER_INDEX oldowner = m_unitData->m_owner;
 		uint32 oldFlags = m_unitData->m_flags;
 
+		const uint32 offMapFlags = k_UDF_TEMP_SLAVE_UNIT | k_UDF_IS_IN_TRANSPORT;
+		const bool wasOnMap = (oldFlags & offMapFlags) == 0;
+		const bool isOnMap = (flags & offMapFlags) == 0;
+		const bool moved = pnt != unitPos;
+		const bool updateMap = moved || wasOnMap != isOnMap;
+
+		// Detach the previous state while its position, owner and vision flags
+		// are still intact. A same-position transport change matters too.
+		if(updateMap && wasOnMap)
+		{
+			g_theWorld->RemoveUnitReference(pnt, uid);
+			m_unitData->RemoveUnitVision();
+		}
+
 		UnpacketizeUnit(&buf[pos], unitSize, m_unitData);
 		pos += unitSize;
 
-		if(pnt != m_unitData->m_pos)
+		if(updateMap && isOnMap)
 		{
-			MapPoint newPos = m_unitData->m_pos;
-			DPRINTF(k_DBG_NET, ("Net: Unit %lx moved to %d,%d via unit packet\n",
-								m_unitData->m_id, newPos.x, newPos.y));
-			m_unitData->m_pos = pnt;
-			bool addVision = false;
-			if(!(oldFlags & k_UDF_TEMP_SLAVE_UNIT))
+			if(!wasOnMap || (flags & k_UDF_VISION_ADDED))
 			{
-				g_theWorld->RemoveUnitReference(pnt, m_unitData->m_id);
-				addVision = (m_unitData->m_flags & k_UDF_VISION_ADDED) != 0;
-				m_unitData->RemoveUnitVision();
-			}
-			else if(!(m_unitData->m_flags & k_UDF_TEMP_SLAVE_UNIT))
-			{
-				addVision = true;
-			}
-			m_unitData->m_pos = newPos;
-
-			if(addVision) {
 				m_unitData->ClearFlag(k_UDF_VISION_ADDED);
 				m_unitData->AddUnitVision();
 			}
 
 			g_theWorld->InsertUnit(m_unitData->m_pos, uid);
-			if (m_unitData->m_visibility & (1 << g_selected_item->GetVisiblePlayer()))
+			if(moved && (m_unitData->m_visibility & (1 << g_selected_item->GetVisiblePlayer())))
 			{
 				g_director->AddMove(uid, pnt, m_unitData->m_pos, 0, NULL, uid.GetMoveSoundID());
 			}
@@ -201,11 +205,6 @@ void NetUnit::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			return;
 		}
 
-		PLAYER_INDEX unitOwner = (PLAYER_INDEX)getshort(&buf[10]);
-		uint32 unitType = getlong(&buf[12]);
-		MapPoint unitPos((sint32)getshort(&buf[16]),
-						 (sint32)getshort(&buf[18]));
-		uint32 flags = getlong(&buf[20]);
 
 		g_theUnitPool->HackSetKey(((uint32)uid & k_ID_KEY_MASK) + 1);
 

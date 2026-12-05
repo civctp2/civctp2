@@ -7251,6 +7251,14 @@ void ArmyData::CheckLoadSleepingCargoFromCity()
 					u.UndoVision();
 					u.RemoveUnitVision();
 					m_array[i].InsertCargo(u);
+
+					if (g_network.IsHost())
+					{
+						g_network.Block(m_owner);
+						g_network.Enqueue(u.AccessData());
+						g_network.Enqueue(m_array[i].AccessData());
+						g_network.Unblock(m_owner);
+					}
 				}
 
 				if(m_array[i].GetCargoCapacity() < 1)
@@ -8752,6 +8760,7 @@ bool ArmyData::MoveIntoTransport(const MapPoint &pos, CellUnitList &transports)
 				if (g_network.IsHost())
 				{
 					g_network.Block(m_owner);
+					g_network.Enqueue(passenger.AccessData());
 					g_network.Enqueue(transports[j].AccessData());
 					g_network.Unblock(m_owner);
 				}
