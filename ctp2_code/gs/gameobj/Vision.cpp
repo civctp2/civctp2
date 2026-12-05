@@ -52,6 +52,7 @@
 #include "net_vision.h"
 #include "SelItem.h"                  // g_selected_item
 #include "tiledmap.h"                 // g_tiledMap
+#include "UnitRecord.h"
 #include "UnseenCellQuadTree.h"
 #include "World.h"                    // g_theWorld
 
@@ -278,6 +279,24 @@ void Vision::MergeMap(Vision *src)
 			if(!(*hisVersion & k_EXPLORED_BIT)) // He does not see this tile so go to next tile.
 				continue;
 
+			MapPoint point(x, y);
+			Unconvert(point);
+
+			// Share detected units of any class, never unseen units on a known tile.
+			// IsVisible also includes the donor's satellite coverage.
+			if(src->IsVisible(point))
+			{
+				Cell *cell = g_theWorld->GetCell(point);
+				for(sint32 i = 0; i < cell->GetNumUnits(); ++i)
+				{
+					Unit &unit = cell->AccessUnit(i);
+					if(unit.GetVisibility() & (1u << src->m_owner))
+					{
+						unit.ForceVisibleDuration(m_owner, 1);
+					}
+				}
+			}
+
 			uint16 *myVersion = &m_array[x][y];
 			const bool donorVisible = (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0;
 			if(*myVersion & k_EXPLORED_BIT) // We know of this tile
@@ -287,23 +306,9 @@ void Vision::MergeMap(Vision *src)
 					continue;
 				}
 
-				MapPoint point(x, y);
-				Unconvert(point);
-
 				if (donorVisible)
 				{
 					Cell* cell = g_theWorld->GetCell(point);
-					sint32 n = cell->GetNumUnits();
-					for(sint32 i = 0; i < n; i++)
-					{
-						if(cell->AccessUnit(i).GetVisibility() & (1 << src->m_owner))
-						{
-							if(cell->AccessUnit(i).GetVisibilityClass() & 1)
-							{
-								cell->AccessUnit(i).ForceVisibleDuration(m_owner, 1);
-							}
-						}
-					}
 					if(cell->GetCity().m_id != 0)
 						cell->GetCity().SetVisible(m_owner);
 				}
@@ -312,23 +317,8 @@ void Vision::MergeMap(Vision *src)
 			else
 			{
 				*myVersion |= k_EXPLORED_BIT;
-				MapPoint point(x, y);
-				Unconvert(point);
 
 				Cell* cell = g_theWorld->GetCell(point);
-				if (donorVisible)
-				{
-					const sint32 n = cell->GetNumUnits();
-					for (sint32 i = 0; i < n; ++i)
-					{
-						const Unit &unit = cell->AccessUnit(i);
-						if ((unit.GetVisibility() & (1u << src->m_owner)) &&
-						    (unit.GetVisibilityClass() & 1))
-						{
-							cell->AccessUnit(i).ForceVisibleDuration(m_owner, 1);
-						}
-					}
-				}
 
 				if(cell->GetCity().m_id != (0) &&
 				   cell->GetCity().GetVisibility() & (1 << src->m_owner))
