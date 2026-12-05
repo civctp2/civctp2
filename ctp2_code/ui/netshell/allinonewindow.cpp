@@ -2540,6 +2540,12 @@ void AllinoneWindow::UpdateDisplay( void )
 
 void AllinoneWindow::UpdateTribeSwitches( void )
 {
+	// All return paths restore the viewport after the authoritative roster update.
+	struct RestoreScroll
+	{
+		sint32 value;
+		~RestoreScroll() { spnewgametribescreen_setScroll(value); }
+	} restoreScroll = { spnewgametribescreen_getScroll() };
 	TribeSlot *tribeSlots = g_gamesetup.GetTribeSlots();
 
 	if ( !g_netfunc->IsHost() )
