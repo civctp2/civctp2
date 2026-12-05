@@ -1874,9 +1874,13 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 
 	g_theProgressWindow->StartCountingTo( 760 );
 
-	if (archive && g_turn->IsHotSeat())
+	if (g_turn->IsHotSeat())
 	{
-		// Indicate the resuming player when loading a saved hotseat game
+		// Let the first or resuming player reveal the interface with Ready.
+		if (!archive)
+		{
+			radarwindow_Hide();
+		}
 		g_turn->SendNextPlayerMessage();
 	}
 	else if (g_selected_item)
