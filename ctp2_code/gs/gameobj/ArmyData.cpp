@@ -10349,7 +10349,7 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 		char const * sText = NULL;
 		switch(order->m_order)
 		{
-			case UNIT_ORDER_STEAL_TECHNOLOGY:  sText = "186StealTechnologyVictim"; break;
+			// StealTechnology already reports the stolen advance to its victim.
 			case UNIT_ORDER_ASSASSINATE:       sText = "176AssassinationCompleteVictim"; break;
 			case UNIT_ORDER_INDULGENCE:        sText = "155IndulgenceCompleteVictim"; break;
 			case UNIT_ORDER_INJOIN:            sText = "159InjunctionCompleteVictim"; break;
