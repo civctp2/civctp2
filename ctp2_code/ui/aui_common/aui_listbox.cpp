@@ -1200,7 +1200,8 @@ AUI_ERRCODE aui_ListBox::DragSelect(sint32 relativeY)
 		if ( itemIndex >= static_cast<sint32>(m_numRows) ) itemIndex = static_cast<sint32>(m_numRows - 1);
 	}
 
-	if (itemIndex < 0 || GetItemByIndex(itemIndex)->IsDisabled()) {
+	aui_Item *item = GetItemByIndex(itemIndex);
+	if (!item || item->IsDisabled()) {
 		return AUI_ERRCODE_OK;
 	}
 
@@ -1521,7 +1522,8 @@ void aui_ListBox::MouseLGrabInside( aui_MouseEvent *mouseData )
 		{
 			sint32 itemIndex = CalculateItemIndexByRelativeY(relativeY);
 
-			if (GetItemByIndex(itemIndex)->IsDisabled()) {
+			aui_Item *item = GetItemByIndex(itemIndex);
+			if (!item || item->IsDisabled()) {
 				return;
 			}
 
@@ -1669,7 +1671,8 @@ void aui_ListBox::MouseRGrabInside( aui_MouseEvent *mouseData )
 		{
 			sint32 itemIndex = CalculateItemIndexByRelativeY(relativeY);
 
-			if (GetItemByIndex(itemIndex)->IsDisabled()) {
+			aui_Item *item = GetItemByIndex(itemIndex);
+			if (!item || item->IsDisabled()) {
 				return;
 			}
 
@@ -1903,7 +1906,8 @@ void aui_ListBox::MouseLDoubleClickInside( aui_MouseEvent *mouseData )
 		{
 			sint32 itemIndex = CalculateItemIndexByRelativeY(relativeY);
 
-			if (!GetItemByIndex(itemIndex)->IsDisabled()) {
+			aui_Item *item = GetItemByIndex(itemIndex);
+			if (item && !item->IsDisabled()) {
 				SendSelectCallback(AUI_LISTBOX_ACTION_DOUBLECLICKSELECT, (uint32) itemIndex);
 			}
 		}
