@@ -1501,7 +1501,7 @@ void Network::SetReady(uint16 id)
 
 	chunkPackets.AddTail(new NetPollution());
 
-	chunkPackets.AddTail(new NetWonderTracker());
+	NetWonderTracker::AppendSnapshot(chunkPackets);
 	chunkPackets.AddTail(new NetAchievementTracker());
 	chunkPackets.AddTail(new NetFeatTracker());
 	chunkPackets.AddTail(new NetExclusions());

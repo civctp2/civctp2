@@ -35,7 +35,6 @@
 #include "aui_stringtable.h"
 #include "aui_uniqueid.h"
 #include "citydata.h"
-#include "Civilisation.h"
 #include "colorset.h"           // g_colorSet
 #include "c3_button.h"
 #include "c3ui.h"
@@ -50,7 +49,6 @@
 #include "GameSettings.h"
 #include "IconRecord.h"
 #include "linegraph.h"
-#include "player.h"
 #include "profileDB.h"
 #include "rankingtab.h"
 #include "StrDB.h"              // g_theStringDB
@@ -63,8 +61,6 @@ extern C3UI                     *g_c3ui;
 
 static sint32                   s_currentWonderDisplay;
 static c3_Button                *s_eventsInfoButton[17];
-
-extern PointerList<Player>      *g_deadPlayer;
 
 WonderTab::WonderTab(ctp2_Window *parent) :
 	m_list(static_cast<ctp2_ListBox *>(aui_Ldl::GetObject("InfoDialog", "TabGroup.Tab2.TabPanel.List")))
@@ -103,13 +99,15 @@ void WonderTab::LoadData()
 	UpdateList();
 }
 
-void WonderTab::AddWonderItem(sint32 wonder, sint32 player, sint32 turn)
+void WonderTab::AddWonderItem(const EventData &event)
 {
+	const sint32 wonder = event.m_dbIndex;
+	const sint32 turn = event.m_turn;
 	Unit curCity;
 	if(!g_theWonderTracker->GetCityWithWonder(wonder, curCity))
 		curCity.m_id = 0;
 
-	const WonderRecord *rec = wonderutil_Get(wonder, player);
+	const WonderRecord *rec = wonderutil_Get(wonder, event.m_playerNum);
 	ctp2_ListItem *item = (ctp2_ListItem *)aui_Ldl::BuildHierarchyFromRoot("WonderTabListItem");
 	Assert(item);
 	if(item) {
@@ -156,23 +154,7 @@ void WonderTab::AddWonderItem(sint32 wonder, sint32 player, sint32 turn)
 			st = (ctp2_Static *)box->GetChildByIndex(4);
 			Assert(st);
 			if(st) {
-				Player *p = g_player[player];
-				if(!p) {
-					PointerList<Player>::Walker walk(g_deadPlayer);
-					for(; walk.IsValid(); walk.Next()) {
-						if(walk.GetObj()->m_owner == player) {
-							p = walk.GetObj();
-							break;
-						}
-					}
-				}
-				if(!p) {
-					st->SetText("---");
-				} else {
-					MBCHAR buf[k_MAX_NAME_LEN];
-					p->m_civilisation->GetCountryName(buf);
-					st->SetText(buf);
-				}
+				st->SetText(event.m_builderName.empty() ? "---" : event.m_builderName.c_str());
 			}
 		}
 
@@ -210,8 +192,7 @@ void WonderTab::UpdateList()
 	for(; walk.IsValid(); walk.Next()) {
 		switch(walk.GetObj()->m_type) {
 			case EVENT_TYPE_WONDER:
-				AddWonderItem(walk.GetObj()->m_dbIndex,
-							  walk.GetObj()->m_playerNum, walk.GetObj()->m_turn);
+				AddWonderItem(*walk.GetObj());
 				break;
 			default:
 				break;
