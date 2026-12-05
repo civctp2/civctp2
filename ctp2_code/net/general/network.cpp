@@ -986,6 +986,7 @@ Network::GetHandler(uint8* buf,
 		case k_PACKET_WONDER_TRACKER_ID: handler= new NetWonderTracker; break;
 		case k_PACKET_ACHIEVEMENT_TRACKER_ID: handler= new NetAchievementTracker; break;
 		case k_PACKET_VISION_ID:        handler = new NetVision; break;
+		case k_PACKET_UPDATE_UNSEEN_ID:
 		case k_PACKET_UNSEEN_CELL_ID:   handler = new NetUnseenCell; break;
 		case k_PACKET_EXCLUSIONS_ID:    handler = new NetExclusions; break;
 		case k_PACKET_RESOURCES_ID:     handler = new NetCityResources; break;
@@ -1959,7 +1960,7 @@ Network::QueuePacketBookmark(uint16 id,
 }
 
 void
-Network::QueuePacketToAll(Packetizer* packet)
+Network::QueuePacketToAll(Packetizer* packet, bool includeBlocked)
 {
 	PacketManager	l_AutoRelease(packet);
 
@@ -1978,7 +1979,7 @@ Network::QueuePacketToAll(Packetizer* packet)
 
 
 
-			if(m_playerData[pl]->m_blocked > 0)
+			if(!includeBlocked && m_playerData[pl]->m_blocked > 0)
 				continue;
 
 

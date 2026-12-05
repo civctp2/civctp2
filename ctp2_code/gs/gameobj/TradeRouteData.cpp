@@ -187,14 +187,16 @@ void TradeRouteData::RedrawRadarMapAlongRoute()
 void TradeRouteData::RevealTradeRouteStateIfInVision()
 {
 	TradeRoute route(m_id);
+	uint32 refreshed = 0;
 	sint32 const    num = m_path.Num();
 	for (sint32 i = 0; i < num; i++)
 	{
 		for(sint32 p = 0; p < k_MAX_PLAYERS; p++)
 		{
 			// If point i is in vision of player p then AddSeenByBit
-			if(g_player && g_player[p] && g_player[p]->m_vision && g_player[p]->m_vision->IsVisible(m_path[i]))
+			if(!(refreshed & (1u << p)) && g_player && g_player[p] && g_player[p]->m_vision && g_player[p]->m_vision->IsVisible(m_path[i]))
 			{
+				refreshed |= 1u << p;
 				// Check pointers, critical when game is closed or reloaded; also reaveal trade route cities for owner
 				if(IsActive())
 				{

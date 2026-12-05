@@ -80,6 +80,7 @@ class Packetizer;
 #define k_PACKET_WONDER_TRACKER_ID   MAKE_CIV3_ID('W', 'T')
 #define k_PACKET_VISION_ID           MAKE_CIV3_ID('V', 'V')
 #define k_PACKET_UNSEEN_CELL_ID      MAKE_CIV3_ID('V', 'U')
+#define k_PACKET_UPDATE_UNSEEN_ID    MAKE_CIV3_ID('V', 'R')
 #define k_PACKET_EXCLUSIONS_ID       MAKE_CIV3_ID('G', 'E')
 #define k_PACKET_RESOURCES_ID        MAKE_CIV3_ID('C', 'r')
 #define k_PACKET_UNIT_HP_ID          MAKE_CIV3_ID('U', 'H')

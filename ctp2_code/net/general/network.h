@@ -290,7 +290,7 @@ public:
 	void QueuePacket(uint16 id, Packetizer *packet);
 	void QueuePacketBookmark(uint16 id, Packetizer *packet);
 	void QueueHeadPacket(uint16 id, Packetizer *packet);
-	void QueuePacketToAll(Packetizer *packet);
+	void QueuePacketToAll(Packetizer *packet, bool includeBlocked = false);
 
 	void Freeze(uint16 id = 0xffff);
 	void Unfreeze(uint16 id = 0xffff);

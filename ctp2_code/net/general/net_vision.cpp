@@ -31,6 +31,8 @@
 
 #include "c3.h"
 #include "net_vision.h"
+#include "network.h"
+#include "World.h"
 
 #include "gstypes.h"        // TERRAIN_TYPES
 #include "net_util.h"
@@ -205,10 +207,11 @@ void NetVision::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-NetUnseenCell::NetUnseenCell(UnseenCell *ucell, uint8 owner)
+NetUnseenCell::NetUnseenCell(UnseenCell *ucell, uint8 owner, bool refresh)
 :
     m_ucell (ucell),
-    m_owner (owner)
+    m_owner (owner),
+    m_refresh (refresh)
 { ; }
 
 #define k_BIO 1
@@ -236,7 +239,7 @@ NetUnseenCell::NetUnseenCell(UnseenCell *ucell, uint8 owner)
 //----------------------------------------------------------------------------
 void NetUnseenCell::Packetize(uint8 *buf, uint16 &size)
 {
-	PUSHID(k_PACKET_UNSEEN_CELL_ID);
+	PUSHID(m_refresh ? k_PACKET_UPDATE_UNSEEN_ID : k_PACKET_UNSEEN_CELL_ID);
 	PUSHBYTE(m_owner);
 
 	PUSHLONG(m_ucell->m_env);
@@ -261,7 +264,7 @@ void NetUnseenCell::Packetize(uint8 *buf, uint16 &size)
 
 
 
-	uint8 const citySize = (m_ucell->m_actor)
+	uint8 const citySize = (m_ucell->m_actor || (m_refresh && m_ucell->m_cityName))
                            ? static_cast<uint8>(m_ucell->m_citySize)
                            : 0;
 	PUSHBYTE(citySize);
@@ -289,7 +292,7 @@ void NetUnseenCell::Packetize(uint8 *buf, uint16 &size)
 		PUSHSTRING(m_ucell->m_cityName);
 
 
-		PUSHSHORT((uint16)m_ucell->m_actor->GetUnitDBIndex());
+		PUSHSHORT(m_ucell->m_actor ? static_cast<uint16>(m_ucell->m_actor->GetUnitDBIndex()) : 0xffff);
 	}
 
 #ifdef BATTLE_FLAGS
@@ -318,6 +321,11 @@ void NetUnseenCell::Packetize(uint8 *buf, uint16 &size)
 	for(c = 0; c < k_NUM_TRANSITIONS; c++) {
 		PUSHBYTE(m_ucell->m_tileInfo->m_transitions[c]);
 	}
+	// Old resync readers stop after the transitions.
+	PUSHBYTE(m_ucell->m_cell_owner);
+	PUSHLONG(m_ucell->m_visibleCityOwner);
+	PUSHLONG(m_ucell->m_slaveBits);
+	PUSHSHORT(m_ucell->m_citySize);
 }
 
 //----------------------------------------------------------------------------
@@ -342,8 +350,11 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	uint16 pos = 0;
 	uint16 packid;
 	PULLID(packid);
-	Assert(packid == k_PACKET_UNSEEN_CELL_ID);
+	m_refresh = packid == k_PACKET_UPDATE_UNSEEN_ID;
+	Assert(m_refresh || packid == k_PACKET_UNSEEN_CELL_ID);
 	PULLBYTE(m_owner);
+	if (!g_network.IsClient() || m_owner >= k_MAX_PLAYERS || !g_player[m_owner] || !g_player[m_owner]->m_vision)
+		return;
 
 	m_ucell = new UnseenCell;
 
@@ -352,6 +363,12 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 	PULLSHORT(m_ucell->m_point.x);
 	PULLSHORT(m_ucell->m_point.y);
+	if (!g_theWorld || m_ucell->m_point.x < 0 || m_ucell->m_point.x >= g_theWorld->GetXWidth() ||
+	    m_ucell->m_point.y < 0 || m_ucell->m_point.y >= g_theWorld->GetYHeight())
+	{
+		delete m_ucell;
+		return;
+	}
 	PULLSHORT(m_ucell->m_move_cost);
 
 
@@ -401,26 +418,18 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 
 
-		SpriteState *ss = new SpriteState(0);
-		Unit		unitID;
-
 		uint16 dbIndex;
 		PULLSHORT(dbIndex);
-
-		double		visionRange = g_theUnitDB->Get(dbIndex, g_player[m_owner]->GetGovernmentType())->GetVisionRange();
-
-
-		m_ucell->m_actor = new UnitActor(ss,
-											unitID,
-											(sint32)dbIndex,
-											m_ucell->m_point,
-											m_ucell->m_cityOwner,
-											visionRange,
-											m_ucell->m_citySpriteIndex,
-											citySize);
-		m_ucell->m_actor->SetUnitVisibility(1 << m_owner);
-
-		m_ucell->m_actor->ChangeImage(ss, dbIndex, unitID);
+		if (dbIndex < g_theUnitDB->NumRecords())
+		{
+			SpriteState *ss = new SpriteState(0);
+			Unit unitID;
+			double visionRange = g_theUnitDB->Get(dbIndex, g_player[m_owner]->GetGovernmentType())->GetVisionRange();
+			m_ucell->m_actor = new UnitActor(ss, unitID, dbIndex, m_ucell->m_point,
+			                                m_ucell->m_cityOwner, visionRange, m_ucell->m_citySpriteIndex, citySize);
+			m_ucell->m_actor->SetUnitVisibility(1u << m_owner);
+			m_ucell->m_actor->ChangeImage(ss, dbIndex, unitID);
+		}
 	}
 	m_ucell->m_citySize = citySize;
 
@@ -460,5 +469,21 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		PULLBYTE(m_ucell->m_tileInfo->m_transitions[c]);
 	}
 
-	g_player[m_owner]->m_vision->AddUnseen(m_ucell);
+	if (size - pos == 11)
+	{
+		PULLBYTE(m_ucell->m_cell_owner);
+		PULLLONG(m_ucell->m_visibleCityOwner);
+		PULLLONG(m_ucell->m_slaveBits);
+		PULLSHORT(m_ucell->m_citySize);
+	}
+	else if (m_refresh || pos != size)
+	{
+		delete m_ucell;
+		return;
+	}
+
+	if (m_refresh)
+		g_player[m_owner]->m_vision->UpdateUnseen(m_ucell->m_point, m_ucell);
+	else
+		g_player[m_owner]->m_vision->AddUnseen(m_ucell);
 }

@@ -39,6 +39,8 @@
 #include "c3.h"
 #include "Vision.h"
 
+#include <algorithm>
+
 #include "Army.h"
 #include "Cell.h"
 #include "cellunitlist.h"
@@ -47,6 +49,7 @@
 #include "player.h"                   // g_player
 #include "net_info.h"
 #include "network.h"
+#include "net_vision.h"
 #include "SelItem.h"                  // g_selected_item
 #include "tiledmap.h"                 // g_tiledMap
 #include "UnseenCellQuadTree.h"
@@ -446,6 +449,7 @@ void Vision::FillCircle
 {
 	double const	r	= radius + 0.5;
 	sint32 const	rsq	= sint32(r * r);
+	std::vector<TradeRoute> routes;
 
 	for (sint16 dx = sint16(r); dx >= 0; dx--)
 	{
@@ -463,7 +467,7 @@ void Vision::FillCircle
 					testXY.Move(MapPointData(+ dx + dy, - dx + dy));
 					if (testXY.IsValid())
 					{
-						DoFillCircleOp(testXY.GetRC(), op, removeadd);
+						DoFillCircleOp(testXY.GetRC(), op, removeadd, routes);
 					}
 				}
 
@@ -473,7 +477,7 @@ void Vision::FillCircle
 					testXY.Move(MapPointData(- dx + dy, + dx + dy));
 					if (testXY.IsValid())
 					{
-						DoFillCircleOp(testXY.GetRC(), op, removeadd);
+						DoFillCircleOp(testXY.GetRC(), op, removeadd, routes);
 					}
 				}
 
@@ -483,7 +487,7 @@ void Vision::FillCircle
 					testXY.Move(MapPointData(+ dx - dy, - dx - dy));
 					if (testXY.IsValid())
 					{
-						DoFillCircleOp(testXY.GetRC(), op, removeadd);
+						DoFillCircleOp(testXY.GetRC(), op, removeadd, routes);
 					}
 				}
 
@@ -493,12 +497,17 @@ void Vision::FillCircle
 					testXY.Move(MapPointData(- dx - dy, + dx - dy));
 					if (testXY.IsValid())
 					{
-						DoFillCircleOp(testXY.GetRC(), op, removeadd);
+						DoFillCircleOp(testXY.GetRC(), op, removeadd, routes);
 					}
 				}
 			}
 		}
 	}
+
+	// A route may cross several cells of the same circle. Refresh it once
+	// after direct visibility has been updated for all of those cells.
+	for (TradeRoute route : routes)
+		RevealTradeRouteState(route);
 }
 
 //----------------------------------------------------------------------------
@@ -520,7 +529,7 @@ void Vision::FillCircle
 //
 //----------------------------------------------------------------------------
 void Vision::DoFillCircleOp(const MapPoint &posRC, CIRCLE_OP op,
-							DynamicArray<MapPoint> *removeadd)
+							DynamicArray<MapPoint> *removeadd, std::vector<TradeRoute> &routes)
 {
 	MapPoint	pos(posRC);
 	Convert(pos);
@@ -546,9 +555,14 @@ void Vision::DoFillCircleOp(const MapPoint &posRC, CIRCLE_OP op,
 				}
 			}
 
-			RevealTradeRouteState(iso); // reveal trade route state
-
 			*entry = (*entry + 1) | k_EXPLORED_BIT;
+			Cell *cell = g_theWorld->GetCell(iso);
+			for (sint32 i = 0; i < cell->GetNumTradeRoutes(); ++i)
+			{
+				TradeRoute route = cell->GetTradeRoute(i);
+				if (route.IsValid() && std::find(routes.begin(), routes.end(), route) == routes.end())
+					routes.push_back(route);
+			}
 			if(redraw && removeadd)
 			{
 				if(removeadd->Del(iso))
@@ -647,52 +661,54 @@ void Vision::AddUnseen(const MapPoint &point)
 	}
 }
 
-void Vision::UpdateUnseen(const MapPoint &posRC){ //// in contrast to AddUnseen also update already seen ucells even for unexplored tiles
-    
-    MapPoint point(posRC);
-    Convert(point); // essential for m_array[point.x][point.y]
-    MapPoint iso(point);
-    Unconvert(iso); // needed for RemoveAt
-    UnseenCellCarton ucell;
-    bool removed= false;
-  
-    if(m_unseenCells->RemoveAt(iso, ucell)){
-	removed= true; // there was a ucell before, i.e. tile is not in vision or unexplored
-	delete ucell.m_unseenCell;
+void Vision::UpdateUnseen(const MapPoint &point, UnseenCell *received)
+{
+	// The host owns trade intelligence. A client may have different local improvements.
+	if (g_network.IsClient() && !received)
+		return;
+	if (point.x < 0 || point.x >= m_width || point.y < 0 || point.y >= m_height)
+	{
+		delete received;
+		return;
 	}
-    
-    if(!IsExplored(iso) || removed){ // if tile is unexplored or ucell was removed, i.e. not in vision (IsExplored needs iso NOT point!!!)
-	ucell.m_unseenCell= new UnseenCell(iso);
-	m_unseenCells->Insert(ucell); 
-	if(g_network.IsHost())
-	    g_network.Enqueue(new NetInfo(NET_INFO_CODE_ADD_UNSEEN, m_owner, g_network.PackedPos(point)));
-	}
-    
-    if(g_tiledMap && m_amOnScreen && (!IsExplored(iso) || removed)){ // only redraw if tile is not in vision to avoid overdrawing of units
-	g_tiledMap->RedrawTile(&iso); // without the ucell is only redrawn on the next redraw of the map
+	MapPoint index(point);
+	Convert(index);
+	uint16 &entry = m_array[index.x][index.y];
+	entry |= k_EXPLORED_BIT;
+	if (entry & k_VISIBLE_REFERENCE_MASK)
+	{
+		delete received;
+		return;
 	}
 
-    m_array[point.x][point.y] |= k_EXPLORED_BIT; // AddExplored(point, 0) similar but contains execution of RevealTradeRouteState (OK for city pos, not revealing other trade routes of that city)
-    }
+	UnseenCellCarton snapshot;
+	if (m_unseenCells->RemoveAt(point, snapshot))
+		delete snapshot.m_unseenCell;
+	snapshot.m_unseenCell = received ? received : new UnseenCell(point);
+	m_unseenCells->Insert(snapshot);
 
-void Vision::RevealTradeRouteState(const MapPoint &iso){ // reaveals or removes trade route drawing depending on trade route state
-    Cell *cell = g_theWorld->GetCell(iso);
-    for(sint32 i = 0; i < cell->GetNumTradeRoutes(); i++){
-	TradeRoute route= cell->GetTradeRoute(i);
-	if(route.IsValid()){
-	    if(route.IsActive()){
+	if (g_network.IsHost())
+	{
+		// A client creating a route also needs the host snapshot while its predicted actions are blocked.
+		g_network.QueuePacketToAll(new NetUnseenCell(snapshot.m_unseenCell, static_cast<uint8>(m_owner), true), true);
+	}
+	if (g_tiledMap && m_amOnScreen)
+		g_tiledMap->RedrawTile(&point);
+}
+
+void Vision::RevealTradeRouteState(TradeRoute route)
+{
+	if (route.IsActive())
+	{
 		route.AddSeenByBit(m_owner);
 		RevealTradeRouteCities(route);
 		RevealTradeRouteTiles(route);
-		}
-	    else { // either inactive or cancelled but not yet deleted (because m_seenBy not yet 0)
-		route.RemoveSeenByBit(m_owner);
-		}
-	    }
-	// During network recovery, cells can reference routes not received yet.
-	// Their authoritative visibility arrives with NetTradeRoute.
 	}
-    }
+	else
+	{
+		route.RemoveSeenByBit(m_owner);
+	}
+}
 
 void Vision::RevealTradeRouteTiles(TradeRoute route){ //// reveal trade route tiles (info gotten from the traders) to avoid knowledge of isolated cities (which can lead to invalid routes) and to make discovery of new trade route even more interesting and helpful for the AI
     
