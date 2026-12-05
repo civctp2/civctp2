@@ -1499,6 +1499,11 @@ Unit Player::CreateCity(
 		g_slicEngine->Execute(so);
 	}
 
+	// The event can run immediately and needs this city in the owner's list.
+	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_OpenInitialCityInterface,
+	                       GEA_City, u,
+	                       GEA_End);
+
 	return u;
 }
 

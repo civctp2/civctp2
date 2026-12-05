@@ -1313,10 +1313,6 @@ void CityData::Initialize(sint32 settlerType)
 	GenerateBorders(center_point, m_owner, g_theConstDB->Get(0)->GetBorderIntRadius(), g_theConstDB->Get(0)->GetBorderSquaredRadius());
 
 	UpdateSprite();
-
-	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_OpenInitialCityInterface,
-	                       GEA_City, m_home_city,
-	                       GEA_End);
 }
 
 // called only by NetUnit::Unpacketize
