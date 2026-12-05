@@ -429,7 +429,7 @@ void sci_advancescreen_cancelPress(aui_Control *control, uint32 action, uint32 d
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-sint32 sci_advancescreen_loadList( void )
+sint32 sci_advancescreen_loadList(bool preserveSelection)
 {
 	Player *p = g_player[g_selected_item->GetVisiblePlayer()];
 	MBCHAR str[_MAX_PATH];
@@ -451,6 +451,13 @@ sint32 sci_advancescreen_loadList( void )
 
 	if (!s_advanceList) return 0;
 
+	sint32 selectedAdvance = -1;
+	if (preserveSelection && s_advanceList->GetSelectedItem())
+	{
+		selectedAdvance = static_cast<ctp2_ListItem *>
+			(s_advanceList->GetSelectedItem())->GetUserDataSint32();
+	}
+
 	ctp2_ListItem *item = NULL;
 	ctp2_Static *child = NULL;
 
@@ -459,6 +466,8 @@ sint32 sci_advancescreen_loadList( void )
 	uint8 *			advances		= p->m_advances->CanResearch();
 	sint32 const	advanceCount	= g_theAdvanceDB->NumRecords();
 	sint32			curItemIndex	= 0;
+	sint32 const research = selectedAdvance >= 0 && selectedAdvance < advanceCount
+		&& advances[selectedAdvance] ? selectedAdvance : p->m_advances->GetResearching();
 
 	for (sint32 i = 0; i < advanceCount; ++i)
 	{
@@ -491,9 +500,9 @@ sint32 sci_advancescreen_loadList( void )
 
 	s_advanceList->SortByColumn(0,TRUE);
 
-	// Find the current research in the sorted list.
-	// If not found, index 0 (the cheapest) will be selected.
-	sint32 const	research	= p->m_advances->GetResearching();
+	// Restore a pending choice after browsing the library, otherwise current research.
+	// If neither is available, retain the existing cheapest fallback.
+
 	bool			isIndexOk	= false;
 
 	for (sint32 index = curItemIndex - 1; (index >= 0) && !isIndexOk; --index)

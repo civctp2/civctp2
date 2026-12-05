@@ -436,7 +436,7 @@ void greatlibrary_ExitCallback( aui_Control *control, uint32 action, uint32 data
 	}
 	if(sci_advancescreen_isOnScreen())
 	{
-		sci_advancescreen_loadList();
+		sci_advancescreen_loadList(true);
 	}
 }
 
