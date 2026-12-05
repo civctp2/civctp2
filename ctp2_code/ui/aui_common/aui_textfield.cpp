@@ -859,6 +859,15 @@ void aui_TextField::GetSelection(size_t *start, size_t *end)
 #endif
 }
 
+size_t aui_TextField::GetTextLength()
+{
+#ifdef __AUI_USE_DIRECTX__
+	return GetWindowTextLength(m_hwnd);
+#else
+	return strlen(m_Text);
+#endif
+}
+
 void aui_TextField::SelectAll(void)
 {
 	SetSelection(0, GetTextLength());
