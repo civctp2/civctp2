@@ -659,7 +659,7 @@ void UnitActor::DrawCityWalls(sint32 nudgeX, sint32 nudgeY, bool fogged) const  
 
 	if (styleRec)
 	{
-		const AgeCityStyleRecord * ageStyleRec = styleRec->GetAgeStyle(g_player[unit->GetOwner()]->m_age);
+		const AgeCityStyleRecord * ageStyleRec = unit.CD()->GetAgeCityStyle();
 
 		if (ageStyleRec)
 		{
@@ -734,7 +734,7 @@ void UnitActor::DrawForceField(sint32 nudgeX, sint32 nudgeY, bool fogged) const
 	const CityStyleRecord * styleRec = g_theCityStyleDB->Get(unit.CD()->GetCityStyle());
 	if (styleRec)
 	{
-		const AgeCityStyleRecord * ageStyleRec = styleRec->GetAgeStyle(g_player[unit->GetOwner()]->m_age);
+		const AgeCityStyleRecord * ageStyleRec = unit.CD()->GetAgeCityStyle();
 
 		if (ageStyleRec)
 		{

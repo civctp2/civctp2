@@ -90,6 +90,7 @@ class CityData;
 #define k_CITYDATA_VERSION_MINOR    0
 
 class CivArchive;
+class AgeCityStyleRecord;
 class Happy;
 class SlicObject;
 class Cell;
@@ -882,6 +883,7 @@ public:
 	double GetOffenseBonus(const Unit &defender);
 	uint64 GetEffectiveBuildings() const;
 
+	const AgeCityStyleRecord *GetAgeCityStyle() const;
 	sint32 GetDesiredSpriteIndex(bool justTryLand = false);
 
 	bool IsACopy();

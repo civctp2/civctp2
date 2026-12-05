@@ -9769,6 +9769,42 @@ uint64 CityData::GetEffectiveBuildings() const
 		return m_built_improvements;
 }
 
+const AgeCityStyleRecord *CityData::GetAgeCityStyle() const
+{
+	const Player *owner = g_player[m_owner];
+	const CityStyleRecord *styleRec = g_theCityStyleDB->Get(GetCityStyle(), owner->GetGovernmentType());
+	if (!styleRec) return NULL;
+
+	const AgeCityStyleRecord *ageStyleRec = styleRec->GetAgeStyle(owner->m_age);
+	// A captured sea city can belong to an era without sea-city artwork.
+	// Use the first sea style of this civilization for both the city and its walls.
+	const TerrainRecord *terrain = g_theTerrainDB->Get(g_theWorld->GetTerrainType(m_pos));
+	if (ageStyleRec && (terrain->GetMovementTypeSea() || terrain->GetMovementTypeShallowWater()))
+	{
+		bool hasSeaSprite = false;
+		for (sint32 i = 0; i < ageStyleRec->GetNumSprites(); ++i)
+		{
+			if (ageStyleRec->GetSprites(i)->GetType() != 0)
+				hasSeaSprite = true;
+		}
+		for (sint32 age = 0; age < styleRec->GetNumAgeStyle() && !hasSeaSprite; ++age)
+		{
+			const AgeCityStyleRecord *seaStyle = styleRec->GetAgeStyle(age);
+			if (!seaStyle) continue;
+			for (sint32 i = 0; i < seaStyle->GetNumSprites(); ++i)
+			{
+				if (seaStyle->GetSprites(i)->GetType() != 0)
+				{
+					ageStyleRec = seaStyle;
+					hasSeaSprite = true;
+					break;
+				}
+			}
+		}
+	}
+	return ageStyleRec;
+}
+
 sint32 CityData::GetDesiredSpriteIndex(bool justTryLand)
 {
 	// Added DWT
@@ -9778,12 +9814,7 @@ sint32 CityData::GetDesiredSpriteIndex(bool justTryLand)
 	const TerrainRecord *rec = g_theTerrainDB->Get(g_theWorld->GetTerrainType(m_pos));
 	bool isLand = justTryLand || !(rec->GetMovementTypeSea() || rec->GetMovementTypeShallowWater());
 
-	//
-	const CityStyleRecord *styleRec = g_theCityStyleDB->Get(GetCityStyle(), g_player[m_owner]->GetGovernmentType());
-
-	if(!styleRec) return -1;
-
-	const AgeCityStyleRecord *ageStyleRec = styleRec->GetAgeStyle(g_player[m_owner]->m_age);
+	const AgeCityStyleRecord *ageStyleRec = GetAgeCityStyle();
 	if(!ageStyleRec) return -1;
 
 	const AgeCityStyleRecord::SizeSprite *spr = NULL;
