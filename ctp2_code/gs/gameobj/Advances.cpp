@@ -639,6 +639,10 @@ void Advances::ResetCanResearch(sint32 justGot)
 		}
 	}
 
+	// Rotation of offered choices must not interrupt an eligible research project.
+	const bool keepCurrent = m_researching >= 0 && m_researching < m_size
+	                      && m_canResearch[m_researching];
+
 	sint32 minChoices = g_theConstDB->Get(0)->GetAdvanceChoicesMin();
 	sint32 numOffered = 0;
 	sint32 turnCutoff = 0xffff;
@@ -835,6 +839,10 @@ void Advances::ResetCanResearch(sint32 justGot)
 	}
 #endif
  done:
+	if (keepCurrent)
+	{
+		m_canResearch[m_researching] = TRUE;
+	}
 	m_theLastAdvanceEnabledThisManyAdvances = numEnabled;
 
 	AddAlienLifeAdvance();
