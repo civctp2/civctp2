@@ -2068,6 +2068,7 @@ void ScenarioEditor::AddAddButton(aui_Control *control, uint32 action, uint32 da
 			break;
 		}
 		case SCEN_ADD_ADVANCES:
+		{
 			dbindex = selItem->GetUserDataSint32();
 			Assert(dbindex >= 0);
 			Assert(dbindex < g_theAdvanceDB->NumRecords());
@@ -2081,12 +2082,17 @@ void ScenarioEditor::AddAddButton(aui_Control *control, uint32 action, uint32 da
 
 			if(g_player[player]->HasAdvance(dbindex))
 				return;
+			const sint32 researching = g_player[player]->m_advances->GetResearching();
 			s_scenarioEditor->m_isGivingAdvances = true;
 			g_player[player]->m_advances->GiveAdvancePlusPrerequisites(dbindex);
 			s_scenarioEditor->m_isGivingAdvances = false;
 
 
 			g_player[player]->m_advances->ResetCanResearch(dbindex);
+			if (researching >= 0 && g_player[player]->HasAdvance(researching))
+			{
+				g_player[player]->ChooseResearchAfterAdvance(researching);
+			}
 
 			leftList->Clear();
 			rightList->Clear();
@@ -2101,6 +2107,7 @@ void ScenarioEditor::AddAddButton(aui_Control *control, uint32 action, uint32 da
 
 
 			break;
+		}
 		default:
 			Assert(FALSE);
 			break;

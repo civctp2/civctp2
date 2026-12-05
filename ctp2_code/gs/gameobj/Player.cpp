@@ -3661,6 +3661,9 @@ void Player::AddScience(const sint32 delta)
 	bool    gotRandomAdvance    = (wonderAdvanceChance > 0) &&
 	                              (g_rand->Next(100) < wonderAdvanceChance);
 
+	const sint32 advance = m_advances->GetResearching();
+	if (advance < 0 || advance >= g_theAdvanceDB->NumRecords() || m_advances->HasAdvance(advance)) return;
+
 	DPRINTF(k_DBG_GAMESTATE, ("Advance cost: %d, have: %d\n", m_advances->GetCost(), m_science->GetLevel()));
 
 	sint32 const remainsAfterCost   = m_science->GetLevel() - m_advances->GetCost();
@@ -3778,13 +3781,69 @@ void Player::ObsoleteNotices(AdvanceType advance)
 	g_slicEngine->Execute(so);
 }
 
+void Player::ChooseResearchAfterAdvance(AdvanceType advance)
+{
+	if (m_advances->HasAllAdvances())
+	{
+		ResumeAfterResearchChoice();
+		return;
+	}
+
+	// If a research goal is set.
+	if(m_researchGoal >= 0)
+	{
+		StartResearchingAdvanceForGoal(m_researchGoal);
+	}
+	else
+	{
+		for(sint32 i = 0; i < g_theAdvanceDB->NumRecords(); i++)
+		{
+			if(m_advances->CanResearch(i)) {
+				m_advances->SetResearching(i);
+				break;
+			}
+		}
+	}
+
+	if(g_network.IsHost() && !g_network.IsLocalPlayer(m_owner))
+	{
+		g_network.QueuePacketToAll(new NetResearch(m_advances));
+		g_network.QueuePacket(g_network.IndexToId(m_owner),
+			  new NetInfo(NET_INFO_CODE_CHOOSE_RESEARCH, advance));
+	}
+	if(!g_network.IsActive() || (g_network.IsHost() && g_network.IsLocalPlayer(m_owner)))
+	{
+		BuildResearchDialog(advance);
+	}
+}
+
+void Player::PauseForResearchChoice()
+{
+	if (!g_network.IsActive() && !m_researchEventsPaused && !IsRobot() && !m_disableChooseResearch
+	 && !m_advances->HasAllAdvances() && g_selected_item
+	 && m_owner == g_selected_item->GetCurPlayer())
+	{
+		m_researchEventsPaused = true;
+		g_gevManager->Pause();
+	}
+}
+
+void Player::ResumeAfterResearchChoice()
+{
+	if (m_researchEventsPaused)
+	{
+		m_researchEventsPaused = false;
+		g_gevManager->Resume();
+	}
+}
+
 void Player::BuildResearchDialog(AdvanceType advance)
 {
 	SlicContext sc;
 	const MBCHAR *dstring;
 	MBCHAR text[1024];
 
-	if(IsRobot())
+	if(IsRobot() || m_advances->HasAllAdvances())
 		return;
 
 	if (g_network.IsActive() && !(g_network.IsLocalPlayer(m_owner)))
@@ -3815,24 +3874,18 @@ void Player::BuildResearchDialog(AdvanceType advance)
 
 		stringutils_Interpret(messageStr, sc, text);
 
-		if((g_turn->IsHotSeat() || g_turn->IsEmail())
-				// ... and replaced it with this, which makes much more sense,
-				// but doesn't work because BlankScreen() is called too late
-				//&& (g_slicEngine->ShouldScreenBeBlank())
-				// So, I've left it without a further condition,
-				// which means the window (probably) won't appear in PBEM/hotseat
-				// games when the advance currently
-				// being researched is obtained via other means (e.g. ruins).
-				// I have been unable to test this as yet.
-				// 2005/01/02
-				// (FIXME)
-				) {
+		if ((g_turn->IsHotSeat() || g_turn->IsEmail())
+		 && (g_slicEngine->ShouldScreenBeBlank()
+		     || m_owner != g_selected_item->GetVisiblePlayer()))
+		{
 			g_slicEngine->AddResearchOnUnblank(m_owner, text);
 		} else {
+			PauseForResearchChoice();
 			g_director->AddInvokeResearchAdvance(text);
 		}
 	} else {
-		g_director->AddInvokeResearchAdvance(NULL);
+		PauseForResearchChoice();
+		g_director->AddInvokeResearchAdvance("");
 	}
 }
 
@@ -3877,6 +3930,7 @@ void Player::SetResearching(AdvanceType advance)
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_RESEARCH, m_owner, advance));
 		g_network.Unblock(m_owner);
 	}
+	ResumeAfterResearchChoice();
 }
 
 void Player::AddUnitVision(const MapPoint &pnt, double range)
@@ -8137,32 +8191,7 @@ void Player::SetHasAdvance(AdvanceType advance, const bool init)
 		if(advance == m_advances->GetResearching())
 		{
 			m_advances->ResetCanResearch(advance);
-			// If a research goal is set.
-			if(m_researchGoal >= 0)
-			{
-				StartResearchingAdvanceForGoal(m_researchGoal);
-			}
-			else
-			{
-				for(sint32 i = 0; i < g_theAdvanceDB->NumRecords(); i++)
-				{
-					if(m_advances->CanResearch(i)) {
-						m_advances->SetResearching(i);
-						break;
-					}
-				}
-			}
-
-			if(g_network.IsHost() && !g_network.IsLocalPlayer(m_owner))
-			{
-				g_network.QueuePacketToAll(new NetResearch(m_advances));
-				g_network.QueuePacket(g_network.IndexToId(m_owner),
-									  new NetInfo(NET_INFO_CODE_CHOOSE_RESEARCH, advance));
-			}
-			if(!g_network.IsActive() || (g_network.IsHost() && g_network.IsLocalPlayer(m_owner)))
-			{
-				BuildResearchDialog(advance);
-			}
+			ChooseResearchAfterAdvance(advance);
 		}
 		else
 		{
@@ -9111,6 +9140,7 @@ bool Player::RecursivelyStartResearching(sint32 advance)
 void Player::SetPlayerType(PLAYER_TYPE pt)
 {
 	m_playerType = pt;
+	if (IsRobot()) ResumeAfterResearchChoice();
 	if(g_network.IsHost())
 	{
 		if(IsRobot())

@@ -300,6 +300,8 @@ public:
 // Changing the order below this line should not break anything.
 //----------------------------------------------------------------------------
 
+	bool m_researchEventsPaused; // Transient UI wait, not part of saved player data.
+
 	DynamicArray<Army>               *m_all_armies;               // Serialized
 	UnitDynamicArray                 *m_all_cities;               // Serialized
 
@@ -732,6 +734,9 @@ public:
 	void GovernmentDiscoveryNotices(AdvanceType advance) ;
 	void ObsoleteNotices(AdvanceType advance);
 	void BuildResearchDialog(AdvanceType adv);
+	void ChooseResearchAfterAdvance(AdvanceType adv);
+	void PauseForResearchChoice();
+	void ResumeAfterResearchChoice();
 	void SetResearching(AdvanceType advance);
 	sint32 GetCurrentScienceCost();
 	sint32 GetCurrentScienceLevel();
