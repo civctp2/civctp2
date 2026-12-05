@@ -39,6 +39,7 @@
 #include "ArmyData.h"
 #include "ArmyPool.h"
 #include "aui_ldl.h"
+#include "aui_mouse.h"
 #include "c3ui.h"
 #include "Cell.h"
 #include "controlpanelwindow.h"
@@ -684,6 +685,7 @@ void UnitControlPanel::UpdateOrderButtons()
 		if (armyData)
 		{
 			bool isShowOrderIntersection = !g_theProfileDB->GetValueByName("ShowOrderUnion");
+			const bool hasSelectedUnit = m_armySelectionUnit >= 0;
 			for (sint32 index = 0; index < g_theOrderDB->NumRecords(); index++)
 			{
 				const OrderRecord * orderRecord = g_theOrderDB->Get(index);
@@ -691,10 +693,16 @@ void UnitControlPanel::UpdateOrderButtons()
 					continue;
 				}
 
-				bool isSelectedCapable = (m_armySelectionUnit >= 0)
+				const char *eventName = orderRecord->GetEventName();
+				const bool isUpgradeOrder = eventName && stricmp(eventName, "UpgradeOrder") == 0;
+				bool isSelectedCapable = hasSelectedUnit
 						&& armyData->TestOrderUnit(orderRecord, m_armySelectionUnit);
-				bool isArmyCapable = isSelectedCapable || (isShowOrderIntersection
-						? armyData->TestOrderAll(orderRecord) : armyData->TestOrderAny(orderRecord));
+				bool isArmyCapable = isSelectedCapable;
+				if (!isArmyCapable && (!isUpgradeOrder || !hasSelectedUnit))
+				{
+					isArmyCapable = isShowOrderIntersection
+						? armyData->TestOrderAll(orderRecord) : armyData->TestOrderAny(orderRecord);
+				}
 
 				if (isArmyCapable)
 				{
@@ -707,13 +715,14 @@ void UnitControlPanel::UpdateOrderButtons()
 					sint8  numUpgrade    = 0;
 					sint8  numUpgradeAll = 0;
 
-					if (stricmp(orderRecord->GetEventName(), "UpgradeOrder") == 0
-					    && armyData->UpgradeTypeAndCosts(full, costs, fullCosts, numUpgrade, numUpgradeAll))
+					if (isUpgradeOrder
+					    && armyData->UpgradeTypeAndCosts(full, costs, fullCosts, numUpgrade, numUpgradeAll, m_armySelectionUnit))
 					{
+						const sint32 totalUnits = hasSelectedUnit ? 1 : army.Num();
 						char buffer[1024];
 						sprintf(buffer, "%s, %d/%d/%d, %s%d/%d",
 								g_theStringDB->GetNameStr(orderRecord->GetStatusText()), numUpgrade, numUpgradeAll,
-								army->Num(), g_theStringDB->GetNameStr("str_ldl_Gold_COLON_"), costs, fullCosts);
+								totalUnits, g_theStringDB->GetNameStr("str_ldl_Gold_COLON_"), costs, fullCosts);
 						m_orderButton[orderButtonIndex]->SetStatusTextCopy(buffer);
 
 						aui_TipWindow * tipWindow = (aui_TipWindow *)m_orderButton[orderButtonIndex]->GetTipWindow();
@@ -721,7 +730,7 @@ void UnitControlPanel::UpdateOrderButtons()
 						{
 							sprintf(buffer, "%s, %d/%d/%d, %s%d/%d",
 									g_theStringDB->GetNameStr(orderRecord->GetLocalizedName()), numUpgrade,
-									numUpgradeAll, army->Num(), g_theStringDB->GetNameStr("str_ldl_Gold_COLON_"),
+									numUpgradeAll, totalUnits, g_theStringDB->GetNameStr("str_ldl_Gold_COLON_"),
 									costs, fullCosts);
 							tipWindow->SetTipText(buffer);
 						}
@@ -813,7 +822,22 @@ Army UnitControlPanel::GetSelectedArmy()
 
 void UnitControlPanel::GiveOrder(OrderRecord * order)
 {
-	g_controlPanel->BeginOrderDelivery(order);
+	const char *eventName = order ? order->GetEventName() : NULL;
+	if (!eventName || m_armySelectionUnit < 0 || stricmp(eventName, "UpgradeOrder") != 0)
+	{
+		g_controlPanel->BeginOrderDelivery(order);
+		return;
+	}
+
+	Army army = g_controlPanel->UnitPanelGetCurrent();
+	if (!army.IsValid() || !army->TestOrderUnit(order, m_armySelectionUnit))
+		return;
+
+	aui_Mouse *mouse = g_c3ui->TheMouse();
+	const bool sameType = mouse && (mouse->GetFlags() & (k_MOUSE_EVENT_FLAG_LSHIFT | k_MOUSE_EVENT_FLAG_RSHIFT));
+	const Unit unit = army[m_armySelectionUnit];
+	g_controlPanel->ClearTargetingMode();
+	army->PerformUpgradeOrder(unit, sameType);
 }
 
 void UnitControlPanel::UnitDisplayGroupCallback(aui_Region * region, void * userData)

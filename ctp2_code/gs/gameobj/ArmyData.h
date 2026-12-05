@@ -565,8 +565,10 @@ public:
     bool HasVeterans() const;
     bool NearestUnexplored(MapPoint &pos) const;
 
-    bool Upgrade();
-    bool UpgradeTypeAndCosts(bool & full, sint32 & costs, sint32 & fullCosts, sint8 & numUpgrade, sint8 & numUpgradeAll) const;
+    void PerformUpgradeOrder(const Unit &unit, bool sameType);
+    bool Upgrade(sint32 target = 0);
+    bool UpgradeTypeAndCosts(bool & full, sint32 & costs, sint32 & fullCosts, sint8 & numUpgrade, sint8 & numUpgradeAll,
+                             sint32 selectedUnit = -1) const;
 
     static void DisassociateEventsFromOrdersDB(){ delete[] s_orderDBToEventMap; s_orderDBToEventMap = NULL; };
     static void AssociateEventsWithOrdersDB();

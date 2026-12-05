@@ -707,11 +707,11 @@ STDEHANDLER(TargetOrderEvent)
 STDEHANDLER(UpgradeOrderEvent)
 {
 	Army a;
-	MapPoint targetPos;
-
 	if(!args->GetArmy(0, a)) return GEV_HD_Continue;
 
-	a->AddOrders(UNIT_ORDER_UPGRADE);
+	sint32 target = 0;
+	args->GetInt(0, target);
+	a->AddOrders(UNIT_ORDER_UPGRADE, NULL, a->RetPos(), target);
 	return GEV_HD_Continue;
 }
 

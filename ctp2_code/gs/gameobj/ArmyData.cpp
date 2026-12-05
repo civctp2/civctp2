@@ -6963,7 +6963,7 @@ bool ArmyData::ExecuteOrders(bool propagate)
 				break;
 			case UNIT_ORDER_UPGRADE:
 				completedOrder = true;
-				Upgrade();
+				Upgrade(order->m_argument);
 				break;
 			default:
 				Assert(false);
@@ -11952,7 +11952,18 @@ bool ArmyData::NearestUnexplored(MapPoint &pos) const
 	return m_array[index].NearestUnexplored(searchRadius, pos);
 }
 
-bool ArmyData::Upgrade()
+void ArmyData::PerformUpgradeOrder(const Unit &unit, bool sameType)
+{
+	if (m_flags & k_CULF_IN_SPACE)
+		return;
+
+	// Zero targets the whole army. Positive values are unit IDs, negative values encode a unit type.
+	const sint32 target = sameType ? -1 - unit.GetType() : static_cast<sint32>(unit.m_id);
+	g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_UpgradeOrder,
+			GEA_Army, Army(m_id), GEA_Int, target, GEA_End);
+}
+
+bool ArmyData::Upgrade(sint32 target)
 {
 	sint32 count = 0;
 
@@ -11961,6 +11972,11 @@ bool ArmyData::Upgrade()
 
 	for(sint32 i = m_nElements - 1; i >= 0; i--)
 	{
+		if ((target > 0 && m_array[i].m_id != static_cast<uint32>(target))
+		    || (target < 0 && m_array[i].GetType() != -1 - target))
+		{
+			continue;
+		}
 		if(m_array[i]->CanUpgrade(type, costs))
 		{
 			g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_UpgradeUnit,
@@ -11974,7 +11990,8 @@ bool ArmyData::Upgrade()
 	return count != 0;
 }
 
-bool ArmyData::UpgradeTypeAndCosts(bool & full, sint32 & costs, sint32 & fullCosts, sint8 & numUpgrade, sint8 & numUpgradeAll) const
+bool ArmyData::UpgradeTypeAndCosts(bool & full, sint32 & costs, sint32 & fullCosts, sint8 & numUpgrade, sint8 & numUpgradeAll,
+			sint32 selectedUnit) const
 {
 	numUpgrade    = 0;
 	numUpgradeAll = 0;
@@ -11983,6 +12000,9 @@ bool ArmyData::UpgradeTypeAndCosts(bool & full, sint32 & costs, sint32 & fullCos
 
 	for(sint32 i = 0; i < m_nElements; ++i)
 	{
+		if (selectedUnit >= 0 && i != selectedUnit)
+			continue;
+
 		sint32 type = m_array[i]->GetBestUpgradeUnitType();
 
 		if(type >= 0)
