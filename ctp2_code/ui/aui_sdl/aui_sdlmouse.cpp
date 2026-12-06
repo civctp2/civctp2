@@ -256,6 +256,31 @@ sint32 aui_SDLMouse::ManipulateInputs(aui_MouseEvent *data, BOOL add)
 				numManipulated = 1;
 				index++;
 			}
+			else
+			{
+				// Buffer is full (e.g. a long AI turn kept the main loop
+				// from draining it while the mouse kept moving). A button
+				// transition must never be dropped here - there is no
+				// later chance to recover a lost click - but another
+				// motion sample is harmless to lose, since only the
+				// latest position matters. Tell them apart by comparing
+				// against the most recently buffered sample.
+				aui_MouseEvent *last = m_inputs + index - 1;
+				if (last->lbutton == data->lbutton
+				&&  last->rbutton == data->rbutton
+				&&  last->mbutton == data->mbutton
+				&&  last->tbutton == data->tbutton
+				&&  last->ubutton == data->ubutton)
+				{
+					memcpy(last, data, sizeof(aui_MouseEvent));
+				}
+				else
+				{
+					memmove(m_inputs, m_inputs + 1, (k_MOUSE_MAXINPUT - 1) * sizeof(aui_MouseEvent));
+					memcpy(m_inputs + k_MOUSE_MAXINPUT - 1, data, sizeof(aui_MouseEvent));
+				}
+				numManipulated = 1;
+			}
 		}
 	}
 	else
