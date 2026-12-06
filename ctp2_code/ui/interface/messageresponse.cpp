@@ -154,8 +154,8 @@ AUI_ERRCODE MessageResponseStandard::InitCommon( const MBCHAR *ldlBlock, Message
 
 		if ( lastbutton ) {
 			if ( useVertical ) {
-				// Opt-in vertical stacking: each button below the previous one
-				button->Move( lastbutton->X(),
+				// Opt-in vertical stacking: each button below the previous one, right-aligned
+				button->Move( lastbutton->X() + lastbutton->Width() - button->Width(),
 							  lastbutton->Y() + lastbutton->Height() +
 							  g_messageRespButtonSpacing );
 			} else {

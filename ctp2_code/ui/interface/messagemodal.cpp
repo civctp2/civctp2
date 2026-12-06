@@ -304,7 +304,7 @@ AUI_ERRCODE MessageModal::CreateResponses( const MBCHAR *ldlBlock )
 
 		if ( lastbutton ) {
 			if ( useVertical ) {
-				button->Move( lastbutton->X(),
+				button->Move( lastbutton->X() + lastbutton->Width() - button->Width(),
 							  lastbutton->Y() + lastbutton->Height() +
 							  k_MODAL_BUTTON_SPACING );
 			} else {
