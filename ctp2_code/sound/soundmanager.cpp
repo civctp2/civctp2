@@ -958,7 +958,7 @@ void SoundManager::StartMusic(const sint32 &InTrackNum)
 		if(m_oggTrack)
 			Mix_PlayMusic(m_oggTrack, 1);
 		else
-			printf("Error, music track %s not found\n", s);
+			printf("Error, music track %s not found (%s)\n", s, Mix_GetError());
 		
 	}
 #else
