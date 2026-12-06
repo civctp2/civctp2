@@ -109,6 +109,8 @@ public:
 
 	bool FindPath(Army & army, const MapPoint & start, PLAYER_INDEX owner, const MapPoint & dest, Path & new_path,
 				bool & is_broken_path, Path & bad_path, float & total_cost);
+	bool FindPath(Army & army, const MapPoint & start, PLAYER_INDEX owner, const MapPoint & dest, Path & new_path,
+				bool & is_broken_path, Path & bad_path, float & total_cost, const bool no_bad_path);
 
 	bool StraightLine(const MapPoint & start, const MapPoint & dest, Path & new_path) const;
 
