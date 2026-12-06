@@ -358,7 +358,8 @@ AUI_ERRCODE MessageModal::CreateResponses( const MBCHAR *ldlBlock )
 			Resize( Width(), neededHeight );
 		}
 	}
-	messageresponse_AssignNumberKeys(m_messageModalResponseButton);
+	if (m_message.AccessData()->GetSlicSegment())
+		messageresponse_AssignNumberKeys(m_messageModalResponseButton);
 
 	return AUI_ERRCODE_OK;
 }
