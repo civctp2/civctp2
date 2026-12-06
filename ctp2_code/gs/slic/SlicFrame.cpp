@@ -294,13 +294,41 @@ void SlicFrame::AddArg(SS_TYPE type, SlicStackValue value)
 	if(!m_argList)
 		return;
 
-	SlicSymbolData *sym;
+	SlicSymbolData *sym = NULL;
+	if (type == SS_TYPE_VAR)
+	{
+		sym = g_slicEngine->GetSymbol(value.m_int);
+	}
+	else if (type == SS_TYPE_SYM)
+	{
+		sym = value.m_sym;
+	}
+
+	// A parameter of the running function passed on as an argument: copy
+	// the argument it stands for. A parameter has no value of its own, it
+	// reads the argument list of the function running when it is read, so
+	// inside a called script function it would read that function's own
+	// list, find itself and recurse until the stack overflowed (a crash
+	// whenever a function passed its parameter to another one, as in
+	// f(int_t x) { g(x); }).
+	if (sym && sym->IsParameter())
+	{
+		SlicObject * context   = g_slicEngine->GetContext();
+		SlicArgList * callerArgs = context ? context->GetArgList() : NULL;
+		sint32 const index     = static_cast<SlicParameterSymbol *>(sym)->GetParameterIndex();
+		if (callerArgs && callerArgs != m_argList &&
+		    index >= 0 && static_cast<size_t>(index) < callerArgs->Count())
+		{
+			m_argList->m_argValue.push_back(callerArgs->m_argValue[index]);
+			return;
+		}
+	}
+
 	switch(type) {
 		case SS_TYPE_INT:
 			m_argList->AddArg(SA_TYPE_INT, value.m_int);
 			break;
 		case SS_TYPE_VAR:
-			sym = g_slicEngine->GetSymbol(value.m_int);
 			if(sym->GetType() == SLIC_SYM_REGION) {
 				m_argList->AddArg(SA_TYPE_REGION, sym);
 			} else if(sym->GetType() == SLIC_SYM_COMPLEX_REGION) {
@@ -310,7 +338,6 @@ void SlicFrame::AddArg(SS_TYPE type, SlicStackValue value)
 			}
 			break;
 		case SS_TYPE_SYM:
-			sym = value.m_sym;
 			Assert(sym);
 			if(sym) {
 				if(sym->GetType() == SLIC_SYM_REGION) {
