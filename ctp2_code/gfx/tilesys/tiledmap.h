@@ -216,6 +216,10 @@ public:
 
 	sint32			CalculateWrap(aui_Surface *surface, sint32 i, sint32 j);
 	sint32			CalculateWrapClipped(aui_Surface *surface, sint32 i, sint32 j);
+	struct TerrainHat { Pixel16 *data; bool fog; };
+	BaseTile *GetKnownBaseTile(const MapPoint &pos);
+	sint32 GetTerrainHats(const MapPoint &pos, TerrainHat hats[4]);
+	void DrawTerrainHats(aui_Surface *surface, const MapPoint &pos, sint32 x, sint32 y, bool scaled);
 	sint32			CalculateHatWrap(aui_Surface *surface, sint32 i, sint32 j);
 
 	sint32			DrawImprovements(aui_Surface *surface, sint32 i, sint32 j, bool clip=false);
@@ -305,6 +309,7 @@ public:
 	sint32			RedrawHat(aui_Surface *surface, sint32 i, sint32 j,bool clip=false);
 	sint32          RedrawBorders(aui_Surface *surface, sint32 i, sint32 j, bool clip = false);
 	void			RedrawTile(const MapPoint *point);
+	void            RedrawTileInternal(const MapPoint *point);
 	void			FlushTileRedraws();
 	void			RedrawTileClipped(const MapPoint *point);
 	void			BlackTile(aui_Surface *surface, const MapPoint *point);

@@ -33,6 +33,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include <algorithm>
 #include "tileset.h"
 
 #include "World.h"
@@ -89,6 +90,7 @@ TileSet::TileSet()
 	m_riverTransforms       (NULL),
 	m_riverData             (NULL),
 	m_tileSetData           (NULL),
+	m_hatOwnerDirections    (0),
 	m_numMegaTiles          (0),
     m_quick                 (false),
 	m_mapped                (false),
@@ -432,6 +434,78 @@ void TileSet::LoadMegaTiles(FILE *file)
 	}
 }
 
+
+// Resolve resource annotations once, using the existing megatile layout. An
+// ambiguous annotation in a custom tileset falls back to ordinary tile drawing.
+void TileSet::ResolveHatOwners()
+{
+    const sint32 dx[] = {0, -1, 1, 1, -1};
+    const sint32 dy[] = {0, -1, -1, 1, 1};
+    sint32 owners[k_MAX_BASE_TILES];
+    std::fill(owners, owners + k_MAX_BASE_TILES, -1);
+    m_hatOwnerDirections = 0;
+    for (uint16 group = 0; group < m_numMegaTiles; ++group)
+    {
+        const uint16 length = m_megaTileLengths[group];
+        if (length > k_MAX_MEGATILE_STEPS) continue;
+        POINT positions[k_MAX_MEGATILE_STEPS] = {};
+        bool valid = true;
+        for (uint16 i = 1; i < length; ++i)
+        {
+            const uint8 direction = m_megaTileData[group][i].direction;
+            if (direction > 4) { valid = false; break; }
+            positions[i].x = positions[i - 1].x + dx[direction];
+            positions[i].y = positions[i - 1].y + dy[direction];
+        }
+        if (!valid) continue;
+        for (uint16 i = 0; i < length; ++i)
+        {
+            const uint16 number = m_megaTileData[group][i].tileNum;
+            if (number >= k_MAX_BASE_TILES || !m_baseTiles[number]) continue;
+            const uint8 direction = m_baseTiles[number]->GetHatOwnerDirection();
+            if (!direction || direction > 4) continue;
+            for (uint16 j = 0; j < length; ++j)
+            {
+                if (positions[j].x != positions[i].x + dx[direction] ||
+                    positions[j].y != positions[i].y + dy[direction]) continue;
+                const uint16 owner = m_megaTileData[group][j].tileNum;
+                if (owner >= k_MAX_BASE_TILES || !m_baseTiles[owner] || owner == number) continue;
+                if (owners[number] == -1) owners[number] = owner;
+                else if (owners[number] != owner) owners[number] = -2;
+            }
+        }
+    }
+    for (uint16 number = 0; number < k_MAX_BASE_TILES; ++number)
+    {
+        if (owners[number] < 0) continue;
+        BaseTile *fragment = m_baseTiles[number];
+        BaseTile *owner = m_baseTiles[owners[number]];
+        const uint8 direction = fragment->GetHatOwnerDirection();
+        if (!fragment->GetHatData()) continue;
+        BaseTile *previous = owner->GetHatFragment(direction);
+        if (previous)
+        {
+            // Several drawings at the same offset cannot be inferred from an
+            // unseen source cell. Leave all such fragments on their own cells.
+            previous->SetHatOwner(NULL);
+            continue;
+        }
+        fragment->SetHatOwner(owner);
+        owner->SetHatFragment(direction, fragment);
+        m_hatOwnerDirections |= 1 << direction;
+    }
+    for (uint16 number = 0; number < k_MAX_BASE_TILES; ++number)
+    {
+        BaseTile *owner = m_baseTiles[number];
+        if (!owner) continue;
+        for (uint8 direction = 1; direction <= 4; ++direction)
+        {
+            BaseTile *fragment = owner->GetHatFragment(direction);
+            if (fragment && !fragment->GetHatOwner()) owner->SetHatFragment(direction, NULL);
+        }
+    }
+}
+
 uint8 TileSet::ReverseDirection(sint32 dir)
 {
 	switch (dir) {
@@ -591,6 +665,7 @@ void TileSet::Load(void)
 		LoadRiverTransforms(file);
 		LoadImprovements(file);
 		LoadMegaTiles(file);
+	ResolveHatOwners();
 
 		c3files_fclose(file);
 
@@ -777,6 +852,7 @@ void TileSet::QuickLoad(void)
 	    QuickLoadRiverTransforms(&dataPtr);
 	    QuickLoadImprovements(&dataPtr);
 	    QuickLoadMegaTiles(&dataPtr);
+	ResolveHatOwners();
     }
 
 	LoadMapIcons();
@@ -874,6 +950,7 @@ void TileSet::QuickLoadMapped(void)
 	QuickLoadRiverTransforms(&dataPtr);
 	QuickLoadImprovements(&dataPtr);
 	QuickLoadMegaTiles(&dataPtr);
+	ResolveHatOwners();
 
 	LoadMapIcons();
 

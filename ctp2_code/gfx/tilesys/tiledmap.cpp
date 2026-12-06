@@ -1950,69 +1950,15 @@ void TiledMap::RepaintCellText(const RECT & repaintRect)
 	}
 }
 
-sint32 TiledMap::CalculateHatWrap(
-			aui_Surface *surface,
-			sint32 i,
-			sint32 j
-			)
+sint32 TiledMap::CalculateHatWrap(aui_Surface *surface, sint32 i, sint32 j)
 {
-	maputils_WrapPoint(i,j,&i,&j);
-
-	sint32 mapX = maputils_TileX2MapX(i,j);
-
-	MapPoint pos(mapX, j);
-
-	TileInfo *tileInfo;
-
-	bool    fog = !m_localVision->IsVisible(pos);
-	if (fog)
-	{
-		UnseenCellCarton ucell;
-		if(m_localVision->GetLastSeen(pos, ucell)) {
-			tileInfo = ucell.m_unseenCell->GetTileInfo();
-		} else {
-			tileInfo = GetTileInfo(pos);
-		}
-	} else {
-		tileInfo = GetTileInfo(pos);
-	}
-
-	sint32		x, y;
-	maputils_MapXY2PixelXY(pos.x,pos.y,&x,&y);
-
-	if (tileInfo == NULL) return -1;
-
-	BaseTile *baseTile = m_tileSet->GetBaseTile(tileInfo->GetTileNum());
-	if (baseTile == NULL) return -1;
-
-	if (m_zoomLevel == k_ZOOM_LARGEST) {
-
-		if (!fog) {
-			DrawOverlay(surface, baseTile->GetHatData(), x, y);
-		} else {
-			if (g_isFastCpu)
-				DrawBlendedOverlay(surface, baseTile->GetHatData(),x,y,k_FOW_COLOR,k_FOW_BLEND_VALUE);
-			else
-				DrawDitheredOverlay(surface, baseTile->GetHatData(),x,y,k_FOW_COLOR);
-		}
-
-		AddDirtyToMap(x, y, k_TILE_PIXEL_WIDTH, k_TILE_GRID_HEIGHT);
-	} else {
-
-		if (!fog) {
-			DrawScaledOverlay(surface, baseTile->GetHatData(), x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight());
-		} else {
-			if (g_isFastCpu) {
-				DrawBlendedOverlayScaled(surface, baseTile->GetHatData(), x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight(),k_FOW_COLOR,k_FOW_BLEND_VALUE);
-			} else {
-				DrawDitheredOverlayScaled(surface, baseTile->GetHatData(), x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight(),k_FOW_COLOR);
-			}
-		}
-
-		AddDirtyToMap(x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight());
-
-	}
-	return 0;
+    maputils_WrapPoint(i, j, &i, &j);
+    MapPoint pos(maputils_TileX2MapX(i, j), j);
+    sint32 x, y;
+    maputils_MapXY2PixelXY(pos.x, pos.y, &x, &y);
+    DrawTerrainHats(surface, pos, x, y, m_zoomLevel != k_ZOOM_LARGEST);
+    AddDirtyToMap(x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight());
+    return 0;
 }
 
 
@@ -3736,6 +3682,113 @@ bool TiledMap::ScrollMapSmooth(sint32 pdeltaX, sint32 pdeltaY)
 	return true;
 }
 
+namespace
+{
+    const WORLD_DIRECTION hatOwnerDirections[] = {NORTH,
+        NORTHWEST, NORTHEAST, SOUTHEAST, SOUTHWEST};
+}
+
+BaseTile *TiledMap::GetKnownBaseTile(const MapPoint &pos)
+{
+    if (!m_localVision || !m_localVision->IsExplored(pos)) return NULL;
+    TileInfo *info = NULL;
+    UnseenCellCarton lastSeen;
+    if (!m_localVision->IsVisible(pos) && m_localVision->GetLastSeen(pos, lastSeen))
+        info = lastSeen.m_unseenCell->GetTileInfo();
+    else
+        info = GetTileInfo(pos);
+    return info ? m_tileSet->GetBaseTile(info->GetTileNum()) : NULL;
+}
+
+sint32 TiledMap::GetTerrainHats(const MapPoint &pos, TerrainHat hats[4])
+{
+    if (!m_localVision || !m_tileSet) return 0;
+    BaseTile *tile = GetKnownBaseTile(pos);
+    if (tile)
+    {
+        BaseTile *owner = tile->GetHatOwner();
+        if (!owner)
+        {
+            hats[0].data = tile->GetHatData();
+            hats[0].fog = !m_localVision->IsVisible(pos);
+            return hats[0].data ? 1 : 0;
+        }
+        MapPoint neighbor;
+        if (pos.GetNeighborPosition(hatOwnerDirections[tile->GetHatOwnerDirection()], neighbor) &&
+            GetKnownBaseTile(neighbor) == owner)
+        {
+            hats[0].data = tile->GetHatData();
+            hats[0].fog = !m_localVision->IsVisible(neighbor);
+            return 1;
+        }
+        return 0;
+    }
+
+    // A known mountain can extend outside its cell, just like a single-tile
+    // peak. Infer its fixed artwork from the known owner, never from the world
+    // terrain of this unexplored cell.
+    sint32 count = 0;
+    for (uint8 direction = 1; direction <= 4; ++direction)
+    {
+        if (!(m_tileSet->GetHatOwnerDirections() & (1 << direction))) continue;
+        MapPoint neighbor;
+        if (!pos.GetNeighborPosition(hatOwnerDirections[direction], neighbor)) continue;
+        BaseTile *owner = GetKnownBaseTile(neighbor);
+        BaseTile *fragment = owner ? owner->GetHatFragment(direction) : NULL;
+        if (!fragment) continue;
+        hats[count].data = fragment->GetHatData();
+        hats[count].fog = !m_localVision->IsVisible(neighbor);
+        ++count;
+    }
+    return count;
+}
+
+void TiledMap::DrawTerrainHats(aui_Surface *surface, const MapPoint &pos,
+                             sint32 x, sint32 y, bool scaled)
+{
+    TerrainHat hats[4];
+    const sint32 count = GetTerrainHats(pos, hats);
+    for (sint32 i = 0; i < count; ++i)
+    {
+        Pixel16 *data = hats[i].data;
+        if (!scaled)
+        {
+            if (!hats[i].fog) DrawOverlayClipped(surface, data, x, y);
+            else if (g_isFastCpu) DrawBlendedOverlay(surface, data, x, y, k_FOW_COLOR, k_FOW_BLEND_VALUE);
+            else DrawDitheredOverlay(surface, data, x, y, k_FOW_COLOR);
+        }
+        else
+        {
+            if (!hats[i].fog) DrawScaledOverlay(surface, data, x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight());
+            else if (g_isFastCpu) DrawBlendedOverlayScaled(surface, data, x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight(), k_FOW_COLOR, k_FOW_BLEND_VALUE);
+            else DrawDitheredOverlayScaled(surface, data, x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight(), k_FOW_COLOR);
+        }
+    }
+}
+
+void TiledMap::RedrawTile(const MapPoint *point)
+{
+    RedrawTileInternal(point);
+    if (!m_localVision || !m_tileSet || !m_tileSet->GetHatOwnerDirections()) return;
+    BaseTile *owner = GetKnownBaseTile(*point);
+    for (uint8 direction = 1; direction <= 4; ++direction)
+    {
+        if (!(m_tileSet->GetHatOwnerDirections() & (1 << direction))) continue;
+        MapPoint source;
+        if (!point->GetNeighborPosition(hatOwnerDirections[m_tileSet->ReverseDirection(direction)], source)) continue;
+        BaseTile *tile = GetKnownBaseTile(source);
+        // An unexplored source may still contain pixels from the previous
+        // owner. Its new drawing cannot tell us whether those pixels existed.
+        if (!tile || (owner && owner->GetHatFragment(direction)) ||
+            (tile && tile->GetHatOwner() && tile->GetHatOwnerDirection() == direction))
+        {
+            // Refresh a fragment when its owner changes or disappears. Call
+            // the implementation directly: dependencies must not cascade.
+            RedrawTileInternal(&source);
+        }
+    }
+}
+
 sint32 TiledMap::RedrawHat(
 			aui_Surface *surface,
 			sint32 i,
@@ -3762,94 +3815,12 @@ sint32 TiledMap::RedrawHat(
 	if (!ReadyToDraw())
 		return 0;
 
-	if (!m_localVision->IsExplored(tempPos))
-    {
-		return 0;
-	}
-
-	TileInfo		*tileInfo;
-
-	bool		fog = !m_localVision->IsVisible(tempPos);
-	if (fog)
-    {
-		UnseenCellCarton ucell;
-		if(m_localVision->GetLastSeen(tempPos, ucell))
-		{
-			tileInfo = ucell.m_unseenCell->GetTileInfo();
-		}
-		else
-		{
-			tileInfo = GetTileInfo(tempPos);
-		}
-	}
-	else
-	{
-		tileInfo = GetTileInfo(tempPos);
-	}
-
-	maputils_MapXY2PixelXY(drawx,drawy,&drawx,&drawy);
-
-	if (tileInfo == NULL)
-		return -1;
-
-	BaseTile *baseTile = m_tileSet->GetBaseTile(tileInfo->GetTileNum());
-
-	if (baseTile == NULL)
-		return -1;
-
-	if (m_zoomLevel == k_ZOOM_LARGEST)
-	{
-
-		if (!fog)
-			DrawOverlayClipped(surface, baseTile->GetHatData(), drawx, drawy);
-		else
-		{
-			if (g_isFastCpu)
-				DrawBlendedOverlay(surface, baseTile->GetHatData() ,drawx,drawy,k_FOW_COLOR,k_FOW_BLEND_VALUE);
-			else
-				DrawDitheredOverlay(surface, baseTile->GetHatData(),drawx,drawy,k_FOW_COLOR);
-		}
-
-		if (m_surface == m_mapSurface)
-			AddDirtyToMap(drawx,drawy, k_TILE_PIXEL_WIDTH, k_TILE_PIXEL_HEIGHT);
-	}
-	else
-	{
-
-
-		if (!fog)
-		{
-
-			DrawScaledOverlay(surface, baseTile->GetHatData(),drawx,drawy,
-									GetZoomTilePixelWidth(),
-									GetZoomTileGridHeight());
-		}
-		else
-		{
-			if (g_isFastCpu)
-			{
-				DrawBlendedOverlayScaled(surface, baseTile->GetHatData(),drawx,drawy,
-									GetZoomTilePixelWidth(),
-									GetZoomTileGridHeight(),
-									k_FOW_COLOR,
-									k_FOW_BLEND_VALUE);
-			}
-			else
-			{
-				DrawDitheredOverlayScaled(surface, baseTile->GetHatData(),drawx,drawy,
-									GetZoomTilePixelWidth(),
-									GetZoomTileGridHeight(),
-									k_FOW_COLOR);
-			}
-		}
-
-		if (m_surface == m_mapSurface)
-			AddDirtyToMap(drawx,drawy, GetZoomTilePixelWidth(), GetZoomTileGridHeight());
-
-	}
-
-
-
+	maputils_MapXY2PixelXY(drawx, drawy, &drawx, &drawy);
+	DrawTerrainHats(surface, tempPos, drawx, drawy, m_zoomLevel != k_ZOOM_LARGEST);
+	if (m_surface == m_mapSurface)
+		AddDirtyToMap(drawx, drawy, GetZoomTilePixelWidth(),
+		              m_zoomLevel == k_ZOOM_LARGEST ? k_TILE_PIXEL_HEIGHT : GetZoomTileGridHeight());
+	if (!m_localVision->IsExplored(tempPos)) return 0;
 
 	static MapPoint nw, ne;
 	if(tempPos.GetNeighborPosition(NORTHWEST, nw)) {
@@ -3910,7 +3881,7 @@ sint32 TiledMap::RedrawBorders(
 
 
 
-void TiledMap::RedrawTile(const MapPoint *point)
+void TiledMap::RedrawTileInternal(const MapPoint *point)
 {
 	if (TileIsVisible(point->x, point->y))
 	{
