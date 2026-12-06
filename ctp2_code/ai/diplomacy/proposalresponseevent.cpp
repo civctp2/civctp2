@@ -672,6 +672,17 @@ STDEHANDLER(PeaceTreaty_ProposalResponseEvent)
 	if (accept_priority <= 0)
 		return GEV_HD_Continue;
 
+	// Outmatched in a war (the sender has at least 1.5 times its power, see
+	// Player::GetRelativeStrength): take peace even from an enemy it dislikes
+	// or distrusts, or that attacked it lately.
+	if (AgreementMatrix::s_agreements.HasAgreement(sender, receiver, PROPOSAL_TREATY_DECLARE_WAR) &&
+		g_player[receiver]->GetRelativeStrength(sender) <= DIPLOMATIC_STRENGTH_WEAK &&
+		!receiver_diplomat.DesireWarWith(sender))
+	{
+		receiver_diplomat.ConsiderResponse(sender, RESPONSE_ACCEPT, accept_priority);
+		return GEV_HD_Continue;
+	}
+
 	if ((!receiver_diplomat.GetPersonality()->GetConquestAgressive() ||
 		 receiver_diplomat.GetPersonality()->GetDiscoveryDiplomatic()) &&
 		 AgreementMatrix::s_agreements.TurnsSinceLastWar(sender,receiver) == -1)
@@ -739,7 +750,11 @@ STDEHANDLER(AcceptAlliance_ProposalResponseEvent)
 	if (accept_priority <= 0)
 		return GEV_HD_Continue;
 
-	if (!receiver_diplomat.TestEffectiveRegard(sender, ALLIED_REGARD))
+	if (!receiver_diplomat.TestEffectiveRegard(sender,
+	        !receiver_diplomat.SharesPowerThreat(sender) ? ALLIED_REGARD
+	        : receiver_diplomat.GetPowerThreat() >= 0.5 ? NEUTRAL_REGARD // shared runaway leader: allies of need,
+	        : receiver_diplomat.GetPowerThreat() >= 0.3 ? FRIEND_REGARD  // not of love
+	        : ALLIED_REGARD))
 		return GEV_HD_Continue;
 
 	if (receiver_diplomat.GetLastHotwarAttack(sender) < 25)
@@ -751,7 +766,13 @@ STDEHANDLER(AcceptAlliance_ProposalResponseEvent)
 	if (receiver_diplomat.GetBorderIncursionBy(sender))
 		return GEV_HD_Continue;
 
-	if (receiver_diplomat.GetTrust(sender) < FRIEND_REGARD)
+	// Facing a shared runaway leader (Diplomat::UpdatePowerBalance) a
+	// friendly enough partner is trusted sooner.
+	ai::Regard const min_trust =
+		(receiver_diplomat.SharesPowerThreat(sender) && receiver_diplomat.GetPowerThreat() >= 0.3)
+		? NEUTRAL_REGARD : FRIEND_REGARD;
+
+	if (receiver_diplomat.GetTrust(sender) < min_trust)
 		return GEV_HD_Continue;
 
 	if (!receiver_diplomat.CanFormAlliance(sender))

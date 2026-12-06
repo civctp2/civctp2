@@ -7425,6 +7425,32 @@ void Player::SetAttitude(PLAYER_INDEX player, ATTITUDE_TYPE attitude)
 #endif
 }
 
+//----------------------------------------------------------------------------
+//
+// Name       : Player::GetDiplomaticPower
+//
+// Description: The player's power as diplomacy sees it: what its units,
+//              buildings and wonders cost, its production and its gold
+//              income, as recorded at the start of its last turn.
+//
+// Remark(s)  : GetRelativeStrength compares two players with it, and the AI
+//              uses it for the balance of power (Diplomat::UpdatePowerBalance).
+//
+//----------------------------------------------------------------------------
+double Player::GetDiplomaticPower() const
+{
+	if (!m_strengths) return 0.0;
+
+	const sint32 turn = -1;
+	double power = 0.0;
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_UNITS,      turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_GOLD,       turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_BUILDINGS,  turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_WONDERS,    turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_PRODUCTION, turn);
+	return power;
+}
+
 DIPLOMATIC_STRENGTH Player::GetRelativeStrength(PLAYER_INDEX him) const
 {
 	if(!g_player[him])
@@ -7432,20 +7458,8 @@ DIPLOMATIC_STRENGTH Player::GetRelativeStrength(PLAYER_INDEX him) const
 		return DIPLOMATIC_STRENGTH_VERY_STRONG;
 	}
 
-	double my_str =0.0;
-	const sint32 turn   = -1;
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_UNITS,      turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_GOLD,       turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_BUILDINGS,  turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_WONDERS,    turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_PRODUCTION, turn);
-
-	double his_str = 0.0;
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_UNITS,      turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_GOLD,       turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_BUILDINGS,  turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_WONDERS,    turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_PRODUCTION, turn);
+	double const my_str  = GetDiplomaticPower();
+	double const his_str = g_player[him]->GetDiplomaticPower();
 
 	if ((2.0 * my_str) < his_str)
 	{

@@ -891,6 +891,7 @@ public:
 
 	ATTITUDE_TYPE GetAttitude(PLAYER_INDEX player) const ;
 	void SetAttitude(PLAYER_INDEX player, ATTITUDE_TYPE attitude) ;
+	double GetDiplomaticPower() const;
 	DIPLOMATIC_STRENGTH GetRelativeStrength(PLAYER_INDEX him) const;
 
 	sint32 GetKnowledgeStrength() const;

@@ -91,6 +91,10 @@ public:
 
 	ai::Regard GetEffectiveRegard() const;
 
+	// Added to the regard when it is tested (not saved: the diplomat sets it
+	// again at the start of each of its turns, see Diplomat::UpdatePowerBalance).
+	void SetEffectiveRegardModifier(ai::Regard modifier) { m_effectiveRegardModifier = modifier; }
+
 	const ai::Regard & GetPublicRegard(const REGARD_EVENT_TYPE &type = REGARD_EVENT_ALL ) const;
 
 	const ai::Regard & GetTrust() const;

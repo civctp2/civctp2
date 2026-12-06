@@ -180,7 +180,16 @@ STDEHANDLER(DesireMakeFriend_MotivationEvent)
 		diplomat.GetPersonality()->GetDiscoveryDiplomatic() ||
 		diplomat.GetPersonality()->GetConquestPassive();
 
-	if ( (friendly_personality && friends == 0) || (((friend_power + our_power) * 1.5 ) < enemy_threat))
+	// Also when it fears a runaway leader (Diplomat::UpdatePowerBalance):
+	// the others who know the leader are the friends it looks for.
+	bool const fears_leader = diplomat.GetPowerLeader() > 0 && diplomat.GetPowerThreat() >= 0.3;
+
+	// And when at war with someone another player it knows fights as well:
+	// the enemy of its enemy is a friend to win.
+	bool const co_belligerent = diplomat.HasCoBelligerent();
+
+	if ( (friendly_personality && friends == 0) || (((friend_power + our_power) * 1.5 ) < enemy_threat)
+	     || fears_leader || co_belligerent)
 	{
 		sint32 priority = std::numeric_limits<sint32>::min();
 

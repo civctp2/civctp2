@@ -394,7 +394,12 @@ STDEHANDLER(MakePeace_NewProposalEvent)
 	if (sender_diplomat.GetLastColdwarAttack(receiver) < 5)
 		return GEV_HD_Continue;
 
-	if (sender_diplomat.GetLastBorderIncursionBy(receiver) + 20 < NewTurnCount::GetCurrentRound())
+	// No peace offer within 20 turns of a border incursion by the receiver.
+	// (This test was the wrong way round: it gave up unless there had been
+	// an incursion in the last 20 turns. Never is -1, so after turn 19 no AI
+	// offered peace to a neighbour that kept off its land.)
+	sint32 const last_incursion = sender_diplomat.GetLastBorderIncursionBy(receiver);
+	if (last_incursion >= 0 && last_incursion + 20 > NewTurnCount::GetCurrentRound())
 		return GEV_HD_Continue;
 
 	if (sender_diplomat.GetTrust(receiver) < COLDWAR_REGARD)
@@ -906,7 +911,10 @@ STDEHANDLER(MilitaryPact_NewProposalEvent)
 	if (priority <= 0)
 		return GEV_HD_Continue;
 
-	if (!sender_diplomat.TestEffectiveRegard(receiver, FRIEND_REGARD))
+	if (!sender_diplomat.TestEffectiveRegard(receiver,
+	        ((sender_diplomat.SharesPowerThreat(receiver) && sender_diplomat.GetPowerThreat() >= 0.3) ||
+	         sender_diplomat.SharesEnemyWith(receiver))
+	        ? NEUTRAL_REGARD : FRIEND_REGARD)) // shared runaway leader or enemy: neutral will do
 			return GEV_HD_Continue;
 
 	if (sender_diplomat.GetLastHotwarAttack(receiver) < 10)
@@ -915,7 +923,13 @@ STDEHANDLER(MilitaryPact_NewProposalEvent)
 	if (sender_diplomat.GetBorderIncursionBy(receiver))
 		return GEV_HD_Continue;
 
-	if (sender_diplomat.GetTrust(receiver) < NEUTRAL_REGARD)
+	// Facing a shared runaway leader (Diplomat::UpdatePowerBalance) a pact
+	// is offered on cooler terms.
+	bool const shared_threat =
+		(sender_diplomat.SharesPowerThreat(receiver) && sender_diplomat.GetPowerThreat() >= 0.3) ||
+		sender_diplomat.SharesEnemyWith(receiver);
+
+	if (sender_diplomat.GetTrust(receiver) < (shared_threat ? COLDWAR_REGARD : NEUTRAL_REGARD))
 		return GEV_HD_Continue;
 
 	if (!sender_diplomat.CanFormAlliance(receiver))
@@ -1069,7 +1083,11 @@ STDEHANDLER(Alliance_NewProposalEvent)
 	if (priority <= 0)
 		return GEV_HD_Continue;
 
-	if (!sender_diplomat.TestEffectiveRegard(receiver, ALLIED_REGARD))
+	if (!sender_diplomat.TestEffectiveRegard(receiver,
+	        !sender_diplomat.SharesPowerThreat(receiver) ? ALLIED_REGARD
+	        : sender_diplomat.GetPowerThreat() >= 0.5 ? NEUTRAL_REGARD // shared runaway leader: allies of need,
+	        : sender_diplomat.GetPowerThreat() >= 0.3 ? FRIEND_REGARD  // not of love
+	        : ALLIED_REGARD))
 			return GEV_HD_Continue;
 
 	if (sender_diplomat.GetLastHotwarAttack(receiver) < 25)
@@ -1081,7 +1099,13 @@ STDEHANDLER(Alliance_NewProposalEvent)
 	if (sender_diplomat.GetBorderIncursionBy(receiver))
 		return GEV_HD_Continue;
 
-	if (sender_diplomat.GetTrust(receiver) < FRIEND_REGARD)
+	// Facing a shared runaway leader (Diplomat::UpdatePowerBalance) a
+	// friendly enough partner is trusted sooner.
+	ai::Regard const min_trust =
+		(sender_diplomat.SharesPowerThreat(receiver) && sender_diplomat.GetPowerThreat() >= 0.3)
+		? NEUTRAL_REGARD : FRIEND_REGARD;
+
+	if (sender_diplomat.GetTrust(receiver) < min_trust)
 		return GEV_HD_Continue;
 
 	if (!sender_diplomat.CanFormAlliance(receiver))

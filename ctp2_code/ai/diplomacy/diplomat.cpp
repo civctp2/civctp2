@@ -199,6 +199,7 @@ AiState Diplomat::s_badAiState;
 Threat Diplomat::s_badThreat;
 Response Diplomat::s_badResponse;
 NewProposal Diplomat::s_badNewProposal;
+sint32 Diplomat::s_proposalStats[PROPOSAL_MAX][Diplomat::STAT_MAX] = { { 0 } };
 Motivation Diplomat::s_badMotivation;
 ai::Agreement Diplomat::s_badAgreement;
 
@@ -374,6 +375,8 @@ Diplomat::Diplomat()
     m_enemyCount                    (0),
     m_friendPower                   (0),
     m_enemyThreat                   (0),
+    m_powerLeader                   (PLAYER_UNASSIGNED),
+    m_powerThreat                   (0.0),
     m_incursionPermission           (1 << PLAYER_INDEX_VANDALS),
     m_outstandingProposals          (0),
     m_diplomcyVictoryCompleteTurn   (-1),
@@ -402,6 +405,8 @@ Diplomat::Diplomat(Diplomat const & a_Original)
     m_enemyCount                    (a_Original.m_enemyCount),
     m_friendPower                   (a_Original.m_friendPower),
     m_enemyThreat                   (a_Original.m_enemyThreat),
+    m_powerLeader                   (a_Original.m_powerLeader),
+    m_powerThreat                   (a_Original.m_powerThreat),
     m_incursionPermission           (a_Original.m_incursionPermission),
     m_outstandingProposals          (a_Original.m_outstandingProposals),
     m_diplomcyVictoryCompleteTurn   (a_Original.m_diplomcyVictoryCompleteTurn),
@@ -448,6 +453,8 @@ Diplomat const & Diplomat::operator = (Diplomat const & a_Original)
 		m_enemyCount                    = a_Original.m_enemyCount;
 		m_friendPower                   = a_Original.m_friendPower;
 		m_enemyThreat                   = a_Original.m_enemyThreat;
+		m_powerLeader                   = a_Original.m_powerLeader;
+		m_powerThreat                   = a_Original.m_powerThreat;
 		m_incursionPermission           = a_Original.m_incursionPermission;
 		m_outstandingProposals          = a_Original.m_outstandingProposals;
 		m_diplomcyVictoryCompleteTurn   = a_Original.m_diplomcyVictoryCompleteTurn;
@@ -651,6 +658,8 @@ void Diplomat::Cleanup()
 	m_diplomcyVictoryCompleteTurn	= -1;
 	m_enemyCount					= 0;
 	m_enemyThreat					= 0;
+	m_powerLeader					= PLAYER_UNASSIGNED;
+	m_powerThreat					= 0.0;
 	m_friendCount					= 0;
 	m_friendPower					= 0;
 	m_incursionPermission			= 1 << PLAYER_INDEX_VANDALS;
@@ -893,6 +902,8 @@ void Diplomat::BeginTurn()
 	ComputeTradeRoutePiracyRisk();
 
 	RecomputeRegard();
+
+	UpdatePowerBalance();
 
 	m_motivations.clear();
 
@@ -1314,10 +1325,221 @@ ai::Regard Diplomat::GetBaseRegard(const PLAYER_INDEX foreignerId) const
 	}
 	else if (!AgreementMatrix::s_agreements.HasAgreement(m_playerId, foreignerId, PROPOSAL_TREATY_PEACE))
 	{
+		// Without a peace treaty: cold war, but halfway to neutral between
+		// players that have never fought. At 300 even quiet neighbours (who
+		// lose regard for sharing a continent) stayed below the "neutral"
+		// test (above 300), so no AI offered peace and AIs never became
+		// friends, let alone allies (benchmark: no alliance or pact in 42
+		// games of 150 turns).
+		if (AgreementMatrix::s_agreements.TurnsSinceLastWar(m_playerId, foreignerId) == -1 &&
+			!AgreementMatrix::s_agreements.HasAgreement(m_playerId, foreignerId, PROPOSAL_TREATY_DECLARE_WAR))
+		{
+			return (COLDWAR_REGARD + NEUTRAL_REGARD) / 2;
+		}
 		return COLDWAR_REGARD;
 	}
 
 	return NEUTRAL_REGARD;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : Diplomat::UpdatePowerBalance
+//
+// Description: How this player's relations and the balance of power move
+//              its regard for each player it has met, set anew at the start
+//              of each of its turns (Foreigner effective regard modifier):
+//
+//              Relations (independent goals):
+//              - long peace: +2 per turn of a peace treaty, at most +150;
+//              - a common enemy (both at war with the same third player):
+//                +100;
+//              - trade: up to +100 when the partner brings 20% or more of
+//                this player's trade;
+//              all together at most k_MAX_RELATIONS.
+//
+//              Balance of power: among itself and the living players it has
+//              met (power: Player::GetDiplomaticPower), the strongest is a
+//              runaway leader when it has at least k_RUNAWAY_RATIO times the
+//              power of the next strongest and k_RUNAWAY_SHARE times a fair
+//              share of all of it (1.75 / 7 = 25% with 7 known players).
+//              Then, unless this player is the leader, it likes the leader
+//              less (up to k_LEADER_REGARD) and every other player that knows
+//              the leader more (up to k_SHARED_REGARD): they share a threat.
+//              The threat grows from 0 at k_RUNAWAY_RATIO to 1 at
+//              k_FULL_THREAT_RATIO times the next one's power.
+//
+// Remark(s)  : Set anew each turn, these never pile up, unlike logged regard
+//              events. Players not met do not count: this is the power this
+//              player can see.
+//
+//----------------------------------------------------------------------------
+void Diplomat::UpdatePowerBalance()
+{
+	static double const     k_RUNAWAY_RATIO      = 1.25;
+	static double const     k_FULL_THREAT_RATIO  = 2.0;
+	static double const     k_RUNAWAY_SHARE      = 1.75;  // times a fair share
+	static sint32 const     k_LEADER_REGARD      = -200;  // at full threat
+	static sint32 const     k_SHARED_REGARD      =  150;
+	static sint32 const     k_MAX_PEACE_REGARD   =  150;
+	static sint32 const     k_COMMON_ENEMY_REGARD = 100;
+	static sint32 const     k_MAX_TRADE_REGARD   =  100;
+	static sint32 const     k_MAX_RELATIONS      =  300;
+
+	m_powerLeader = PLAYER_UNASSIGNED;
+	m_powerThreat = 0.0;
+
+	for (size_t f = 0; f < m_foreigners.size(); ++f)
+	{
+		m_foreigners[f].SetEffectiveRegardModifier(0);
+	}
+
+	Player * player_ptr = g_player[m_playerId];
+	if (m_playerId <= 0 || !player_ptr || player_ptr->IsDead())
+		return;
+
+	// The balance of power.
+	PLAYER_INDEX leader      = m_playerId;
+	double       leaderPower = player_ptr->GetDiplomaticPower();
+	double       secondPower = 0.0;
+	double       totalPower  = leaderPower;
+	sint32       known       = 1;
+
+	for (size_t f = 1; f < m_foreigners.size(); ++f)
+	{
+		PLAYER_INDEX const foreignerId = static_cast<PLAYER_INDEX>(f);
+		if (foreignerId == m_playerId || !g_player[foreignerId] || g_player[foreignerId]->IsDead())
+			continue;
+		if (!player_ptr->HasContactWith(foreignerId))
+			continue;
+
+		double const power = g_player[foreignerId]->GetDiplomaticPower();
+		totalPower += power;
+		++known;
+
+		if (power > leaderPower)
+		{
+			secondPower = leaderPower;
+			leaderPower = power;
+			leader      = foreignerId;
+		}
+		else if (power > secondPower)
+		{
+			secondPower = power;
+		}
+	}
+
+	if (known >= 3 && leader != m_playerId && secondPower > 0.0 && totalPower > 0.0)
+	{
+		double const ratio = leaderPower / secondPower;
+		if (ratio >= k_RUNAWAY_RATIO && leaderPower / totalPower >= k_RUNAWAY_SHARE / known)
+		{
+			m_powerLeader = leader;
+			m_powerThreat = std::min(1.0, (ratio - k_RUNAWAY_RATIO) / (k_FULL_THREAT_RATIO - k_RUNAWAY_RATIO));
+			if (m_powerThreat < 0.1) m_powerThreat = 0.1;
+		}
+	}
+
+	sint32 const totalTrade = MapAnalysis::GetMapAnalysis().GetTotalTrade(m_playerId);
+
+	for (size_t f = 1; f < m_foreigners.size(); ++f)
+	{
+		PLAYER_INDEX const foreignerId = static_cast<PLAYER_INDEX>(f);
+		if (foreignerId == m_playerId || !g_player[foreignerId] || g_player[foreignerId]->IsDead())
+			continue;
+		if (!player_ptr->HasContactWith(foreignerId))
+			continue;
+
+		// Relations.
+		sint32 relations = 0;
+
+		sint32 const peaceTurns =
+			AgreementMatrix::s_agreements.GetAgreementDuration(m_playerId, foreignerId, PROPOSAL_TREATY_PEACE);
+		if (peaceTurns > 0)
+		{
+			relations += std::min<sint32>(k_MAX_PEACE_REGARD, 2 * peaceTurns);
+		}
+
+		for (size_t third = 1; third < m_foreigners.size(); ++third)
+		{
+			PLAYER_INDEX const thirdId = static_cast<PLAYER_INDEX>(third);
+			if (thirdId == m_playerId || thirdId == foreignerId || !g_player[thirdId] || g_player[thirdId]->IsDead())
+				continue;
+			if (AgreementMatrix::s_agreements.HasAgreement(m_playerId, thirdId, PROPOSAL_TREATY_DECLARE_WAR) &&
+				AgreementMatrix::s_agreements.HasAgreement(foreignerId, thirdId, PROPOSAL_TREATY_DECLARE_WAR))
+			{
+				relations += k_COMMON_ENEMY_REGARD;
+				break;
+			}
+		}
+
+		if (totalTrade > 0)
+		{
+			double const share = static_cast<double>(GetTradeFrom(foreignerId)) / totalTrade;
+			relations += static_cast<sint32>(std::min<double>(k_MAX_TRADE_REGARD, share * 5.0 * k_MAX_TRADE_REGARD));
+		}
+
+		relations = std::min(relations, k_MAX_RELATIONS);
+
+		// The balance of power.
+		sint32 balance = 0;
+		if (foreignerId == m_powerLeader)
+		{
+			balance = static_cast<sint32>(k_LEADER_REGARD * m_powerThreat);
+		}
+		else if (SharesPowerThreat(foreignerId))
+		{
+			balance = static_cast<sint32>(k_SHARED_REGARD * m_powerThreat);
+		}
+
+		m_foreigners[f].SetEffectiveRegardModifier(static_cast<ai::Regard>(relations + balance));
+	}
+
+	ClearEffectiveRegardCache();
+}
+
+bool Diplomat::SharesEnemyWith(const PLAYER_INDEX foreignerId) const
+{
+	if (foreignerId <= 0 || foreignerId == m_playerId || !g_player[foreignerId] || g_player[foreignerId]->IsDead())
+		return false;
+	if (AgreementMatrix::s_agreements.HasAgreement(m_playerId, foreignerId, PROPOSAL_TREATY_DECLARE_WAR))
+		return false;
+
+	for (size_t third = 1; third < m_foreigners.size(); ++third)
+	{
+		PLAYER_INDEX const thirdId = static_cast<PLAYER_INDEX>(third);
+		if (thirdId == m_playerId || thirdId == foreignerId || !g_player[thirdId] || g_player[thirdId]->IsDead())
+			continue;
+		if (AgreementMatrix::s_agreements.HasAgreement(m_playerId, thirdId, PROPOSAL_TREATY_DECLARE_WAR) &&
+			AgreementMatrix::s_agreements.HasAgreement(foreignerId, thirdId, PROPOSAL_TREATY_DECLARE_WAR))
+			return true;
+	}
+	return false;
+}
+
+bool Diplomat::HasCoBelligerent() const
+{
+	Player * player_ptr = g_player[m_playerId];
+	if (!player_ptr) return false;
+
+	for (size_t f = 1; f < m_foreigners.size(); ++f)
+	{
+		PLAYER_INDEX const foreignerId = static_cast<PLAYER_INDEX>(f);
+		if (player_ptr->HasContactWith(foreignerId) && SharesEnemyWith(foreignerId))
+			return true;
+	}
+	return false;
+}
+
+bool Diplomat::SharesPowerThreat(const PLAYER_INDEX foreignerId) const
+{
+	if (m_powerLeader <= 0 || foreignerId <= 0 || foreignerId == m_playerId || foreignerId == m_powerLeader)
+		return false;
+
+	Player * foreigner_ptr = g_player[foreignerId];
+	return foreigner_ptr && !foreigner_ptr->IsDead()
+	    && g_player[m_playerId] && g_player[m_playerId]->HasContactWith(foreignerId)
+	    && foreigner_ptr->HasContactWith(m_powerLeader);
 }
 
 void Diplomat::RecomputeRegard()
@@ -1420,6 +1642,9 @@ sint32 Diplomat::AddAgreement(const PLAYER_INDEX & foreignerId)
 	agreement.senderId = m_playerId;
 	agreement.receiverId = foreignerId;
 	agreement.start = static_cast<sint16>(player_ptr->GetCurRound());
+
+	if (agreement.proposal.first_type > PROPOSAL_NONE && agreement.proposal.first_type < PROPOSAL_MAX)
+		++s_proposalStats[agreement.proposal.first_type][STAT_AGREED];
 
 	agreement.end = -1;
 
@@ -3014,8 +3239,12 @@ bool Diplomat::InvalidNewProposal(const PLAYER_INDEX & foreignerId, const Diplom
 		foreigner_ptr->GetPollutionLevel() <= 0)
 		return true;
 
+	// An embassy, or else a peace treaty: the AI never establishes
+	// embassies (benchmark: none in 150 turns), so the embassy alone kept
+	// every pact and alliance between AIs from ever being proposed.
 	if (rec->GetHasEmbassy() &&
-		!player_ptr->HasEmbassyWith(foreignerId))
+		!player_ptr->HasEmbassyWith(foreignerId) &&
+		!AgreementMatrix::s_agreements.HasAgreement(m_playerId, foreignerId, PROPOSAL_TREATY_PEACE))
 		return true;
 
 	if (rec->GetHasHotwar() &&
@@ -3214,6 +3443,9 @@ void Diplomat::ConsiderNewProposal(const PLAYER_INDEX & foreignerId,
 	if (!CanAfford(newProposal.senderId, -1, newProposal.detail))
 		return;
 
+	if (newProposal.detail.first_type > PROPOSAL_NONE && newProposal.detail.first_type < PROPOSAL_MAX)
+		++s_proposalStats[newProposal.detail.first_type][STAT_CONSIDERED];
+
 
 	m_foreigners[foreignerId].ConsiderNewProposal(newProposal);
 
@@ -3278,6 +3510,9 @@ void Diplomat::ExecuteEventNewProposal( const PLAYER_INDEX & receiver )
 
 	NewProposal proposal = m_foreigners[receiver].GetMyLastNewProposal();
 	proposal.id = GetNextId();
+
+	if (proposal.detail.first_type > PROPOSAL_NONE && proposal.detail.first_type < PROPOSAL_MAX)
+		++s_proposalStats[proposal.detail.first_type][STAT_SENT];
 	m_foreigners[receiver].SetMyLastNewProposal(proposal);
 
 	DPRINTF(k_DBG_DIPLOMACY,("  Player %d executes New Proposal for player %d: first  = %s.\n",
