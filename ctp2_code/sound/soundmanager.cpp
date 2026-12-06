@@ -782,6 +782,18 @@ SoundManager::IsMusicEnabled() const
 	return m_musicEnabled;
 }
 
+// True if a music track is currently playing. Only known for the SDL
+// (Ogg) music; CD audio reports false, so callers keep their old behaviour.
+bool
+SoundManager::IsMusicPlaying() const
+{
+#if defined(USE_SDL)
+	return m_oggTrack && Mix_PlayingMusic();
+#else
+	return false;
+#endif
+}
+
 void
 SoundManager::SetAutoRepeat(const BOOL &autoRepeat)
 {
