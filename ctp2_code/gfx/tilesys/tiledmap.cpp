@@ -5043,136 +5043,54 @@ bool TiledMap::ReadyToDraw() const
 sint32
 TiledMap::DrawOverlayClipped(aui_Surface *surface, Pixel16 *data, sint32 x, sint32 y, sint32 flags)
 {
-	uint8			*surfBase;
-	sint32			surfHeight;
-	sint32			surfPitch;
-	sint32			errcode;
+	if (!data) return 0;
 
-	if (data == NULL)
-		return 0;
+	const sint32 width = surface ? surface->Width() : m_surfWidth;
+	const sint32 height = surface ? surface->Height() : m_surfHeight;
+	const sint32 pitch = surface ? surface->Pitch() : m_surfPitch;
+	const sint32 start = data[0];
+	const sint32 end = data[1];
+	if (x >= width || y + start >= height || y + end < 0) return 0;
 
-	if (surface)
+	uint8 *base = m_surfBase;
+	if (surface && surface->Lock(NULL, reinterpret_cast<LPVOID *>(&base), 0) != AUI_ERRCODE_OK)
+		return AUI_ERRCODE_SURFACELOCKFAILED;
+
+	Pixel16 *table = data + 2;
+	Pixel16 *runs = table + end - start + 1;
+	const uint32 shadowMask = pixelutils_GetShadow16RGBMask();
+	const sint32 firstRow = std::max<sint32>(start, -y);
+	const sint32 lastRow = std::min<sint32>(end, height - y - 1);
+	for (sint32 row = firstRow; row <= lastRow; ++row)
 	{
-		errcode = surface->Lock(NULL, (LPVOID *)&surfBase, 0);
-		Assert(errcode == AUI_ERRCODE_OK);
-
-		if ( errcode != AUI_ERRCODE_OK )
-			return AUI_ERRCODE_SURFACELOCKFAILED;
-
-		surfHeight	= surface->Height();
-		surfPitch	= surface->Pitch();
-	}
-	else
-	{
-		surfBase	= m_surfBase;
-		surfHeight	= m_surfHeight;
-		surfPitch	= m_surfPitch;
-	}
-
-	if ((x>=surfPitch)||(y>=surfHeight))
-	   return 0 ;
-
-	if ((x < 0) || (y < 0))
-		return 0;
-
-	unsigned short	*destPixel;
-
-	uint32    shadowRgbMask = pixelutils_GetShadow16RGBMask();
-	uint16    start         = (uint16)*data++;
-	uint16    end           = (uint16)*data++;
-	Pixel16 * table         = data;
-	Pixel16 * dataStart     = table + (end - start + 1);
-
-	sint32 len,looplen;
-
-	sint32 xoff=x;
-	sint32 i;
-
-	Pixel16		*rowData;
-	Pixel16		tag;
-
-	for (sint32 j = start; j <= end; j++)
-	{
-		destPixel = (unsigned short *)(surfBase + ((y + j) * surfPitch) + (x * 2));
-
-		if ((y+j) >= surfHeight)
-			return 0;
-
-		if ((sint16)table[j-start] == -1)
-			continue;
-
-		rowData = dataStart + table[j-start];
-
+		if (table[row - start] == 0xffff) continue;
+		Pixel16 *run = runs + table[row - start];
+		// Every scanline starts at x; pitch is a byte stride, not a pixel boundary.
+		sint32 runX = x;
+		Pixel16 tag;
 		do
 		{
-			tag = *rowData++;
-			len = (tag & 0x00FF);
-
-			switch ((tag & 0x0F00) >> 8)
+			tag = *run++;
+			const sint32 length = tag & 0x00ff;
+			const sint32 kind = (tag & 0x0f00) >> 8;
+			const sint32 left = std::max<sint32>(0, runX);
+			const sint32 right = std::min<sint32>(width, runX + length);
+			if (left < right)
 			{
-				case	k_TILE_SKIP_RUN_ID	:
-						destPixel	+= len;
-						xoff		+= len;
-						break;
-
-				case	k_TILE_COPY_RUN_ID			:
-
-						looplen = len;
-
-						if (xoff<0)
-						{
-							looplen   += xoff;
-							destPixel -= xoff;
-							rowData	  -= xoff;
-						}
-						else
-							if (xoff>surfPitch)
-								looplen -= (xoff-surfPitch);
-
-						for (i=0; i<looplen; i++)
-						{
-							if (!(flags & k_OVERLAY_FLAG_SHADOWSONLY))
-
-				destPixel[i] = rowData[i];
-						}
-
-						destPixel += len;
-						rowData   += len;
-						break;
-
-				case	k_TILE_SHADOW_RUN_ID		:
-
-						looplen = len;
-
-						if (xoff<0)
-						{
-							looplen += xoff;
-							destPixel -= xoff;
-						}
-						else
-							if (xoff>surfPitch)
-								looplen -= (xoff-surfPitch);
-
-						for (i=0; i<looplen; i++)
-						{
-							if (!(flags & k_OVERLAY_FLAG_NOSHADOWS))
-								destPixel[i] = pixelutils_Shadow16(destPixel[i], shadowRgbMask);
-						}
-
-						destPixel += len;
-						break;
+				Pixel16 *dest = reinterpret_cast<Pixel16 *>(base + (y + row) * pitch) + left;
+				if (kind == k_TILE_COPY_RUN_ID && !(flags & k_OVERLAY_FLAG_SHADOWSONLY))
+					memcpy(dest, run + left - runX, (right - left) * sizeof(Pixel16));
+				else if (kind == k_TILE_SHADOW_RUN_ID && !(flags & k_OVERLAY_FLAG_NOSHADOWS))
+					for (sint32 i = 0; i < right - left; ++i)
+						dest[i] = pixelutils_Shadow16(dest[i], shadowMask);
 			}
-
-		} while ((tag & 0xF000) == 0);
+			if (kind == k_TILE_COPY_RUN_ID) run += length;
+			runX += length;
+		} while (!(tag & 0xf000));
 	}
 
-	if (surface)
-	{
-		errcode = surface->Unlock((LPVOID *)surfBase);
-		Assert(errcode == AUI_ERRCODE_OK);
-		if ( errcode != AUI_ERRCODE_OK ) return AUI_ERRCODE_SURFACEUNLOCKFAILED;
-	}
-
+	if (surface && surface->Unlock(base) != AUI_ERRCODE_OK)
+		return AUI_ERRCODE_SURFACEUNLOCKFAILED;
 	return 0;
 }
 
