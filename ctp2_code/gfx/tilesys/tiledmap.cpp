@@ -59,6 +59,7 @@
 
 #include "AICause.h"
 #include <algorithm>                    // std::fill
+#include <vector>
 #include "ArmyData.h"
 #include "aui.h"
 #include "aui_blitter.h"
@@ -392,6 +393,8 @@ void TiledMap::DeleteGrid(void)
 
 void TiledMap::UpdateAndClipMapViewRect(const RECT & rect)
 {
+	FlushTileRedraws();
+
 	RECT * mapViewRect = const_cast<RECT *> (&m_mapViewRect);
 	*mapViewRect = rect;
 
@@ -680,6 +683,8 @@ void TiledMap::CopyMixDirtyRects(aui_DirtyList *dest)
 
 void TiledMap::RestoreMixFromMap(aui_Surface *destSurf)
 {
+	FlushTileRedraws();
+
 #ifdef __USING_SPANS__
 	g_c3ui->TheBlitter()->SpanBlt(
 		destSurf,
@@ -863,6 +868,8 @@ void TiledMap::ValidateMix(void)
 
 void TiledMap::UpdateMixFromMap(aui_Surface *mixSurf)
 {
+	FlushTileRedraws();
+
 #ifdef __USING_SPANS__
 
 	ListPos position = m_mapDirtyList->GetHeadPosition();
@@ -1838,6 +1845,8 @@ sint32 TiledMap::DrawImprovements(aui_Surface *surface,
 
 void TiledMap::RetargetTileSurface(aui_Surface *surf)
 {
+	FlushTileRedraws();
+
 	m_surface = (surf) ? surf : m_mapSurface;
 }
 
@@ -3281,6 +3290,9 @@ sint32 TiledMap::Refresh(void)
 		return AUI_ERRCODE_SURFACELOCKFAILED;
 	}
 
+	// A full repaint supersedes pending local updates.
+	m_tileRedrawRegions.clear();
+
 	LockSurface();
 
 	if (SmoothScrollAligned())
@@ -3898,56 +3910,157 @@ sint32 TiledMap::RedrawBorders(
 
 
 
-void TiledMap::RedrawTile
-(
-	const MapPoint *    point
-)
+void TiledMap::RedrawTile(const MapPoint *point)
 {
 	if (TileIsVisible(point->x, point->y))
-    {
-		MapPoint tiles[9];
-		sint32 columns[9];
-		sint32 tileCount = 0;
-		for (WORLD_DIRECTION direction : {NORTH, NORTHWEST, NORTHEAST, EAST})
-		{
-			if (point->GetNeighborPosition(direction, tiles[tileCount]))
-				++tileCount;
-		}
-		tiles[tileCount++] = *point;
-		const sint32 groundCount = tileCount;
-		for (WORLD_DIRECTION direction : {WEST, SOUTHWEST, SOUTHEAST, SOUTH})
-		{
-			if (point->GetNeighborPosition(direction, tiles[tileCount]))
-				++tileCount;
-		}
-		for (sint32 i = 0; i < tileCount; ++i)
-			maputils_MapX2TileX(tiles[i].x, tiles[i].y, &columns[i]);
-
-		LockSurface();
-		BlackTile(m_surface, point);
-		for (sint32 i = 0; i < groundCount; ++i)
-			CalculateWrap(NULL, tiles[i].y, columns[i]);
-		for (sint32 i = 0; i < tileCount; ++i)
-			RedrawHat(NULL, tiles[i].y, columns[i]);
-		for (sint32 i = 0; i < tileCount; ++i)
-			RedrawRiver(tiles[i].y, columns[i]);
-		for (sint32 i = 0; i < tileCount; ++i)
-		{
-			RedrawBorders(NULL, tiles[i].y, columns[i]);
-			DrawImprovements(NULL, tiles[i].y, columns[i], 0);
-		}
-
-		UnlockSurface();
+	{
+		sint32 x, y;
+		maputils_MapXY2PixelXY(point->x, point->y, &x, &y);
+		const sint32 width = GetZoomTilePixelWidth();
+		const sint32 height = GetZoomTileGridHeight();
+		RECT update = {x, y, x + width + 1, y + height + 1};
+		// A tile can lose and regain sight before the next frame. Queue it once.
+		if (std::none_of(m_tileRedrawRegions.begin(), m_tileRedrawRegions.end(),
+			[x, y](const RECT &rect) { return rect.left == x && rect.top == y; }))
+			m_tileRedrawRegions.push_back(update);
 	}
-
 	g_radarMap->RedrawTile(*point);
 }
 
+void TiledMap::FlushTileRedraws()
+{
+	if (m_tileRedrawRegions.empty()) return;
+	RedrawTileRegion();
+	m_tileRedrawRegions.clear();
+}
 
+void TiledMap::RedrawTileRegion()
+{
+	// Recompose touching artwork in the same row/layer order as a full repaint.
+	const sint32 width = GetZoomTilePixelWidth();
+	const sint32 halfHeight = GetZoomTilePixelHeight() / 2;
+	const sint32 gridHeight = GetZoomTileGridHeight();
+	const auto divideDown = [](sint32 value, sint32 divisor) {
+		return value >= 0 ? value / divisor : (value - divisor + 1) / divisor;
+	};
+	struct Tile
+	{
+		MapPoint pos;
+		sint32 column, row;
+		bool ground;
+	};
+	static std::vector<Tile> tiles;
+	tiles.clear();
+	for (const RECT &update : m_tileRedrawRegions)
+	{
+		const sint32 firstRow = m_mapViewRect.top + divideDown(update.top + m_smoothOffsetY - gridHeight, halfHeight);
+		const sint32 lastRow = m_mapViewRect.top + divideDown(update.bottom - 1 + m_smoothOffsetY, halfHeight);
+		for (sint32 row = firstRow; row <= lastRow; ++row)
+		{
+			const sint32 nudge = (row & 1) * width / 2;
+			const sint32 firstCol = m_mapViewRect.left + divideDown(update.left + m_smoothOffsetX - nudge - width, width);
+			const sint32 lastCol = m_mapViewRect.left + divideDown(update.right - 1 + m_smoothOffsetX - nudge, width);
+			for (sint32 col = firstCol; col <= lastCol; ++col)
+			{
+				const sint32 x = (col - m_mapViewRect.left) * width + nudge - m_smoothOffsetX;
+				const sint32 y = (row - m_mapViewRect.top) * halfHeight - m_smoothOffsetY;
+				// Borders include their right/bottom endpoints, so touching tiles matter.
+				if (x >= update.right || x + width < update.left || y >= update.bottom || y + gridHeight < update.top)
+					continue;
+				sint32 wrappedCol, wrappedRow;
+				maputils_WrapPoint(col, row, &wrappedCol, &wrappedRow);
+				if (wrappedCol < 0 || wrappedCol >= m_mapBounds.right ||
+				    wrappedRow < 0 || wrappedRow >= m_mapBounds.bottom)
+					continue;
+				const sint32 edge = g_isGridOn ? 1 : 0;
+				const bool ground = x + width + edge > update.left && x < update.right &&
+				    y + gridHeight + edge > update.top && y + GetZoomTileHeadroom() < update.bottom;
+				tiles.push_back({MapPoint(maputils_TileX2MapX(wrappedCol, wrappedRow), wrappedRow), col, row, ground});
+			}
+		}
+	}
+	// Shared neighbors are drawn once, even for separate requested areas.
+	std::sort(tiles.begin(), tiles.end(), [](const Tile &a, const Tile &b) {
+		return a.row != b.row ? a.row < b.row : a.column < b.column;
+	});
+	size_t tileCount = 0;
+	for (size_t i = 0; i < tiles.size(); ++i)
+	{
+		if (tileCount && tiles[tileCount - 1].row == tiles[i].row &&
+		    tiles[tileCount - 1].column == tiles[i].column)
+			tiles[tileCount - 1].ground |= tiles[i].ground;
+		else
+			tiles[tileCount++] = tiles[i];
+	}
+	tiles.resize(tileCount);
 
+	LockSurface();
+	// Restore the outer fringe: partial neighbor artwork must not overwrite
+	// the already composed terrain outside the requested region.
+	RECT preserve = m_tileRedrawRegions.front();
+	for (const Tile &tile : tiles)
+	{
+		// RedrawHat also restores borders immediately behind its artwork.
+		for (WORLD_DIRECTION direction : {NOWHERE, NORTHWEST, NORTHEAST})
+		{
+			MapPoint pos = tile.pos;
+			if (direction != NOWHERE && !pos.GetNeighborPosition(direction, pos)) continue;
+			sint32 x, y;
+			maputils_MapXY2PixelXY(pos.x, pos.y, &x, &y);
+			preserve.left = std::min<LONG>(preserve.left, x - 2);
+			preserve.top = std::min<LONG>(preserve.top, y - 2);
+			preserve.right = std::max<LONG>(preserve.right, x + width + 2);
+			preserve.bottom = std::max<LONG>(preserve.bottom, y + gridHeight + 2);
+		}
+	}
+	preserve.left = std::max<LONG>(0, preserve.left);
+	preserve.top = std::max<LONG>(0, preserve.top);
+	preserve.right = std::min<LONG>(m_surfWidth, preserve.right);
+	preserve.bottom = std::min<LONG>(m_surfHeight, preserve.bottom);
+	const sint32 savedWidth = std::max<LONG>(0, preserve.right - preserve.left);
+	const sint32 savedHeight = std::max<LONG>(0, preserve.bottom - preserve.top);
+	// Reuse storage on the renderer's main thread.
+	static std::vector<Pixel16> saved;
+	if (saved.size() < static_cast<size_t>(savedWidth * savedHeight))
+		saved.resize(savedWidth * savedHeight);
+	for (sint32 row = 0; savedWidth && row < savedHeight; ++row)
+		memcpy(&saved[row * savedWidth], m_surfBase + (row + preserve.top) * m_surfPitch + preserve.left * 2, savedWidth * 2);
 
+	for (const Tile &tile : tiles)
+		if (tile.ground) CalculateWrap(NULL, tile.row, tile.column);
+	for (const Tile &tile : tiles)
+		RedrawHat(NULL, tile.row, tile.column);
+	for (const Tile &tile : tiles)
+		RedrawRiver(tile.row, tile.column);
+	for (const Tile &tile : tiles)
+	{
+		RedrawBorders(NULL, tile.row, tile.column);
+		DrawImprovements(NULL, tile.row, tile.column, 0);
+	}
 
-
+	// Restore the gaps between requested spans as well as the outer fringe.
+	// Sorting once suffices: each scanline sees the same left-to-right order.
+	std::sort(m_tileRedrawRegions.begin(), m_tileRedrawRegions.end(),
+		[](const RECT &a, const RECT &b) { return a.left < b.left; });
+	for (sint32 row = 0; savedWidth && row < savedHeight; ++row)
+	{
+		const sint32 y = row + preserve.top;
+		uint8 *dest = m_surfBase + y * m_surfPitch + preserve.left * 2;
+		const Pixel16 *src = &saved[row * savedWidth];
+		sint32 restoredTo = preserve.left;
+		for (const RECT &update : m_tileRedrawRegions)
+		{
+			if (y < update.top || y >= update.bottom) continue;
+			const sint32 end = std::min<LONG>(preserve.right, std::max<LONG>(restoredTo, update.left));
+			const sint32 offset = restoredTo - preserve.left;
+			memcpy(dest + offset * 2, src + offset, (end - restoredTo) * 2);
+			restoredTo = std::min<LONG>(preserve.right, std::max<LONG>(restoredTo, update.right));
+		}
+		const sint32 offset = restoredTo - preserve.left;
+		memcpy(dest + offset * 2, src + offset, (preserve.right - restoredTo) * 2);
+	}
+	UnlockSurface();
+}
 
 void TiledMap::BlackTile(aui_Surface *surface, const MapPoint *point)
 {
@@ -3966,6 +4079,8 @@ void TiledMap::BlackTile(aui_Surface *surface, const MapPoint *point)
 
 void TiledMap::Blt(aui_Surface *surf)
 {
+	FlushTileRedraws();
+
 	RECT			rect = {0, 0, surf->Width(), surf->Height()};
 	extern C3UI		*g_c3ui;
 
@@ -5160,6 +5275,8 @@ TiledMap::DrawTransitionTileClipped(aui_Surface *surface, MapPoint &pos, sint32 
 
 void TiledMap::SetZoomLevel(sint32 level)
 {
+	FlushTileRedraws();
+
 
 	Assert(level >= 0 && level < k_MAX_ZOOM_LEVELS);
 

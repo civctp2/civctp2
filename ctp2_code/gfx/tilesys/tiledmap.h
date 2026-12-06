@@ -294,6 +294,7 @@ public:
 					};
 	void			SetSmoothScrollOffsets(sint32 xoff,sint32 yoff)
 					{
+						FlushTileRedraws();
 						m_smoothOffsetX = xoff;
 						m_smoothOffsetY = yoff;
 					};
@@ -304,6 +305,7 @@ public:
 	sint32			RedrawHat(aui_Surface *surface, sint32 i, sint32 j,bool clip=false);
 	sint32          RedrawBorders(aui_Surface *surface, sint32 i, sint32 j, bool clip = false);
 	void			RedrawTile(const MapPoint *point);
+	void			FlushTileRedraws();
 	void			RedrawTileClipped(const MapPoint *point);
 	void			BlackTile(aui_Surface *surface, const MapPoint *point);
 
@@ -585,6 +587,9 @@ protected:
 
 	MapPoint		m_hiliteMouseTile;
 	BOOL			m_drawHilite;
+
+	void RedrawTileRegion();
+	std::vector<RECT> m_tileRedrawRegions;
 
 	aui_DirtyList	*m_mapDirtyList;
 	aui_DirtyList	*m_mixDirtyList;
