@@ -634,6 +634,7 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_FinishBuilding);
 	m_functionHash->Add(new Slic_Abort);
 	m_functionHash->Add(new Slic_Show);
+	m_functionHash->Add(new Slic_VerticalButtons);
 	m_functionHash->Add(new Slic_DoAutoUnload);
 	m_functionHash->Add(new Slic_DoLandInOcean);
 	m_functionHash->Add(new Slic_DoOutOfFuel);

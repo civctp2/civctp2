@@ -68,6 +68,7 @@ private:
 	uint32 m_specialVariables;
 	BOOL m_isAlert;
 	BOOL m_isHelp;
+	bool m_verticalButtons;
 	GAME_EVENT m_event;
 	GAME_EVENT_PRIORITY m_priority;
 	sint32 m_fromFile;
@@ -115,6 +116,8 @@ public:
 	sint32 GetFilenum() const { return m_fromFile; }
 	BOOL IsAlert() const { return m_isAlert; }
 	BOOL IsHelp() const { return m_isHelp; }
+	void SetVerticalButtons(bool vertical) { m_verticalButtons = vertical; }
+	bool IsVerticalButtons() const { return m_verticalButtons; }
 	void SetLastShown(sint32 player, sint32 turn) { m_lastShown[player] = (turn | SLICLS_FLAG); }
 	sint32 GetLastShown(sint32 player) { return (m_lastShown[player] & ~SLICLS_FLAG); }
 	BOOL TestLastShown(sint32 player, sint32 turn);

@@ -17,6 +17,7 @@
 
 #include "message.h"
 #include "MessageData.h"
+#include "SlicSegment.h"
 #include "messageactions.h"
 #include "messagewindow.h"
 #include "messageeyepoint.h"
@@ -277,7 +278,10 @@ AUI_ERRCODE MessageModal::CreateResponses( const MBCHAR *ldlBlock )
 	m_messageModalResponseButton = new tech_WLList<ctp2_Button *>;
 	m_messageModalResponseAction = new tech_WLList<MessageModalResponseAction *>;
 
-	while (SlicButton * sButton = m_message.AccessData()->GetButton(responseCount))
+	MessageData * const msgData = m_message.AccessData();
+	bool const useVertical = (msgData && msgData->GetSlicSegment() && msgData->GetSlicSegment()->IsVerticalButtons());
+
+	while (SlicButton * sButton = msgData->GetButton(responseCount))
     {
 		ctp2_Button	*       button  = new ctp2_Button(&errcode, aui_UniqueId(), buttonBlock);
 		Assert( AUI_NEWOK( button, errcode ));
@@ -299,9 +303,15 @@ AUI_ERRCODE MessageModal::CreateResponses( const MBCHAR *ldlBlock )
 
 
 		if ( lastbutton ) {
-			button->Move( lastbutton->X() -
-						  button->Width() -
-						  k_MODAL_BUTTON_SPACING, button->Y() );
+			if ( useVertical ) {
+				button->Move( lastbutton->X(),
+							  lastbutton->Y() + lastbutton->Height() +
+							  k_MODAL_BUTTON_SPACING );
+			} else {
+				button->Move( lastbutton->X() -
+							  button->Width() -
+							  k_MODAL_BUTTON_SPACING, button->Y() );
+			}
 		} else {
 
 
@@ -326,6 +336,13 @@ AUI_ERRCODE MessageModal::CreateResponses( const MBCHAR *ldlBlock )
 		lastbutton = button;
 
 		responseCount++;
+	}
+
+	if ( useVertical && responseCount > 1 && lastbutton ) {
+		sint32 neededHeight = lastbutton->Y() + lastbutton->Height() + k_MODAL_BUTTON_SPACING + 20;
+		if ( neededHeight > Height() ) {
+			Resize( Width(), neededHeight );
+		}
 	}
 
 	return AUI_ERRCODE_OK;

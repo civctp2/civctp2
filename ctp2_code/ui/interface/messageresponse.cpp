@@ -31,6 +31,7 @@ extern uint8 g_messageRespTextPadding;
 extern uint8 g_messageRespButtonWidth;
 extern uint8 g_messageRespDropPadding;
 
+#define k_MESSAGE_RESPONSE_BOTTOM_MARGIN	20
 
 MessageResponseListItem::MessageResponseListItem(AUI_ERRCODE *retval, const MBCHAR * name, sint32 index, const MBCHAR *ldlBlock)
 	:
@@ -123,8 +124,11 @@ AUI_ERRCODE MessageResponseStandard::InitCommon( const MBCHAR *ldlBlock, Message
 	ctp2_Button	*   lastbutton      = NULL;
 	sint32			responseCount   = 0;
 
+	MessageData * const msgData = window->GetMessage()->AccessData();
+	bool const useVertical = (msgData && msgData->GetSlicSegment() && msgData->GetSlicSegment()->IsVerticalButtons());
+
 	while (SlicButton * sButton =
-	        window->GetMessage()->AccessData()->GetButton(responseCount)
+	        msgData->GetButton(responseCount)
 	      )
 	{
 		MBCHAR const *  text    = sButton->GetName();
@@ -149,9 +153,16 @@ AUI_ERRCODE MessageResponseStandard::InitCommon( const MBCHAR *ldlBlock, Message
 
 
 		if ( lastbutton ) {
-			button->Move( lastbutton->X() -
-						  button->Width() -
-						  g_messageRespButtonSpacing, button->Y() );
+			if ( useVertical ) {
+				// Opt-in vertical stacking: each button below the previous one
+				button->Move( lastbutton->X(),
+							  lastbutton->Y() + lastbutton->Height() +
+							  g_messageRespButtonSpacing );
+			} else {
+				button->Move( lastbutton->X() -
+							  button->Width() -
+							  g_messageRespButtonSpacing, button->Y() );
+			}
 		} else {
 
 			button->Move( button->X() -
@@ -175,6 +186,15 @@ AUI_ERRCODE MessageResponseStandard::InitCommon( const MBCHAR *ldlBlock, Message
 		lastbutton = button;
 
 		responseCount++;
+	}
+
+	// Grow the window only for opt-in vertical-stacked messages with multiple buttons.
+	if (useVertical && responseCount > 1) {
+		sint32 neededHeight = lastbutton->Y() + lastbutton->Height() +
+		                      g_messageRespButtonSpacing + k_MESSAGE_RESPONSE_BOTTOM_MARGIN;
+		if (neededHeight > window->Height()) {
+			window->Resize(window->Width(), neededHeight);
+		}
 	}
 
 	m_dontShowButton=NULL;
