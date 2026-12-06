@@ -141,6 +141,25 @@
 //
 //----------------------------------------------------------------------------
 
+/*
+ * Auto-Explore order lifecycle
+ *
+ * | Stage | Mechanism | Tag | Requirement |
+ * |-------|-----------|-----|-------------|
+ * | SELECT | Reject empty paths to other candidate tiles | mandatory | AE-REQ-007 |
+ * | ADVANCE | Increment the current path direction | mandatory | AE-REQ-007 |
+ * | RETAIN | Keep Auto-Explore at an intermediate target endpoint | mandatory | AE-REQ-007 |
+ * | COMPLETE | Remove other move orders at their path endpoint | contract | Native GOTO behavior |
+ *
+ * EARS: While safe useful Auto-Explore destinations remain, when a local path
+ *       ends, retain the Auto-Explore order for the queued re-evaluation.
+ *       When pathfinding returns an empty route to another tile, discard that
+ *       candidate before inspecting or selecting its path.
+ * CLOSED: Ordinary move/GOTO orders still leave the queue at path completion.
+ * Preconditions: FinishMoveEvent calls this for the moved army's head order.
+ * Failure: Missing order or path is a no-op.
+ */
+
 #include "c3.h"
 #include "ArmyData.h"
 
@@ -6851,6 +6870,7 @@ bool ArmyData::ExecuteOrders(bool propagate)
 		{
 			case UNIT_ORDER_MOVE:
 			case UNIT_ORDER_MOVE_TO:
+			case UNIT_ORDER_AUTO_EXPLORE:
 			case UNIT_ORDER_MOVE_THEN_UNLOAD:
 			case UNIT_ORDER_VICTORY_MOVE:
 				completedOrder = ExecuteMoveOrder(order);
@@ -7110,11 +7130,609 @@ void ArmyData::ForgetPatrol()
 //              If this returns false then completed_order = false in the above switch.
 //
 //----------------------------------------------------------------------------
+// Purpose: Select one safe owner-known route for the persistent Auto-Explore order.
+// Require: order belongs to this valid army and the native world/pathfinder are initialized.
+static bool IsOtherPlayerVisibleUnitAt(PLAYER_INDEX owner, const MapPoint &pos)
+{
+	if(!g_player[owner] || !g_player[owner]->IsVisible(pos))
+		return false;
+	Cell *cell = g_theWorld->GetCell(pos);
+	for(sint32 i = 0; i < cell->GetNumUnits(); ++i)
+	{
+		Unit u = cell->AccessUnit(i);
+		if(!(u.GetVisibility() & (1 << owner)))
+			continue;
+		if(u.GetOwner() != owner)
+			return true;
+	}
+	return false;
+}
+
+static bool HasAdjacentOtherPlayerVisibleUnit(PLAYER_INDEX owner, const MapPoint &pos)
+{
+	CircleIterator adj(pos, 1, 0);
+	for(adj.Start(); !adj.End(); adj.Next())
+	{
+		if(IsOtherPlayerVisibleUnitAt(owner, adj.Pos()))
+			return true;
+	}
+	return false;
+}
+
+static bool AssessAutoExplorePathBlocked(
+	const ArmyData &armyData,
+	PLAYER_INDEX owner,
+	const MapPoint &currentPos,
+	const Path *path,
+	sint32 horizonSteps)
+{
+	if(!path || !g_player[owner])
+		return true;
+
+	Path walker(const_cast<Path *>(path));
+	MapPoint stepPos = currentPos;
+	for(sint32 step = 1; step <= horizonSteps; ++step)
+	{
+		if(walker.IsEndDir())
+			break;
+		WORLD_DIRECTION d = NOWHERE;
+		walker.GetCurrentDir(d);
+		MapPoint nextPos;
+		if(d == NOWHERE || !stepPos.GetNeighborPosition(d, nextPos))
+			return true;
+		walker.IncDir();
+
+		Cell *cell = g_theWorld->GetCell(nextPos);
+		if(!g_player[owner]->IsExplored(nextPos) ||
+		   !armyData.CanEnter(nextPos) ||
+		   (cell->GetOwner() >= 0 && cell->GetOwner() != owner) ||
+		   (cell->HasCity() && cell->GetCity().GetOwner() != owner) ||
+		   IsOtherPlayerVisibleUnitAt(owner, nextPos))
+		{
+			return true;
+		}
+		stepPos = nextPos;
+	}
+	return false;
+}
+
+static Path *BuildComposedAutoExplorePath(
+	Army &army,
+	PLAYER_INDEX owner,
+	const MapPoint &start,
+	const std::vector<MapPoint> &waypoints,
+	float &outTotalCost)
+{
+	outTotalCost = 0.0f;
+	if(waypoints.empty() || !g_theUnitAstar)
+		return NULL;
+
+	Path *fullPath = new Path;
+	MapPoint segStart = start;
+	for(size_t wi = 0; wi < waypoints.size(); ++wi)
+	{
+		const MapPoint &segDest = waypoints[wi];
+		if(segStart == segDest)
+			continue;
+
+		Path seg;
+		Path blocked;
+		bool broken = false;
+		float segCost = 0.0f;
+		bool ok = g_theUnitAstar->FindPath(army, segStart, owner, segDest,
+		                                 seg, broken, blocked, segCost, true);
+		if(!ok || broken || seg.IsEnd() || seg.GetEnd() != segDest)
+		{
+			delete fullPath;
+			return NULL;
+		}
+
+		if(wi == 0)
+			*fullPath = seg;
+		else
+			fullPath->Concat(seg);
+
+		outTotalCost += segCost;
+		segStart = seg.GetEnd();
+	}
+
+	if(fullPath->IsEnd())
+	{
+		delete fullPath;
+		return NULL;
+	}
+	MapPoint dummy;
+	fullPath->Start(dummy);
+	return fullPath;
+}
+
+static void FindGlobalReachableFrontiers(
+	const ArmyData &armyData,
+	PLAYER_INDEX owner,
+	const MapPoint &start,
+	std::vector<MapPoint> &outFrontiers,
+	std::vector<MapPoint> &outParents,
+	sint32 &outWidth)
+{
+	outFrontiers.clear();
+	outWidth = g_theWorld->GetWidth();
+	sint32 height = g_theWorld->GetHeight();
+	if(outWidth <= 0 || height <= 0)
+		return;
+
+	std::vector<sint32> dist(static_cast<size_t>(outWidth * height), -1);
+	outParents.assign(static_cast<size_t>(outWidth * height), start);
+	std::vector<MapPoint> bfsQueue;
+	bfsQueue.reserve(512);
+
+	sint32 startIdx = start.y * outWidth + start.x;
+	dist[startIdx] = 0;
+	bfsQueue.push_back(start);
+
+	size_t qHead = 0;
+	const sint32 kMaxVisited = 4096;
+	const size_t kMaxFrontiers = 24;
+
+	while(qHead < bfsQueue.size() && qHead < static_cast<size_t>(kMaxVisited))
+	{
+		MapPoint p = bfsQueue[qHead++];
+		bool isFrontier = false;
+
+		for(sint32 dir = 0; dir < static_cast<sint32>(NOWHERE); ++dir)
+		{
+			MapPoint np;
+			if(!p.GetNeighborPosition(static_cast<WORLD_DIRECTION>(dir), np))
+				continue;
+
+			if(!g_player[owner]->IsExplored(np))
+			{
+				isFrontier = true;
+				continue;
+			}
+
+			sint32 nIdx = np.y * outWidth + np.x;
+			if(dist[nIdx] != -1)
+				continue;
+
+			Cell *nc = g_theWorld->GetCell(np);
+			if(!armyData.CanEnter(np) ||
+			   (nc->GetOwner() >= 0 && nc->GetOwner() != owner) ||
+			   (nc->HasCity() && nc->GetCity().GetOwner() != owner) ||
+			   IsOtherPlayerVisibleUnitAt(owner, np))
+			{
+				continue;
+			}
+
+			dist[nIdx] = dist[p.y * outWidth + p.x] + 1;
+			outParents[nIdx] = p;
+			bfsQueue.push_back(np);
+		}
+
+		if(isFrontier && p != start)
+		{
+			outFrontiers.push_back(p);
+			if(outFrontiers.size() >= kMaxFrontiers)
+				break;
+		}
+	}
+}
+
+// Require: valid non-empty army, initialized UnitAstar, and owner player.
+// Guarantee: true installs a route and destination (or hold state); false means exploration finished or wake player.
+// Maintain: hidden units are never consulted; native A* supplies movement and road costs; Path::Start() syncs cursors.
+// Assert: invoked by ExecuteMoveOrder while the army owns an active Auto-Explore order.
+bool ArmyData::ChooseAutoExplorePath(Order *order)
+{
+	if(!order || m_nElements <= 0 || !g_theUnitAstar || !g_player[m_owner])
+		return false;
+
+	Army army(m_id);
+	MapPoint current = m_pos;
+	double maxMovement = m_array[0].GetMaxMovePoints();
+	double visionRange = m_array[0].GetVisionRange();
+	bool canCombat = (m_array[0].GetDBRec() && m_array[0].GetDBRec()->GetAttack() > 0);
+	for(sint32 i = 1; i < m_nElements; ++i)
+	{
+		if(m_array[i].GetMaxMovePoints() < maxMovement)
+			maxMovement = m_array[i].GetMaxMovePoints();
+		if(m_array[i].GetVisionRange() > visionRange)
+			visionRange = m_array[i].GetVisionRange();
+		if(m_array[i].GetDBRec() && m_array[i].GetDBRec()->GetAttack() > 0)
+			canCombat = true;
+	}
+
+	sint32 maxMoveTiles = static_cast<sint32>((maxMovement / 100.0) + 0.5);
+	if(maxMoveTiles < 1)
+		maxMoveTiles = 1;
+
+	sint32 localRadius = static_cast<sint32>(visionRange + 0.5) + maxMoveTiles + 4;
+	if(localRadius < 6)
+		localRadius = 6;
+
+	// Collect other friendly unit positions and active GOTO/Auto-Explore endpoints for MMR dispersion.
+	std::vector<MapPoint> friendlyAnchors;
+	std::vector<MapPoint> friendlyTargets;
+	if(g_player[m_owner]->m_all_armies)
+	{
+		for(sint32 ai = 0; ai < g_player[m_owner]->m_all_armies->Num(); ++ai)
+		{
+			Army other = g_player[m_owner]->m_all_armies->Access(ai);
+			if(!other.IsValid() || other.m_id == m_id)
+				continue;
+			MapPoint opos;
+			other.GetPos(opos);
+			friendlyAnchors.push_back(opos);
+			const ArmyData *odata = other.GetData();
+			if(odata && odata->m_orders && !odata->m_orders->IsEmpty())
+			{
+				Order *ohead = odata->m_orders->GetHead();
+				if(ohead && (ohead->m_order == UNIT_ORDER_AUTO_EXPLORE || ohead->m_order == UNIT_ORDER_MOVE))
+					friendlyTargets.push_back(ohead->m_point);
+			}
+		}
+	}
+
+	double bestScore = -1.0;
+	double bestDefense = -1.0;
+	float bestCost = 0.0f;
+	MapPoint bestPoint;
+	Path *bestPath = NULL;
+
+	// Find best reachable frontier, routing around any visible non-controlling civ units.
+	for(sint32 pass = 0; pass < 2 && !bestPath; ++pass)
+	{
+		sint32 searchRadius = (pass == 0) ? localRadius : ((localRadius * 3 < 24) ? (localRadius * 3) : 24);
+		CircleIterator candidates(current, searchRadius, 0);
+		for(candidates.Start(); !candidates.End(); candidates.Next())
+		{
+			MapPoint candidate = candidates.Pos();
+			if(candidate == current || !g_player[m_owner]->IsExplored(candidate))
+				continue;
+
+			Cell *cell = g_theWorld->GetCell(candidate);
+			if(cell->GetOwner() >= 0 && cell->GetOwner() != m_owner)
+				continue;
+			if(cell->HasCity() && cell->GetCity().GetOwner() != m_owner)
+				continue;
+			if(IsOtherPlayerVisibleUnitAt(m_owner, candidate) || !CanEnter(candidate))
+				continue;
+
+			Path *route = new Path;
+			Path blockedPath;
+			bool brokenPath = false;
+			float pathCost = 0.0f;
+			bool foundRoute = g_theUnitAstar->FindPath(army, current, m_owner, candidate,
+			                                         *route, brokenPath, blockedPath, pathCost, true);
+			if(!foundRoute || brokenPath || route->IsEnd())
+			{
+				delete route;
+				continue;
+			}
+
+			bool safeRoute = true;
+			bool routeNearOtherCiv = false;
+			sint32 routeSteps = 0;
+			sint32 routeZeroDefense = 0;
+			sint32 routeRivers = 0;
+			sint32 routeFriendlyOverlap = 0;
+			double routeDefenseSum = 0.0;
+			Path checkRoute(route);
+			MapPoint routePoint;
+			checkRoute.Start(routePoint);
+			while(checkRoute.Next(routePoint))
+			{
+				Cell *rc = g_theWorld->GetCell(routePoint);
+				if(!g_player[m_owner]->IsExplored(routePoint) ||
+				   (rc->GetOwner() >= 0 && rc->GetOwner() != m_owner) ||
+				   IsOtherPlayerVisibleUnitAt(m_owner, routePoint))
+				{
+					safeRoute = false;
+					break;
+				}
+				++routeSteps;
+				double rDef = rc->GetTerrainDefenseBonus();
+				routeDefenseSum += rDef;
+				if(rDef <= 0.0)
+					++routeZeroDefense;
+				if(rc->HasRiver())
+					++routeRivers;
+				for(size_t fi = 0; fi < friendlyAnchors.size(); ++fi)
+				{
+					if(routePoint.NormalizedDistance(friendlyAnchors[fi]) <= 1)
+					{
+						++routeFriendlyOverlap;
+						break;
+					}
+				}
+				if(HasAdjacentOtherPlayerVisibleUnit(m_owner, routePoint))
+					routeNearOtherCiv = true;
+			}
+			if(!safeRoute)
+			{
+				delete route;
+				continue;
+			}
+
+			sint32 newlyRevealed = 0;
+			CircleIterator reveal(candidate, static_cast<sint32>(visionRange + 0.5), 0);
+			for(reveal.Start(); !reveal.End(); reveal.Next())
+			{
+				if(!g_player[m_owner]->IsExplored(reveal.Pos()))
+					++newlyRevealed;
+			}
+			double hutBonus = 0.0;
+			if(cell->GetGoodyHut() != NULL)
+			{
+				bool hasSupport = canCombat;
+				if(!hasSupport)
+				{
+					CircleIterator rescue(candidate, 3, 0);
+					for(rescue.Start(); !rescue.End() && !hasSupport; rescue.Next())
+					{
+						MapPoint rp = rescue.Pos();
+						if(!g_player[m_owner]->IsVisible(rp))
+							continue;
+						Cell *rcell = g_theWorld->GetCell(rp);
+						for(sint32 ui = 0; ui < rcell->GetNumUnits(); ++ui)
+						{
+							Unit u = rcell->AccessUnit(ui);
+							if((u.GetVisibility() & (1 << m_owner)) && u.GetOwner() == m_owner && u.GetDBRec() && u.GetDBRec()->GetAttack() > 0)
+							{
+								hasSupport = true;
+								break;
+							}
+						}
+					}
+				}
+				if(!hasSupport)
+				{
+					delete route;
+					continue;
+				}
+				hutBonus = 25.0;
+			}
+			if(newlyRevealed == 0 && hutBonus <= 0.0)
+			{
+				delete route;
+				continue;
+			}
+
+			double defense = cell->GetTerrainDefenseBonus();
+			double avgRouteDefense = (routeSteps > 0) ? (routeDefenseSum / routeSteps) : defense;
+			double nearHighGround = 0.0;
+			CircleIterator coverIter(candidate, 1, 0);
+			for(coverIter.Start(); !coverIter.End(); coverIter.Next())
+			{
+				if(g_player[m_owner]->IsExplored(coverIter.Pos()) && CanEnter(coverIter.Pos()))
+				{
+					double cDef = g_theWorld->GetCell(coverIter.Pos())->GetTerrainDefenseBonus();
+					if(cDef > nearHighGround)
+						nearHighGround = cDef;
+				}
+			}
+
+			double dispersionFactor = 1.0;
+			double targetOverlapPenalty = 0.0;
+			if(!friendlyAnchors.empty() || !friendlyTargets.empty())
+			{
+				sint32 minFriendlyDist = localRadius;
+				for(size_t fi = 0; fi < friendlyAnchors.size(); ++fi)
+				{
+					sint32 d = candidate.NormalizedDistance(friendlyAnchors[fi]);
+					if(d < minFriendlyDist)
+						minFriendlyDist = d;
+				}
+				sint32 minTargetDist = localRadius;
+				for(size_t ti = 0; ti < friendlyTargets.size(); ++ti)
+				{
+					sint32 d = candidate.NormalizedDistance(friendlyTargets[ti]);
+					if(d < minTargetDist)
+						minTargetDist = d;
+				}
+				sint32 minAny = (minTargetDist < minFriendlyDist) ? minTargetDist : minFriendlyDist;
+				if(minAny > localRadius)
+					minAny = localRadius;
+				dispersionFactor = 1.0 + 0.15 * static_cast<double>(minAny);
+				if(minTargetDist <= static_cast<sint32>(visionRange + 0.5) + 1)
+					targetOverlapPenalty = 10.0;
+			}
+
+			double normPathCost = static_cast<double>(pathCost) / 100.0;
+			double effectiveCost = 1.0 + normPathCost + (1.5 * routeZeroDefense) + (1.0 * routeFriendlyOverlap) + targetOverlapPenalty + (routeNearOtherCiv ? 25.0 : 0.0);
+			double terrainFactor = 1.0 + 0.15 * avgRouteDefense + 0.05 * nearHighGround + 0.10 * routeRivers;
+			double score = ((static_cast<double>(newlyRevealed) + hutBonus) * terrainFactor * dispersionFactor) / effectiveCost;
+			if(candidate == order->m_point)
+				score *= 1.5;
+
+			bool better = !bestPath || score > bestScore ||
+				(score == bestScore && (pathCost < bestCost ||
+				 (pathCost == bestCost && (defense > bestDefense ||
+				  (defense == bestDefense && (candidate.x < bestPoint.x ||
+				   (candidate.x == bestPoint.x && candidate.y < bestPoint.y)))))));
+			if(better)
+			{
+				delete bestPath;
+				bestPath = route;
+				bestPoint = candidate;
+				bestScore = score;
+				bestDefense = defense;
+				bestCost = pathCost;
+			}
+			else
+			{
+				delete route;
+			}
+		}
+	}
+
+	// Pass 3 (Whole-Continent / Long-Peninsula BFS Fallback + Multi-Waypoint Composition):
+	if(!bestPath)
+	{
+		std::vector<MapPoint> frontiers;
+		std::vector<MapPoint> parents;
+		sint32 mapWidth = 0;
+		FindGlobalReachableFrontiers(*this, m_owner, current, frontiers, parents, mapWidth);
+		for(size_t fi = 0; fi < frontiers.size(); ++fi)
+		{
+			const MapPoint &candidate = frontiers[fi];
+			Path *route = new Path;
+			Path blockedPath;
+			bool brokenPath = false;
+			float pathCost = 0.0f;
+			bool foundRoute = g_theUnitAstar->FindPath(army, current, m_owner, candidate,
+			                                         *route, brokenPath, blockedPath, pathCost, true);
+			if(!foundRoute || brokenPath || route->IsEnd())
+			{
+				delete route;
+				route = NULL;
+				// Compose multi-waypoint route along BFS parent chain via Path::Concat.
+				if(mapWidth > 0)
+				{
+					std::vector<MapPoint> chain;
+					MapPoint cur = candidate;
+					sint32 guard = 0;
+					while(cur != current && guard++ < 512)
+					{
+						chain.push_back(cur);
+						cur = parents[cur.y * mapWidth + cur.x];
+					}
+					if(cur == current && chain.size() >= 2)
+					{
+						std::vector<MapPoint> waypoints;
+						waypoints.push_back(chain[chain.size() / 2]);
+						waypoints.push_back(candidate);
+						route = BuildComposedAutoExplorePath(army, m_owner, current, waypoints, pathCost);
+					}
+				}
+			}
+			if(!route)
+				continue;
+
+			bool routeNearOtherCiv = false;
+			Path checkRoute(route);
+			MapPoint rp;
+			checkRoute.Start(rp);
+			while(checkRoute.Next(rp))
+			{
+				if(IsOtherPlayerVisibleUnitAt(m_owner, rp) || HasAdjacentOtherPlayerVisibleUnit(m_owner, rp))
+				{
+					routeNearOtherCiv = true;
+					break;
+				}
+			}
+
+			sint32 newlyRevealed = 0;
+			CircleIterator reveal(candidate, static_cast<sint32>(visionRange + 0.5), 0);
+			for(reveal.Start(); !reveal.End(); reveal.Next())
+			{
+				if(!g_player[m_owner]->IsExplored(reveal.Pos()))
+					++newlyRevealed;
+			}
+			double targetOverlapPenalty = 0.0;
+			for(size_t ti = 0; ti < friendlyTargets.size(); ++ti)
+			{
+				if(candidate.NormalizedDistance(friendlyTargets[ti]) <= static_cast<sint32>(visionRange + 0.5) + 1)
+				{
+					targetOverlapPenalty = 10.0;
+					break;
+				}
+			}
+			double normPathCost = static_cast<double>(pathCost) / 100.0;
+			double score = static_cast<double>(newlyRevealed + 1) / (1.0 + normPathCost + targetOverlapPenalty + (routeNearOtherCiv ? 25.0 : 0.0));
+			if(candidate == order->m_point)
+				score *= 1.5;
+
+			if(!bestPath || score > bestScore)
+			{
+				delete bestPath;
+				bestPath = route;
+				bestPoint = candidate;
+				bestScore = score;
+				bestCost = pathCost;
+			}
+			else
+			{
+				delete route;
+			}
+		}
+	}
+
+	if(!bestPath)
+		return false;
+
+	MapPoint dummy;
+	bestPath->Start(dummy);
+	delete order->m_path;
+	order->m_path = bestPath;
+	order->m_point = bestPoint;
+	order->m_round = g_turn ? g_turn->GetRound() : order->m_round;
+	order->m_argument |= k_AUTO_EXPLORE_PLANNED;
+	order->m_argument &= ~(k_AUTO_EXPLORE_HOLDING | k_AUTO_EXPLORE_ON_COVER);
+	return true;
+}
+
 bool ArmyData::ExecuteMoveOrder(Order *order)
 {
 	WORLD_DIRECTION d = NOWHERE;
 
+	if(order->m_order == UNIT_ORDER_AUTO_EXPLORE)
+	{
+		double currentMovement = m_array[0].GetMovementPoints();
+		double maximumMovement = m_array[0].GetMaxMovePoints();
+		for(sint32 i = 1; i < m_nElements; ++i)
+		{
+			if(m_array[i].GetMovementPoints() < currentMovement)
+				currentMovement = m_array[i].GetMovementPoints();
+			if(m_array[i].GetMaxMovePoints() < maximumMovement)
+				maximumMovement = m_array[i].GetMaxMovePoints();
+		}
+		if(maximumMovement <= 0.0)
+			return true;
+		if(currentMovement <= 0.0)
+			return false;
+
+		sint32 currentRound = g_turn ? g_turn->GetRound() : order->m_round;
+		bool newTurn = (order->m_round != currentRound);
+		if(newTurn)
+		{
+			order->m_argument &= ~(k_AUTO_EXPLORE_HOLDING | k_AUTO_EXPLORE_REPLAN_USED);
+		}
+
+		bool needsPlan = !(order->m_argument & k_AUTO_EXPLORE_PLANNED) ||
+		                 newTurn ||
+		                 ((order->m_path == NULL || order->m_path->IsEndDir()) && !(order->m_argument & k_AUTO_EXPLORE_HOLDING));
+
+		if(!needsPlan && (order->m_argument & k_AUTO_EXPLORE_HOLDING))
+			return false;
+
+		if(!needsPlan && order->m_path)
+		{
+			sint32 maxMoveTiles = static_cast<sint32>((maximumMovement / 100.0) + 0.5);
+			if(maxMoveTiles < 1)
+				maxMoveTiles = 1;
+			sint32 horizon = maxMoveTiles * 2;
+			if(horizon > 8)
+				horizon = 8;
+
+			if(AssessAutoExplorePathBlocked(*this, m_owner, m_pos, order->m_path, horizon))
+				needsPlan = true;
+		}
+
+		if(needsPlan)
+		{
+			if(!ChooseAutoExplorePath(order))
+			{
+				delete order->m_path;
+				order->m_path = NULL;
+				return true;
+			}
+			if((order->m_argument & k_AUTO_EXPLORE_HOLDING) || order->m_path == NULL || order->m_path->IsEndDir() || order->m_point == m_pos)
+				return false;
+		}
+	}
+
 	if ((order->m_order == UNIT_ORDER_MOVE) ||
+	    (order->m_order == UNIT_ORDER_AUTO_EXPLORE) ||
 	    (order->m_order == UNIT_ORDER_MOVE_THEN_UNLOAD)
 	   )
 	{
@@ -7155,7 +7773,8 @@ bool ArmyData::ExecuteMoveOrder(Order *order)
 	}
 	else
 	{
-		if(DoLeaveOurLandsCheck(order->m_point, UNIT_ORDER_MOVE_TO))
+		if(order->m_order != UNIT_ORDER_AUTO_EXPLORE &&
+		   DoLeaveOurLandsCheck(order->m_point, UNIT_ORDER_MOVE_TO))
 		{
 			return false;
 		}
@@ -8051,6 +8670,25 @@ bool ArmyData::MoveIntoCell(const MapPoint &pos, UNIT_ORDER_TYPE order, WORLD_DI
 				                       GEA_End
 				                      );
 			}
+		}
+
+		Order *head = m_orders ? m_orders->GetHead() : NULL;
+		if(head && head->m_order == UNIT_ORDER_AUTO_EXPLORE)
+		{
+			delete head->m_path;
+			head->m_path = NULL;
+			if(!(head->m_argument & k_AUTO_EXPLORE_REPLAN_USED))
+			{
+				head->m_argument |= k_AUTO_EXPLORE_REPLAN_USED;
+				g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_CheckOrders,
+				                       GEA_Army, m_id,
+				                       GEA_End);
+			}
+			else
+			{
+				head->m_argument |= k_AUTO_EXPLORE_HOLDING;
+			}
+			return false;
 		}
 
 		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_ClearOrders,
@@ -10731,14 +11369,23 @@ void ArmyData::CheckAddEventOrder()
 	}
 }
 
-// moves one direction (tile) down a path, or removes order if at end of path
+/*
+ * Purpose: Advance a path and complete ordinary move orders at their endpoint.
+ * Require: Called after a successful movement segment for the army's head order.
+ * Called by: FinishMoveEvent.
+ * Depends on: Order path cursor and native order queue.
+ * Guarantee: Auto-Explore remains queued at local endpoints; ordinary path orders complete.
+ * Maintain: A retained Auto-Explore order is re-evaluated by the queued CheckOrders event.
+ * Failure modes: Missing order/path leaves the queue unchanged.
+ */
 void ArmyData::IncrementOrderPath()
 {
 	Order *order = m_orders->GetHead();
 	if(order && order->m_path)
 	{
 		order->m_path->IncDir();
-		if(order->m_path->IsEndDir())
+		if(order->m_path->IsEndDir() &&
+		   order->m_order != UNIT_ORDER_AUTO_EXPLORE)
 		{
 			m_orders->RemoveHead();
 			delete order;
@@ -10765,7 +11412,7 @@ bool ArmyData::CheckValidDestination(const MapPoint &dest) const
 {
 	Order *order = m_orders->GetHead();
 	// not clear on what's going on in this part
-	if(order && order->m_order == UNIT_ORDER_MOVE && order->m_path)
+	if(order && (order->m_order == UNIT_ORDER_MOVE || order->m_order == UNIT_ORDER_AUTO_EXPLORE) && order->m_path)
 	{
 		MapPoint pos;
 		if(order->m_path->IsEnd())
@@ -10783,7 +11430,7 @@ bool ArmyData::CheckValidDestination(const MapPoint &dest) const
 		}
 	}
 
-	return (order) && (order->m_order == UNIT_ORDER_MOVE)
+	return (order) && (order->m_order == UNIT_ORDER_MOVE || order->m_order == UNIT_ORDER_AUTO_EXPLORE)
 	               && (order->m_path)
 	               && (order->m_path->GetEnd() == dest);
 }
@@ -10810,7 +11457,7 @@ bool ArmyData::AtEndOfPath() const
 {
 	Order *order = m_orders->GetHead();
 
-	return (order) && (order->m_order == UNIT_ORDER_MOVE)
+	return (order) && (order->m_order == UNIT_ORDER_MOVE || order->m_order == UNIT_ORDER_AUTO_EXPLORE)
 	               && (order->m_path)
 	               && (order->m_path->GetEnd() == m_pos);
 }
@@ -10821,7 +11468,7 @@ bool ArmyData::GetNextPathPoint(MapPoint & next_pos) const
 {
 	Order *order = m_orders->GetHead();
 	if ((order) &&
-	    (order->m_order == UNIT_ORDER_MOVE) &&
+	    (order->m_order == UNIT_ORDER_MOVE || order->m_order == UNIT_ORDER_AUTO_EXPLORE) &&
 	    (order->m_path) &&
 	    (!order->m_path->IsEndDir()))
 	{
@@ -11714,20 +12361,22 @@ size_t ArmyData::CargoCountIf(UnitRecord::BoolAccessor a_HasProperty) const
 	for (size_t i = 0; i < unitCount; ++i)
 	{
 		// Check army unit itself
-		if ((m_array[i].GetDBRec()->*a_HasProperty)())
+		const UnitRecord *rec = m_array[i].IsValid() ? m_array[i].GetDBRec() : NULL;
+		if (rec && (rec->*a_HasProperty)())
 		{
 			++propertyCount;
 		}
 
 		// Check cargo of army unit
 		UnitDynamicArray const *    cargo       =
-		    m_array[i].AccessData()->GetCargoList();
+		    m_array[i].IsValid() ? m_array[i].AccessData()->GetCargoList() : NULL;
 		size_t const                cargoCount  =
 		    cargo ? static_cast<size_t>(cargo->Num()) : 0;
 
 		for (size_t j = 0; j < cargoCount; ++j)
 		{
-			if ((cargo->Access(j).GetDBRec()->*a_HasProperty)())
+			const UnitRecord *crec = cargo->Access(j).IsValid() ? cargo->Access(j).GetDBRec() : NULL;
+			if (crec && (crec->*a_HasProperty)())
 			{
 				++propertyCount;
 			}

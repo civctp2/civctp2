@@ -435,6 +435,14 @@ public:
     static bool GetInciteUprisingCost( const MapPoint &point, sint32 &attackCost );
 
     bool ExecuteMoveOrder(Order *order);
+    bool ChooseAutoExplorePath(Order *order);
+
+    enum {
+        k_AUTO_EXPLORE_PLANNED     = 0x01,
+        k_AUTO_EXPLORE_HOLDING     = 0x02,
+        k_AUTO_EXPLORE_ON_COVER    = 0x04,
+        k_AUTO_EXPLORE_REPLAN_USED = 0x08
+    };
 
     void CheckLoadSleepingCargoFromCity();
     bool FinishMove(WORLD_DIRECTION d, MapPoint &newPos, UNIT_ORDER_TYPE order);

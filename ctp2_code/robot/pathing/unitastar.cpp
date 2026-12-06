@@ -1158,6 +1158,14 @@ bool UnitAstar::PretestDest(const MapPoint &start, const MapPoint &dest)
 bool UnitAstar::FindPath(Army &army,  MapPoint const & start,
     const PLAYER_INDEX owner, MapPoint const & dest, Path &good_path,
     bool &is_broken_path, Path &bad_path, float &total_cost)
+{
+	return FindPath(army, start, owner, dest, good_path, is_broken_path, bad_path, total_cost, false);
+}
+
+bool UnitAstar::FindPath(Army &army,  MapPoint const & start,
+    const PLAYER_INDEX owner, MapPoint const & dest, Path &good_path,
+    bool &is_broken_path, Path &bad_path, float &total_cost,
+    const bool no_bad_path)
 
 {
 	sint32 nUnits;
@@ -1170,7 +1178,7 @@ bool UnitAstar::FindPath(Army &army,  MapPoint const & start,
 	sint32 nodes_opened = 0;
 	bool result = FindPath(army, nUnits, move_intersection, move_union,
 	                       start, owner, dest, good_path, is_broken_path, bad_path,
-	                       total_cost, false, cutoff, nodes_opened,
+	                       total_cost, no_bad_path, cutoff, nodes_opened,
 	                       true);
 
 	return result;
