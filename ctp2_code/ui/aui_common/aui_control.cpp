@@ -796,8 +796,13 @@ void aui_Control::MouseMoveInside( aui_MouseEvent *mouseData )
 
 	if ( GetWhichSeesMouse() && GetWhichSeesMouse() != this )
 		MouseMoveAway( mouseData );
-	else if ( !IsActive() )
-		MouseMoveOver( mouseData );
+	else
+	{
+		// Keep the hovered control in front of overlapping siblings on every move.
+		SetWhichSeesMouse( this );
+		if ( !IsActive() )
+			MouseMoveOver( mouseData );
+	}
 }
 
 
