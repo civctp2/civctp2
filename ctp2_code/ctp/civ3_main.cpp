@@ -636,6 +636,46 @@ static void ui_LogWheelIgnored(const char *why)
 	        top && top == g_background ? " (map)" : "", (void *)aui_ListBox::GetMouseFocusListBox()));
 }
 
+// A wheel-zoom notch's own ZoomIn()/ZoomOut() is cheap, but the redraw
+// that must follow a zoom level change - TiledMap::Refresh() - repaints
+// every visible tile from scratch and costs more than a fast wheel spin
+// can keep up with notch-for-notch. So the level change happens on every
+// notch (it must, to end up at the right level), but the redraw is
+// deferred to ui_FlushPendingZoomRedraw(), once per main-loop pass, to
+// collapse a whole burst of notches into a single repaint instead of one
+// per notch.
+static bool     s_zoomRedrawPending = false;
+static bool     s_zoomHasBeforePos  = false;
+static MapPoint s_zoomBeforePos;
+
+/// Apply the redraw deferred by a burst of wheel-zoom notches, if any.
+/// Called once per main-loop pass, after all pending input is drained.
+void ui_FlushPendingZoomRedraw(void)
+{
+	if (!s_zoomRedrawPending) return;
+	s_zoomRedrawPending = false;
+
+	if (!g_tiledMap) return;
+
+	MapPoint after;
+	if (s_zoomHasBeforePos && g_tiledMap->GetMouseTilePos(after))
+	{
+		sint32 beforeX, afterX;
+		maputils_MapX2TileX(s_zoomBeforePos.x, s_zoomBeforePos.y, &beforeX);
+		maputils_MapX2TileX(after.x, after.y, &afterX);
+		sint32 deltaX = beforeX - afterX;
+		sint32 deltaY = s_zoomBeforePos.y - after.y;
+		// Skip the correction across a wrapping map edge
+		if (abs(deltaX) < g_theWorld->GetXWidth() / 2 && abs(deltaY) < g_theWorld->GetYHeight() / 2)
+			g_tiledMap->ScrollMap(deltaX, deltaY);
+	}
+
+	g_tiledMap->RetargetTileSurface(NULL);
+	g_tiledMap->Refresh();
+	g_tiledMap->InvalidateMap();
+	g_tiledMap->ValidateMix();
+}
+
 /// Handle mouse wheel operation
 /// \param delta Amount and direction of mouse wheel rotation
 void ui_HandleMouseWheel(sint16 delta)
@@ -667,31 +707,19 @@ void ui_HandleMouseWheel(sint16 delta)
 			return;
 		}
 
-		MapPoint before;
-		bool hasBefore = g_tiledMap->GetMouseTilePos(before);
+		if (!s_zoomRedrawPending)
+			s_zoomHasBeforePos = g_tiledMap->GetMouseTilePos(s_zoomBeforePos);
+
 		if (!((delta > 0) ? g_tiledMap->ZoomIn() : g_tiledMap->ZoomOut()))
 		{
 			ui_LogWheelIgnored((delta > 0) ? "can't zoom in" : "can't zoom out");
+			// Nothing further will change the level, so there is no later
+			// notch left to coalesce into - apply now instead of stalling.
+			ui_FlushPendingZoomRedraw();
 			return;
 		}
 
-		MapPoint after;
-		if (hasBefore && g_tiledMap->GetMouseTilePos(after))
-		{
-			sint32 beforeX, afterX;
-			maputils_MapX2TileX(before.x, before.y, &beforeX);
-			maputils_MapX2TileX(after.x, after.y, &afterX);
-			sint32 deltaX = beforeX - afterX;
-			sint32 deltaY = before.y - after.y;
-			// Skip the correction across a wrapping map edge
-			if (abs(deltaX) < g_theWorld->GetXWidth() / 2 && abs(deltaY) < g_theWorld->GetYHeight() / 2)
-				g_tiledMap->ScrollMap(deltaX, deltaY);
-		}
-
-		g_tiledMap->RetargetTileSurface(NULL);
-		g_tiledMap->Refresh();
-		g_tiledMap->InvalidateMap();
-		g_tiledMap->ValidateMix();
+		s_zoomRedrawPending = true;
 	}
 	else
 	{
@@ -2075,6 +2103,16 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 				}
 			}
 
+			// Something was pumped this pass - if it was a wheel notch, its
+			// watch already ran (aui_SDLMouse, SDLMessageHandler), whether
+			// or not the dequeue below ever gets to look at the wheel event
+			// itself this iteration (a burst of some other event type, e.g.
+			// SDL_WINDOWEVENT, can keep winning that below for a while).
+			// Flush unconditionally here instead of depending on reaching
+			// a particular branch below; it is a no-op when nothing is
+			// pending.
+			ui_FlushPendingZoomRedraw();
+
 			// If you want to handle more events then update FilterEvents in aui_sdl.cpp
 			int n = SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_MOUSEMOTION-1);
 
@@ -2159,6 +2197,12 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 		}
 
 		g_letUIProcess = FALSE;
+
+		// All input that arrived this pass - including any burst of wheel
+		// notches coalesced by ui_HandleMouseWheel - has now been drained;
+		// apply the single deferred zoom redraw, if any, before the next
+		// pass's g_civApp->Process() draws the frame.
+		ui_FlushPendingZoomRedraw();
 	}
 
 #if defined(__AUI_USE_SDL__)
