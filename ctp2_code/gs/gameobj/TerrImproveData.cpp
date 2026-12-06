@@ -97,7 +97,8 @@ BOOL TerrainImprovementData::Complete(void)
 							  m_type, m_point.x, m_point.y));
 
 	const TerrainImprovementRecord *rec = g_theTerrainImprovementDB->Get(m_type);
-	if(!rec->GetClassTerraform() && !rec->GetClassOceanform())
+	const bool changesTerrain = rec->GetClassTerraform() || rec->GetClassOceanform();
+	if(!changesTerrain)
 	{
 		theCell->InsertBuiltImprovementType(m_type);
 
@@ -161,8 +162,12 @@ BOOL TerrainImprovementData::Complete(void)
 		GenerateBorders(m_point, m_owner, intRad, sqRad);
 	}
 
-	g_tiledMap->PostProcessTile(m_point, g_theWorld->GetTileInfo(m_point));
-	g_tiledMap->TileChanged(m_point);
+	// Ordinary improvements must not reroll terrain variants or break a mountain range.
+	if (changesTerrain)
+	{
+		g_tiledMap->PostProcessTile(m_point, g_theWorld->GetTileInfo(m_point));
+		g_tiledMap->TileChanged(m_point);
+	}
 
 	MapPoint pos;
 
@@ -170,8 +175,11 @@ BOOL TerrainImprovementData::Complete(void)
 	{
 		if(m_point.GetNeighborPosition(d, pos))
 		{
-			g_tiledMap->PostProcessTile(pos, g_theWorld->GetTileInfo(pos));
-			g_tiledMap->TileChanged(pos);
+			if (changesTerrain)
+			{
+				g_tiledMap->PostProcessTile(pos, g_theWorld->GetTileInfo(pos));
+				g_tiledMap->TileChanged(pos);
+			}
 			g_tiledMap->RedrawTile(&pos);
 		}
 	}
