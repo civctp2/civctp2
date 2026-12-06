@@ -1041,7 +1041,14 @@ void SoundManager::PickNextTrack(void)
 			break;
 
 		case MUSICSTYLE_RANDOM:
-			m_curTrack = (1 + s_startTrack) + rand() % (m_numTracks - (1 + s_startTrack));
+			// Any music track from the first (s_startTrack + 1) to the last
+			// (m_numTracks), inclusive.
+			// Track count not known yet (or no music tracks): start with the
+			// first music track; StartMusic counts the tracks.
+			if (m_numTracks > s_startTrack)
+				m_curTrack = (1 + s_startTrack) + rand() % (m_numTracks - s_startTrack);
+			else
+				m_curTrack = 1 + s_startTrack;
 			break;
 
 		case MUSICSTYLE_USER:
