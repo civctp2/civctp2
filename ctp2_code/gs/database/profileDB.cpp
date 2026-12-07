@@ -279,6 +279,7 @@ ProfileDB::ProfileDB()
     m_showCityProduction                (TRUE),
     m_windowedMode                      (FALSE),
     m_sleepingUnitsBoard                (FALSE),
+    m_minimapPercent                    (33),
     m_playIntroMovie                    (TRUE),
     // Add above this line new profile options
     m_vars                              (new PointerList<ProfileVar>),
@@ -514,6 +515,8 @@ ProfileDB::ProfileDB()
 #endif
 
 	Var("SleepingUnitsBoard"          , PV_BOOL  , &m_sleepingUnitsBoard         , NULL);
+	// Minimap size in percent of the screen height (Graphics options)
+	Var("MinimapPercent"             , PV_NUM   , &m_minimapPercent             , NULL);
 	// Play the intro movie at startup (the nointromovie command line option
 	// skips it too)
 	Var("PlayIntroMovie"             , PV_BOOL  , &m_playIntroMovie             , NULL);

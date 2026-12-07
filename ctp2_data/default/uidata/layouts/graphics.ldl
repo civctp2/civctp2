@@ -197,6 +197,21 @@ GraphicsWindow {
 			string	string1	"str_ldl_Play_Intro_Movie_On"
 		}
 	}
+	MinimapSizeButton:GRAPHICS_CHECKBOX {
+		int	xpix	350
+		int	ypix	370
+		int	numstates	3
+		# Minimap size (MinimapPercent): medium (unlit), then small and large
+		# (lit). A background image for each state, so the label is always
+		# drawn on a clean button
+		string	image2	"upbt11u1.tga"
+		string	disabledimage2	"upbt11x1.tga"
+		stringtable {
+			string	string0	"str_ldl_Minimap_Size_Medium"
+			string	string1	"str_ldl_Minimap_Size_Small"
+			string	string2	"str_ldl_Minimap_Size_Large"
+		}
+	}
 
 	#At bottom center
 	####################################

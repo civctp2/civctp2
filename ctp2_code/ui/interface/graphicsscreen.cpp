@@ -18,6 +18,7 @@
 #include "tiledmap.h"       // g_tiledMap;
 #include "civapp.h"
 #include "SpriteGroupList.h"
+#include "radarwindow.h"    // radarwindow_Layout
 
 extern C3UI            * g_c3ui;
 extern sint32            g_isGridOn;
@@ -65,6 +66,24 @@ static aui_Switch	*s_walk						= NULL,
 					*s_windowedMode				= NULL,
 #endif
 					*s_NULL						= NULL;
+
+static void graphicsscreen_minimapSizePress(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+
+// The minimap size switch's states (MinimapPercent, percent of the screen
+// height): medium (unlit, the old size), small, large.
+enum { GS_MINIMAP_SIZES = 3 };
+static sint32 const s_minimapSizes[GS_MINIMAP_SIZES] = { 33, 25, 45 };
+static aui_Switch * s_minimapSize        = NULL;
+static bool         s_minimapSizeSetting = false;
+
+static sint32 graphicsscreen_minimapSizeState(sint32 percent)
+{
+	for (sint32 i = 0; i < GS_MINIMAP_SIZES; ++i)
+	{
+		if (s_minimapSizes[i] == percent) return i;
+	}
+	return 0;
+}
 
 static BOOL			s_gridToggled				= FALSE;
 static BOOL			s_cityInfluenceToggled		= FALSE;
@@ -199,6 +218,12 @@ void graphicsscreen_initializeValues()
 #if defined(__AUI_USE_SDL__)
 	s_windowedMode    ->SetState(g_theProfileDB->IsWindowedMode());
 #endif
+	if (s_minimapSize)
+	{
+		s_minimapSizeSetting = true;
+		s_minimapSize->SetState(graphicsscreen_minimapSizeState(g_theProfileDB->GetMinimapPercent()));
+		s_minimapSizeSetting = false;
+	}
 }
 
 
@@ -279,6 +304,7 @@ AUI_ERRCODE graphicsscreen_Initialize( void )
 #if defined(__AUI_USE_SDL__)
 	s_windowedMode     = spNew_aui_Switch  (&errcode, windowBlock, "WindowedModeButton",     graphicsscreen_checkPress, &check[GS_WINDOWEDMODE]);
 #endif
+	s_minimapSize      = spNew_aui_Switch  (&errcode, windowBlock, "MinimapSizeButton",      graphicsscreen_minimapSizePress);
 	s_unitSpeed        = spNew_C3Slider    (&errcode, windowBlock, "UnitSpeedSlider",        graphicsscreen_unitSpeedSlide);
 	s_unitSpeedN       = spNew_c3_Static   (&errcode, windowBlock, "UnitSpeedName");
 
@@ -328,6 +354,7 @@ void graphicsscreen_Cleanup()
 	mycleanup(s_runInBackground);
 	mycleanup(s_cityProd);
 	mycleanup(s_playIntroMovie);
+	mycleanup(s_minimapSize);
 #if defined(__AUI_USE_SDL__)
 	mycleanup(s_windowedMode);
 #endif
@@ -453,6 +480,17 @@ void graphicsscreen_checkPress(aui_Control *control, uint32 action, uint32 data,
 
 	if(func)
 		(g_theProfileDB->*func)(state ? FALSE : TRUE);
+}
+
+// The minimap takes its new size at once.
+static void graphicsscreen_minimapSizePress(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (s_minimapSizeSetting || !s_minimapSize) return;
+	if (action != (uint32)AUI_SWITCH_ACTION_ON && action != (uint32)AUI_SWITCH_ACTION_OFF) return;
+	if (data >= GS_MINIMAP_SIZES) return;
+
+	g_theProfileDB->SetMinimapPercent(s_minimapSizes[data]);
+	radarwindow_Layout();
 }
 
 void graphicsscreen_selectResolution(aui_Control *control, uint32 action, uint32 data, Cookie cookie)

@@ -437,6 +437,8 @@ private:
     sint32 m_windowedMode;
     /// Sleeping units automatically board
     sint32 m_sleepingUnitsBoard;
+    /// Minimap size in percent of the screen height (33: a third)
+    sint32 m_minimapPercent;
     /// Play the intro movie at startup (the nointromovie command line
     /// option skips it too)
     sint32 m_playIntroMovie;
@@ -649,6 +651,7 @@ public:
 
     void SetWindowedMode(BOOL val)                      { m_windowedMode = val; }
     void SetSleepingUnitsBoard(BOOL val)                { m_sleepingUnitsBoard = val; }
+    void SetMinimapPercent(sint32 val)                  { m_minimapPercent = val; }
     void SetPlayIntroMovie(BOOL val)                    { m_playIntroMovie = val; }
 
     sint32      GetNPlayers() const             { return m_nPlayers; }
@@ -935,6 +938,7 @@ public:
 
     BOOL    IsWindowedMode() const              { return m_windowedMode; }
     BOOL    IsSleepingUnitsBoard() const        { return m_sleepingUnitsBoard; }
+    sint32  GetMinimapPercent() const           { return m_minimapPercent; }
     BOOL    IsPlayIntroMovie() const            { return m_playIntroMovie; }
 };
 
