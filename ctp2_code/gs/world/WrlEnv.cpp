@@ -189,7 +189,7 @@ void World::SetCurrent(const sint32 x, const sint32 y)
 void World::SetRiver(const MapPoint &pos)
 {
 	GetCell(pos)->m_env |= k_BIT_ENV_RIV_CUR;
-	Cell *thisCell = m_map[pos.x][pos.y];
+	Cell *thisCell = GetCell(pos);
 	thisCell->CalcTerrainMoveCost();
 }
 
@@ -557,7 +557,7 @@ BOOL World::IsConnectedToCity(const MapPoint &pnt, sint32 owner,
 {
 	MapPoint neighbor;
 	BOOL firstcall = FALSE;
-	Cell *thisCell = m_map[pnt.x][pnt.y];
+	Cell *thisCell = GetCell(pnt);
 
 	if(thisCell->GetCity().m_id != (0)) {
 		if(thisCell->GetCity().GetOwner() == owner)
@@ -578,7 +578,7 @@ BOOL World::IsConnectedToCity(const MapPoint &pnt, sint32 owner,
 	for(d = (sint32)NORTH; d < (sint32)NOWHERE; d++) {
 		if(pnt.GetNeighborPosition((WORLD_DIRECTION)d, neighbor)) {
 			if(!array[neighbor.y * m_size.x + neighbor.x]) {
-				Cell* neighborCell = m_map[neighbor.x][neighbor.y];
+				Cell* neighborCell = GetCell(neighbor);
 				if((neighborCell->GetOwner() == (sint8)owner) ||
 				   (neighborCell->GetCity().m_id != (0))) {
 					if(IsConnectedToCity(neighbor, owner, array)) {
@@ -599,13 +599,13 @@ BOOL World::IsConnectedToCity(const MapPoint &pnt, sint32 owner,
 
 BOOL World::IsOnOrNextToOwner(const MapPoint &pos, sint32 owner)
 {
-	if(m_map[pos.x][pos.y]->GetOwner() == owner)
+	if(GetCell(pos)->GetOwner() == owner)
 		return TRUE;
 	sint32 dd;
 	for(dd = 0; dd < (sint32)NOWHERE; dd++) {
 		static MapPoint chk;
 		if(pos.GetNeighborPosition((WORLD_DIRECTION)dd, chk)) {
-			if(m_map[chk.x][chk.y]->GetOwner() == owner)
+			if(GetCell(chk)->GetOwner() == owner)
 				return TRUE;
 		}
 	}
@@ -619,7 +619,7 @@ bool World::IsContinentSharedWithOthers(const MapPoint &pnt,
 	MapPoint neighbor;
 	BOOL firstcall = FALSE;
 	MapPoint pos;
-	Cell *thisCell = m_map[pnt.x][pnt.y];
+	Cell *thisCell = GetCell(pnt);
 
 	if(thisCell->GetOwner() >= 0 &&
 		thisCell->GetOwner() != owner)
@@ -726,7 +726,7 @@ void World::SyncInstallationOwners(const MapPoint &point, sint32 toOwner)
 
 void World::ChangeOwner(const MapPoint &point, sint32 fromOwner, sint32 toOwner)
 {
-	Cell *thisCell = m_map[point.x][point.y];
+	Cell *thisCell = GetCell(point);
 	Cell *neighborCell;
 	MapPoint neighbor;
 
@@ -770,7 +770,7 @@ void World::ChangeOwner(const MapPoint &point, sint32 fromOwner, sint32 toOwner)
 void World::CutImprovements(const MapPoint &point)
 {
 	MapPoint neighbor;
-	Cell *thisCell = m_map[point.x][point.y];
+	Cell *thisCell = GetCell(point);
 
 	thisCell->SetEnv(thisCell->GetEnv() & ~(k_MASK_ENV_ROAD | k_MASK_ENV_IRRIGATION |
 										    k_MASK_ENV_MINE | k_MASK_ENV_INSTALLATION |
@@ -878,7 +878,7 @@ bool World::IsWonder(const MapPoint &point) const
 
 bool World::IsSafeFromNukes(const MapPoint &point) const
 {
-	Cell *theCell = m_map[point.x][point.y];
+	Cell *theCell = GetCell(point);
 	Unit city = theCell->GetCity();
 	if(city.m_id == (0))
 		return false;

@@ -167,7 +167,7 @@ BOOL World::IsMoveZOC(PLAYER_INDEX owner, const MapPoint &start,
                       const MapPoint &dest, const BOOL is_check_only_visible)
 {
 #if 1
-	Cell *toCell = m_map[dest.x][dest.y];
+	Cell *toCell = GetCell(dest);
 	CellUnitList *toUnits = toCell->UnitArmy();
 	if(toUnits) {
 		if(toUnits->GetOwner() == owner &&
@@ -184,14 +184,14 @@ BOOL World::IsMoveZOC(PLAYER_INDEX owner, const MapPoint &start,
 		return FALSE;
 	}
 
-	uint32 fromZoc = m_map[start.x][start.y]->m_zoc;
+	uint32 fromZoc = GetCell(start)->m_zoc;
 	uint32 ownerMask = (~(1 << owner)) & (~(g_player[owner]->mask_alliance));
 	if(!(fromZoc & ownerMask)) {
 
 		return FALSE;
 	}
 
-	uint32 toZoc = m_map[dest.x][dest.y]->m_zoc;
+	uint32 toZoc = GetCell(dest)->m_zoc;
 	if(!((toZoc & fromZoc) & ownerMask)) {
 
 		return FALSE;
@@ -603,11 +603,11 @@ BOOL World::AdjacentToZOCUnit(const MapPoint &cpos, sint32 player, const Army &n
 		if (testXY.IsValid())
 		{
 			MapPoint const	wpos	= testXY.GetRC();
-			Unit			city	= m_map[wpos.x][wpos.y]->GetCity();
+			Unit			city	= GetCell(wpos)->GetCity();
 
 			if (city.m_id == 0)
 			{
-				CellUnitList * units	= m_map[wpos.x][wpos.y]->m_unit_army;
+				CellUnitList * units	= GetCell(wpos)->m_unit_army;
 				if (units && units->GetOwner() == player && units->CanEnter(cpos))
 				{
 					for (sint32 i = units->Num() - 1; i >= 0; i--)
@@ -656,7 +656,7 @@ void World::GetAdjacentCities(UnitDynamicArray &city_list, const MapPoint &cpos)
 		if (testXY.IsValid())
 		{
 			MapPoint const	wpos		= testXY.GetRC();
-			Cell * 			cell		= m_map[wpos.x][wpos.y];
+			Cell * 			cell		= GetCell(wpos);
 			Unit			nth_city	= cell->GetCity();
 			if (nth_city.m_id != 0)
 			{
@@ -692,7 +692,7 @@ void World::GetAdjacentUnits(UnitDynamicArray &units, const MapPoint &cpos)
 		if (testXY.IsValid())
 		{
 			MapPoint const	wpos		= testXY.GetRC();
-			Cell * 			cell		= m_map[wpos.x][wpos.y];
+			Cell * 			cell		= GetCell(wpos);
 			if(cell->UnitArmy())
 			{
 				for (sint32 i = 0; i < cell->UnitArmy()->Num(); i++)

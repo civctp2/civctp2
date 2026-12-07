@@ -123,7 +123,7 @@ extern sint32                       g_isGridOn;
 extern ProgressWindow *             g_theProgressWindow;
 extern PointerList<Player> *        g_deadPlayer;
 
-#define k_GAME_MAGIC_VALUE		"CTP0068"
+#define k_GAME_MAGIC_VALUE		"CTP0069"
 
 struct MagicValue
 {
@@ -132,9 +132,9 @@ struct MagicValue
 };
 
 #if USE_FORMAT_67
-#define k_NUM_MAGIC_VALUES 20
+#define k_NUM_MAGIC_VALUES 21
 #else
-#define k_NUM_MAGIC_VALUES 19
+#define k_NUM_MAGIC_VALUES 20
 #endif
 MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 {
@@ -161,7 +161,8 @@ MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 #else
 	{ "CTP0066", 66},
 #endif
-	{ "CTP0068", 68}    // Map plane coordinate
+	{ "CTP0068", 68},   // Map plane coordinate
+	{ "CTP0069", 69}    // One cell grid per map plane (k_SAVE_VERSION_PLANE_GRIDS)
 };
 
 sint32 gamefile_CurrentVersion()
@@ -2014,10 +2015,12 @@ GameMapInfo::GameMapInfo()
 	path[0] = '\0';
 }
 
-// Map files written with the plane coordinate in MapPoint carry CTPMAP68; files from before
-// carry CTPMAP__ and hold positions without the plane.
-// Spec: specs/ctp2-dual-maps.spec.md, DM-ENG-REQ-005 and DM-ENG-REQ-006.
-#define k_GAMEMAP_MAGIC_VALUE		"CTPMAP68"
+// Map files written with one cell grid per plane carry CTPMAP69; files with the plane
+// coordinate but one grid carry CTPMAP68; files from before carry CTPMAP__ and hold
+// positions without the plane. All three headers have the same length.
+// Spec: specs/ctp2-dual-maps.spec.md, DM-ENG-REQ-005, DM-ENG-REQ-006 and DM-ENG-REQ-013.
+#define k_GAMEMAP_MAGIC_VALUE		"CTPMAP69"
+#define k_GAMEMAP_MAGIC_VALUE_V68	"CTPMAP68"
 #define k_GAMEMAP_MAGIC_VALUE_LEGACY	"CTPMAP__"
 
 void GameMapFile::RestoreGameMap(const MBCHAR *filename)
@@ -2132,6 +2135,11 @@ uint32 GameMapFile::Restore(const MBCHAR *filepath)
 	if (0 == strcmp(sHeader, k_GAMEMAP_MAGIC_VALUE))
 	{
 		g_saveFileVersion = gamefile_CurrentVersion();
+	}
+	else if (0 == strcmp(sHeader, k_GAMEMAP_MAGIC_VALUE_V68))
+	{
+		// Plane coordinate in positions, one cell grid.
+		g_saveFileVersion = k_SAVE_VERSION_MAP_PLANE;
 	}
 	else if (0 == strcmp(sHeader, k_GAMEMAP_MAGIC_VALUE_LEGACY))
 	{
@@ -2316,7 +2324,9 @@ bool GameMapFile::ValidateGameMapFile(MBCHAR const * path, SaveMapInfo *info)
 		return false;
 	}
 
-	if (strcmp(header, k_GAMEMAP_MAGIC_VALUE) && strcmp(header, k_GAMEMAP_MAGIC_VALUE_LEGACY)) {
+	if (strcmp(header, k_GAMEMAP_MAGIC_VALUE)
+	 && strcmp(header, k_GAMEMAP_MAGIC_VALUE_V68)
+	 && strcmp(header, k_GAMEMAP_MAGIC_VALUE_LEGACY)) {
 		c3files_fclose(saveFile);
 		return false;
 	}

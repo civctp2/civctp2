@@ -1123,7 +1123,8 @@ sint32 spriteEditor_Initialize(sint32 mWidth, sint32 mHeight)
 
 	g_theWorld = new World(mapSize,
 	                       g_theProfileDB->IsXWrap(),
-	                       g_theProfileDB->IsYWrap());
+	                       g_theProfileDB->IsYWrap(),
+	                       World::PlaneCountForNewGame());
 
 	g_theWorld->CreateTheWorld(g_player_start_list,
 	                           g_player_start_score);
@@ -1510,7 +1511,8 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 
 		g_theWorld = new World(mapSize,
 		                       g_theProfileDB->IsXWrap(),
-		                       g_theProfileDB->IsYWrap());
+		                       g_theProfileDB->IsYWrap(),
+		                       World::PlaneCountForNewGame());
 
 		g_theWorld->CreateTheWorld(g_player_start_list,
 		                           g_player_start_score);

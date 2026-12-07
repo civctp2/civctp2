@@ -108,7 +108,7 @@ void TemperatureFilter(sint8 *map, sint32 *histogram);
 
 
 
-World::World(const MapPoint & m, const int xw, const int yw)
+World::World(const MapPoint & m, const int xw, const int yw, const sint32 numPlanes)
 :
     CityRadiusCallback      (),
     m_isYwrap               (yw),
@@ -116,14 +116,13 @@ World::World(const MapPoint & m, const int xw, const int yw)
     m_continents_dirty      (FALSE),
     m_mapGenerator          (MAP_GENERATOR_PLUGIN),
     m_size                  (m),
+    m_numPlanes             (std::max<sint32>(1, std::min<sint32>(k_MAX_MAP_PLANES, numPlanes))),
+    m_planes                (),
     m_map                   (NULL),
     m_water_next_too_land   (NULL),
     m_land_next_too_water   (NULL),
     m_water_size            (NULL),
     m_land_size             (NULL),
-    m_cellArray             (NULL),
-    m_tmpx                  (NULL),
-    m_tileInfoStorage       (NULL),
     m_goodValue             (NULL),
     m_num_civ_starts        (0),
     m_current_plugin        (NULL),
@@ -189,14 +188,7 @@ void World::CreateTheWorld(MapPoint player_start_list[k_MAX_PLAYERS],
 			}
 		}
 
-		if (worldIsGood)
-        {
-            if (0 == s_randomGenerator->Release())
-            {
-                s_randomGenerator = NULL;
-            }
-        }
-        else
+		if (!worldIsGood)
         {
 			for (sint32 x = 0; x < m_size.x; x++) {
 				for (sint32 y = 0; y < m_size.y; y++) {
@@ -206,26 +198,90 @@ void World::CreateTheWorld(MapPoint player_start_list[k_MAX_PLAYERS],
 		}
 	} while(!worldIsGood);
 
+	// Planes above 0 are generated only after plane 0 is final, so a one-plane
+	// game draws exactly the random numbers it drew before (DM-ENG-REQ-012, -014).
+	// They need s_randomGenerator, so it is released afterwards.
+	for (sint32 plane = 1; plane < m_numPlanes; ++plane)
+	{
+		GeneratePlane(plane);
+	}
+
+	if (0 == s_randomGenerator->Release())
+	{
+		s_randomGenerator = NULL;
+	}
+
 	ClearScratch();
+}
+
+sint32 World::PlaneCountForNewGame()
+{
+	// NetWorld and the cell packets sync plane 0 only (ADR-004).
+	if (g_network.IsActive() || g_network.IsNetworkLaunch())
+	{
+		return 1;
+	}
+
+	sint32 const planes = g_theConstDB->Get(0)->GetMapPlanes();
+	return std::max<sint32>(1, std::min<sint32>(k_MAX_MAP_PLANES, planes));
+}
+
+void World::SwapWorkingPlane(const sint32 plane)
+{
+	Assert(0 < plane && plane < m_numPlanes);
+	std::swap(m_planes[0], m_planes[plane]);
+	m_map = m_planes[0].map;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : World::GeneratePlane
+//
+// Description: Generate the terrain of a plane above 0.
+//
+// Parameters : plane : the plane to generate, 0 < plane < m_numPlanes
+//
+// Remark(s)  : The plane is swapped into slot 0 for the duration, so every
+//              access the generator makes - m_map[x][y], GetCell(x, y) and
+//              GetCell(MapPoint) with z = 0 - addresses this plane. The
+//              alternative, a plane argument through about 300 grid reads in
+//              the generator, was rejected in ADR-004.
+//              Continent numbers and choke points are not computed for the
+//              plane: the continent tables are world-wide and belong to
+//              plane 0 until a later slice gives each plane its own.
+//
+//----------------------------------------------------------------------------
+void World::GeneratePlane(const sint32 plane)
+{
+	SwapWorkingPlane(plane);
+
+	MapPoint startsUnused[k_MAX_PLAYERS];  // starting positions come from plane 0
+	GenerateRandMap(startsUnused);
+	SetAllMoveCost();
+
+	SwapWorkingPlane(plane);
+
+	// GenerateRandMap ended in GenerateGoods, which priced goods by this
+	// plane's counts; trade values stay those of plane 0 (ADR-004).
+	ComputeGoodsValues();
 }
 
 World::World(CivArchive &archive, BOOL fromMapFile)
 :
     m_continents_dirty      (FALSE),
     m_mapGenerator          (MAP_GENERATOR_PLUGIN),
+    m_numPlanes             (1),
+    m_planes                (),
     m_map                   (NULL),
     m_water_next_too_land   (NULL),
     m_land_next_too_water   (NULL),
     m_water_size            (NULL),
     m_land_size             (NULL),
-    m_cellArray             (NULL),
-    m_tmpx                  (NULL),
-    m_tileInfoStorage       (NULL),
     m_goodValue             (NULL),
     m_num_civ_starts        (0),
     m_current_plugin        (NULL),
     m_distanceQueue         (NULL)
-//  m_isXwrap, m_isYwrap, m_size: set by Serialize
+//  m_isXwrap, m_isYwrap, m_size, m_numPlanes: set by Serialize
 {
 	if ( fromMapFile )
 		SerializeJustMap(archive);
@@ -237,9 +293,8 @@ World::World(CivArchive &archive, BOOL fromMapFile)
 
 World::~World()
 {
-	FreeMap();  // m_map, m_tmpx, m_cellArray, m_water_next_too_land,
-                // m_land_next_too_water, m_water_size, m_land_size,
-                // m_tileInfoStorage
+	FreeMap();  // m_planes, m_map, m_water_next_too_land,
+                // m_land_next_too_water, m_water_size, m_land_size
 	delete m_distanceQueue;
 
 	delete [] m_goodValue;
@@ -256,22 +311,32 @@ World::~World()
 
 void World::FreeMap()
 {
-	for (int x = 0; x < m_size.x; x++)
-    {
-		if (m_isYwrap)
-        {
-			delete [] (CellPtr*)(m_map[x] - k_MAP_WRAPAROUND);
-        }
-		else
-        {
-			delete [] m_map[x];
-        }
-	}
+	// Every slot, not just m_numPlanes: Serialize frees before it reads the
+	// stored plane count.
+	for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+	{
+		PlaneStorage & storage = m_planes[plane];
+		if (storage.map)
+		{
+			for (int x = 0; x < m_size.x; x++)
+			{
+				if (m_isYwrap)
+				{
+					delete [] (CellPtr*)(storage.map[x] - k_MAP_WRAPAROUND);
+				}
+				else
+				{
+					delete [] storage.map[x];
+				}
+			}
+		}
 
-	delete [] m_tmpx;
-    m_tmpx      = NULL;
-	delete [] m_cellArray;
-	m_cellArray = NULL;
+		delete [] storage.columns;
+		storage.columns = NULL;
+		delete [] storage.cells;
+		storage.cells   = NULL;
+		storage.map     = NULL;
+	}
 
 	DisposeTileInfoStorage();
 	m_map       = NULL;
@@ -300,56 +365,64 @@ void World::Reset(sint16 sx, sint16 sy, BOOL yWrap, BOOL xWrap)
 
 void World::AllocateMap()
 {
-    AllocateTileInfoStorage();
-
-    delete [] m_cellArray;
-	m_cellArray = new Cell[m_size.x * m_size.y];
-
     Assert (2 * k_MAP_WRAPAROUND <= m_size.x);
     Assert (2 * k_MAP_WRAPAROUND <= m_size.y);
+    Assert (1 <= m_numPlanes && m_numPlanes <= k_MAX_MAP_PLANES);
 
-    CellYarray *    tmpx = new CellYarray[m_size.x + 2 * k_MAP_WRAPAROUND];
-	m_tmpx = tmpx;
+    AllocateTileInfoStorage();
 
-	m_map = &(tmpx[k_MAP_WRAPAROUND]);
-	Assert(m_map);
-
-    sint32 x;
-	for (x = 0; x < m_size.x; x++)
+    // Every plane gets the same size and wrap; only plane 0 existed before ADR-004.
+    for (sint32 plane = 0; plane < m_numPlanes; ++plane)
     {
-		if (m_isYwrap)
-        {
-			CellPtr * tmpy = new CellPtr[m_size.y + 2 * k_MAP_WRAPAROUND];
-			m_map[x] = &(tmpy[k_MAP_WRAPAROUND]);
-		}
-        else
-        {
-			m_map[x] = new CellPtr[m_size.y];
-		}
+        PlaneStorage &  storage = m_planes[plane];
 
-		for (sint32 y = 0; y < m_size.y; y++)
+        delete [] storage.cells;
+        storage.cells = new Cell[m_size.x * m_size.y];
+
+        storage.columns = new CellYarray[m_size.x + 2 * k_MAP_WRAPAROUND];
+        CellXarray      map     = &(storage.columns[k_MAP_WRAPAROUND]);
+        storage.map             = map;
+
+        sint32 x;
+        for (x = 0; x < m_size.x; x++)
         {
-			m_map[x][y] = &m_cellArray[y * m_size.x + x];
-		}
+            if (m_isYwrap)
+            {
+                CellPtr * tmpy = new CellPtr[m_size.y + 2 * k_MAP_WRAPAROUND];
+                map[x] = &(tmpy[k_MAP_WRAPAROUND]);
+            }
+            else
+            {
+                map[x] = new CellPtr[m_size.y];
+            }
+
+            for (sint32 y = 0; y < m_size.y; y++)
+            {
+                map[x][y] = &storage.cells[y * m_size.x + x];
+            }
+        }
+
+        std::copy(map, map + k_MAP_WRAPAROUND, map + m_size.x);
+        sint32 i;
+        for (i = -1; - k_MAP_WRAPAROUND <= i; i--)
+        {
+            map[i] = map[m_size.x + i];
+        }
+
+        if (m_isYwrap) {
+            for (x=0; x<m_size.x; x++)
+            {
+                std::copy(map[x], map[x] + k_MAP_WRAPAROUND, map[x] + m_size.y);
+
+                for (i=-1; - k_MAP_WRAPAROUND <= i; i--) {
+                    map[x][i] = map[x][m_size.y + i];
+                }
+            }
+        }
     }
 
-    std::copy(m_map, m_map + k_MAP_WRAPAROUND, m_map + m_size.x);
-    sint32 i;
-	for (i = -1; - k_MAP_WRAPAROUND <= i; i--)
-    {
-		m_map[i] = m_map[m_size.x + i];
-	}
-
-	if (m_isYwrap) {
-		for (x=0; x<m_size.x; x++)
-        {
-            std::copy(m_map[x], m_map[x] + k_MAP_WRAPAROUND, m_map[x] + m_size.y);
-
-			for (i=-1; - k_MAP_WRAPAROUND <= i; i--) {
-				m_map[x][i] = m_map[x][m_size.y + i];
-			}
-		}
-	}
+    m_map = m_planes[0].map;
+    Assert(m_map);
 
     m_water_next_too_land = new DynamicArray<DAsint32>;
     m_land_next_too_water = new DynamicArray<DAsint32>;
@@ -2373,19 +2446,28 @@ void World::Serialize(CivArchive &archive)
 		archive << m_land_continent_max;
 		m_size.Serialize(archive) ;
 
+		// Format 69: the plane count, then each plane's tile information and
+		// cells in plane order (DM-ENG-REQ-013). Plane 0 keeps the old layout.
+		archive.PutSINT32(m_numPlanes);
+
 		sint32 const    w   = GetWidth();
 		sint32 const    h   = GetHeight();
 		sint32 const	len = w * h;
-		for (sint32 i = 0; i < len; ++i)
-        {
-			m_tileInfoStorage[i].Serialize(archive);
-		}
+		for (sint32 plane = 0; plane < m_numPlanes; ++plane)
+		{
+			TileInfo * tileInfo = m_planes[plane].tileInfo;
+			for (sint32 i = 0; i < len; ++i)
+			{
+				tileInfo[i].Serialize(archive);
+			}
 
-		for (sint32 x = 0; x < w; ++x)
-        {
-			for (sint32 y = 0; y < h; ++y)
-            {
-				GetCell(x, y)->Serialize(archive);
+			CellXarray map = m_planes[plane].map;
+			for (sint32 x = 0; x < w; ++x)
+			{
+				for (sint32 y = 0; y < h; ++y)
+				{
+					map[x][y]->Serialize(archive);
+				}
 			}
 		}
 
@@ -2413,29 +2495,48 @@ void World::Serialize(CivArchive &archive)
 
 		m_size.Serialize(archive) ;
 
+		// Files before format 69 hold one plane; in-memory archives (version
+		// below 0) always carry the count, as for MapPoint (DM-ENG-REQ-013).
+		if (g_saveFileVersion < 0 || g_saveFileVersion >= k_SAVE_VERSION_PLANE_GRIDS)
+		{
+			m_numPlanes = archive.GetSINT32();
+			// A count outside 1..k_MAX_MAP_PLANES means a corrupt file; clamp so
+			// the reads below cannot write past m_planes.
+			Assert(1 <= m_numPlanes && m_numPlanes <= k_MAX_MAP_PLANES);
+			m_numPlanes = std::max<sint32>(1, std::min<sint32>(k_MAX_MAP_PLANES, m_numPlanes));
+		}
+		else
+		{
+			m_numPlanes = 1;
+		}
+
 		AllocateMap();
 
 		sint32 const    w   = GetWidth();
 		sint32 const    h   = GetHeight();
 		sint32 const    len = w * h;
 
-		for (sint32 i = 0; i < len; i++)
-        {
-			m_tileInfoStorage[i].Serialize(archive);
-		}
+		for (sint32 plane = 0; plane < m_numPlanes; ++plane)
+		{
+			TileInfo * tileInfo = m_planes[plane].tileInfo;
+			for (sint32 i = 0; i < len; i++)
+			{
+				tileInfo[i].Serialize(archive);
+			}
 
-		for (sint32 x = 0; x < w; ++x)
-        {
-			for (sint32 y = 0; y < h; ++y)
-            {
-				MapPoint	pos(x,y);
-				Cell *      theCell = GetCell(x, y);
-				theCell->Serialize(archive);
+			CellXarray map = m_planes[plane].map;
+			for (sint32 x = 0; x < w; ++x)
+			{
+				for (sint32 y = 0; y < h; ++y)
+				{
+					map[x][y]->Serialize(archive);
+				}
 			}
 		}
 
 		archive >> m_num_civ_starts;
-		if(g_saveFileVersion < k_SAVE_VERSION_MAP_PLANE)
+		// In-memory archives (version below 0) carry the plane layout, as for MapPoint.
+		if (0 <= g_saveFileVersion && g_saveFileVersion < k_SAVE_VERSION_MAP_PLANE)
 		{
 			StartingPositionDiskV66 civStartsLegacy[k_MAX_START_POINTS];
 			archive.Load((uint8*)civStartsLegacy, sizeof(civStartsLegacy));
@@ -2468,9 +2569,11 @@ void World::SerializeJustMap(CivArchive &archive)
 	Serialize(archive);
 	if(!archive.IsStoring()) {
 		sint32 x, y;
-		for(x = 0; x < m_size.x; x++) {
-			for(y = 0; y < m_size.y; y++) {
-				m_map[x][y]->ClearUnitsNStuff();
+		for (sint32 plane = 0; plane < m_numPlanes; ++plane) {
+			for(x = 0; x < m_size.x; x++) {
+				for(y = 0; y < m_size.y; y++) {
+					m_planes[plane].map[x][y]->ClearUnitsNStuff();
+				}
 			}
 		}
 	}
@@ -2498,26 +2601,40 @@ void World::AllocateTileInfoStorage(void)
 	sint32			width = m_size.x;
 	sint32			height = m_size.y;
 
-	delete [] m_tileInfoStorage;
-	m_tileInfoStorage = new TileInfo[width*height];
+	for (sint32 plane = 0; plane < m_numPlanes; ++plane)
+	{
+		delete [] m_planes[plane].tileInfo;
+		m_planes[plane].tileInfo = new TileInfo[width*height];
+	}
 }
 
 void World::DisposeTileInfoStorage(void)
 {
-	delete [] m_tileInfoStorage;
-	m_tileInfoStorage = NULL;
+	for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+	{
+		delete [] m_planes[plane].tileInfo;
+		m_planes[plane].tileInfo = NULL;
+	}
 }
 
+// The tile information of the position's plane (DM-ENG-REQ-009).
 TileInfo *World::GetTileInfoStoragePtr(const MapPoint &pos)
 {
-	Assert(m_tileInfoStorage);
-	if (!m_tileInfoStorage)
+	Assert(0 <= pos.z && pos.z < m_numPlanes);
+	if (pos.z < 0 || pos.z >= m_numPlanes)
+	{
+		return NULL;
+	}
+
+	TileInfo * tileInfo = m_planes[pos.z].tileInfo;
+	Assert(tileInfo);
+	if (!tileInfo)
 	{
 		return NULL;
 	}
 
 	sint32 const    width = m_size.x;
-	return &m_tileInfoStorage[pos.x + pos.y * width];
+	return &tileInfo[pos.x + pos.y * width];
 }
 
 void World::GenerateGoodyHuts()
@@ -2970,8 +3087,9 @@ void TemperatureFilter(sint8 *map, sint32 *histogram)
 
 void World::ClearScratch()
 {
+	// The working plane: generation clears scratch for the plane it is building.
 	sint32 size = m_size.x * m_size.y;
-	Cell *pCell = &m_cellArray[0];
+	Cell *pCell = &m_planes[0].cells[0];
 	do
 	{
 #if defined(_DEBUG) && defined(CELL_COLOR)
@@ -3504,10 +3622,15 @@ void World::WholePlayerLandArea(int * a_Array) const
 {
     std::fill(a_Array, a_Array + k_MAX_PLAYERS + 1, 0);
 
-	Cell* const pLastCell = &m_cellArray[m_size.x * m_size.y - 1];
-	for (Cell * pCurCell = m_cellArray; pCurCell <= pLastCell; ++pCurCell)
-    {
-		a_Array[pCurCell->GetOwner() + 1]++;
+	// Every plane: Cell::m_playerLandArea counts the cells of all planes.
+	for (sint32 plane = 0; plane < m_numPlanes; ++plane)
+	{
+		Cell * const cells     = m_planes[plane].cells;
+		Cell * const pLastCell = &cells[m_size.x * m_size.y - 1];
+		for (Cell * pCurCell = cells; pCurCell <= pLastCell; ++pCurCell)
+		{
+			a_Array[pCurCell->GetOwner() + 1]++;
+		}
 	}
 }
 
