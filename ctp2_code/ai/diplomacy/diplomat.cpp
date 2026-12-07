@@ -4677,6 +4677,8 @@ void Diplomat::ComputeIncursionPermission()
 		            (m_playerId, foreignerId, PROPOSAL_TREATY_ALLIANCE)
 		    ||  (!agreements.HasAgreement                   // (almost) war
 		            (m_playerId, foreignerId, PROPOSAL_OFFER_WITHDRAW_TROOPS) &&
+		         !agreements.HasAgreement                    // or they demanded we withdraw
+		            (foreignerId, m_playerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS) &&
 		         TestEffectiveRegard(foreignerId, COLDWAR_REGARD)
 		        )
 		   )
