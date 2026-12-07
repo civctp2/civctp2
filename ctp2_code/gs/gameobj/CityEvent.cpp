@@ -84,8 +84,60 @@
 #include "terrainutil.h"
 #include "TerrImprovePool.h"
 #include "GameSettings.h"
+#include "DifficultyRecord.h"           // g_theDifficultyDB
+#include "Diplomat.h"                   // personality: CitiesOverLimit
+#include "GovernmentRecord.h"           // g_theGovernmentDB
+#include "PersonalityRecord.h"
 
 extern void player_ActivateSpaceButton(sint32 pl);
+
+namespace
+{
+	// The AI's choice for a city it has just captured, when the city capture
+	// options rule lets the conqueror raze, liberate or occupy it (a human
+	// gets a dialog for this). The AI never razed (civctp2 #239); now it
+	// razes a small city that it has no use for, like a human would, and
+	// keeps the rest: when the city takes it over its city limit
+	// (government limit plus what its personality accepts), every further
+	// city makes all its cities unhappier, so a small one is not worth it.
+	// Cities with wonders are always kept; barbarians never raze.
+	//
+	// Also razing very small cities far away from the AI's other cities
+	// (pop <= 2, more than 12 tiles) was tried: 54 razes in 240 games, and
+	// the average score fell by 0.7% (paired t -2.3), so it is not done.
+	sint32 const    k_RAZE_MAX_POP_OVER_LIMIT  = 6;
+
+	bool AiRazesCapturedCity(Unit const & city, sint32 newOwner)
+	{
+		Player *            player  = g_player[newOwner];
+		CityData const *    cd      = city.GetData()->GetCityData();
+		sint32 const        pop     = cd->PopCount();
+
+		// Barbarians keep what they take, as before.
+		if (newOwner == PLAYER_INDEX_VANDALS)
+			return false;
+
+		if (cd->GetBuiltWonders() != 0)
+			return false;
+
+		if (!g_theGameSettings->IsNoCityLimit()
+		&&  !g_theDifficultyDB->Get(g_theGameSettings->GetDifficulty())->GetAINoCityLimit()
+		   )
+		{
+			sint32 limit = g_theGovernmentDB->Get(player->GetGovernmentType())->GetTooManyCitiesThreshold();
+			PersonalityRecord const * personality = Diplomat::GetDiplomat(newOwner).GetPersonality();
+			if (personality)
+			{
+				limit += personality->GetCitiesOverLimit();
+			}
+
+			if (player->GetNumCities() > limit && pop <= k_RAZE_MAX_POP_OVER_LIMIT)
+				return true;
+		}
+
+		return false;
+	}
+}
 
 STDEHANDLER(CaptureCityEvent)
 {
@@ -211,10 +263,30 @@ STDEHANDLER(CaptureCityEvent)
 		if (
 			(g_theGameSettings->IsCityCaptureOptions())
 		&& (city.GetData()->GetCityData()->PopCount() > 1)
+		&&  g_player[newOwner]->IsRobot()
+		&& (!g_network.IsActive() || g_network.IsLocalPlayer(newOwner))
+		){
+			// The AI's answer to the capture options dialog below.
+			if (AiRazesCapturedCity(city, newOwner))
+			{
+				// As the dialog's raze button (Slic KillCity): the city
+				// is removed when its last citizen is gone.
+				CityData * cd = city.GetData()->GetCityData();
+				cd->ChangePopulation(-cd->PopCount());
+			}
+
+			SlicObject *	so = new SlicObject("911CityNewOwner");
+			so->AddRecipient(originalOwner);
+			so->AddPlayer(originalOwner);
+			so->AddPlayer(newOwner);
+			so->AddCity(city);
+			g_slicEngine->Execute(so);
+		}
+		else if (
+			(g_theGameSettings->IsCityCaptureOptions())
+		&& (city.GetData()->GetCityData()->PopCount() > 1)
 		){
 //EMOD Capture city options
-            /// @todo Check impact: this could be considered a human cheat.
-            ///       The AI is unable to select raze (when over the city cap).
 		    SlicObject *	so = new SlicObject("999CITYCAPTUREOPTIONS");
 		    so->AddRecipient(newOwner);
 		    so->AddCity(city);

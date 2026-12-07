@@ -1,0 +1,36 @@
+// AI: keeps a city it captures when it is under its city limit (see
+// ai_raze_over_limit). Player 1 (AI) has one city and captures player 2's
+// city of 3 citizens (the CaptureCity event) with the city capture options
+// rule on. A round later the city must still be there, owned by player 1.
+// scentest-options: aibenchcapture:1
+
+int_t A;
+int_t V;
+city_t HOME;
+city_t TARGET;
+
+void_f TestSetup()
+{
+	unit_t settler;
+
+	A = 1;
+	V = 2;
+	GetUnitByIndex(A, 0, settler);
+	TestCheck(CreateCity(A, settler.location, 0, HOME), "setup: player %d has a city", A);
+	TestCheck(CreateCity(V, settler.location, 6, TARGET), "setup: player %d has a city", V);
+	AddPops(TARGET, 2);
+}
+
+void_f TestTurn(int_t round)
+{
+	if (round == 1) {
+		Event:CaptureCity(TARGET, A, 0);
+	}
+	if (round == 2) {
+		TestCheck(CityIsValid(TARGET), "the captured city still exists");
+		if (CityIsValid(TARGET)) {
+			TestCheck(TARGET.owner == A, "player %d owns it (owner %d)", A, TARGET.owner);
+		}
+		TestFinish();
+	}
+}
