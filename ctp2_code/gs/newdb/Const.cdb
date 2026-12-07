@@ -281,6 +281,10 @@ Const : alsire {
 	Int[3] MapSizeMedium                          aka MAP_SIZE_MEDIUM
 	Int[3] MapSizeLarge                           aka MAP_SIZE_LARGE
 	Int[3] MapSizeGigantic                        aka MAP_SIZE_GIGANTIC
+	// Number of map planes a new single-player world gets (1 or 2); see
+	// specs/ctp2-dual-maps.spec.md, slice 2, and ADR-004. The third value of
+	// MAP_SIZE_* is the dormant CTP1 space depth and is not the plane count.
+	Int    MapPlanes                = 1           aka MAP_PLANES
 
 	Int    RailLaunchPollution                    aka RAIL_LAUNCH_POLLUTION
 	Int    SpaceFuelCost                          aka SPACE_FUEL_COST
