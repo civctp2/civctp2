@@ -149,4 +149,9 @@ public:
 
 extern Director *g_director;
 
+// How far the animation step under way has come, 0 to 1: the director moves
+// sprites in steps (75 ms), the map is drawn in every frame, and a moving
+// unit is drawn this far towards its next step (a smooth move).
+double director_StepFraction();
+
 #endif

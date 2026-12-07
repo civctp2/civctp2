@@ -33,6 +33,7 @@
 #include "Action.h"
 
 #include "ActorPath.h"
+#include "director.h"         // director_StepFraction
 #include "Anim.h"
 #include "UnitActor.h"
 #include "maputils.h"
@@ -177,6 +178,11 @@ POINT Action::CalculatePixelXY(const MapPoint & current) const
 		static sint32 const k_STEPS = 1 << 16;
 		m_curPath->CalcPosition(0, k_STEPS,
 		                        static_cast<sint32>(MoveProgress(GetTickCount()) * k_STEPS + 0.5), &pos);
+	} else if (m_curPath && m_maxActionCounter > 0 && m_curActionCounter < m_maxActionCounter) {
+		// Part of the way to the next step, by the time since the last one:
+		// the steps are 75 ms apart, the frames far closer.
+		double const part = (m_curActionCounter + director_StepFraction()) / m_maxActionCounter;
+		m_curPath->CalcPositionAt(part < 1.0 ? part : 1.0, &pos);
 	} else if (m_curPath) {
 		m_curPath->CalcPosition(0, m_maxActionCounter, m_curActionCounter, &pos);
 	} else {
