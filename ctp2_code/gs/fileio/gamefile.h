@@ -243,6 +243,10 @@ extern sint32 g_saveFileVersion;
 // and cell block per plane. Spec: specs/ctp2-dual-maps.spec.md slice 2, DM-ENG-REQ-013.
 #define k_SAVE_VERSION_PLANE_GRIDS 69
 
+// First save version whose vision block carries the plane count and one grid per plane.
+// Spec: specs/ctp2-dual-maps.spec.md slice 3, DM-ENG-REQ-017.
+#define k_SAVE_VERSION_PLANE_VISION 70
+
 // Files written with USE_FORMAT_67 store sprite and unit database indices as 32-bit
 // values. Version 67 files are always of that kind; later versions only when this
 // build writes that format.
