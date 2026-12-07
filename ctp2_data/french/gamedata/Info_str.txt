@@ -98,11 +98,11 @@ CANT_ATTACK_TEAMMATES			"{player[0].leader_name} fait partie de votre équipe, vo
 
 ## Useful diplomacy messages that should be reimplemented ##
 CEASE_FIRE_BROKEN			"Les infâmes {player[0].civ_name_plural} ont violé le traité de paix que nous avions conclu, ils nous ont attaqués sans la moindre provocation de notre part."
-PEACE_TREATY_BROKEN			"The {player[0].civ_name_plural} have broken the Peace Treaty they signed with us."
-TRADE_PACT_BROKEN			"The {player[0].civ_name_plural} have violated the Trade Pact they signed with us. The pact is void."
-RESEARCH_PACT_BROKEN			"The {player[0].civ_name_plural} have violated the Research Pact they signed with us. The pact is void."
-MILITARY_PACT_BROKEN			"The {player[0].civ_name_plural} have violated the Military Pact they signed with us. The pact is void."
-ALLIANCE_VIOLATED			"The {player[0].civ_name_plural} have violated our Alliance. The Alliance is void."
+PEACE_TREATY_BROKEN			"Les {player[0].civ_name_plural} ont rompu le traité de paix qu'ils avaient signé avec nous."
+TRADE_PACT_BROKEN			"Les {player[0].civ_name_plural} ont violé le pacte commercial qu'ils avaient signé avec nous. Le pacte est annulé."
+RESEARCH_PACT_BROKEN			"Les {player[0].civ_name_plural} ont violé le pacte de recherche qu'ils avaient signé avec nous. Le pacte est annulé."
+MILITARY_PACT_BROKEN			"Les {player[0].civ_name_plural} ont violé le pacte militaire qu'ils avaient signé avec nous. Le pacte est annulé."
+ALLIANCE_VIOLATED			"Les {player[0].civ_name_plural} ont violé notre alliance. L'alliance est rompue."
 LEAVE_OUR_LANDS_BROKEN			"Les {player[0].civ_name_plural} ont violé l'accord de non-intrusion conclu avec nous."
 REDUCE_POLLUTION_BROKEN			"Les {player[0].civ_name_plural} ont violé l'accord anti-pollution."
 REDUCE_POLLUTION_BROKEN_BY_YOU		"Vous avez violé l'accord anti-pollution conclu avec les {player[0].civ_name_plural}."
