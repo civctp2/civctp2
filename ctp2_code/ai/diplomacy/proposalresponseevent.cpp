@@ -670,7 +670,10 @@ STDEHANDLER(PeaceTreaty_ProposalResponseEvent)
 //		receiver_diplomat.GetRejectPriority( sender, sender_proposal.detail.first_type);
 
 	if (accept_priority <= 0)
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_NO_PRIORITY];
 		return GEV_HD_Continue;
+	}
 
 	// Outmatched in a war (the sender has at least 1.5 times its power, see
 	// Player::GetRelativeStrength): take peace even from an enemy it dislikes
@@ -679,6 +682,7 @@ STDEHANDLER(PeaceTreaty_ProposalResponseEvent)
 		g_player[receiver]->GetRelativeStrength(sender) <= DIPLOMATIC_STRENGTH_WEAK &&
 		!receiver_diplomat.DesireWarWith(sender))
 	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_ACCEPT_OUTMATCHED];
 		receiver_diplomat.ConsiderResponse(sender, RESPONSE_ACCEPT, accept_priority);
 		return GEV_HD_Continue;
 	}
@@ -689,23 +693,41 @@ STDEHANDLER(PeaceTreaty_ProposalResponseEvent)
 	{
 
 		if (receiver_diplomat.TestEffectiveRegard(sender, COLDWAR_REGARD))
+		{
+			++Diplomat::s_peaceAnswers[Diplomat::PEACE_LOW_REGARD];
 			return GEV_HD_Continue;
+		}
 	}
 
 	else if (!receiver_diplomat.TestEffectiveRegard(sender, NEUTRAL_REGARD))
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_LOW_REGARD];
 		return GEV_HD_Continue;
+	}
 
 	if (receiver_diplomat.GetLastHotwarAttack(sender) < 10)
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_HOT_ATTACK];
 		return GEV_HD_Continue;
+	}
 
 	if (receiver_diplomat.GetLastColdwarAttack(sender) < 5)
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_COLD_ATTACK];
 		return GEV_HD_Continue;
+	}
 
 	if (receiver_diplomat.GetTrust(sender) < COLDWAR_REGARD)
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_LOW_TRUST];
 		return GEV_HD_Continue;
+	}
 
 	if (receiver_diplomat.DesireWarWith(sender))
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_DESIRE_WAR];
 		return GEV_HD_Continue;
+	}
 
 
 	if (receiver_diplomat.GetBorderIncursionBy(sender) &&
@@ -713,11 +735,13 @@ STDEHANDLER(PeaceTreaty_ProposalResponseEvent)
 	{
 		DiplomacyArg arg;
 		receiver_diplomat.ConsiderCounterResponse(sender, PROPOSAL_OFFER_WITHDRAW_TROOPS, arg, accept_priority, DIPLOMATIC_TONE_INDIGNANT);
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_INCURSION];
 
 		return GEV_HD_Continue;
 	}
 	else
 	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_ACCEPT];
 		receiver_diplomat.ConsiderResponse(sender, RESPONSE_ACCEPT, accept_priority);
 	}
 

@@ -200,6 +200,7 @@ Threat Diplomat::s_badThreat;
 Response Diplomat::s_badResponse;
 NewProposal Diplomat::s_badNewProposal;
 sint32 Diplomat::s_proposalStats[PROPOSAL_MAX][Diplomat::STAT_MAX] = { { 0 } };
+sint32 Diplomat::s_peaceAnswers[Diplomat::PEACE_MAX] = { 0 };
 Motivation Diplomat::s_badMotivation;
 ai::Agreement Diplomat::s_badAgreement;
 
@@ -1351,7 +1352,10 @@ ai::Regard Diplomat::GetBaseRegard(const PLAYER_INDEX foreignerId) const
 //              of each of its turns (Foreigner effective regard modifier):
 //
 //              Relations (independent goals):
-//              - long peace: +2 per turn of a peace treaty, at most +150;
+//              - long peace: +3 per turn of a peace treaty, at most +200;
+//              - quiet after a war: +3 per turn since the last war ended
+//                (no war and no peace treaty yet), at most +150, so former
+//                enemies can come to terms;
 //              - a common enemy (both at war with the same third player):
 //                +100;
 //              - trade: up to +100 when the partner brings 20% or more of
@@ -1381,7 +1385,9 @@ void Diplomat::UpdatePowerBalance()
 	static double const     k_RUNAWAY_SHARE      = 1.75;  // times a fair share
 	static sint32 const     k_LEADER_REGARD      = -200;  // at full threat
 	static sint32 const     k_SHARED_REGARD      =  150;
-	static sint32 const     k_MAX_PEACE_REGARD   =  150;
+	static sint32 const     k_MAX_PEACE_REGARD   =  200;
+	static sint32 const     k_PEACE_REGARD_PER_TURN = 3;
+	static sint32 const     k_MAX_POSTWAR_REGARD =  150;
 	static sint32 const     k_COMMON_ENEMY_REGARD = 100;
 	static sint32 const     k_MAX_TRADE_REGARD   =  100;
 	static sint32 const     k_MAX_RELATIONS      =  300;
@@ -1457,7 +1463,15 @@ void Diplomat::UpdatePowerBalance()
 			AgreementMatrix::s_agreements.GetAgreementDuration(m_playerId, foreignerId, PROPOSAL_TREATY_PEACE);
 		if (peaceTurns > 0)
 		{
-			relations += std::min<sint32>(k_MAX_PEACE_REGARD, 2 * peaceTurns);
+			relations += std::min<sint32>(k_MAX_PEACE_REGARD, k_PEACE_REGARD_PER_TURN * peaceTurns);
+		}
+		else
+		{
+			sint32 const sinceWar = AgreementMatrix::s_agreements.TurnsSinceLastWar(m_playerId, foreignerId);
+			if (sinceWar > 0)
+			{
+				relations += std::min<sint32>(k_MAX_POSTWAR_REGARD, k_PEACE_REGARD_PER_TURN * sinceWar);
+			}
 		}
 
 		for (size_t third = 1; third < m_foreigners.size(); ++third)
@@ -3933,6 +3947,11 @@ void Diplomat::ConsiderDiplomaticState( const PLAYER_INDEX & foreignerId, const 
 const AiState & Diplomat::GetBestDiplomaticState() const
 {
 	return m_bestDiplomaticState;
+}
+
+void Diplomat::ClearBestDiplomaticState()
+{
+	m_bestDiplomaticState = s_badAiState;
 }
 
 const AiState & Diplomat::GetCurrentDiplomaticState( const PLAYER_INDEX & foreignerId ) const

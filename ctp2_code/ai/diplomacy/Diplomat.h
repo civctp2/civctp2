@@ -96,6 +96,13 @@ public:
 	// (a handler offered it), sent (chosen and made) and agreed.
 	enum { STAT_CONSIDERED, STAT_SENT, STAT_AGREED, STAT_MAX };
 	static sint32 s_proposalStats[PROPOSAL_MAX][STAT_MAX];
+
+	// How AIs answered peace offers (PeaceTreaty_ProposalResponseEvent),
+	// for the benchmark log.
+	enum { PEACE_NO_PRIORITY, PEACE_LOW_REGARD, PEACE_HOT_ATTACK, PEACE_COLD_ATTACK,
+	       PEACE_LOW_TRUST, PEACE_DESIRE_WAR, PEACE_INCURSION, PEACE_ACCEPT,
+	       PEACE_ACCEPT_OUTMATCHED, PEACE_MAX };
+	static sint32 s_peaceAnswers[PEACE_MAX];
 	static Motivation s_badMotivation;
 	static ai::Agreement s_badAgreement;
 
@@ -360,6 +367,7 @@ public:
 	void ConsiderDiplomaticState( const PLAYER_INDEX & foreignerId, const AiState & state );
 
 	const AiState & GetBestDiplomaticState() const;
+	void ClearBestDiplomaticState();
 
 	const AiState & GetCurrentDiplomaticState( const PLAYER_INDEX & foreignerId ) const;
 

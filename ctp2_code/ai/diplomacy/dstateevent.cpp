@@ -64,6 +64,15 @@ STDEHANDLER(NextDStateEvent)
 	Diplomat & diplomat = Diplomat::GetDiplomat(playerId);
 
 	diplomat.SetDiplomaticState(foreignerId, diplomat.GetBestDiplomaticState());
+
+	// One best state is shared by the events for all foreigners, and
+	// NextDiplomaticState clears it when it queues them, before any runs:
+	// so the state chosen for one foreigner (PROVOKE_WAR, priority 75)
+	// outranked the default (priority 1) for every foreigner after it in
+	// that turn. AIs then refused all peace offers from players they had
+	// no quarrel with (benchmark: 72 of 116 peace answers). Clear it once
+	// used.
+	diplomat.ClearBestDiplomaticState();
 	return GEV_HD_Continue;
 }
 
