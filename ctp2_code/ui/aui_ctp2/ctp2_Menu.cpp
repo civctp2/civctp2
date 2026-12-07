@@ -484,6 +484,20 @@ void ctp2_Menu::WeaklyModalCancel(aui_MouseEvent *event, ctp2_Window *window, Co
 			}
 		}
 
+		// A click outside the dropdown (including on another menu bar
+		// button) reaches here before the button's own press handler, so
+		// this - not just the same-button-again path in ButtonCallback -
+		// is where an open menu usually closes. Release the owning button
+		// here too, same as Close() does, but without Close()'s immediate
+		// RemoveWindow: the window's own MouseLGrabOutside already queued
+		// that, deferred past this click's dispatch so a click on another
+		// menu button can still reach it afterwards; removing it here as
+		// well, synchronously, would pre-empt that and swallow the click.
+		if(menu->m_owner) {
+			menu->m_owner->Release();
+			menu->m_owner = NULL;
+		}
+
 		if(menu->m_callback) {
 			menu->m_callback(menu, CTP2_MENU_ACTION_CANCEL, -1, nullptr);
 
