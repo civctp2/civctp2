@@ -30,6 +30,8 @@
 // - Unseen cells are now always created and not only in the case if a
 //   tile improvement is under construction there. - Dec. 21st 2004 Martin Gühmann
 // - Corrected cleanup (using the old m_width!) when reloading in Serialize.
+// - One grid and one last-seen tree per map plane, saved from format 70.
+//   Spec: specs/ctp2-dual-maps.spec.md slice 3, ADR-005, DM-ENG-REQ-015..019.
 //
 //----------------------------------------------------------------------------
 //
@@ -44,6 +46,7 @@
 #include "cellunitlist.h"
 #include "civarchive.h"
 #include "dynarr.h"
+#include "gamefile.h"                 // g_saveFileVersion, k_SAVE_VERSION_PLANE_VISION
 #include "player.h"                   // g_player
 #include "net_info.h"
 #include "network.h"
@@ -72,9 +75,9 @@ namespace
 
 Vision::Vision(sint32 owner, bool amOnScreen)
 :
-    m_array                 (NULL),
-    m_unseenCells           (NULL),
     m_mergeFrom             (NULL),
+    m_planeArray            (),
+    m_planeUnseen           (),
     m_owner                 (owner),
     m_width                 (0),
     m_height                (0),
@@ -89,70 +92,118 @@ Vision::Vision(sint32 owner, bool amOnScreen)
 	m_xyConversion = (m_height - (2 * m_width)) / 2;
 	m_isYwrap = g_theWorld->IsYwrap();
 
-	m_array = new uint16*[m_width];
-	for (int x = 0; x < m_width; x++)
+	// One plane vision per plane of the world (DM-ENG-REQ-015).
+	for (sint32 plane = 0; plane < g_theWorld->GetNumPlanes(); ++plane)
 	{
-		m_array[x] = new uint16[m_height];
-		std::fill(m_array[x], m_array[x] + m_height, 0);
+		AddPlane();
 	}
-	m_unseenCells = new UnseenCellQuadTree(m_width, m_height, m_isYwrap);
 }
 
 Vision::~Vision()
 {
 	DeleteUnseenCells();
-	delete m_unseenCells;
+	FreePlanes();
+}
 
+uint16 ** Vision::Grid(sint32 plane) const
+{
+	Assert(0 <= plane && plane < GetNumPlanes());
+	return m_planeArray[plane];
+}
+
+UnseenCellQuadTree * Vision::Unseen(sint32 plane) const
+{
+	Assert(0 <= plane && plane < GetNumPlanes());
+	return m_planeUnseen[plane];
+}
+
+void Vision::AddPlane()
+{
+	uint16 ** grid = new uint16*[m_width];
 	for (int x = 0; x < m_width; x++)
 	{
-		delete [] m_array[x];
+		grid[x] = new uint16[m_height];
+		std::fill(grid[x], grid[x] + m_height, 0);
 	}
-	delete [] m_array;
+
+	m_planeArray.push_back(grid);
+	m_planeUnseen.push_back(new UnseenCellQuadTree(m_width, m_height, m_isYwrap));
+}
+
+void Vision::FreePlanes()
+{
+	for (size_t plane = 0; plane < m_planeArray.size(); ++plane)
+	{
+		for (int x = 0; x < m_width; x++)
+		{
+			delete [] m_planeArray[plane][x];
+		}
+		delete [] m_planeArray[plane];
+		delete m_planeUnseen[plane];
+	}
+
+	m_planeArray.clear();
+	m_planeUnseen.clear();
 }
 
 void Vision::Clear()
 {
-	for (int x = 0; x < m_width; x++)
+	for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
 	{
-		std::fill(m_array[x], m_array[x] + m_height, 0);
-	}
+		uint16 ** grid = m_planeArray[plane];
+		for (int x = 0; x < m_width; x++)
+		{
+			std::fill(grid[x], grid[x] + m_height, 0);
+		}
 
-	delete m_unseenCells;
-	m_unseenCells = new UnseenCellQuadTree(m_width, m_height, m_isYwrap);
+		delete m_planeUnseen[plane];
+		m_planeUnseen[plane] = new UnseenCellQuadTree(m_width, m_height, m_isYwrap);
+	}
 }
 
 void Vision::GarbageCollectUnseen()
 {
-	m_unseenCells->GarbageCollector();
+	for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
+	{
+		m_planeUnseen[plane]->GarbageCollector();
+	}
 }
 
 void Vision::AddExplored(MapPoint pos, double radius)
 {
-	FillCircle(pos, radius, CIRCLE_OP_ADD); // makes also visible, i.e. removes ucell from m_unseenCells
-	FillCircle(pos, radius, CIRCLE_OP_SUBTRACT); // removes visibility, i.e. adds ucell to m_unseenCells
+	FillCircle(pos, radius, CIRCLE_OP_ADD); // makes also visible, i.e. removes ucell from the last-seen tree of the plane
+	FillCircle(pos, radius, CIRCLE_OP_SUBTRACT); // removes visibility, i.e. adds ucell to the last-seen tree of the plane
 }
 
+// The whole world is every plane (DM-ENG-REQ-016).
 void Vision::SetTheWholeWorldExplored()
 {
-	for (int x = 0; x < m_width; x++)
+	for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
 	{
-		for (int y = 0; y < m_height; y++)
+		uint16 ** grid = m_planeArray[plane];
+		for (int x = 0; x < m_width; x++)
 		{
-			m_array[x][y] |= k_EXPLORED_BIT;
+			for (int y = 0; y < m_height; y++)
+			{
+				grid[x][y] |= k_EXPLORED_BIT;
+			}
 		}
 	}
 }
 
 void Vision::SetTheWholeWorldUnexplored()
 {
-	for (int x = 0; x < m_width; x++)
+	for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
 	{
-		for (int y = 0; y < m_height; y++)
+		uint16 ** grid = m_planeArray[plane];
+		for (int x = 0; x < m_width; x++)
 		{
-
-			if(!(m_array[x][y] & k_VISIBLE_REFERENCE_MASK))
+			for (int y = 0; y < m_height; y++)
 			{
-				m_array[x][y] = 0;
+				if(!(grid[x][y] & k_VISIBLE_REFERENCE_MASK))
+				{
+					grid[x][y] = 0;
+				}
 			}
 		}
 	}
@@ -160,9 +211,13 @@ void Vision::SetTheWholeWorldUnexplored()
 
 void Vision::SetTheWholeWorldUnseen()
 {
-	for (int x = 0; x < m_width; x++) {
-		for (int y = 0; y < m_height; y++) {
-			m_array[x][y] &= k_EXPLORED_BIT;
+	for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
+	{
+		uint16 ** grid = m_planeArray[plane];
+		for (int x = 0; x < m_width; x++) {
+			for (int y = 0; y < m_height; y++) {
+				grid[x][y] &= k_EXPLORED_BIT;
+			}
 		}
 	}
 }
@@ -175,7 +230,7 @@ bool Vision::IsExplored(MapPoint pos) const
 	}
 
 	Convert(pos);
-	return (m_array[pos.x][pos.y] & k_EXPLORED_BIT) ? true : false;
+	return (Grid(pos.z)[pos.x][pos.y] & k_EXPLORED_BIT) ? true : false;
 }
 
 void Vision::AddVisible(MapPoint pos, double radius,
@@ -217,7 +272,7 @@ bool Vision::IsVisible(MapPoint pos) const
 	Assert(pos.x >= 0 && pos.x < m_width &&
 		   pos.y >= 0 && pos.y < m_height);
 	Convert(pos);
-	return ((m_array[pos.x][pos.y] & k_VISIBLE_REFERENCE_MASK) > 0);
+	return ((Grid(pos.z)[pos.x][pos.y] & k_VISIBLE_REFERENCE_MASK) > 0);
 }
 
 bool Vision::GetLastSeen(const MapPoint &pos, UnseenCellCarton &ucell) const
@@ -228,45 +283,85 @@ bool Vision::GetLastSeen(const MapPoint &pos, UnseenCellCarton &ucell) const
 	if(g_player[m_owner] && g_player[m_owner]->m_hasGlobalRadar)
 		return false;
 
-	return m_unseenCells->GetAt(pos, ucell);
+	return Unseen(pos.z)->GetAt(pos, ucell);
 }
 
 void Vision::MergeMap(Vision *src)
 {
 	Assert(m_width == src->m_width && m_height == src->m_height);
 	Assert(m_owner != src->m_owner);
+	Assert(GetNumPlanes() == src->GetNumPlanes());
 
 	UnseenCellCarton ucell;
 
-	for (int x = 0; x < m_width; x++)
+	// Every plane both visions hold (DM-ENG-REQ-016).
+	sint32 const planes = std::min(GetNumPlanes(), src->GetNumPlanes());
+	for (sint32 plane = 0; plane < planes; ++plane)
 	{
-		for (int y = 0; y < m_height; y++)
+		uint16 **            hisGrid   = src->m_planeArray[plane];
+		uint16 **            myGrid    = m_planeArray[plane];
+		UnseenCellQuadTree * hisUnseen = src->m_planeUnseen[plane];
+		UnseenCellQuadTree * myUnseen  = m_planeUnseen[plane];
+
+		for (int x = 0; x < m_width; x++)
 		{
-			uint16 *hisVersion = &src->m_array[x][y];
-			if(!(*hisVersion & k_EXPLORED_BIT)) // He does not see this tile so go to next tile.
-				continue;
-
-			uint16 *myVersion = &m_array[x][y];
-			if(*myVersion & k_EXPLORED_BIT) // We know of this tile
+			for (int y = 0; y < m_height; y++)
 			{
-				if((*myVersion & k_VISIBLE_REFERENCE_MASK) > 0) // We see this tile
-				{
+				uint16 *hisVersion = &hisGrid[x][y];
+				if(!(*hisVersion & k_EXPLORED_BIT)) // He does not see this tile so go to next tile.
 					continue;
-				}
 
-				MapPoint point(x, y);
-				Unconvert(point);
-
-				if
-				  (
-				    (*hisVersion & k_VISIBLE_REFERENCE_MASK) > 0
-				    || g_theWorld->GetOwner(point) == src->GetOwner()
-				  ) // He sees this tile but we don't or he owns it
+				uint16 *myVersion = &myGrid[x][y];
+				if(*myVersion & k_EXPLORED_BIT) // We know of this tile
 				{
-					if(m_unseenCells->RemoveAt(point, ucell))
+					if((*myVersion & k_VISIBLE_REFERENCE_MASK) > 0) // We see this tile
 					{
-						delete ucell.m_unseenCell;
+						continue;
 					}
+
+					MapPoint point(x, y, plane);
+					Unconvert(point);
+
+					if
+					  (
+					    (*hisVersion & k_VISIBLE_REFERENCE_MASK) > 0
+					    || g_theWorld->GetOwner(point) == src->GetOwner()
+					  ) // He sees this tile but we don't or he owns it
+					{
+						if(myUnseen->RemoveAt(point, ucell))
+						{
+							delete ucell.m_unseenCell;
+						}
+						Cell* cell = g_theWorld->GetCell(point);
+						sint32 n = cell->GetNumUnits();
+						for(sint32 i = 0; i < n; i++)
+						{
+							if(cell->AccessUnit(i).GetVisibility() & (1 << src->m_owner))
+							{
+								if(cell->AccessUnit(i).GetVisibilityClass() & 1)
+								{
+									cell->AccessUnit(i).ForceVisibleDuration(m_owner, 1);
+								}
+							}
+						}
+						// Create always an unseen cell
+						if(cell->GetCity().m_id != 0)
+							cell->GetCity().SetVisible(m_owner);
+
+						ucell.m_unseenCell = new UnseenCell(point);
+						myUnseen->Insert(ucell);
+					}
+					else
+					{
+						// Unfortunately there is no way to figure out whether our unseen cell is older than his
+					}
+				}
+				else
+				{
+					*myVersion |= k_EXPLORED_BIT;
+					MapPoint point(x, y, plane);
+					Unconvert(point);
+
 					Cell* cell = g_theWorld->GetCell(point);
 					sint32 n = cell->GetNumUnits();
 					for(sint32 i = 0; i < n; i++)
@@ -279,114 +374,36 @@ void Vision::MergeMap(Vision *src)
 							}
 						}
 					}
-					// Create always an unseen cell
-					if(cell->GetCity().m_id != 0)
-						cell->GetCity().SetVisible(m_owner);
 
-					ucell.m_unseenCell = new UnseenCell(point);
-					m_unseenCells->Insert(ucell);
-				}
-				else
-				{
-					// Unfortunately there is no way to figure out whether our unseen cell is older than his
-				}
-			}
-			else
-			{
-				*myVersion |= k_EXPLORED_BIT;
-				MapPoint point(x, y);
-				Unconvert(point);
-
-				Cell* cell = g_theWorld->GetCell(point);
-				sint32 n = cell->GetNumUnits();
-				for(sint32 i = 0; i < n; i++)
-				{
-					if(cell->AccessUnit(i).GetVisibility() & (1 << src->m_owner))
+					if(cell->GetCity().m_id != (0) &&
+					   cell->GetCity().GetVisibility() & (1 << src->m_owner))
 					{
-						if(cell->AccessUnit(i).GetVisibilityClass() & 1)
+						cell->GetCity().SetVisible(m_owner);
+					}
+
+					if((*hisVersion & k_VISIBLE_REFERENCE_MASK) == 0)
+					{
+						if(hisUnseen->GetAt(point, ucell))
 						{
-							cell->AccessUnit(i).ForceVisibleDuration(m_owner, 1);
+							UnseenCellCarton newUnseen(
+								new UnseenCell(ucell.m_unseenCell));
+
+							myUnseen->Insert(newUnseen);
 						}
 					}
 				}
-
-				if(cell->GetCity().m_id != (0) &&
-				   cell->GetCity().GetVisibility() & (1 << src->m_owner))
-				{
-					cell->GetCity().SetVisible(m_owner);
-				}
-
-				if((*hisVersion & k_VISIBLE_REFERENCE_MASK) == 0)
-				{
-					if(src->m_unseenCells->GetAt(point, ucell))
-					{
-						UnseenCellCarton newUnseen(
-							new UnseenCell(ucell.m_unseenCell));
-
-						m_unseenCells->Insert(newUnseen);
-					}
-				}
 			}
 		}
 	}
 }
 
-void Vision::ModifyPoint(Vision *src, sint32 x, sint32 y)
+bool Vision::MergePoint(MapPoint const & pos)
 {
-	if(m_array[x][y] & k_EXPLORED_BIT)
-	{
-		if(m_array[x][y] & k_VISIBLE_REFERENCE_MASK)
-		{
-			return;
-		}
-		else
-		{
-			MapPoint pnt(x,y);
-			UnseenCellCarton ucell2;
-			if(m_unseenCells->RemoveAt(pnt, ucell2))
-			{
-				delete ucell2.m_unseenCell;
-			}
-			if(src->m_array[x][y] & k_VISIBLE_REFERENCE_MASK)
-			{
-				// Something is missing here?
-			}
-			else
-			{
-				UnseenCellCarton ucell;
-				if(src->m_unseenCells->GetAt(pnt, ucell))
-				{
-					ucell2.m_unseenCell = new UnseenCell(ucell.m_unseenCell);
-					m_unseenCells->Insert(ucell2);
-				}
-			}
-		}
-	}
-	else
-	{
-		if(src->m_array[x][y] & k_EXPLORED_BIT)
-		{
-			m_array[x][y] |= k_EXPLORED_BIT;
-			MapPoint pnt(x,y);
-			UnseenCellCarton ucell;
-			if(src->m_unseenCells->GetAt(pnt, ucell))
-			{
-				UnseenCellCarton ucell2;
-
-				ucell2.m_unseenCell = new UnseenCell(ucell.m_unseenCell);
-				m_unseenCells->Insert(ucell2);
-			}
-		}
-	}
-}
-
-bool Vision::MergePoint(sint32 x, sint32 y)
-{
-	uint16 *hisVersion = &m_mergeFrom->m_array[x][y];
+	uint16 *hisVersion = &m_mergeFrom->Grid(pos.z)[pos.x][pos.y];
 	if(!(*hisVersion & k_EXPLORED_BIT))
 		return false;
 
-	uint16 *myVersion = &m_array[x][y];
+	uint16 *myVersion = &Grid(pos.z)[pos.x][pos.y];
 
 	if(*myVersion & k_EXPLORED_BIT)
 	{
@@ -397,10 +414,10 @@ bool Vision::MergePoint(sint32 x, sint32 y)
 
 		if((*hisVersion & k_VISIBLE_REFERENCE_MASK) > 0)
 		{
-			MapPoint point(x, y);
+			MapPoint point(pos);
 			Unconvert(point);
 			UnseenCellCarton ucell;
-			if(m_unseenCells->RemoveAt(point, ucell))
+			if(Unseen(pos.z)->RemoveAt(point, ucell))
 			{
 				delete ucell.m_unseenCell;
 			}
@@ -413,15 +430,15 @@ bool Vision::MergePoint(sint32 x, sint32 y)
 
 		if((*hisVersion & k_VISIBLE_REFERENCE_MASK) == 0)
 		{
-			MapPoint point(x, y);
+			MapPoint point(pos);
 			Unconvert(point);
 			UnseenCellCarton ucell;
-			if(m_mergeFrom->m_unseenCells->GetAt(point, ucell))
+			if(m_mergeFrom->Unseen(pos.z)->GetAt(point, ucell))
 			{
 				UnseenCellCarton newUnseen(
 					new UnseenCell(ucell.m_unseenCell));
 
-				m_unseenCells->Insert(newUnseen);
+				Unseen(pos.z)->Insert(newUnseen);
 			}
 		}
 		return true;
@@ -549,8 +566,9 @@ void Vision::DoFillCircleOp(const MapPoint &posRC, CIRCLE_OP op,
 	MapPoint	iso(pos);
 	Unconvert(iso);
 
+	// Only the plane of the position (DM-ENG-REQ-015); Convert and Unconvert keep z.
 	bool		redraw	= false;
-	uint16 *	entry	= &m_array[pos.x][pos.y];
+	uint16 *	entry	= &Grid(pos.z)[pos.x][pos.y];
 	switch(op)
 	{
 		case CIRCLE_OP_ADD:{ // local scope is essential, without seen tile do not get converted to unseen tiles
@@ -562,7 +580,7 @@ void Vision::DoFillCircleOp(const MapPoint &posRC, CIRCLE_OP op,
 			{
 				redraw = true;
 				UnseenCellCarton ucell;
-				if(m_unseenCells->RemoveAt(iso, ucell))
+				if(Unseen(iso.z)->RemoveAt(iso, ucell))
 				{
 					delete ucell.m_unseenCell;
 				}
@@ -626,7 +644,7 @@ void Vision::DoFillCircleOp(const MapPoint &posRC, CIRCLE_OP op,
 			break;
 		}
 		case CIRCLE_OP_MERGE:{
-			if(MergePoint(pos.x, pos.y))
+			if(MergePoint(pos))
 			{
 				redraw = true;
 			}
@@ -654,7 +672,7 @@ void Vision::AddUnseen(const MapPoint &point)
 	if(!IsVisible(point))
 	{
 		UnseenCellCarton alreadyUnseen;
-		if(m_unseenCells->GetAt(point, alreadyUnseen))
+		if(Unseen(point.z)->GetAt(point, alreadyUnseen))
 		{
 			return;
 		}
@@ -665,27 +683,28 @@ void Vision::AddUnseen(const MapPoint &point)
 		}
 
 		UnseenCellCarton unseen(new UnseenCell(point)); // Memory leak?
-		m_unseenCells->Insert(unseen);
+		Unseen(point.z)->Insert(unseen);
 	}
 }
 
 void Vision::UpdateUnseen(const MapPoint &posRC){ //// in contrast to AddUnseen also update already seen ucells even for unexplored tiles
     
     MapPoint point(posRC);
-    Convert(point); // essential for m_array[point.x][point.y]
+    Convert(point); // essential for Grid(point.z)[point.x][point.y]
     MapPoint iso(point);
     Unconvert(iso); // needed for RemoveAt
     UnseenCellCarton ucell;
     bool removed= false;
-  
-    if(m_unseenCells->RemoveAt(iso, ucell)){
+    UnseenCellQuadTree * unseenCells = Unseen(iso.z);
+
+    if(unseenCells->RemoveAt(iso, ucell)){
 	removed= true; // there was a ucell before, i.e. tile is not in vision or unexplored
 	delete ucell.m_unseenCell;
 	}
     
     if(!IsExplored(iso) || removed){ // if tile is unexplored or ucell was removed, i.e. not in vision (IsExplored needs iso NOT point!!!)
 	ucell.m_unseenCell= new UnseenCell(iso);
-	m_unseenCells->Insert(ucell); 
+	unseenCells->Insert(ucell);
 	if(g_network.IsHost())
 	    g_network.Enqueue(new NetInfo(NET_INFO_CODE_ADD_UNSEEN, m_owner, g_network.PackedPos(point)));
 	}
@@ -694,7 +713,7 @@ void Vision::UpdateUnseen(const MapPoint &posRC){ //// in contrast to AddUnseen 
 	g_tiledMap->RedrawTile(&iso); // without the ucell is only redrawn on the next redraw of the map
 	}
 
-    m_array[point.x][point.y] |= k_EXPLORED_BIT; // AddExplored(point, 0) similar but contains execution of RevealTradeRouteState (OK for city pos, not revealing other trade routes of that city)
+    Grid(point.z)[point.x][point.y] |= k_EXPLORED_BIT; // AddExplored(point, 0) similar but contains execution of RevealTradeRouteState (OK for city pos, not revealing other trade routes of that city)
     }
 
 void Vision::RevealTradeRouteState(const MapPoint &iso){ // reaveals or removes trade route drawing depending on trade route state
@@ -745,27 +764,47 @@ void Vision::RevealCity(Unit city){ //// reveal city and its current state
 void Vision::Copy(const Vision *copy)
 {
 	Assert(m_width == copy->m_width && m_height == copy->m_height);
-	if(m_width != copy->m_width || m_height != copy->m_height)
+	Assert(GetNumPlanes() == copy->GetNumPlanes());
+	if(m_width != copy->m_width || m_height != copy->m_height
+	|| GetNumPlanes() != copy->GetNumPlanes())
 	{
 		return;
 	}
 	m_owner = copy->m_owner;
-	for(sint32 x = 0; x < m_width; x++)
-	{
-		memcpy(m_array[x], copy->m_array[x], m_height * sizeof(uint16));
-	}
 
-	m_unseenCells->Clear();
-	DynamicArray<UnseenCellCarton> array;
-	copy->m_unseenCells->BuildList(array);
-	sint32 n = array.Num();
-	for (int i = 0; i < n; i++)
+	for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
 	{
-		UnseenCellCarton newUnseen(new UnseenCell(array[i].m_unseenCell));
-		m_unseenCells->Insert(newUnseen);
+		for(sint32 x = 0; x < m_width; x++)
+		{
+			memcpy(m_planeArray[plane][x], copy->m_planeArray[plane][x], m_height * sizeof(uint16));
+		}
+
+		m_planeUnseen[plane]->Clear();
+		DynamicArray<UnseenCellCarton> array;
+		copy->m_planeUnseen[plane]->BuildList(array);
+		sint32 n = array.Num();
+		for (int i = 0; i < n; i++)
+		{
+			UnseenCellCarton newUnseen(new UnseenCell(array[i].m_unseenCell));
+			m_planeUnseen[plane]->Insert(newUnseen);
+		}
 	}
 }
 
+//----------------------------------------------------------------------------
+//
+// Name       : Vision::Serialize
+//
+// Description: Store or load the vision.
+//
+// Remark(s)  : Format 70 writes the plane count after the header and one grid
+//              per plane, then one list of the last-seen cells of all planes;
+//              each cell's position carries its plane (format 68), so loading
+//              files a cell under its own plane (DM-ENG-REQ-017). Earlier files
+//              hold one grid. A loaded vision with fewer planes than the world
+//              gets unexplored planes for the rest.
+//
+//----------------------------------------------------------------------------
 void Vision::Serialize(CivArchive &archive)
 {
 	CHECKSERIALIZE
@@ -784,12 +823,20 @@ void Vision::Serialize(CivArchive &archive)
 		tmp = static_cast<sint32>(m_amOnScreen);
 		archive.PutSINT32(tmp);
 
-		for (sint32 x = 0; x < m_width; x++)
+		archive.PutSINT32(GetNumPlanes());
+		for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
 		{
-			archive.Store((uint8 *)m_array[x], sizeof(m_array[0][0]) * m_height) ;
+			for (sint32 x = 0; x < m_width; x++)
+			{
+				archive.Store((uint8 *)m_planeArray[plane][x], sizeof(uint16) * m_height) ;
+			}
 		}
+
 		DynamicArray<UnseenCellCarton> array;
-		m_unseenCells->BuildList(array);
+		for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
+		{
+			m_planeUnseen[plane]->BuildList(array);   // appends
+		}
 		sint32 n = array.Num();
 		archive << n;
 		for (sint32 i = 0; i < n; i++)
@@ -799,13 +846,9 @@ void Vision::Serialize(CivArchive &archive)
 	}
 	else
 	{
-		for (sint16 x = 0; x < m_width; x++)
-		{
-			delete [] m_array[x];
-		}
-		delete [] m_array;
+		// Freed with the old m_width.
 		DeleteUnseenCells();
-		delete m_unseenCells;
+		FreePlanes();
 
 		sint8 empty    = 0; // Needed for the padding in the original implementation
 		m_width        = archive.GetSINT16();
@@ -817,21 +860,38 @@ void Vision::Serialize(CivArchive &archive)
 		m_isYwrap      = archive.GetSINT32() != FALSE;
 		m_amOnScreen   = archive.GetSINT32() != FALSE;
 
-		m_array         = new uint16*[m_width];
-		for (sint16 y = 0; y < m_width; y++)
+		// In-memory archives (version below 0) carry the count, as for MapPoint.
+		sint32 storedPlanes = 1;
+		if (g_saveFileVersion < 0 || g_saveFileVersion >= k_SAVE_VERSION_PLANE_VISION)
 		{
-			m_array[y] = new uint16[m_height];
-			archive.Load((uint8 *)m_array[y], sizeof(m_array[0][0]) * m_height) ;
+			storedPlanes = archive.GetSINT32();
+			// A count outside 1..k_MAX_MAP_PLANES means a corrupt file; clamp so
+			// the grid reads cannot run past what was allocated.
+			Assert(1 <= storedPlanes && storedPlanes <= k_MAX_MAP_PLANES);
+			storedPlanes = std::max<sint32>(1, std::min<sint32>(k_MAX_MAP_PLANES, storedPlanes));
 		}
 
-		m_unseenCells   = new UnseenCellQuadTree(m_width, m_height, m_isYwrap);
+		for (sint32 plane = 0; plane < storedPlanes; ++plane)
+		{
+			AddPlane();
+			for (sint16 x = 0; x < m_width; x++)
+			{
+				archive.Load((uint8 *)m_planeArray[plane][x], sizeof(uint16) * m_height) ;
+			}
+		}
+
+		// The world is loaded before the players, so its plane count is the file's.
+		while (g_theWorld && GetNumPlanes() < g_theWorld->GetNumPlanes())
+		{
+			AddPlane();
+		}
+
 		sint32 n;
 		archive >> n;
 		for (sint32 i = 0; i < n; i++)
 		{
 			UnseenCell *ucell = new UnseenCell(archive);
-			UnseenCellCarton uc(ucell);
-			m_unseenCells->Insert(uc);
+			AddUnseen(ucell);
 		}
 	}
 }
@@ -845,7 +905,10 @@ void Vision::CopyCircle(Vision *src, const MapPoint &center, sint32 radius)
 void Vision::DeleteUnseenCells()
 {
 	DynamicArray<UnseenCellCarton>  array;
-	m_unseenCells->BuildList(array, 0xffffffff);
+	for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
+	{
+		m_planeUnseen[plane]->BuildList(array, 0xffffffff);   // appends
+	}
 
 	for (int i = 0; i < array.Num(); i++)
 	{
@@ -853,19 +916,35 @@ void Vision::DeleteUnseenCells()
 	}
 }
 
+// Files the cell under the plane of its own position (DM-ENG-REQ-015).
 void Vision::AddUnseen(UnseenCell *ucell)
 {
+	MapPoint pos;
+	ucell->GetPos(pos);
+	Assert(0 <= pos.z && pos.z < GetNumPlanes());
+	if (pos.z < 0 || pos.z >= GetNumPlanes())
+	{
+		delete ucell;
+		return;
+	}
+
 	UnseenCellCarton unseen(ucell);
-	m_unseenCells->Insert(unseen);
+	m_planeUnseen[pos.z]->Insert(unseen);
 }
 
 void Vision::GetUnseenCellList(DynamicArray<UnseenCellCarton> &array)
 {
 	array.Clear();
-	m_unseenCells->BuildList(array);
+	for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
+	{
+		m_planeUnseen[plane]->BuildList(array);   // appends
+	}
 }
 
 void Vision::ClearUnseen()
 {
-	m_unseenCells->Clear();
+	for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
+	{
+		m_planeUnseen[plane]->Clear();
+	}
 }

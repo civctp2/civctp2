@@ -96,6 +96,7 @@ void NetVision::Packetize(uint8 *buf, uint16 &size)
 
 	uint8 *ptr = NULL;
 	uint8 bitPos = 0;
+	// Plane 0 only: network games have one plane (ADR-004, DM-ENG-REQ-018).
 	Vision *vision = g_player[m_owner]->m_vision;
 	sint32 w = vision->m_width;
 	sint32 bottom = m_row + m_numRows;
@@ -109,7 +110,7 @@ void NetVision::Packetize(uint8 *buf, uint16 &size)
 		*ptr = 0;
 		for (sint32 x = 0; x < vision->m_width; ++x)
 		{
-			uint16 vis = vision->m_array[x][y];
+			uint16 vis = vision->Grid(0)[x][y];
 			if(vis & 0x8000) {
 				*ptr |= 1 << bitPos;
 			}
@@ -158,6 +159,7 @@ void NetVision::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 	uint8 *         ptr     = NULL;
 	uint8           bitPos  = 0;
+	// Plane 0 only: network games have one plane (ADR-004, DM-ENG-REQ-018).
 	Vision *        vision  = g_player[m_owner]->m_vision;
 	sint32          w       = vision->m_width;
 	sint32 const    bottom  =
@@ -170,9 +172,9 @@ void NetVision::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		for (sint32 x = 0; x < vision->m_width; ++x)
 		{
 			if(*ptr & (1 << bitPos)) {
-				vision->m_array[x][y] |= 0x8000;
+				vision->Grid(0)[x][y] |= 0x8000;
 			} else {
-				vision->m_array[x][y] &= 0x7fff;
+				vision->Grid(0)[x][y] &= 0x7fff;
 			}
 			bitPos++;
 			if(bitPos >= 8) {
