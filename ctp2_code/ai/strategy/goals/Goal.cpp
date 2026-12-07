@@ -3548,6 +3548,24 @@ bool Goal::IsInvalidByDiplomacy() const
 				return true;
 			}
 
+			// Founding a city on another civilisation's territory while
+			// we've agreed to withdraw our troops from it (or they
+			// demanded it of us) is a far bigger violation than merely
+			// passing through, which ArmyData::DoLeaveOurLandsCheck
+			// already guards at move time; don't let a Good/Neutral AI
+			// even plan it. An Evil AI disregards this, same as it
+			// already disregards IncursionPermission below.
+			if
+			  (
+			       (goal_record->GetTargetTypeSettleLand() || goal_record->GetTargetTypeSettleSea())
+			    && (diplomat.GetPersonality()->GetAlignmentGood() || diplomat.GetPersonality()->GetAlignmentNeutral())
+			    && (AgreementMatrix::s_agreements.HasAgreement(target_owner, m_playerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS)
+			     || AgreementMatrix::s_agreements.HasAgreement(m_playerId, target_owner, PROPOSAL_OFFER_WITHDRAW_TROOPS))
+			  )
+			{
+				return true;
+			}
+
 			/* disabling, see https://github.com/civctp2/civctp2/pull/217#issuecomment-565860162
 			bool iscivilian = false;
 			if(
