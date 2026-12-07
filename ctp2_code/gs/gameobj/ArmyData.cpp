@@ -9186,6 +9186,15 @@ void ArmyData::CompleteUnload(const MapPoint &pos)
 	if (!landing.IsValid() || landing.Num() == 0)
 		return;
 
+	// Placement is already committed; animate from the transport without
+	// issuing another move or applying its gameplay effects a second time.
+	if (transport.IsValid())
+	{
+		MapPoint from = transport.RetPos();
+		if (from != pos)
+			FixActors(from, pos);
+	}
+
 	const sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
 	if (transport.IsValid() && g_soundManager &&
 	    (visiblePlayer == landing.GetOwner() ||
