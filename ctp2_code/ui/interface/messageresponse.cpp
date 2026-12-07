@@ -126,6 +126,8 @@ AUI_ERRCODE MessageResponseStandard::InitCommon( const MBCHAR *ldlBlock, Message
 
 	MessageData * const msgData = window->GetMessage()->AccessData();
 	bool const useVertical = (msgData && msgData->GetSlicSegment() && msgData->GetSlicSegment()->IsVerticalButtons());
+	bool const useUniformWidth = (msgData && msgData->GetSlicSegment() && msgData->GetSlicSegment()->IsUniformButtonWidth());
+	uint32 uniformTextLength = 0;
 
 	while (SlicButton * sButton =
 	        msgData->GetButton(responseCount)
@@ -142,8 +144,20 @@ AUI_ERRCODE MessageResponseStandard::InitCommon( const MBCHAR *ldlBlock, Message
 
 		aui_BitmapFont * font   = button->GetTextFont();
 		Assert(font);
-		uint32  textlength      =
-		    std::max<uint32>(font->GetStringWidth(text), g_messageRespButtonWidth);
+
+		if (useUniformWidth && uniformTextLength == 0) {
+			sint32 idx = 0;
+			while (SlicButton * sb = msgData->GetButton(idx++)) {
+				uint32 tl = std::max<uint32>(font->GetStringWidth(sb->GetName()), g_messageRespButtonWidth);
+				if (tl > uniformTextLength) {
+					uniformTextLength = tl;
+				}
+			}
+		}
+
+		uint32  textlength      = useUniformWidth
+		    ? uniformTextLength
+		    : std::max<uint32>(font->GetStringWidth(text), g_messageRespButtonWidth);
 
 		button->Resize( ( textlength + ( g_messageRespTextPadding << 1 )), button->Height() );
 

@@ -280,6 +280,8 @@ AUI_ERRCODE MessageModal::CreateResponses( const MBCHAR *ldlBlock )
 
 	MessageData * const msgData = m_message.AccessData();
 	bool const useVertical = (msgData && msgData->GetSlicSegment() && msgData->GetSlicSegment()->IsVerticalButtons());
+	bool const useUniformWidth = (msgData && msgData->GetSlicSegment() && msgData->GetSlicSegment()->IsUniformButtonWidth());
+	sint32 uniformWidth = 0;
 
 	while (SlicButton * sButton = msgData->GetButton(responseCount))
     {
@@ -293,10 +295,21 @@ AUI_ERRCODE MessageModal::CreateResponses( const MBCHAR *ldlBlock )
 		aui_BitmapFont *    font        = button->GetTextFont();
 		Assert(font);
 
+		if (useUniformWidth && uniformWidth == 0) {
+			sint32 idx = 0;
+			while (SlicButton * sb = msgData->GetButton(idx++)) {
+				sint32 w = font->GetStringWidth(sb->GetName()) + k_MODAL_BUTTON_TEXT_PADDING;
+				if (w > uniformWidth) {
+					uniformWidth = w;
+				}
+			}
+		}
+
 		MBCHAR const *      text        = sButton->GetName();
 		sint32              textlength  = font->GetStringWidth(text);
+		sint32              btnWidth    = useUniformWidth ? uniformWidth : (textlength + k_MODAL_BUTTON_TEXT_PADDING);
 
-		button->Resize((textlength + k_MODAL_BUTTON_TEXT_PADDING), button->Height());
+		button->Resize(btnWidth, button->Height());
 		button->SetText(text);
 
 		m_messageModalResponseButton->AddTail( button );

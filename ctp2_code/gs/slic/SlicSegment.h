@@ -69,6 +69,7 @@ private:
 	BOOL m_isAlert;
 	BOOL m_isHelp;
 	bool m_verticalButtons;
+	bool m_uniformButtonWidth;
 	GAME_EVENT m_event;
 	GAME_EVENT_PRIORITY m_priority;
 	sint32 m_fromFile;
@@ -118,6 +119,8 @@ public:
 	BOOL IsHelp() const { return m_isHelp; }
 	void SetVerticalButtons(bool vertical) { m_verticalButtons = vertical; }
 	bool IsVerticalButtons() const { return m_verticalButtons; }
+	void SetUniformButtonWidth(bool uniform) { m_uniformButtonWidth = uniform; }
+	bool IsUniformButtonWidth() const { return m_uniformButtonWidth; }
 	void SetLastShown(sint32 player, sint32 turn) { m_lastShown[player] = (turn | SLICLS_FLAG); }
 	sint32 GetLastShown(sint32 player) { return (m_lastShown[player] & ~SLICLS_FLAG); }
 	BOOL TestLastShown(sint32 player, sint32 turn);
