@@ -292,7 +292,7 @@ SPWindow {
 	ReturnButton:SP_BUTTON_BIG_STONE {
 		int	widthpix	140
 		int	heightpix	32
-		string	text	"str_ldl_BACK"
+		string	text	"str_ldl_Back"
 		int	xpix	36
 		int	ypix	558
 	}
@@ -634,7 +634,7 @@ SPNewGameWindow {
 	ReturnButton:SP_BUTTON_BIG_STONE {
 		int	widthpix	140
 		int	heightpix	32
-		string	text	"str_ldl_BACK"
+		string	text	"str_ldl_Back"
 		int	xpix	36
 		int	ypix	558
 	}
