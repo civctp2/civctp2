@@ -1357,7 +1357,8 @@ sint32 TiledMap::DrawBlendedOverlay(aui_Surface *surface, Pixel16 *data, sint32 
 	Pixel16 * table         = data;
 	Pixel16 * dataStart     = table + (end - start + 1);
 
-	for (sint32 j=start; j<end; j++)
+	// The RLE end row is inclusive, just as in the unshaded overlay.
+	for (sint32 j = start; j <= end; ++j)
     {
 		if ((sint16)table[j-start] == -1) continue;
 
@@ -1859,7 +1860,8 @@ sint32 TiledMap::DrawDitheredOverlay(aui_Surface *surface, Pixel16 *data, sint32
 	Pixel16 * table         = data;
 	Pixel16 * dataStart     = table + (end - start + 1);
 
-	for (sint32 j = start; j < end; j++)
+	// The RLE end row is inclusive, just as in the unshaded overlay.
+	for (sint32 j = start; j <= end; ++j)
     {
 		if ((sint16)table[j-start] == -1) continue;
 
