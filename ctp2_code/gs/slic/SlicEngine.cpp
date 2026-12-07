@@ -992,6 +992,10 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_UnitMovementLeft);
 	m_functionHash->Add(new Slic_GetStoredProduction);
 
+	// Script-driven targeting
+	m_functionHash->Add(new Slic_BeginTargetMode);
+	m_functionHash->Add(new Slic_IsTargetModeActive);
+
 }
 
 void SlicEngine::Link()

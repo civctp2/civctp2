@@ -646,4 +646,8 @@ SLICFUNC(SFR_INT, CreateWonder)
 SLICFUNC(SFR_INT, UnitMovementLeft)
 SLICFUNC(SFR_INT, GetStoredProduction)
 
+// Script-driven map targeting builtins
+SLICFUNC(SFR_VOID, BeginTargetMode)
+SLICFUNC(SFR_INT, IsTargetModeActive)
+
 #endif // __SLICFUNC_H__
