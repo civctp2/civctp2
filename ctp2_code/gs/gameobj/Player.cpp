@@ -1514,6 +1514,12 @@ bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 {
 	m_all_cities->Insert(u);
 
+	// Covers every way a city can join this player - settling, conquest,
+	// and diplomacy all route through here - so an ActualBuildingEverywhere
+	// wonder built before this city existed under this owner still reaches
+	// it. See GiveActualBuildingEverywhereWonders's own comment.
+	GiveActualBuildingEverywhereWonders(u);
+
 	u.CalcHappiness(true);
 
 	MapPoint pos;
@@ -5912,6 +5918,27 @@ void Player::AddWonder(sint32 wonder, Unit &city)
 	}
 
 	//end EMOD
+}
+
+// AddWonder's own ActualBuildingEverywhere loop only reaches cities this
+// player already owns at the moment the wonder completes - a city founded,
+// conquered, or acquired by diplomacy afterwards never gets the building.
+// Called from AddCityReferenceToPlayer, the single choke point all of those
+// paths route a new city through, so it only needs to run once per city,
+// not once per wonder-completion path.
+void Player::GiveActualBuildingEverywhereWonders(Unit &city)
+{
+	for(sint32 w = 0; w < 64; w++) {
+		if(!(m_builtWonders & ((uint64)1 << w)))
+			continue;
+
+		sint32 buildingIndex;
+		if(wonderutil_Get(w, m_owner)->GetActualBuildingEverywhereIndex(buildingIndex) &&
+		   !city.GetData()->GetCityData()->HasBuilding(buildingIndex))
+		{
+			city.GetData()->GetCityData()->AddImprovement(buildingIndex);
+		}
+	}
 }
 
 void Player::RemoveWonder(sint32 which, bool destroyed)
