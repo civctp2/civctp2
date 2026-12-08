@@ -4451,7 +4451,8 @@ ORDER_RESULT ArmyData::ConvertCity(const MapPoint &point)
 		return ORDER_RESULT_ILLEGAL;
 
 	Unit &  u   = m_array[best_uindex];
-	chance = chance - (double(chance) * (city.TheologicalModifier() / 100.0));
+	// Building protection is stored as a fraction (0.5 means 50 percent).
+	chance *= 1.0 - city.TheologicalModifier();
 
 	AddSpecialActionUsed(u);
 
