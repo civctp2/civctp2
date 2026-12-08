@@ -1841,7 +1841,8 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 
 #elif defined(__AUI_USE_DIRECTX__)
 
-		while(PeekMessage(&msg, gHwnd, 0, 0, PM_REMOVE) && !g_letUIProcess)
+		// Language switching also uses service windows owned by this UI thread.
+		while(PeekMessage(&msg, NULL, 0, 0, PM_REMOVE) && !g_letUIProcess)
 		{
 			if(WM_QUIT == msg.message)
 			{
