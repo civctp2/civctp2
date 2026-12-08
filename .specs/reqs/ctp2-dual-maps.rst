@@ -204,3 +204,24 @@ Derived from the slice 4 section of :doc:`../../specs/ctp2-dual-maps.spec` and A
    :tags: constraint, save
 
    When the system loads a unit record from a save file of a version from 0 to 67, it shall read the record without the four spell stat-buff fields and set them to 0; it shall read them from files of version 68 or later and from in-memory archives.
+
+.. req:: Recognise a plane portal as a paired tower
+   :id: DM-ENG-REQ-027
+   :status: open
+   :tags: functional, map
+
+   When a terrain improvement that carries the plane-portal flag stands on a tile of one plane and on the tile with the same x and y on another plane, the system shall treat those two tiles as a paired tower, in the same way as a wormhole tile or the endgame processing tower.
+
+.. req:: Let any army cross at a portal
+   :id: DM-ENG-REQ-028
+   :status: open
+   :tags: functional, movement
+
+   While an army stands on a plane portal whose paired tile is free of another owner's army and has room for it, the system shall allow the army to cross to the paired tile although its units lack the space-launch and space-land flags, and shall spend the army's movement points as any tower transfer does.
+
+.. req:: Cross at a portal with the plane key
+   :id: DM-ENG-REQ-029
+   :status: open
+   :tags: functional, ui
+
+   When the player presses the plane key while the selected army stands on a plane portal, the system shall cross the army to the paired tile and show that plane; when no selected army stands on a portal, the plane key shall only switch the viewed plane, as before.
