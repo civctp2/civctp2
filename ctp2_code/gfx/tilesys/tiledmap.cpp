@@ -271,7 +271,15 @@ void TiledMap::SetViewPlane(sint32 plane)
 
 	if (g_selected_item)
 	{
-		g_selected_item->Deselect(g_selected_item->GetVisiblePlayer());
+		Army selectedArmy;
+		MapPoint selectedPos;
+		bool const hasArmy = g_selected_item->GetSelectedArmy(selectedArmy) && selectedArmy.IsValid();
+		if (hasArmy)
+			selectedArmy.GetPos(selectedPos);
+		if (hasArmy && selectedPos.z == plane)
+			g_selected_item->RefreshPlaneSelection(selectedArmy);
+		else
+			g_selected_item->Deselect(g_selected_item->GetVisiblePlayer());
 		g_selected_item->ClearWaypoints();
 	}
 	if (g_tradeSelectedState && g_grabbedItem)

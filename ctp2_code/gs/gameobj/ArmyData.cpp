@@ -4929,6 +4929,7 @@ ORDER_RESULT ArmyData::Launch(Order *order)
 		if (!CanPairedTowerTransfer(order->m_point))
 			return ORDER_RESULT_ILLEGAL;
 
+		MoveActors(order->m_point, true);
 		MoveUnits(order->m_point);
 		return ORDER_RESULT_SUCCEEDED;
 	}
@@ -8092,7 +8093,7 @@ bool ArmyData::MoveIntoCell(const MapPoint &pos, UNIT_ORDER_TYPE order, WORLD_DI
 		return false;
 	}
 
-	if(ExertsZOC())
+	if(ExertsZOC() && d != PLANE_CROSSING)
 	{
 		UpdateZOCForMove(pos, d);
 	}
@@ -8206,6 +8207,9 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 #endif
 
 	MapPoint oldPos = m_pos;
+	bool const changesPlane = oldPos.z != pos.z;
+	if (changesPlane && ExertsZOC())
+		UpdateZOCForRemoval();
 	bool anyVisible = false;
 	for(sint32 i = 0; i < m_nElements; i++)
 	{
@@ -8354,6 +8358,11 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 	DeductMoveCost(pos);
 
 	m_pos = pos;
+	if (changesPlane)
+	{
+		for (sint32 i = 0; i < m_nElements; ++i)
+			m_array[i].UpdateZOCForInsertion();
+	}
 }
 
 //----------------------------------------------------------------------------
