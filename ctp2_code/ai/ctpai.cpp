@@ -1700,6 +1700,15 @@ void CtpAi::RecomputeCityGarrison(const Unit & city, const Army & excludeArmy)
 		if (army->GetCargo(transports, max, empty))
 			continue;
 
+		// Only units that can actually sit still and fortify count toward
+		// the city's garrison - otherwise a settler/worker idling in the
+		// city (e.g. waiting to settle in another city once the map is
+		// full) gets tallied as a defender, which can make the governor
+		// think the garrison quota is already met. Mirrors the
+		// OnlyFortifiable check goals like GOAL_GARRISON already use.
+		if (!army->CanEntrench())
+			continue;
+
 		sint8 defense_count;
 		sint8 tmp_count;
 		float tmp;
@@ -2232,6 +2241,11 @@ void CtpAi::ComputeCityGarrisons(const PLAYER_INDEX playerId )
 
 		sint32 transports,max,empty;
 		if (army->GetCargo(transports, max, empty))
+			continue;
+
+		// See RecomputeCityGarrison: only count units that can actually
+		// fortify in place toward the city's garrison.
+		if (!army->CanEntrench())
 			continue;
 
 		sint8 defense_count;
