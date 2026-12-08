@@ -1016,19 +1016,10 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		}
 		break;
 
-#if defined(CTP1_HAS_RISEN_FROM_THE_GRAVE)
 	case KEY_FUNCTION_TOGGLE_SPACE:
-	{
-		if(!g_network.IsActive())
-		{
-			extern sint32 g_fog_toggle;
-			g_fog_toggle = !g_fog_toggle;
-			void WhackScreen();
-			WhackScreen();
-		}
+		if (g_tiledMap && g_theWorld && g_theWorld->GetNumPlanes() > 1)
+			g_tiledMap->SetViewPlane((g_tiledMap->GetViewPlane() + 1) % g_theWorld->GetNumPlanes());
 		break;
-	}
-#endif
 
 	case KEY_FUNCTION_TOGGLE_CITY_NAMES:
 		{

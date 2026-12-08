@@ -136,6 +136,7 @@ Anim * EffectActor::CreateAnim(EFFECTACTION action) const
 
 void EffectActor::Draw(const RECT & paintRect) const
 {
+	if (m_pos.z != g_tiledMap->GetViewPlane()) return;
 	if (m_curAction)
 	{
 		sint32 tileX;
