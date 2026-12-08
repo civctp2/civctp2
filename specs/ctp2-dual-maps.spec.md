@@ -44,3 +44,82 @@ description: 'Plane coordinate for CTP2 map locations: first slice of two persis
   - Given a game saved by this build, When the file header is read, Then it is `CTP0068` and every stored position carries its plane.
   - Given a `CTP0066` save, When this build loads it, Then every position is on plane 0 and the game loads without a prompt beyond the existing older-version SLIC reload.
   - Given a `CTP0068` save, When an older build opens it, Then the older build refuses the file.
+
+---
+description: 'Slice 2: one cell grid per plane, plane count from Const.txt, save format 69'
+
+***definitions***
+
+- :Plane-Count: is the number of planes a game holds, fixed when the world is created or loaded. It is 1 for every game unless `Const.txt` sets `MAP_PLANES` to 2 for a single-player game.
+- :Working-Plane: is the plane that two-coordinate cell access (`GetCell(x, y)`, `AccessCell(x, y)`, `m_map[x][y]` inside `World`) addresses. It is plane 0 at every point outside map generation.
+- :Plane-Grid-Version: is save-format version 69 (`CTP0069`), the first format whose world block carries the plane count and one tile-information and cell block per plane.
+
+***implementation reqs***
+
+- Governing basis: Dual Maps plan Wave 3 ("store and persist two worlds"), Wave 2 design `.specs/design/ctp2-dual-maps-design.md`, ADR-004. Scenario requirements DM-REQ-01 and DM-REQ-06.
+- `World` must hold one cell grid and one tile-information array per plane, at most `k_MAX_MAP_PLANES` (2) planes, all with the world's width, height and wrap settings.
+- `GetCell(const MapPoint &)` and `AccessCell(const MapPoint &)` must return the cell of the position's plane. Same x and y on two planes must be two different cells.
+- Two-coordinate access must address the Working-Plane. `World` methods that hold a `MapPoint` must read cells through the position, not through x and y alone (`WrlUnit.cpp`, `WrlEnv.cpp`).
+- `GetTileInfoStoragePtr(const MapPoint &)` must return the tile information of the position's plane.
+- The Plane-Count of a new game must come from the `Const.txt` field `MAP_PLANES` (default 1), clamped to 1..`k_MAX_MAP_PLANES`, and must be 1 for a network game.
+- World creation must generate plane 0 exactly as before, then generate each further plane with the same terrain generator while that plane is the Working-Plane. After the further planes exist, the world-wide good values must again be those computed from plane 0. Player starting positions come from plane 0 only.
+- `World::Serialize` must write, after the world size, the Plane-Count and then the tile information and cells of each plane in plane order. When loading a file of a version below the Plane-Grid-Version it must read one plane and set the Plane-Count to 1. When loading the Plane-Grid-Version or later it must read the Plane-Count and every plane.
+- The save-format table must gain `CTP0069` as its newest entry and `k_GAME_MAGIC_VALUE` must name it. Map files written by this build carry `CTPMAP69`; `CTPMAP68` must still load as version 68 and `CTPMAP__` as version 66.
+- With a Plane-Count of 1, a new game, a load and a save must behave as before this slice apart from the version number and the one Plane-Count field in the file.
+- An in-memory archive (version below 0) must read every part of the world block in the current layout, including the 12-byte starting positions; the starting-position gate written in slice 1 read the 8-byte format-66 layout for any version below 68, including -1, and misread the rest of an in-memory world block (found by the slice 2 probe, 2026-12-07).
+- Out of scope for this slice: per-plane vision, unit and installation trees, continent numbering and zones of control on planes above 0, rendering or selecting a plane, cross-plane movement, `WorldDistance` searches above plane 0, network sync of planes above 0.
+
+***test reqs***
+
+- Build both executables from the same source; both must compile and link with zero error lines.
+- Storage: in a 2-plane world, for at least three positions (one at a map corner), `GetCell(MapPoint(x, y, 0)) != GetCell(MapPoint(x, y, 1))`, and `GetCell(MapPoint(x, y, 0)) == GetCell(x, y)`.
+- Generation: in a 2-plane world both planes hold land and water, and their terrain differs in at least one cell.
+- Single-plane neutrality: with `MAP_PLANES` absent, a new game creates exactly one plane.
+- Round trip: a 2-plane world stored to an archive and loaded back has 2 planes and the same terrain type in every cell of both planes; the load consumes exactly the stored bytes.
+- Legacy: a `CTP0068` and a `CTP0066` save load with one plane and consume exactly the stored bytes.
+- Rejection: the slice-1 engine (format 68) must refuse a `CTP0069` file.
+
+***functional specs***
+
+- A game may hold a second plane with its own terrain.
+  - Given `MAP_PLANES` set to 2 in a single-player game, When a new world is created, Then the world holds two planes and the same x and y on each plane are different cells.
+  - Given `MAP_PLANES` absent, When a new world is created, Then the world holds one plane and plays as before.
+- Both planes survive a save.
+  - Given a 2-plane game, When it is saved and loaded, Then both planes come back with the same terrain.
+  - Given a save from before this slice, When it is loaded, Then the game has one plane.
+
+---
+description: 'Slice 3: one visibility grid and one last-seen tree per plane, save format 70'
+
+***definitions***
+
+- :Plane-Vision: is one player's knowledge of one plane: a grid of explored bits and visibility counts, and a tree of last-seen cells for explored tiles out of sight.
+- :Plane-Vision-Version: is save-format version 70 (`CTP0070`), the first format whose vision block carries the plane count and one grid per plane.
+
+***implementation reqs***
+
+- Governing basis: Dual Maps plan Wave 3 ("independent per-player exploration"), design `.specs/design/ctp2-dual-maps-design.md` (DM-REQ-03 owner row), ADR-005. Scenario requirements DM-REQ-03 and DM-REQ-06.
+- `Vision` must hold one Plane-Vision per plane of the world it was created for (`g_theWorld->GetNumPlanes()`).
+- Every `Vision` operation that takes a position (`IsExplored`, `IsVisible`, `GetLastSeen`, `AddVisible`, `RemoveVisible`, `AddExplored`, `AddRadar`, `AddUnseen`, `UpdateUnseen`, `CopyCircle`) must read and change only the Plane-Vision of the position's plane. Every position it builds while doing so (circle points, last-seen cells) must be on that plane.
+- `AddUnseen(UnseenCell *)` must file the cell under the plane of the cell's own position.
+- Whole-map operations (`SetTheWholeWorldExplored`, `SetTheWholeWorldUnexplored`, `SetTheWholeWorldUnseen`, `Clear`, `ClearUnseen`, `GarbageCollectUnseen`, `MergeMap`, `Copy`, `GetUnseenCellList`) must cover every plane.
+- `Vision::Serialize` must write, after the existing header, the plane count and then each plane's grid in plane order, followed by one list of last-seen cells of all planes; each cell carries its plane in its position. When loading a file of a version below the Plane-Vision-Version it must read one grid. When loading the Plane-Vision-Version or later, or an in-memory archive, it must read the stored count. A loaded `Vision` with fewer planes than the world must gain empty (unexplored) Plane-Visions for the missing planes.
+- Network vision sync (`NetVision`) and scenario map files (`MapFile` vision chunk) must keep reading and writing plane 0 only; network games have one plane (ADR-004).
+- The save-format table must gain `CTP0070` as its newest entry and `k_GAME_MAGIC_VALUE` must name it. Map files (`GameMapFile`) hold no vision; their header stays `CTPMAP69`.
+- With a Plane-Count of 1, vision behaviour, saves and loads must be as before this slice apart from the version number and the one plane-count field in each vision block.
+- Out of scope: per-plane unit and installation trees (which units another unit can see), rendering a plane, cross-plane movement.
+
+***test reqs***
+
+- Build both executables from the same source with zero error lines.
+- Separation: in a 2-plane world, for at least three positions (one at a map corner), revealing radius 2 around (x, y, 1) makes (x, y, 1) explored and visible and leaves (x, y, 0) unexplored and not visible; the reverse holds for plane 0.
+- Last-seen: removing that vision leaves a last-seen cell at (x, y, 1) and none at (x, y, 0).
+- Whole-map: `SetTheWholeWorldExplored` makes a plane-0 and a plane-1 position explored.
+- Round trip: a 2-plane vision stored and loaded at version 70 has 2 planes, the same explored and visible state at every cell of both planes, the same last-seen count per plane, and consumes exactly the stored bytes.
+- Legacy: the same stream without the plane count, loaded as version 69, gives one grid read from the file plus an empty plane 1 when the world has 2 planes, and consumes exactly the stored bytes.
+
+***functional specs***
+
+- Each plane is explored separately.
+  - Given a 2-plane game, When a unit reveals tiles on Myrror, Then the player's Arcanus map at the same x and y stays unexplored.
+  - Given a 2-plane game, When it is saved and loaded, Then each plane's explored and last-seen tiles come back on their own plane.
