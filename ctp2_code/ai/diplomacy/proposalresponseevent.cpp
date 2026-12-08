@@ -43,6 +43,7 @@
 #include "GameEventManager.h"
 #include "AICause.h"
 #include "Diplomat.h"
+#include "excesscitygift.h"     // excesscitygift_PlayerOverCityLimit
 #include "mapanalysis.h"
 #include "AgreementMatrix.h"
 #include "player.h"
@@ -873,6 +874,16 @@ STDEHANDLER(AcceptGifts_ProposalResponseEvent)
 		receiver_diplomat.GetAcceptPriority( sender, sender_proposal.detail.first_type);
 
 	if (!ProposalAnalysis::IsSimpleGift( sender_proposal ))
+		return GEV_HD_Continue;
+
+	// A free city with no counter-request would otherwise be auto-accepted
+	// no matter how many cities the receiver already has; don't let an AI
+	// already over its own city limit happily take on even more.
+	if
+	  (
+	       sender_proposal.detail.first_type == PROPOSAL_OFFER_GIVE_CITY
+	    && excesscitygift_PlayerOverCityLimit(receiver)
+	  )
 		return GEV_HD_Continue;
 
 	receiver_diplomat.ConsiderResponse(sender, RESPONSE_ACCEPT, accept_priority);
