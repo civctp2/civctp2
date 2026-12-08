@@ -108,6 +108,7 @@
 #include "EndGameObjectRecord.h"
 #include "RegardEvent.h"
 #include "reactevent.h"
+#include "excesscitygift.h"
 #include "ProposalResponseEvent.h"
 #include "CounterResponseEvent.h"
 #include "ThreatResponseEvent.h"
@@ -992,6 +993,7 @@ void CtpAi::InitializeEvents()
 	ResponseEventCallbacks::AddCallbacks();
 	StrategicStateEventCallbacks::AddCallbacks();
 	DiplomaticStateEventCallbacks::AddCallbacks();
+	ExcessCityGiftCallbacks::AddCallbacks();
 
 	ArmyData::AssociateEventsWithOrdersDB();
 

@@ -247,6 +247,7 @@
 #include "Diplomat.h"                   // To be able to retrieve the current strategy
 #include "director.h"                   // g_director
 #include "EditQueue.h"
+#include "excesscitygift.h"
 #include "Exclusions.h"
 #include "FeatTracker.h"
 #include "gaiacontroller.h"				// To check buildings needed for science victory
@@ -1838,6 +1839,22 @@ void CityData::Revolt(sint32 &playerToJoin, bool causeIsExternal)
 
 	m_home_city.ResetCityOwner(newowner, false, CAUSE_REMOVE_CITY_HAPPINESS_REVOLT);
 	m_build_queue.Clear();
+
+	// WONDER_EGALITARIAN_ACT just handed newowner a city it did not ask
+	// for and cannot decline; an AI already over its city limit should
+	// not be left to balloon past it turn after turn as cities revolt -
+	// offer it to the smallest ally as a diplomatic gift instead (which
+	// that ally, human or AI, can accept or turn down; excesscitygift
+	// tries the next-smallest ally in turn on a rejection).
+	if
+	  (
+	       joined_egalatarians
+	    && g_player[newowner]->IsRobot()
+	    && excesscitygift_PlayerOverCityLimit(newowner)
+	  )
+	{
+		excesscitygift_OfferToSmallestAlly(newowner, m_home_city);
+	}
 
 #if 0
 	AddHappyTimer(50, 100, HAPPY_REASON_POST_REVOULTION_BLISS);

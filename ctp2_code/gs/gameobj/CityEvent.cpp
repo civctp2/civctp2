@@ -84,10 +84,7 @@
 #include "terrainutil.h"
 #include "TerrImprovePool.h"
 #include "GameSettings.h"
-#include "DifficultyRecord.h"           // g_theDifficultyDB
-#include "Diplomat.h"                   // personality: CitiesOverLimit
-#include "GovernmentRecord.h"           // g_theGovernmentDB
-#include "PersonalityRecord.h"
+#include "excesscitygift.h"             // excesscitygift_PlayerOverCityLimit
 
 extern void player_ActivateSpaceButton(sint32 pl);
 
@@ -109,7 +106,6 @@ namespace
 
 	bool AiRazesCapturedCity(Unit const & city, sint32 newOwner)
 	{
-		Player *            player  = g_player[newOwner];
 		CityData const *    cd      = city.GetData()->GetCityData();
 		sint32 const        pop     = cd->PopCount();
 
@@ -120,20 +116,8 @@ namespace
 		if (cd->GetBuiltWonders() != 0)
 			return false;
 
-		if (!g_theGameSettings->IsNoCityLimit()
-		&&  !g_theDifficultyDB->Get(g_theGameSettings->GetDifficulty())->GetAINoCityLimit()
-		   )
-		{
-			sint32 limit = g_theGovernmentDB->Get(player->GetGovernmentType())->GetTooManyCitiesThreshold();
-			PersonalityRecord const * personality = Diplomat::GetDiplomat(newOwner).GetPersonality();
-			if (personality)
-			{
-				limit += personality->GetCitiesOverLimit();
-			}
-
-			if (player->GetNumCities() > limit && pop <= k_RAZE_MAX_POP_OVER_LIMIT)
-				return true;
-		}
+		if (excesscitygift_PlayerOverCityLimit(newOwner) && pop <= k_RAZE_MAX_POP_OVER_LIMIT)
+			return true;
 
 		return false;
 	}

@@ -311,6 +311,17 @@ public:
 							   const NewProposal & newProposal );
 
 	void ExecuteNewProposal     (const NewProposal  & proposal);
+
+	// Fires a one-sided gift proposal (no counter-request) straight to
+	// receiver, bypassing this player's own per-turn motivation cycle -
+	// for a system-triggered gift (e.g. CityData::Revolt's excess-city
+	// handoff under WONDER_EGALITARIAN_ACT) that was never chosen via a
+	// Motivation this round. Keeps m_outstandingProposals balanced the
+	// same way ChooseNewProposal does for a normal round, since
+	// ContinueDiplomacy always decrements it once the response is in.
+	void ExecuteSimpleGiftProposal(const PLAYER_INDEX & receiver,
+	                               const PROPOSAL_TYPE giftType,
+	                               const DiplomacyArg & giftArg);
 	void ExecuteNewProposal     (const PLAYER_INDEX & receiver);
 	void ExecuteEventNewProposal(const PLAYER_INDEX & receiver);
 

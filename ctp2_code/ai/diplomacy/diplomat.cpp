@@ -3506,6 +3506,24 @@ void Diplomat::ExecuteNewProposal(const NewProposal & proposal)
 	ExecuteNewProposal(proposal.receiverId);
 }
 
+void Diplomat::ExecuteSimpleGiftProposal(const PLAYER_INDEX & receiver,
+                                         const PROPOSAL_TYPE giftType,
+                                         const DiplomacyArg & giftArg)
+{
+	NewProposal proposal;
+	proposal.senderId          = m_playerId;
+	proposal.receiverId        = receiver;
+	proposal.detail.first_type = giftType;
+	proposal.detail.first_arg  = giftArg;
+	proposal.detail.tone       = DIPLOMATIC_TONE_KIND;
+
+	// See the declaration: balance m_outstandingProposals ourselves since
+	// this proposal was not started by ChooseNewProposal.
+	m_outstandingProposals++;
+
+	ExecuteNewProposal(proposal);
+}
+
 void Diplomat::ExecuteNewProposal( const PLAYER_INDEX & receiver )
 {
 	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_NewProposal,
