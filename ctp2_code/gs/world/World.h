@@ -465,6 +465,8 @@ public:
 	bool EnvIsSpace(const uint32 env) const;
 	bool IsSpace(const MapPoint &pos) const;
 	bool IsSpace(const sint32 i, const sint32 j) const;
+	bool IsTowerTile(const MapPoint &pos) const;
+	bool IsPairedTower(const MapPoint &pos, MapPoint &pairedPos) const;
 
 	bool EnvIsMountain(const uint32 env) const;
 	bool IsMountain(const sint32 x, const sint32 y) const;
