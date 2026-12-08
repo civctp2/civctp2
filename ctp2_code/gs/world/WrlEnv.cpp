@@ -166,7 +166,7 @@ bool World::IsTowerTile(const MapPoint &pos) const
 	if (!cell)
 		return false;
 
-	if (cell->HasWormhole())
+	if (cell->HasWormhole() || cell->HasPlanePortal())
 		return true;
 
 	const sint32 towerIdx = GaiaController::TheTowerTileImpIndex();
