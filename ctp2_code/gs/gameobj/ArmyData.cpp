@@ -9979,6 +9979,8 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 
 	if(!CanPerformSpecialAction())
 	{
+		DPRINTF(k_DBG_GAMESTATE, ("Special order %d refused for army 0x%lx: a unit cannot perform a special action now\n",
+		        (int)order->m_order, (uint32)m_id));
 		keepGoing = false;
 		return false;
 	}
