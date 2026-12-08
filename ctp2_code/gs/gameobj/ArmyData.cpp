@@ -4941,8 +4941,27 @@ ORDER_RESULT ArmyData::Launch(Order *order)
 			return ORDER_RESULT_ILLEGAL;
 		}
 
+		// A plane portal costs no movement (DM-ENG-REQ-028), so the army can
+		// cross straight back; a tower transfer keeps spending every point.
+		Cell const * fromCell = g_theWorld->GetCell(m_pos);
+		bool const fromPortal = fromCell && fromCell->HasPlanePortal();
+		double movePoints[k_MAX_ARMY_SIZE];
+		for (sint32 i = 0; i < m_nElements; i++)
+		{
+			movePoints[i] = m_array[i].GetMovementPoints();
+		}
+
 		MoveActors(order->m_point, true);
 		MoveUnits(order->m_point);
+
+		if (fromPortal)
+		{
+			for (sint32 i = 0; i < m_nElements; i++)
+			{
+				m_array[i].SetMovementPoints(movePoints[i]);
+			}
+		}
+
 		DPRINTF(k_DBG_GAMESTATE, ("Plane crossing done: army 0x%lx now at (%d,%d,%d)\n",
 		        (uint32)m_id, m_pos.x, m_pos.y, m_pos.z));
 		return ORDER_RESULT_SUCCEEDED;
