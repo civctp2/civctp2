@@ -58,10 +58,6 @@ enum MAP_GENERATOR
 #define GROUND_Z 0
 #define SPACE_Z 1
 
-// Most map planes a world can hold (ReMoM NUM_PLANES: Arcanus and Myrror).
-// Spec: specs/ctp2-dual-maps.spec.md slice 2, ADR-004.
-#define k_MAX_MAP_PLANES 2
-
 #define k_WORLD_VERSION_MAJOR	0
 #define k_WORLD_VERSION_MINOR	0
 
@@ -335,8 +331,12 @@ public:
     sint16 GetMinLandContinent() const;
     sint16 GetMaxLandContinent() const;
 
+    // Numbers continents of every plane in one number space, plane 0 first
+    // (ADR-006, DM-ENG-REQ-022). The overload numbers planes 0 .. planes - 1
+    // only; world creation uses it before the planes above 0 exist.
     void NumberContinents();
-    void InitContinent();
+    void NumberContinents(const sint32 planes);
+    void InitContinent(const sint32 planes);
 
     // A tunnel/canal improvement placed away from a city founding (e.g. via
     // the public-works construction queue in TerrainImprovementData::Complete,
@@ -356,18 +356,18 @@ public:
         }
     }
 
-    void GrowOceans();
+    void GrowOceans(const sint32 planes);
     bool IsNewWater(MapPoint const & p) const;
     void GrowWater(MapPoint const & start);
 
     bool NextPoint(MapPointNode *& search_list, MapPointNode *&finished_list,
         MapPoint & p);
 
-    void GrowContinents();
+    void GrowContinents(const sint32 planes);
     bool IsNewLand(MapPoint const & p) const;
     void GrowLand(MapPoint const & start);
 
-    void FindContinentSize();
+    void FindContinentSize(const sint32 planes);
     sint32 GetLandContinentSize(sint32 cont_num) const;
     sint32 GetWaterContinentSize(sint32 cont_num) const;
 
@@ -376,7 +376,7 @@ public:
 
     void AllocateNeighborMem();
 
-    void FindContinentNeighbors();
+    void FindContinentNeighbors(const sint32 planes);
 
     void FindAContinentNeighbor
     (
@@ -395,7 +395,10 @@ public:
 
     bool GetIsChokePoint(MapPoint const & pos) const;
 
+    // Choke points of every plane; the overload covers planes 0 .. planes - 1
+    // (ADR-006, DM-ENG-REQ-023).
     void CalcChokePoints();
+    void CalcChokePoints(const sint32 planes);
 
     bool IsGFComputed(bool is_choke_land, MapPoint const & pos) const;
     void Grassfire8(bool is_choke_land, sint16 **tmp_map);

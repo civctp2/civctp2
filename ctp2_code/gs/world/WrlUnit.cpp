@@ -721,16 +721,21 @@ void World::RecalculateZOC()
 	sint32 d;
 	sint32 i;
 
+	// Every plane (ADR-006, DM-ENG-REQ-023); neighbours keep pos's plane, so a
+	// stack or city exerts its zone of control on its own plane only.
+	for(pos.z = 0; pos.z < m_numPlanes; pos.z++) {
 	for(pos.x = 0; pos.x < m_size.x; pos.x++) {
 		for(pos.y = 0; pos.y < m_size.y; pos.y++) {
-			Cell *cell = m_map[pos.x][pos.y];
+			Cell *cell = GetCell(pos);
 			cell->m_zoc = 0;
 		}
 	}
+	}
 
+	for(pos.z = 0; pos.z < m_numPlanes; pos.z++) {
 	for(pos.x = 0; pos.x < m_size.x; pos.x++) {
 		for(pos.y = 0; pos.y < m_size.y; pos.y++) {
-			Cell *cell = m_map[pos.x][pos.y];
+			Cell *cell = GetCell(pos);
 
 			// Purge unit ids that are no longer in the unit pool from every
 			// cell. The purge below only runs for cells without a city, so a
@@ -781,6 +786,7 @@ void World::RecalculateZOC()
 				}
 			}
 		}
+	}
 	}
 }
 

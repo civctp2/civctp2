@@ -144,6 +144,7 @@ description: 'Slice 4: unit and installation lookups, continents, choke points a
 - `World::RecalculateZOC()` must clear and rebuild zones of control on every plane.
 - The save format does not change. The trees are rebuilt from units and installations on load, continents are renumbered on every game load, and choke points and zones of control are already stored in each plane's cells (format 69). The save version stays `CTP0070`.
 - With a Plane-Count of 1, unit and installation lookups, continent numbers, choke points, zones of control, saves and loads must be as before this slice.
+- Supported unit records in files below the Plane-Save-Version carry no spell stat-buff fields: the engine that writes `CTP0066` without this branch's spell engine does not store them. `UnitData::Serialize` must read `m_attackMod`, `m_defenseMod`, `m_hpMaxMod` and `m_moveMod` only when the file version is below zero (an in-memory archive) or at least the Plane-Save-Version, and must leave them 0 otherwise. The writer does not change. Files of version 66 written by this branch's own builds between the spell-engine merge and slice 1 do carry the fields and stop loading; that cost is accepted because version 66 cannot tell the two layouts apart and the shipped engine's saves are the ones a player holds (ADR-006).
 - Out of scope: removing `Vision`'s per-plane last-seen trees (now redundant, since each is a Plane-Tree that holds one plane); AI map analysis and goals on planes above 0; `WorldDistance` searches above plane 0; rendering or selecting a plane; cross-plane movement (a move that changes z must take the object out of its tree before the change, as for x and y today); network sync of planes above 0.
 
 ***test reqs***
@@ -154,6 +155,7 @@ description: 'Slice 4: unit and installation lookups, continents, choke points a
 - Choke points: in a 2-plane world plane 1 has choke points, and recomputing every plane leaves plane 0's unchanged.
 - Zones of control: `RecalculateZOC()` clears a zone-of-control value set on plane 1.
 - Saves: a `CTP0066` save and a `CTP0070` save load in the new build; saving the loaded game writes `CTP0070`, and reloading that file gives the same per-player unit count and the same unit-tree count as the first load.
+- Legacy unit records: supported `CTP0066` layouts with matching game data load in the new Debug build with no assertion, and each loaded unit is found in the unit tree at its own position. Files with this branch's pre-plane spell-buff layout or experimental PR469 SLIC layout are outside that supported set.
 
 ***functional specs***
 
