@@ -402,6 +402,12 @@ void CreateInitialHuman
 	NewTurnCount::SetStopPlayer(index);
 }
 
+// Start positions waiting for their portals; filled while the starting units
+// are placed, drained by gameinit_PlaceStartPortals once the tile engine runs.
+bool   s_portalQueued[k_MAX_PLAYERS];
+sint32 s_portalX[k_MAX_PLAYERS];
+sint32 s_portalY[k_MAX_PLAYERS];
+
 //----------------------------------------------------------------------------
 //
 // Name       : PlacePlanePortals
@@ -440,6 +446,30 @@ void PlacePlanePortals(Player * owner, MapPoint const & start)
 }
 
 }; // namespace
+
+//----------------------------------------------------------------------------
+//
+// Name       : gameinit_PlaceStartPortals
+//
+// Description: Places the plane portals of every player whose start position
+//              was queued by gameinit_PlaceInitalUnits (DM-ENG-REQ-030).
+//
+// Remark(s)  : Call after the tile engine is initialised: finishing a tile
+//              improvement post-processes map tiles, which do not exist yet
+//              while the starting units are placed.
+//
+//----------------------------------------------------------------------------
+void gameinit_PlaceStartPortals()
+{
+	for (sint32 i = 0; i < k_MAX_PLAYERS; ++i)
+	{
+		if (!s_portalQueued[i] || !g_player[i])
+			continue;
+
+		s_portalQueued[i] = false;
+		PlacePlanePortals(g_player[i], MapPoint(s_portalX[i], s_portalY[i]));
+	}
+}
 
 //----------------------------------------------------------------------------
 
@@ -536,7 +566,9 @@ sint32 gameinit_PlaceInitalUnits(sint32 nPlayers, MapPoint player_start_list[k_M
 										  FALSE, CAUSE_NEW_ARMY_INITIAL);
 		}
 
-		PlacePlanePortals(g_player[i], player_start_list[which]);
+		s_portalQueued[i] = true;
+		s_portalX[i]      = player_start_list[which].x;
+		s_portalY[i]      = player_start_list[which].y;
 
 #ifdef _DEBUG
 		sint32 age;
