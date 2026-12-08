@@ -155,9 +155,11 @@ void World::CreateTheWorld(MapPoint player_start_list[k_MAX_PLAYERS],
 
 		m_continents_are_numbered= FALSE;
 
-		NumberContinents();
+		// Plane 0 only: the planes above it are generated after this loop, and
+		// their blank cells are neither land nor water (DM-ENG-REQ-024).
+		NumberContinents(1);
 
-		CalcChokePoints();
+		CalcChokePoints(1);
 
 		sint32 numFound;
 		FindPlayerStart(player_start_list, numFound, ignoreTutorialRules, player_start_score);
@@ -206,6 +208,14 @@ void World::CreateTheWorld(MapPoint player_start_list[k_MAX_PLAYERS],
 		GeneratePlane(plane);
 	}
 
+	// Now every plane holds terrain: number continents and choke points of all
+	// of them. Plane 0 keeps the numbers it had (ADR-006, DM-ENG-REQ-024).
+	if (m_numPlanes > 1)
+	{
+		NumberContinents();
+		CalcChokePoints();
+	}
+
 	if (0 == s_randomGenerator->Release())
 	{
 		s_randomGenerator = NULL;
@@ -246,9 +256,8 @@ void World::SwapWorkingPlane(const sint32 plane)
 //              GetCell(MapPoint) with z = 0 - addresses this plane. The
 //              alternative, a plane argument through about 300 grid reads in
 //              the generator, was rejected in ADR-004.
-//              Continent numbers and choke points are not computed for the
-//              plane: the continent tables are world-wide and belong to
-//              plane 0 until a later slice gives each plane its own.
+//              Continent numbers and choke points are computed afterwards,
+//              for every plane at once, by CreateTheWorld (ADR-006).
 //
 //----------------------------------------------------------------------------
 void World::GeneratePlane(const sint32 plane)

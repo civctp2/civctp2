@@ -13,6 +13,13 @@ enum QUADRANT {
 };
 
 #include "dynarr.h"
+#include "MapPoint.h"   // MapPoint, k_MAX_MAP_PLANES
+
+// A QuadTree holds one tree of nodes per map plane (m_top[plane]). An object is
+// filed under the plane of its own position; a lookup or search at a position
+// reads only that position's plane, and whole-tree operations cover every
+// plane. The nodes themselves work on x and y only.
+// Spec: specs/ctp2-dual-maps.spec.md slice 4, ADR-006, DM-ENG-REQ-020.
 
 #define k_MAX_DEGENERATE_COUNT 100
 
@@ -77,7 +84,7 @@ template <class T> class QuadTree
 public:
 	QuadTree(sint16 width, sint16 height, BOOL yWrap)
 	:
-	    m_top               (NULL),
+	    m_top               (),     // every plane empty
 	    m_width             (width),
 	    m_height            (height),
 	    m_isYWrap           (yWrap),
@@ -86,7 +93,7 @@ public:
 
 	QuadTree()
 	:
-	    m_top               (NULL),
+	    m_top               (),     // every plane empty
 	    m_width             (0),
 	    m_height            (0),
 	    m_isYWrap           (FALSE),
@@ -95,7 +102,10 @@ public:
 
 	virtual ~QuadTree()
 	{
-		delete m_top;
+		for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+		{
+			delete m_top[plane];
+		}
 	}
 
 	void Insert(T obj);
@@ -112,10 +122,21 @@ public:
 					sint16 width, sint16 height,
 					uint32 mask = 0xffffffff);
 	void BuildList(DynamicArray<T> &array, uint32 mask = 0xffffffff) const;
-	void RemoveTop()
+
+	// Deletes `top`, the top node of one plane's tree, which empties that plane.
+	// Called by a node that removes itself, so `top` may be the caller.
+	void RemoveTop(QuadTreeNode<T> * top)
 	{
-		delete m_top;
-		m_top = NULL;
+		for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+		{
+			if (m_top[plane] == top)
+			{
+				delete m_top[plane];
+				m_top[plane] = NULL;
+				return;
+			}
+		}
+		Assert(false);  // not a top node of this tree
 	}
 
 	virtual MapPoint GetPos(T obj) const;
@@ -130,7 +151,15 @@ public:
 	friend class QuadTreeNode<T>;
 
 private:
-	QuadTreeNode<T>* m_top;
+	// The top node of `plane`'s tree, or NULL when that plane holds no object
+	// or `plane` is not a plane coordinate (0 .. k_MAX_MAP_PLANES - 1).
+	QuadTreeNode<T> * Top(sint32 plane) const
+	{
+		Assert(0 <= plane && plane < k_MAX_MAP_PLANES);
+		return (0 <= plane && plane < k_MAX_MAP_PLANES) ? m_top[plane] : NULL;
+	}
+
+	QuadTreeNode<T>* m_top[k_MAX_MAP_PLANES];  // one tree per plane, by MapPoint z
 	sint16 m_width, m_height;
 	BOOL m_isYWrap;
 	sint32 m_degenerateCount;
@@ -375,8 +404,7 @@ QuadTreeNode<T>::RemoveObject(T obj)
 			if(m_parent) {
 				m_parent->RemoveBranch(this);
 			} else {
-				Assert(m_tree->m_top == this);
-				m_tree->RemoveTop();
+				m_tree->RemoveTop(this);
 			}
 		}
 	} else {
@@ -566,8 +594,7 @@ QuadTreeNode<T>::RemoveAt(const MapPoint &point, T &removedObj)
 			}
 			else
 			{
-				Assert(m_tree->m_top == this);
-				m_tree->RemoveTop();
+				m_tree->RemoveTop(this);
 			}
 		}
 
@@ -608,8 +635,7 @@ QuadTreeNode<T>::RemoveAt(const MapPoint &point, DynamicArray<T> & a_Array)
 		}
 		else
 		{
-			Assert(m_tree->m_top == this);
-			m_tree->RemoveTop();
+			m_tree->RemoveTop(this);
 		}
 		return true;
 	}
@@ -669,8 +695,7 @@ QuadTreeNode<T>::RemoveBranch(QuadTreeNode<T> *node, BOOL recurse)
 		if(m_parent != NULL) {
 			m_parent->RemoveBranch(this);
 		} else {
-			Assert(m_tree->m_top == this);
-			m_tree->RemoveTop();
+			m_tree->RemoveTop(this);
 		}
 	} else if(count == 1) {
 		m_tree->IncrementDegenerateCount();
@@ -805,8 +830,7 @@ QuadTreeNode<T>::RemoveDegenerate(DynamicArray<T> &rebuildList)
 		if(m_parent) {
 			m_parent->RemoveBranch(this, FALSE);
 		} else {
-			Assert(m_tree->m_top == this);
-			m_tree->RemoveTop();
+			m_tree->RemoveTop(this);
 		}
 	} else if(count > 1) {
 		if(m_ne)
@@ -822,82 +846,104 @@ QuadTreeNode<T>::RemoveDegenerate(DynamicArray<T> &rebuildList)
 
 template <class T> void QuadTree<T>::Insert(T newObj)
 {
-#if defined(_DEBUG)	
-	MapPoint pos = GetPos(newObj);
+	MapPoint const pos = GetPos(newObj);
+#if defined(_DEBUG)
+	// Diagnostic only: prints the position the tree derives from the object and the
+	// tree's own bounds, so an out-of-range insert shows which of the two is wrong.
+	DPRINTF(k_DBG_FIX, ("QuadTree::Insert: pos (%d,%d,%d) tree m_width %d m_height %d\n",
+	                    pos.x, pos.y, pos.z, m_width, m_height));
 	Assert(pos.x >= 0 && pos.x < m_width);
 	Assert(pos.y >= 0 && pos.y < m_height);
 #endif
 
-	if(m_top) {
-		m_top->AddObject(newObj);
+	// The object goes under the plane of its own position (DM-ENG-REQ-020).
+	if (0 > pos.z || pos.z >= k_MAX_MAP_PLANES)
+	{
+		Assert(false);  // no plane can hold this object
+		return;
+	}
+
+	if(m_top[pos.z]) {
+		m_top[pos.z]->AddObject(newObj);
 	} else {
-		m_top = new QuadTreeNode<T>(this, NULL, newObj, 0, 0, m_width, m_height);
+		m_top[pos.z] = new QuadTreeNode<T>(this, NULL, newObj, 0, 0, m_width, m_height);
 	}
 }
 
 template <class T> void QuadTree<T>::Remove(T obj)
 {
-	if (m_top)
+	// The object's current position names the plane it was filed under; a
+	// caller that moves an object removes it before changing x, y or z.
+	QuadTreeNode<T> * top = Top(GetPos(obj).z);
+	if (top)
 	{
-		m_top->RemoveObject(obj);
+		top->RemoveObject(obj);
 	}
 }
 
 template <class T> bool QuadTree<T>::RemoveAt(const MapPoint &point, T &removedObj)
 {
-	if(!m_top)
+	QuadTreeNode<T> * top = Top(point.z);
+	if(!top)
 		return false;
 
 	MapPoint pos = point;
 	Convert(pos);
-	return m_top->RemoveAt(pos, removedObj);
+	return top->RemoveAt(pos, removedObj);
 }
 
 template <class T> bool QuadTree<T>::RemoveAt(const MapPoint &point, DynamicArray<T> &array)
 {
-	if(!m_top)
+	QuadTreeNode<T> * top = Top(point.z);
+	if(!top)
 		return false;
 
 	MapPoint pos = point;
 	Convert(pos);
-	return m_top->RemoveAt(pos, array);
+	return top->RemoveAt(pos, array);
 }
 
 template <class T> bool QuadTree<T>::GetAt(const MapPoint &point, T &obj)
 {
-	if(!m_top)
+	QuadTreeNode<T> * top = Top(point.z);
+	if(!top)
 		return false;
 
 	MapPoint pos = point;
 	Convert(pos);
-	return m_top->GetAt(pos, obj);
+	return top->GetAt(pos, obj);
 }
 
 template <class T> bool QuadTree<T>::GetAt(const MapPoint &point,
 										   DynamicArray<T> &array)
 {
-	if(!m_top)
+	QuadTreeNode<T> * top = Top(point.z);
+	if(!top)
 		return false;
 
 	MapPoint pos = point;
 	Convert(pos);
-	return m_top->GetAt(pos, array);
+	return top->GetAt(pos, array);
 }
 
 template <class T> size_t QuadTree<T>::GetCount(MapPoint const &point) const
 {
-	if(!m_top)
+	QuadTreeNode<T> * top = Top(point.z);
+	if(!top)
 		return 0;
 
 	MapPoint pos = point;
 	Convert(pos);
-	return m_top->GetCount(pos);
+	return top->GetCount(pos);
 }
 
 template <class T> void QuadTree<T>::Clear()
 {
-	delete m_top;
-	m_top = NULL;
+	for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+	{
+		delete m_top[plane];
+		m_top[plane] = NULL;
+	}
 }
 
 template <class T> void
@@ -924,7 +970,10 @@ QuadTree<T>::GetFlags(T obj)
 template <class T> void
 QuadTree<T>::SearchRect(DynamicArray<T> &array, MapPoint pos, sint16 width, sint16 height, uint32 mask)
 {
-	if(!m_top) {
+	// Only the plane of the search corner is searched. The plane is chosen here,
+	// once: the wrapped parts below are node coordinates built without a plane.
+	QuadTreeNode<T> * top = Top(pos.z);
+	if(!top) {
 
 		return;
 	}
@@ -957,7 +1006,7 @@ QuadTree<T>::SearchRect(DynamicArray<T> &array, MapPoint pos, sint16 width, sint
 		curheight = m_height - pos.y;
 	}
 
-	m_top->SearchRect(array, pos, curwidth, curheight, mask);
+	top->SearchRect(array, pos, curwidth, curheight, mask);
 
 	if(curwidth != width) {
 		MapPoint nePos(0, pos.y - m_width);
@@ -969,17 +1018,17 @@ QuadTree<T>::SearchRect(DynamicArray<T> &array, MapPoint pos, sint16 width, sint
 			eheight = m_height - nePos.y;
 		}
 
-		m_top->SearchRect(array, nePos, width - curwidth, eheight, mask);
+		top->SearchRect(array, nePos, width - curwidth, eheight, mask);
 
 		if(eheight != height) {
 			MapPoint sePos  (0,0);
-			m_top->SearchRect(array, sePos, width - curwidth, height - eheight, mask);
+			top->SearchRect(array, sePos, width - curwidth, height - eheight, mask);
 		}
 	}
 
 	if(curheight != height) {
 		MapPoint swPos  (pos.x, 0);
-		m_top->SearchRect(array, swPos, width, height - curheight, mask);
+		top->SearchRect(array, swPos, width, height - curheight, mask);
 	}
 }
 
@@ -989,9 +1038,13 @@ QuadTree<T>::SearchRect(DynamicArray<T> &array, MapPoint pos, sint16 width, sint
 template <class T> void
 QuadTree<T>::BuildList(DynamicArray<T> & a_Array, uint32 mask) const
 {
-	if (m_top)
+	// Every plane, in plane order.
+	for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
 	{
-		m_top->BuildList(a_Array, mask);
+		if (m_top[plane])
+		{
+			m_top[plane]->BuildList(a_Array, mask);
+		}
 	}
 }
 
@@ -1001,13 +1054,20 @@ QuadTree<T>::GarbageCollector()
 	static bool collecting = false;
 	if(collecting)
 		return;
-	if(!m_top)
-		return;
 
 	if(m_degenerateCount > k_MAX_DEGENERATE_COUNT) {
 		collecting = true;
 		DynamicArray<T> rebuildList;
-		m_top->RemoveDegenerate(rebuildList);
+		// RemoveDegenerate may delete a plane's top node (RemoveTop), so each
+		// plane's slot is read afresh. Insert files each object back under the
+		// plane of its own position.
+		for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+		{
+			if (m_top[plane])
+			{
+				m_top[plane]->RemoveDegenerate(rebuildList);
+			}
+		}
 
 		for(sint32 i = 0; i < rebuildList.Num(); i++) {
 			Insert(rebuildList[i]);

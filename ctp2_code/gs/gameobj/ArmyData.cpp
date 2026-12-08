@@ -1518,7 +1518,8 @@ bool ArmyData::CheckActiveDefenders(MapPoint &pos, bool cargoPodCheck)
 		return false;
 
 	sint32 maxActiveDefenseRange = unitutil_MaxActiveDefenseRange();
-	MapPoint topleft(pos.x - maxActiveDefenseRange, pos.y);
+	// Keeps pos's plane: the unit tree searches the plane of the corner (DM-ENG-REQ-021).
+	MapPoint topleft(pos.x - maxActiveDefenseRange, pos.y, pos.z);
 
 	UnitDynamicArray possibleDefenders;
 	g_theUnitTree->SearchRect(possibleDefenders, topleft,

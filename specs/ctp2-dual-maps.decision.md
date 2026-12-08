@@ -126,7 +126,7 @@ After ADR-004 the world has one cell grid per plane, but each player's `Vision` 
 **Status:** Proposed
 **Date:** 2026-12-07
 **Decision owner:** AI, for the Dual Maps feature
-**Governs:** `ctp2-dual-maps.spec.md` (slice 4 section), `.specs/reqs/ctp2-dual-maps.rst` DM-ENG-REQ-020..025
+**Governs:** `ctp2-dual-maps.spec.md` (slice 4 section), `.specs/reqs/ctp2-dual-maps.rst` DM-ENG-REQ-020..026
 
 ## Context
 
@@ -149,9 +149,13 @@ Continents, choke points and the whole-map zone-of-control pass read plane 0 onl
 - `Vision`'s per-plane last-seen trees are now redundant (each holds one plane of a Plane-Tree). They stay until a refactor removes them; behaviour is the same either way.
 - A two-plane `CTP0069`/`CTP0070` save from an earlier build gets plane 1's continents on load. Its plane 1 choke points stay empty, because choke points are only computed at world creation.
 - A move that changes z must take the object out of its tree first, exactly as for x and y. That is Wave 5's contract.
+- `UnitData::Serialize` previously read four spell stat-buff fields from legacy records that do not contain them, shifting the subsequent unit fields. It now reads them only from version 68 or later and from in-memory archives (DM-ENG-REQ-026). Version 66 files written by this branch's own builds before slice 1 carry those fields and are unsupported because version 66 does not identify that layout.
+- The installed `AUTOSAVE2-Alexan` fixture contains the experimental PR469 SLIC layout, including `PR469_UniformTest` and the added boolean fields from commit `07216914b`, which is outside the supported legacy layout.
+- **CURRENT validation:** `AUTOSAVE-SunTz` loaded as `CTP0066`, saved as `CTP0070`, and reloaded with the same per-player counts and all 34 units found in the tree at their own positions; the Debug runs reported zero assertions. `AUTOSAVE-Wuraga` loaded with all 13 units found in the tree, but raised SLIC stack assertions. Assertion-free startup for that fixture remains **OPEN**.
 
 ## Rejected
 
+- Reading the spell stat buffs from every file and recovering a misread: version 66 has two layouts with no marker between them, so recovery would be a guess on unit data.
 - One tree per plane on the globals (`g_theUnitTree[plane]`): every one of the 16 calling files would pick the plane itself; rejected for the same reason as `m_vision[plane]` in ADR-005.
 - One tree with plane-filtered leaves: leaves would mix planes, and `RemoveAt` and `SearchRect` would need per-object filtering and partial leaf removal in six node functions.
 - A continent number space per plane: continent 3 on plane 0 and continent 3 on plane 1 would compare equal in `IsOnSameContinent`, and every per-continent table would need a plane index.

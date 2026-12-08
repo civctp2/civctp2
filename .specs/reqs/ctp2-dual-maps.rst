@@ -197,3 +197,10 @@ Derived from the slice 4 section of :doc:`../../specs/ctp2-dual-maps.spec` and A
    :tags: constraint, regression
 
    While a game has one plane, the system shall look up units and installations and number continents, choke points and zones of control as the format 70 build did, and it shall keep writing save format ``CTP0070``.
+
+.. req:: Read spell stat buffs only from files that hold them
+   :id: DM-ENG-REQ-026
+   :status: open
+   :tags: constraint, save
+
+   When the system loads a unit record from a save file of a version from 0 to 67, it shall read the record without the four spell stat-buff fields and set them to 0; it shall read them from files of version 68 or later and from in-memory archives.
