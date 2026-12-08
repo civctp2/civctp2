@@ -141,6 +141,7 @@ typedef struct {
 	dcst_t			uudp_secondary;		/* uudps_peer2_t; 2nd adr for each h */
 	handle_t		uudp_myHdl;			/* my handle */
 	handle_t		uudp_broadcastHdl;	/* broadcast handle */
+	sint32			lan;
 	sint32			uudp_rxWait;		/* should commRx wait when checking for packets */
 	addr_t			adr;				/* kludge city, commPlayerInfo returns a pointer to this */
 	uudps_peer2_t	adr2;				/* kludge city, take 2 */
@@ -266,6 +267,33 @@ gethostaddr(
 	return TRUE;
 }
 
+/* Ask the kernel which local IPv4 address it uses for LAN broadcasts.
+ * Connecting this temporary UDP socket does not send a packet.
+ */
+static sint32 getLanAddress(addr_t *address, uint16 port)
+{
+	sockaddr_in broadcast = {0};
+	sockaddr_in local = {0};
+	socklen_t length = sizeof(local);
+	int enable = 1;
+	int sock = socket(AF_INET, SOCK_DGRAM, 0);
+	sint32 found;
+
+	if (sock == SOCKET_ERROR)
+		return FALSE;
+
+	broadcast.sin_family = AF_INET;
+	broadcast.sin_addr.s_addr = htonl(INADDR_BROADCAST);
+	broadcast.sin_port = htons(port);
+	found = setsockopt(sock, SOL_SOCKET, SO_BROADCAST, &enable, sizeof(enable)) == 0
+		&& connect(sock, (const sockaddr *)&broadcast, sizeof(broadcast)) == 0
+		&& getsockname(sock, (sockaddr *)&local, &length) == 0;
+	close(sock);
+	if (found)
+		address->addr = local.sin_addr.s_addr;
+	return found;
+}
+
 /*-------------------------------------------------------------------------
  Allocate a comm structure and initialize it
 -------------------------------------------------------------------------*/
@@ -369,14 +397,10 @@ commInit(
 	}
 
 	/* Get requested port number */
+	comm->lan = (req->flags & comm_INIT_FLAGS_LAN) != 0;
 	port = req->portnum;
-#if 0
-	if(0 == port)		/* For backwards compatibility */
-		port = UUDP_SOCKET_DEFAULT;
-	else if(comm_PORT_ANY == port)
-#endif
-	if(comm_PORT_ANY == port)
-		port = UUDP_SOCKET_ANY;
+	if (port == comm_PORT_ANY)
+		port = comm->lan ? UUDP_SOCKET_DEFAULT : UUDP_SOCKET_ANY;
 
 	/* create the datagram socket */
 	comm->uudp_sock = socket(AF_INET, SOCK_DGRAM, 0);
@@ -442,7 +466,8 @@ commInit(
 	comm->uudp_broadcastHdl = dcstReplace(comm->uudp_handles, comm->uudp_broadcastHdl, &addr);
 
 	/* Assign and save handle for our address */
-	if (!gethostaddr(&addr)) {
+	if (!(comm->lan && !getenv("UUDP_HOSTNAME") && getLanAddress(&addr, port))
+		&& !gethostaddr(&addr)) {
 		DPRINT(("commInit: gethostaddr fail\n"));
 		close(comm->uudp_sock);
 		dcstDestroy(comm->uudp_handles);
@@ -518,6 +543,17 @@ comm_driverInfo_t uudp_commDriverInfo =
 	0
 };
 
+comm_driverInfo_t uudp_lanDriverInfo =
+{
+	comm_DRIVER_SIGNATURE,
+	sizeof(comm_driverInfo_t),
+	"TCP/IP LAN",
+	0x0100,
+	(comm_DRIVER_IS_VISIBLE | comm_DRIVER_IS_FAST
+	| comm_DRIVER_ALLOWS_GAMELIST | comm_DRIVER_JUMBO_PACKETS),
+	0
+};
+
 /*-------------------------------------------------------------------------
  Retrieve info about the communications driver.
  Return TRUE if info was retrieved.
@@ -529,14 +565,12 @@ commDriverInfo(
 	commDriverInfoResp_t*resp,
 	void *commPtr)				/* comm context */
 {
-	/* Protect against invalid arguments */
+	comm_t *comm = (comm_t *) commPtr;
 	(void) req;
-	(void) resp;
 	if (NULL == resp)
 		return FALSE;
 
-	/* copy the data */
-	resp->info = &uudp_commDriverInfo;
+	resp->info = (comm && comm->lan) ? &uudp_lanDriverInfo : &uudp_commDriverInfo;
 
 	/* Return status */
 	resp->status = comm_STATUS_OK;
