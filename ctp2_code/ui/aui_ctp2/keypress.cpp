@@ -1041,6 +1041,10 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 				             && portalArmy->CanPairedTowerTransfer(portalPaired);
 			}
 
+			DPRINTF(k_DBG_GAMESTATE, ("Plane key: myTurn=%d state=%d armyValid=%d pos=(%d,%d,%d) cross=%d\n",
+			        (int)isMyTurn, (int)portalState, (int)portalArmy.IsValid(),
+			        portalPos.x, portalPos.y, portalPos.z, (int)crossAtPortal));
+
 			if (crossAtPortal)
 			{
 				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_LaunchOrder,
