@@ -1133,6 +1133,8 @@ public:
 
 	bool TileIsCompletelyVisible(sint32 x, sint32 y)
 	{
+		if (!g_tiledMap || !g_radarMap)
+			return false;
 		RECT tempViewRect = g_tiledMap->GetMapViewRect();
 		g_radarMap->ComputeCenteredMap(centerMapPos, &tempViewRect);
 		return g_tiledMap->TileIsCompletelyVisible(x, y, &tempViewRect);
@@ -3141,6 +3143,9 @@ bool DirectorImpl::TileWillBeCompletelyVisible(sint32 x, sint32 y)
 {
 	if (m_latestCenterMap) {
 		return m_latestCenterMap->TileIsCompletelyVisible(x, y);
+	}
+	if (!g_tiledMap) {
+		return false;
 	}
 	return g_tiledMap->TileIsCompletelyVisible(x, y);
 }

@@ -198,3 +198,41 @@ description: 'Slice 4: unit and installation lookups, continents, choke points a
   - Given a unit on plane 1, When the engine searches around it for enemies, defenders or installations, Then it finds only objects on plane 1.
 - Each plane has its own continents.
   - Given a 2-plane game, When continents are numbered, Then each continent number names land or water on one plane only, and plane 0 keeps the numbers it had.
+
+---
+description: 'Wave 5: plane-aware pathfinding and atomic paired Tower transfer via revived CTP1 Space hooks'
+
+***definitions***
+
+- :Paired-Tower: is a pair of tiles at `(x, y, 0)` and `(x, y, 1)` (or explicitly linked Tower endpoints) that bridge plane 0 and plane 1 when both endpoints carry a Tower improvement or feature.
+- :Plane-Crossing-Step: is a single `Path` step emitted by `UnitAstar` when expanding a Paired-Tower tile (`GetMaxDir`), flipping `z` between plane 0 and plane 1 without changing `NOWHERE` (`8`).
+- :Atomic-Tower-Transfer: is an immediate (`0`-turn limbo) cross-plane army relocation modeled on `ArmyData::Reenter()`, updating world unit trees, vision, actors, and director state together or rejecting with zero state change.
+
+***implementation reqs***
+
+- Governing basis: Dual Maps plan Wave 5 (`.tmp/dual-maps/plan.md`), DM-REQ-04, DM-REQ-05, ADR-003, ADR-006, and ADR-007.
+- `_SMALL_MAPPOINTS` must stay defined and `WORLD_DIRECTION::NOWHERE` must stay `8`, so all 83 neighbor loops in AI/Goal/ctpai/agent remain 8-directional (ADR-003).
+- `UnitAstar::CanSpaceLaunch()` and `UnitAstar::CanSpaceLand()` (`unitastar.cpp:190-198`) must be revived to evaluate Tower/plane-transfer eligibility via `CellUnitList::CanSpaceLaunch()` / `CanSpaceLand()` (`cellunitlist.cpp:827-852`) or Planar Travel rules, rather than returning hardcoded `false`.
+- `UnitAstar::GetMaxDir(MapPoint &pos)` (`unitastar.cpp:903`) and `Astar::FindPath` (`astar.cpp:332-337`) must expand a Plane-Crossing-Step **only** when `pos` is a valid Paired-Tower tile and the army is eligible to cross; on all non-Tower tiles `GetMaxDir` must return `SOUTH` (`7`).
+- `Path` (`Path.cpp`, `Path.h`; adapting `Path::SpaceMove`, `Path::Next`, `Path::IncDir`, `Path::GetEnd`) must step across planes on a Plane-Crossing-Step (`z ^ 1` / paired Tower destination) while preserving `z` on all 8 planar directions.
+- Cross-plane transfer execution in `ArmyData` (adapting `ArmyData::Launch` / `ArmyData::Reenter` / `UNIT_ORDER_LAUNCH` or step-based `ExecuteMove`) must execute as a `0`-turn Atomic-Tower-Transfer:
+  1. Pre-check before mutating any unit: valid Paired-Tower destination, army eligibility, destination capacity (`g_theWorld->GetCell(dest)->GetNumUnits() <= k_MAX_ARMY_SIZE - m_nElements`), and no enemy/hostile guard blocking entry.
+  2. On rejection: return illegal/failed result and leave every unit's `m_pos`, `m_flags`, world tree membership, and vision unchanged.
+  3. On acceptance: remove units from source vision and `g_theWorld`, update `SetPosAndNothingElse(dest)`, insert into `g_theWorld` at `dest`, `AddUnitVision()`, `ResetPos()`, `FixActors(oldPos, m_pos)`, and `g_director->AddShow()`.
+- Network games remain 1-plane (ADR-004); `World::IsSpace` / `EnvIsSpace` remain superseded by `pos.z` and `World::GetNumPlanes()`.
+
+***test reqs***
+
+- Clean `/t:Rebuild` of both `Debug-SDL` (`ctp2-dbg.exe`) and `Final-SDL` (`ctp2.exe`) with zero error lines and both SHA-256 hashes recorded.
+- Same-plane path: an army on plane 0 or plane 1 paths normally without emitting any Plane-Crossing-Step.
+- Legal paired transfer: an eligible army on a Paired-Tower tile paths across planes and transfers atomically to the paired endpoint; unit tree (`g_theUnitTree`), `Vision`, and `m_pos` match the destination plane, and the source plane no longer holds the army.
+- Missing pair rejection: a Tower tile without a valid counterpart on the other plane neither expands a cross-plane edge in `UnitAstar` nor mutates unit state.
+- Ineligible unit rejection: an army failing `CanSpaceLaunch`/`CanSpaceLand` (or lacking Planar Travel when required) cannot path or transfer across planes; `m_pos` and `m_flags` remain unchanged.
+- Occupied/guarded endpoint rejection: a destination Tower at `k_MAX_ARMY_SIZE` or held by an enemy/guard rejects the transfer with zero partial unit movement.
+
+***functional specs***
+
+- Eligible armies travel between Arcanus and Myrror through paired Towers.
+  - Given an eligible army at a paired Tower on Arcanus with an open paired endpoint on Myrror, When ordered to cross or move to Myrror, Then the entire army moves atomically to the paired Tower on Myrror and reveals Myrror vision around the destination.
+- Illegal transfers never leave half-moved armies.
+  - Given an ineligible army, a missing Tower pair, or a full/enemy-held destination Tower, When a transfer is attempted, Then the transfer is rejected and every unit remains at its original plane and coordinates.

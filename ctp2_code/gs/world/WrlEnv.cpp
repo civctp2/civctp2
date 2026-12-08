@@ -52,6 +52,7 @@
 #include "net_info.h"
 #include "TerrImprove.h"
 #include "terrainutil.h"
+#include "gaiacontroller.h"
 #include "ResourceRecord.h"
 #include "MoveFlags.h"
 #include "Unit.h"
@@ -154,6 +155,32 @@ bool World::IsSpace(const sint32 x, const sint32 y) const
 	Assert(y < m_size.y);
 
 	return EnvIsSpace(m_map[x][y]->m_env);
+}
+
+bool World::IsTowerTile(const MapPoint &pos) const
+{
+	if (!pos.IsValid())
+		return false;
+
+	Cell *cell = GetCell(pos);
+	if (!cell)
+		return false;
+
+	if (cell->HasWormhole())
+		return true;
+
+	const sint32 towerIdx = GaiaController::TheTowerTileImpIndex();
+	return (towerIdx >= 0) && cell->HasTerrainImprovementOfType(towerIdx);
+}
+
+bool World::IsPairedTower(const MapPoint &pos, MapPoint &pairedPos) const
+{
+	if (m_numPlanes < 2 || !IsTowerTile(pos))
+		return false;
+
+	pairedPos.Set(pos.x, pos.y);
+	pairedPos.z = (pos.z == 0) ? 1 : 0;
+	return IsTowerTile(pairedPos);
 }
 
 bool World::EnvIsRiver(const uint32 env) const

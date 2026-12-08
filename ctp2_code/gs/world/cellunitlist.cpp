@@ -824,8 +824,16 @@ bool CellUnitList::CanBeCargoPodded() const
 	return true;
 }
 
+#ifdef _DEBUG
+bool g_debugWave5ForceSpaceEligible = false;
+#endif
+
 bool CellUnitList::CanSpaceLand() const
 {
+#ifdef _DEBUG
+    if (g_debugWave5ForceSpaceEligible)
+        return true;
+#endif
     for (sint32 i = 0; i < m_nElements; i++)
     {
 	  UnitRecord const * rec = m_array[i].GetDBRec();
@@ -840,6 +848,10 @@ bool CellUnitList::CanSpaceLand() const
 
 bool CellUnitList::CanSpaceLaunch() const
 {
+#ifdef _DEBUG
+    if (g_debugWave5ForceSpaceEligible)
+        return true;
+#endif
     for (sint32 i = 0; i < m_nElements; i++) {
 	  UnitRecord const * rec = m_array[i].GetDBRec();
         if (!(rec && rec->HasSpaceLaunch()))

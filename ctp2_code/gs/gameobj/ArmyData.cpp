@@ -4899,8 +4899,40 @@ bool ArmyData::CanLaunch() const
 	return false;
 }
 
+bool ArmyData::CanPairedTowerTransfer(const MapPoint &dest) const
+{
+	if (g_theWorld->GetNumPlanes() < 2)
+		return false;
+
+	MapPoint pairedPos;
+	if (!g_theWorld->IsPairedTower(m_pos, pairedPos) || pairedPos != dest)
+		return false;
+
+	if (!CanSpaceLaunch() || !CanSpaceLand())
+		return false;
+
+	CellUnitList * destArmy = g_theWorld->GetArmyPtr(dest);
+	if (destArmy && destArmy->GetOwner() != m_owner)
+		return false;
+
+	Cell * destCell = g_theWorld->GetCell(dest);
+	if (!destCell || destCell->GetNumUnits() > (k_MAX_ARMY_SIZE - m_nElements))
+		return false;
+
+	return true;
+}
+
 ORDER_RESULT ArmyData::Launch(Order *order)
 {
+	if (g_theWorld->GetNumPlanes() >= 2 && m_pos.z != order->m_point.z)
+	{
+		if (!CanPairedTowerTransfer(order->m_point))
+			return ORDER_RESULT_ILLEGAL;
+
+		MoveUnits(order->m_point);
+		return ORDER_RESULT_SUCCEEDED;
+	}
+
 	sint32 uindex;
 
 	if(!CanLaunch(uindex))

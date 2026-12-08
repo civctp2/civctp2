@@ -167,6 +167,7 @@ WORLD_DIRECTION MapPoint::GetOppsositeDirection(WORLD_DIRECTION const & directio
 		case SOUTHWEST:  return NORTHEAST;
 		case SOUTH:      return NORTH;
 		case NOWHERE:    return NOWHERE;
+		case PLANE_CROSSING: return PLANE_CROSSING;
 #if !defined(_SMALL_MAPPOINTS)
 		case DOWN:       return UP;
 		case UP:         return DOWN;
@@ -230,6 +231,10 @@ bool MapPoint::GetNeighborPosition
 	MapPoint &              pos
 ) const
 {
+	if (direction == PLANE_CROSSING)
+	{
+		return g_theWorld != NULL && g_theWorld->IsPairedTower(*this, pos);
+	}
 	OrthogonalPoint	point(*this);
 	Assert(point.IsValid());
 
@@ -280,6 +285,7 @@ WORLD_DIRECTION MapPoint::GetNeighborDirection(MapPoint const & neighbor) const
 	case  0:
 		if (-2 == diff.y)       return NORTH;
 		if ( 2 == diff.y)       return SOUTH;
+		if ( 0 == diff.y && z != neighbor.z) return PLANE_CROSSING;
 #if !defined(_SMALL_MAPPOINTS)
 		if ( 0 == diff.y)
 		{

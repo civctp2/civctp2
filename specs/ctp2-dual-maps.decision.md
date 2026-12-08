@@ -167,3 +167,38 @@ Continents, choke points and the whole-map zone-of-control pass read plane 0 onl
 - **Patterns:** select the plane inside the shared structure (ADR-005); `SwapWorkingPlane` for code that writes through two-coordinate access (ADR-004).
 - **Anti-patterns:** no `g_theUnitTree[plane]`; no `MapPoint(x, y)` corner built from a position that has a plane; no per-plane continent number space.
 - **Verification commands:** rebuild the Debug and Release pair; run the plane probe (tree separation, continents, choke points, zones of control); load a `CTP0066` and a `CTP0070` save, save, reload and compare unit counts.
+
+---
+
+# ADR-007: Revive dormant CTP1 Space hooks for Wave 5 pathing and atomic Tower transfer
+
+**Status:** Proposed
+**Date:** 2026-12-07
+**Decision owner:** AI, for the Dual Maps feature
+**Governs:** `ctp2-dual-maps.spec.md` (Wave 5 section), `UnitAstar`, `Path`, `ArmyData`
+
+## Context
+
+Waves 1–4 established `MapPoint.z`, per-plane `World` cell grids (`CTP0069`), per-plane `Vision` (`CTP0070`), per-plane `QuadTree` lookups, and `TiledMap::m_viewPlane` (`v` / `KEY_FUNCTION_TOGGLE_SPACE`). Wave 5 needs cross-plane pathfinding and atomic paired-Tower transfers. Rather than inventing a brand-new order, step encoding, and relocation pipeline from scratch, `civctp2` already contains dormant CTP1 Space-layer hooks:
+
+- `UnitAstar::CanSpaceLaunch()` / `CanSpaceLand()` (`unitastar.cpp:190-198`), currently stubbed `return false;`, paired with `CellUnitList::CanSpaceLaunch()` / `CanSpaceLand()` (`cellunitlist.cpp:827-852`).
+- `UnitAstar::GetMaxDir(MapPoint &pos)` (`unitastar.cpp:903`) and `Astar::FindPath` (`astar.cpp:332-337`), which loop `0 .. max_dir`.
+- `Path::SpaceMove(start, dest)` (`Path.cpp:424-431`).
+- `ArmyData::Launch` / `ArmyData::Reenter` / `UNIT_ORDER_LAUNCH` (`ArmyData.cpp:4918-5063`, `Order.cpp:105`), which already implement atomic world-tree, vision, actor, and director updates plus `k_MAX_ARMY_SIZE` capacity checks.
+
+## Decision
+
+1. **Keep `_SMALL_MAPPOINTS` defined and `NOWHERE == 8` (ADR-003).** Do not re-enable `#if !defined(_SMALL_MAPPOINTS)` in `directions.h` or `MapPoint.cpp`; all 83 AI/Goal loops stay 8-directional.
+2. **Revive `UnitAstar::CanSpaceLaunch/Land` and `GetMaxDir` for Tower tiles:** `UnitAstar::GetMaxDir(pos)` returns `SOUTH` (`7`) on normal tiles and expands a single cross-plane step (`PLANE_CROSSING`) only when `pos` is a valid Paired-Tower tile and the army is eligible.
+3. **Adapt `Path` (`SpaceMove` / `Next` / `IncDir` / `GetEnd`)** to step across planes on `PLANE_CROSSING` (`z ^ 1` / paired Tower destination).
+4. **Adapt `ArmyData::Launch` / `Reenter` for 0-turn Atomic-Tower-Transfer:** Reuse `Reenter()`'s atomic `RemoveUnit` / `SetPosAndNothingElse` / `InsertUnit` / `AddUnitVision` / `ResetPos` / `FixActors` / `AddShow` sequence with `0`-turn delay, paired-Tower validation, `k_MAX_ARMY_SIZE` check, and enemy/guard rejection.
+
+## Rejected
+
+- **Home-rolled Tower order and custom teleport:** Duplicates `ArmyData::Reenter()`'s tested atomic relocation and `CellUnitList::CanSpaceLaunch/Land` DB checks.
+- **Undefining `_SMALL_MAPPOINTS`:** Breaks 83 `NOWHERE` loops across AI and goal evaluation (ADR-003).
+
+## AI-Context
+
+- **Constraints:** `_SMALL_MAPPOINTS` stays defined; `NOWHERE == 8`; 0-turn limbo (no multi-turn space limbo); no partial transfer on error; 1-plane games unaffected.
+- **Verification commands:** `/t:Rebuild` `Debug-SDL` + `Final-SDL` pair-build; run Wave 5 probes (same-plane path, legal paired transfer, missing pair, ineligible unit, occupied/guarded endpoint).

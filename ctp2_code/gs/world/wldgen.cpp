@@ -232,6 +232,13 @@ sint32 World::PlaneCountForNewGame()
 		return 1;
 	}
 
+#ifdef _DEBUG
+	if (getenv("CTP2_WAVE5_PROBE"))
+	{
+		return k_MAX_MAP_PLANES;
+	}
+#endif
+
 	sint32 const planes = g_theConstDB->Get(0)->GetMapPlanes();
 	return std::max<sint32>(1, std::min<sint32>(k_MAX_MAP_PLANES, planes));
 }

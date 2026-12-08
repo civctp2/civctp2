@@ -418,6 +418,7 @@ public:
     bool CanLaunch(sint32 &uindex) const;
     bool CanLaunch() const;
     ORDER_RESULT Launch(Order *order);
+    bool CanPairedTowerTransfer(const MapPoint &dest) const;
     void SetReentry(sint32 turns, MapPoint &pos);
     void Reenter();
 

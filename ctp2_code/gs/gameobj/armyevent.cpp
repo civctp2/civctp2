@@ -740,6 +740,9 @@ STDEHANDLER(ArmyMoveEvent)
 		return GEV_HD_Continue;
 
 	ArmyData *  armyData    = army.AccessData();
+	if (dir == PLANE_CROSSING && !armyData->CanPairedTowerTransfer(newPos))
+		return GEV_HD_Continue;
+
 	if (armyData->CheckSpecialUnitMove(newPos)) {
 		return GEV_HD_Continue;
 	}
