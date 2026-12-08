@@ -102,7 +102,7 @@ OrderInfo g_orderInfo[] = {
 	{UNIT_ORDER_UNLOAD_SELECTED_STACK,      "ORDER_UNLOAD_SELECTED_STACK",      0, 0, 0, 0, NULL}, // 54
 	{UNIT_ORDER_ADD_EVENT,                  "ORDER_ADD_EVENT",                  0, 0, 0, 0, NULL}, // 55
 	{UNIT_ORDER_SETTLE,                     "ORDER_SETTLE",                     0, 0, 0, 0, NULL}, // 56
-	{UNIT_ORDER_LAUNCH,                     "ORDER_LAUNCH",                     0, 0, 0, 0, NULL}, // 57
+	{UNIT_ORDER_LAUNCH,                     "ORDER_SPACE_LAUNCH",               0, 0, 0, 0, NULL}, // 57
 	{UNIT_ORDER_TARGET,                     "ORDER_TARGET",                     0, 0, 0, 0, NULL}, // 58
 	{UNIT_ORDER_CLEAR_TARGET,               "ORDER_CLEAR_TARGET",               0, 0, 0, 0, NULL}, // 59
 	{UNIT_ORDER_PLAGUE,                     "ORDER_PLAGUE",                     0, 0, 0, 0, NULL}, // 60
