@@ -4928,8 +4928,7 @@ bool ArmyData::CanPairedTowerTransfer(const MapPoint &dest) const
 
 ORDER_RESULT ArmyData::Launch(Order *order)
 {
-	DPRINTF(k_DBG_GAMESTATE, ("Launch order: army 0x%lx at (%d,%d,%d) to (%d,%d,%d), planes=%d
-",
+	DPRINTF(k_DBG_GAMESTATE, ("Launch order: army 0x%lx at (%d,%d,%d) to (%d,%d,%d), planes=%d\n",
 	        (uint32)m_id, m_pos.x, m_pos.y, m_pos.z,
 	        order->m_point.x, order->m_point.y, order->m_point.z, (int)g_theWorld->GetNumPlanes()));
 	if (g_theWorld->GetNumPlanes() >= 2 && m_pos.z != order->m_point.z)
@@ -9974,8 +9973,7 @@ bool ArmyData::CanInvestigateCity( double &chance, double &eliteChance) const
 //----------------------------------------------------------------------------
 bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 {
-	DPRINTF(k_DBG_GAMESTATE, ("Special order %d entered for army 0x%lx
-", (int)order->m_order, (uint32)m_id));
+	DPRINTF(k_DBG_GAMESTATE, ("Special order %d entered for army 0x%lx\n", (int)order->m_order, (uint32)m_id));
 	keepGoing = true;
 
 	Assert(order->m_order < UNIT_ORDER_MAX);
