@@ -149,3 +149,51 @@ Derived from the slice 3 section of :doc:`../../specs/ctp2-dual-maps.spec` and A
    :tags: constraint, regression
 
    While a game has one plane, the system shall update, save and load vision as the format 69 build did, apart from the version number and the plane-count field.
+
+Dual Maps Requirements: lookups and continents per plane
+--------------------------------------------------------
+
+Derived from the slice 4 section of :doc:`../../specs/ctp2-dual-maps.spec` and ADR-006 in
+:doc:`../../specs/ctp2-dual-maps.decision`. Governing basis: scenario requirements DM-REQ-04 and DM-REQ-06.
+
+.. req:: File units and installations per plane
+   :id: DM-ENG-REQ-020
+   :status: open
+   :tags: functional, map
+
+   The system shall file each unit and installation in the unit or installation tree under the plane of its own position, and when it looks up, counts, removes or searches objects at or around a position it shall read only that position's plane.
+
+.. req:: Keep the plane in search corners
+   :id: DM-ENG-REQ-021
+   :status: open
+   :tags: functional, map
+
+   When the system builds the corner of a tree search from another position, it shall keep that position's plane.
+
+.. req:: Number continents of every plane in one space
+   :id: DM-ENG-REQ-022
+   :status: open
+   :tags: functional, map
+
+   When the system numbers continents it shall number every plane, plane 0 first and each further plane continuing the count, so that no continent number names cells on two planes and plane 0's numbers equal those of numbering plane 0 alone.
+
+.. req:: Compute choke points and zones of control on every plane
+   :id: DM-ENG-REQ-023
+   :status: open
+   :tags: functional, map
+
+   When the system computes choke points or recalculates all zones of control, it shall do so for every plane from that plane's own cells.
+
+.. req:: Number only generated planes during world creation
+   :id: DM-ENG-REQ-024
+   :status: open
+   :tags: constraint, map
+
+   While world creation picks starting positions, the system shall number continents and choke points of plane 0 only; after it generates the further planes it shall number every plane.
+
+.. req:: Leave single-plane lookups and the save format unchanged
+   :id: DM-ENG-REQ-025
+   :status: open
+   :tags: constraint, regression
+
+   While a game has one plane, the system shall look up units and installations and number continents, choke points and zones of control as the format 70 build did, and it shall keep writing save format ``CTP0070``.

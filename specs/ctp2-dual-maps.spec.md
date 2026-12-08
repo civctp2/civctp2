@@ -123,3 +123,42 @@ description: 'Slice 3: one visibility grid and one last-seen tree per plane, sav
 - Each plane is explored separately.
   - Given a 2-plane game, When a unit reveals tiles on Myrror, Then the player's Arcanus map at the same x and y stays unexplored.
   - Given a 2-plane game, When it is saved and loaded, Then each plane's explored and last-seen tiles come back on their own plane.
+
+---
+description: 'Slice 4: unit and installation lookups, continents, choke points and zones of control per plane; no save-format change'
+
+***definitions***
+
+- :Plane-Tree: is a `QuadTree` (the unit tree, the installation tree, a last-seen tree) that holds one top node per plane. An object is filed under the plane of its own position, and a lookup at a position or a search around a position reads only that position's plane.
+- :Continent-Number-Space: is the one set of continent numbers a world uses. Plane 0 is numbered first and every further plane continues the count, so a continent number names one continent on one plane.
+
+***implementation reqs***
+
+- Governing basis: Dual Maps plan Wave 3 slice 4, design `.specs/design/ctp2-dual-maps-design.md` (DM-REQ-04 owner row), ADR-006. Scenario requirements DM-REQ-04 and DM-REQ-06.
+- `QuadTree<T>` must hold one top node per plane, `k_MAX_MAP_PLANES` in all. `Insert` and `Remove` must use the plane of the object's own position. `GetAt`, `GetCount`, `RemoveAt` and `SearchRect` must read only the plane of the position they are given, including the parts of a search that wrap the map edge. `BuildList`, `Clear` and `GarbageCollector` must cover every plane.
+- `k_MAX_MAP_PLANES` must be defined in `MapPoint.h`, beside the plane coordinate it bounds, so the tree template can size its planes without including `World.h`.
+- Callers that build a search corner from another position must keep that position's plane (`ArmyData::CheckActiveDefenders`, the vision search in `terrainutil.cpp`).
+- `World::NumberContinents()` must number every plane in one Continent-Number-Space, plane by plane in plane order. Continent sizes and the land-next-to-water tables must cover every plane. Plane 0's numbers must equal those of numbering plane 0 alone.
+- `World::CalcChokePoints()` must compute the choke points of every plane from that plane's terrain only.
+- While world creation picks starting positions it must number continents and choke points of plane 0 only, because the planes above 0 are not generated yet. After those planes are generated it must number continents and choke points of every plane.
+- `World::RecalculateZOC()` must clear and rebuild zones of control on every plane.
+- The save format does not change. The trees are rebuilt from units and installations on load, continents are renumbered on every game load, and choke points and zones of control are already stored in each plane's cells (format 69). The save version stays `CTP0070`.
+- With a Plane-Count of 1, unit and installation lookups, continent numbers, choke points, zones of control, saves and loads must be as before this slice.
+- Out of scope: removing `Vision`'s per-plane last-seen trees (now redundant, since each is a Plane-Tree that holds one plane); AI map analysis and goals on planes above 0; `WorldDistance` searches above plane 0; rendering or selecting a plane; cross-plane movement (a move that changes z must take the object out of its tree before the change, as for x and y today); network sync of planes above 0.
+
+***test reqs***
+
+- Rebuild both executables from clean (a header changes) with zero error lines.
+- Tree separation: in a `QuadTree` of test objects with one object at (x, y, 0) and one at (x, y, 1), for three positions (one at a map corner): at each position `GetCount` is 1 per plane and `GetAt` lists only that plane's object; a radius-2 `SearchRect` around (x, y, 1), including one that wraps the map edge, returns only plane-1 objects; `RemoveAt(x, y, 1)` leaves the plane-0 object; `BuildList` lists both planes; `Clear` empties both.
+- Continents: in a 2-plane world every cell of both planes has a valid continent number, no continent number occurs on both planes, the land and water sizes sum to the cells of both planes, and plane 0's numbers equal those of numbering plane 0 alone.
+- Choke points: in a 2-plane world plane 1 has choke points, and recomputing every plane leaves plane 0's unchanged.
+- Zones of control: `RecalculateZOC()` clears a zone-of-control value set on plane 1.
+- Saves: a `CTP0066` save and a `CTP0070` save load in the new build; saving the loaded game writes `CTP0070`, and reloading that file gives the same per-player unit count and the same unit-tree count as the first load.
+
+***functional specs***
+
+- Stacks on two planes at the same x and y stay separate.
+  - Given a 2-plane game with a stack at (x, y) on each plane, When the engine looks up units or installations at (x, y) on plane 1, Then it finds only plane 1's.
+  - Given a unit on plane 1, When the engine searches around it for enemies, defenders or installations, Then it finds only objects on plane 1.
+- Each plane has its own continents.
+  - Given a 2-plane game, When continents are numbered, Then each continent number names land or water on one plane only, and plane 0 keeps the numbers it had.

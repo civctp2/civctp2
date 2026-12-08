@@ -118,3 +118,48 @@ After ADR-004 the world has one cell grid per plane, but each player's `Vision` 
 - **Patterns:** `g_saveFileVersion >= k_SAVE_VERSION_PLANE_VISION` gate, as `k_SAVE_VERSION_PLANE_GRIDS`.
 - **Anti-patterns:** no `m_vision[plane]` on `Player`; no plane-agnostic last-seen lookup.
 - **Verification commands:** build the Debug and Release pair; run the plane probe (vision separation, last-seen, round trip, legacy layout).
+
+---
+
+# ADR-006: The tree template files objects per plane; continents share one number space across planes
+
+**Status:** Proposed
+**Date:** 2026-12-07
+**Decision owner:** AI, for the Dual Maps feature
+**Governs:** `ctp2-dual-maps.spec.md` (slice 4 section), `.specs/reqs/ctp2-dual-maps.rst` DM-ENG-REQ-020..025
+
+## Context
+
+After ADR-005 cells and vision are per plane, but the unit tree (`g_theUnitTree`) and the installation tree (`g_theInstallationTree`) are one `QuadTree` on x and y. A leaf files every object with the same x and y together (`QuadTreeNode::AddObject`), so `GetCount` and `RemoveAt` at (x, y) count and remove both planes' objects, and `SearchRect` returns both planes' units around a position. 16 files call the two trees; two build a search corner from x and y alone and drop the plane (`ArmyData.cpp:1537`, `terrainutil.cpp:532`).
+
+Continents, choke points and the whole-map zone-of-control pass read plane 0 only. `NumberContinents` is called on every game load (`gameinit.cpp:1516`), on city founding and on terrain change; choke points only at world creation; `RecalculateZOC()` on load. All continent helpers read cells through a `MapPoint` and grow through same-plane neighbours; the choke-point helpers write cells through two-coordinate `AccessCell(x, y)`.
+
+## Decision
+
+1. `QuadTree<T>` holds `m_top[k_MAX_MAP_PLANES]`. An insert or remove uses the plane of the object's own position; a point lookup or a rectangle search uses the plane of the given position, chosen once before the search splits at the map edge. Whole-tree operations loop over every plane. Callers do not change, as in ADR-005; the two callers that dropped the plane keep it.
+2. `k_MAX_MAP_PLANES` moves from `World.h` to `MapPoint.h`.
+3. Continents of all planes share one number space: the counters reset once, plane 0 is numbered first, and each further plane continues the count. The size and neighbour tables stay single arrays indexed by that number, so `IsOnSameContinent`, `LandShareWater` and every per-continent AI table keep working and never match a continent on another plane.
+4. Choke points are computed per plane by making each further plane the working plane (ADR-004's `SwapWorkingPlane`), because the helpers write through two-coordinate access.
+5. World creation numbers plane 0 alone while it picks starting positions, then numbers every plane once the further planes are generated. Unnumbered planes hold blank cells, which have no continent.
+6. No save-format change. No new state is stored, and the stored continent counters are recomputed on load.
+
+## Consequences
+
+- One-plane games file, find and number exactly as before: every loop runs once with z = 0.
+- `Vision`'s per-plane last-seen trees are now redundant (each holds one plane of a Plane-Tree). They stay until a refactor removes them; behaviour is the same either way.
+- A two-plane `CTP0069`/`CTP0070` save from an earlier build gets plane 1's continents on load. Its plane 1 choke points stay empty, because choke points are only computed at world creation.
+- A move that changes z must take the object out of its tree first, exactly as for x and y. That is Wave 5's contract.
+
+## Rejected
+
+- One tree per plane on the globals (`g_theUnitTree[plane]`): every one of the 16 calling files would pick the plane itself; rejected for the same reason as `m_vision[plane]` in ADR-005.
+- One tree with plane-filtered leaves: leaves would mix planes, and `RemoveAt` and `SearchRect` would need per-object filtering and partial leaf removal in six node functions.
+- A continent number space per plane: continent 3 on plane 0 and continent 3 on plane 1 would compare equal in `IsOnSameContinent`, and every per-continent table would need a plane index.
+- Numbering continents of every plane inside the start-position loop: plane 1 is still blank there, and a blank cell is neither land nor water, which trips `GetContinent`'s numbering assertion.
+
+## AI-Context
+
+- **Constraints:** single-plane lookups, continent numbers and choke points unchanged; no save-format change; network games one plane.
+- **Patterns:** select the plane inside the shared structure (ADR-005); `SwapWorkingPlane` for code that writes through two-coordinate access (ADR-004).
+- **Anti-patterns:** no `g_theUnitTree[plane]`; no `MapPoint(x, y)` corner built from a position that has a plane; no per-plane continent number space.
+- **Verification commands:** rebuild the Debug and Release pair; run the plane probe (tree separation, continents, choke points, zones of control); load a `CTP0066` and a `CTP0070` save, save, reload and compare unit counts.

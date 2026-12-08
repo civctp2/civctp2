@@ -26,7 +26,7 @@ plane count, or every base game would get two planes.
 | Create two planes on a new MoM game (DM-REQ-01) | `World(mapSize, xw, yw, numPlanes)`; `World::CreateTheWorld` generates every plane above 0; plane count from `Const.txt` `MAP_PLANES` (default 1); network games keep 1 | Wave 3, slice 2 (this change) | 2-plane world: both planes hold generated land; same x,y on two planes are different cells |
 | Show the selected plane (DM-REQ-02) | one view plane read by `TiledMap` and `RadarMap`; picking builds positions with that plane | Wave 4 | paired 800x600 captures of the two planes differ; army positions unchanged by a view switch |
 | Separate exploration per plane (DM-REQ-03) | `Vision` keeps one explored/visible grid per plane, selected by position z inside `Vision`/`Player::IsVisible`/`IsExplored` | Wave 3, slice 3 | unit on plane 1 reveals nothing at the same x,y on plane 0 |
-| Plane is part of a unit's location (DM-REQ-04) | `UnitData::m_pos.z` (slice 1); unit and installation quad trees one per plane; `Astar` neighbours keep z (slice 1) and cells route by z (this change) | Wave 3, slice 4; Wave 5 | same x,y on two planes hold two separate stacks; same-plane path never leaves its plane |
+| Plane is part of a unit's location (DM-REQ-04) | `UnitData::m_pos.z` (slice 1); cells route by z (slice 2); `QuadTree` holds one top node per plane, so the unit and installation trees file and search by z, and continents of all planes share one number space (slice 4, ADR-006); `Astar` neighbours keep z (slice 1) | Wave 3, slice 4; Wave 5 | same x,y on two planes hold two separate stacks (tree probe, slice 4); same-plane path never leaves its plane (Wave 5) |
 | Cross-plane travel (DM-REQ-05) | see "Cross-plane travel" below; one move transaction that sets x, y and z together in `ArmyData` | Wave 5 | legal Tower step succeeds; missing Tower, ineligible unit, guarded or full destination leave every unit unchanged |
 | Both planes survive save and load (DM-REQ-06) | `World::Serialize` plane block (format 69, this change); `Vision` plane block and tree rebuild in their slices | each slice that adds plane state | round trip of a 2-plane game; legacy 66/68 loads consume exactly the stored bytes |
 | No claim from data alone (DM-REQ-07) | acceptance rule | Wave 6 | built executable path and hash recorded with the gameplay journey |
@@ -64,7 +64,7 @@ header, and must keep every older version loading byte-exact (the consumed == le
 | 68 | plane coordinate in every `MapPoint` | Wave 3 slice 1 (`e459afcf8`, `b3e4b3d1c`) |
 | 69 | plane count after the world size, then tile info and cells per plane | Wave 3 slice 2 (this change) |
 | 70 | plane count after the vision header, one vision grid per plane; last-seen cells keep one list, filed by their own plane (ADR-005) | Wave 3 slice 3 |
-| later | per-plane continent tables | Wave 3 slice 4 onward |
+| 70 (unchanged) | nothing: per-plane trees are rebuilt on load, continents of every plane are renumbered on load, choke points and zones of control already live in each plane's cells (ADR-006) | Wave 3 slice 4 |
 
 Map files: `CTPMAP69` is the current header; `CTPMAP68` reads as 68 and `CTPMAP__` as 66.
 
