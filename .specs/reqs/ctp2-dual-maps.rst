@@ -217,7 +217,7 @@ Derived from the slice 4 section of :doc:`../../specs/ctp2-dual-maps.spec` and A
    :status: open
    :tags: functional, movement
 
-   While an army stands on a plane portal whose paired tile is free of another owner's army and has room for it, the system shall allow the army to cross to the paired tile although its units lack the space-launch and space-land flags, and shall spend the army's movement points as any tower transfer does.
+   While an army stands on a plane portal whose paired tile is free of another owner's army and has room for it, the system shall allow the army to cross to the paired tile although its units lack the space-launch and space-land flags, and shall leave the army's movement points unchanged, so that it can cross straight back (a tower transfer keeps spending them all).
 
 .. req:: Cross at a portal with the plane key
    :id: DM-ENG-REQ-029
