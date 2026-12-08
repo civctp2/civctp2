@@ -225,3 +225,10 @@ Derived from the slice 4 section of :doc:`../../specs/ctp2-dual-maps.spec` and A
    :tags: functional, ui
 
    When the player presses the plane key while the selected army stands on a plane portal, the system shall cross the army to the paired tile and show that plane; when no selected army stands on a portal, the plane key shall only switch the viewed plane, as before.
+
+.. req:: Place start portals on every plane
+   :id: DM-ENG-REQ-030
+   :status: open
+   :tags: functional, map
+
+   When the system places the starting units of a player, it shall place every terrain improvement flagged as plane portal and placed at start on each plane at the x and y of that player's start position, owned by that player and finished, and the placement shall cost the player no materials.

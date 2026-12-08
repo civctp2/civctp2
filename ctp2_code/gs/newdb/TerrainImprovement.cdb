@@ -162,6 +162,7 @@ TerrainImprovement {
 		Bit NextToUrban
 		Bit(Float) HealRate                 //Unit HealRate on this improvement
 		Bit IsPlanePortal                   // Same x,y tile on another plane pairs with this one; any army crosses here (DM-ENG-REQ-027)
+		Bit PlacedAtStart                   // With IsPlanePortal: the game places this improvement on every plane at each start position (DM-ENG-REQ-030)
 
 	}
 
