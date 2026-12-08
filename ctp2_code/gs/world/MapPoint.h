@@ -73,6 +73,12 @@ struct	TileUtility;
 
 uint32 MapPoint_MapPoint_GetVersion(void);
 
+// Most map planes a world can hold (ReMoM NUM_PLANES: Arcanus and Myrror), so
+// a valid plane coordinate z is 0 .. k_MAX_MAP_PLANES - 1. Defined here, beside
+// the coordinate, so structures sized per plane need not include World.h.
+// Spec: specs/ctp2-dual-maps.spec.md slices 2 and 4, ADR-004, ADR-006.
+#define k_MAX_MAP_PLANES 2
+
 //----------------------------------------------------------------------------
 // Class declarations
 //----------------------------------------------------------------------------
