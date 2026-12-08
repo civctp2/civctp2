@@ -552,6 +552,7 @@ Anim * UnitActor::CreateAnim(UNITACTION action) const
 
 void UnitActor::Draw(const RECT & paintRect)
 {
+	if (GetMapPos().z != g_tiledMap->GetViewPlane()) return;
 	if (GetUnitVisibility() & (1 << g_selected_item->GetVisiblePlayer()))
 	{
 		sint32 tileX;
@@ -778,6 +779,7 @@ void UnitActor::DrawForceField(sint32 nudgeX, sint32 nudgeY, bool fogged) const
 
 bool UnitActor::Draw(bool fogged)
 {
+	if (GetMapPos().z != g_tiledMap->GetViewPlane()) return false;
 	if (m_hidden) {
 		return false;
 	}

@@ -203,9 +203,7 @@ namespace
             KEY_FUNCTION_ENTER_COMMAND,
             KEY_FUNCTION_ENTER_COMMAND_ALTERNATE,
 #endif
-#if 0 // Old CTP1 functions
             KEY_FUNCTION_TOGGLE_SPACE,
-#endif
         };
     TabDescriptor const TAB_MAP
         ("Map", sizeof(MAP_FUNCTION) / sizeof(MAP_FUNCTION[0]));
@@ -600,7 +598,7 @@ AUI_ERRCODE KeyListItem::InitCommonLdl(sint32 index, uint32 keycode, const MBCHA
 	MBCHAR			block[ k_AUI_LDL_MAXBLOCK + 1 ];
 	AUI_ERRCODE		retval;
 
-	m_name = s_strings->GetString(index);
+	m_name = s_strings->GetString(index == KEY_FUNCTION_TOGGLE_SPACE ? 94 : index);
 	m_index = index;
 	m_keycode = keycode;
 
