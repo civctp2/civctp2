@@ -161,6 +161,7 @@ TerrainImprovement {
 		Bit Obstacle                        // FU makes cell impassable
 		Bit NextToUrban
 		Bit(Float) HealRate                 //Unit HealRate on this improvement
+		Bit IsPlanePortal                   // Same x,y tile on another plane pairs with this one; any army crosses here (DM-ENG-REQ-027)
 
 	}
 
