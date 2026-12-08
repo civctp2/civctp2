@@ -138,6 +138,7 @@ extern bool g_debugWave5ForceSpaceEligible;
 #include "StrDB.h"
 #include "TerrainRecord.h"
 #include "TerrImprovePool.h"
+#include "TerrainImprovementRecord.h"
 #include "thronedb.h"
 #include "tiledmap.h"
 #include "TopTen.h"
@@ -401,6 +402,43 @@ void CreateInitialHuman
 	NewTurnCount::SetStopPlayer(index);
 }
 
+//----------------------------------------------------------------------------
+//
+// Name       : PlacePlanePortals
+//
+// Description: Places every tile improvement that is flagged IsPlanePortal and
+//              PlacedAtStart on each plane at one start position
+//              (DM-ENG-REQ-030).
+//
+// Parameters : owner : the player the start position belongs to
+//              start : the start position; its plane is ignored
+//
+// Globals    : g_theTerrainImprovementDB, g_theWorld
+//
+// Returns    : -
+//
+// Remark(s)  : Needs the same x and y on every plane, which is what pairs the
+//              portal tiles (World::IsPairedTower). A single-plane game
+//              places one portal that pairs with nothing.
+//
+//----------------------------------------------------------------------------
+void PlacePlanePortals(Player * owner, MapPoint const & start)
+{
+	for (sint32 type = 0; type < g_theTerrainImprovementDB->NumRecords(); ++type)
+	{
+		TerrainImprovementRecord::Effect const * effect =
+			g_theTerrainImprovementDB->Get(type)->GetEffectPtr();
+		if (!effect || !effect->GetIsPlanePortal() || !effect->GetPlacedAtStart())
+			continue;
+
+		for (sint32 plane = 0; plane < g_theWorld->GetNumPlanes(); ++plane)
+		{
+			MapPoint const portalPos(start.x, start.y, plane);
+			owner->CreateSpecialImprovement(type, portalPos, 0);
+		}
+	}
+}
+
 }; // namespace
 
 //----------------------------------------------------------------------------
@@ -497,6 +535,8 @@ sint32 gameinit_PlaceInitalUnits(sint32 nPlayers, MapPoint player_start_list[k_M
 			id =  g_player[i]->CreateUnit(settler, player_start_list[which], Unit(),
 										  FALSE, CAUSE_NEW_ARMY_INITIAL);
 		}
+
+		PlacePlanePortals(g_player[i], player_start_list[which]);
 
 #ifdef _DEBUG
 		sint32 age;
