@@ -329,6 +329,8 @@ str_code_CantInitiateDiplomacyNow "Ihr könnt kein neues Gesuch absenden, solange
 
 # Status text for minimize button on radar map
 STATUSBAR_MINIMAP_MINIMIZE "Fenster minimieren"
+STATUSBAR_MINIMAP_ZOOM_OUT "Zoom the map out"
+STATUSBAR_MINIMAP_ZOOM_IN "Zoom the map in"
 str_player_choice "Spielerauswahl"
 
 # Entry on right click menu for the cargo view
