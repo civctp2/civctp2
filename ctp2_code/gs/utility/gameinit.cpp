@@ -440,6 +440,12 @@ void PlacePlanePortals(Player * owner, MapPoint const & start)
 		for (sint32 plane = 0; plane < g_theWorld->GetNumPlanes(); ++plane)
 		{
 			MapPoint const portalPos(start.x, start.y, plane);
+			if (plane != start.z)
+			{
+				// The portal tile takes the terrain of its twin, so a crossing
+				// never lands on open water (DM-ENG-REQ-030).
+				g_theWorld->GetCell(portalPos)->SetTerrain(g_theWorld->GetCell(start)->GetTerrainType());
+			}
 			owner->CreateSpecialImprovement(type, portalPos, 0);
 		}
 	}
