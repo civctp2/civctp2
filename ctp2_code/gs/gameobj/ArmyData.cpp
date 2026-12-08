@@ -4931,10 +4931,17 @@ ORDER_RESULT ArmyData::Launch(Order *order)
 	if (g_theWorld->GetNumPlanes() >= 2 && m_pos.z != order->m_point.z)
 	{
 		if (!CanPairedTowerTransfer(order->m_point))
+		{
+			DPRINTF(k_DBG_GAMESTATE, ("Plane crossing refused: army 0x%lx at (%d,%d,%d) to (%d,%d,%d)\n",
+			        (uint32)m_id, m_pos.x, m_pos.y, m_pos.z,
+			        order->m_point.x, order->m_point.y, order->m_point.z));
 			return ORDER_RESULT_ILLEGAL;
+		}
 
 		MoveActors(order->m_point, true);
 		MoveUnits(order->m_point);
+		DPRINTF(k_DBG_GAMESTATE, ("Plane crossing done: army 0x%lx now at (%d,%d,%d)\n",
+		        (uint32)m_id, m_pos.x, m_pos.y, m_pos.z));
 		return ORDER_RESULT_SUCCEEDED;
 	}
 
