@@ -3979,8 +3979,14 @@ bool Goal::IsCurrentlyUnavailable() const
 		&& army.GetOwner() != m_playerId)
 			return false;
 
-		if(Is_Satisfied() && ArmiesAtGoal())
-			return true;
+		// Don't report a satisfied-and-held chokepoint as unavailable:
+		// IsCurrentlyUnavailable() feeds IsTotallyComplete(), which makes
+		// Execute_Task() return GOAL_COMPLETE and release the agents
+		// holding the position - tearing down the very garrison that just
+		// got established there. A chokepoint is a position to be held,
+		// like GOAL_DEFEND/GOAL_GARRISON; Is_Satisfied() alone (checked
+		// separately in Commit_Agent) already stops recruiting more units
+		// once enough are committed, without disbanding the ones in place.
 	}
 
 	if(order_record->GetUnitPretest_CanInciteRevolution())
