@@ -8,10 +8,10 @@ description: 'Wave 4: display, navigate, and pick tiles on one selected plane'
 ***implementation reqs***
 
 - Governing basis is Dual Maps plan Wave 4 and DM-REQ-02 in the Wave 2 design. Visibility and entity positions follow DM-REQ-03 and DM-REQ-04.
-- The map view must own one transient :View-Plane: in the range 0 through the current world's plane count minus one. It must start at 0 for every new or loaded game. The save format remains `CTP0070`.
+- The map view must own one transient :View-Plane: in the range 0 through the current world's plane count minus one. It must start at 0 for every new or loaded game. The view plane is not saved.
 - When the player invokes the remappable switch-plane action during play, the view must cycle to the next plane and wrap at the end. The default key is lowercase `v` when that key is free. Existing key assignments must be preserved.
 - If a requested plane is invalid or already active, then the view must keep its state. In a one-plane game, switching must leave the camera, selection and display as they were.
-- When the plane changes, the camera must retain its horizontal position and zoom. The UI must clear off-plane selection and stale tile highlights and route previews before showing the destination plane.
+- When the plane changes, the camera must retain its horizontal position and zoom. The UI must clear off-plane selection and stale tile highlights and route previews before showing the destination plane. A selected army already on the destination plane remains selected and its unit panel remains populated.
 - While a plane is displayed, the renderer and minimap must read terrain, exploration, fog and last-seen data from that plane. They must draw only units, cities and other position-bound overlays belonging to that plane.
 - When a screen or minimap pixel resolves to a map tile, the resulting position must carry the :View-Plane:. When an off-plane entity requests camera focus, it must leave the active view unchanged.
 - When the view switches, the simulation must retain every army and unit position, including its plane. Cross-plane travel and Tower rules belong to Wave 5.
@@ -218,13 +218,17 @@ description: 'Wave 5: plane-aware pathfinding and atomic paired Tower transfer v
 - Cross-plane transfer execution in `ArmyData` (adapting `ArmyData::Launch` / `ArmyData::Reenter` / `UNIT_ORDER_LAUNCH` or step-based `ExecuteMove`) must execute as a `0`-turn Atomic-Tower-Transfer:
   1. Pre-check before mutating any unit: valid Paired-Tower destination, army eligibility, destination capacity (`g_theWorld->GetCell(dest)->GetNumUnits() <= k_MAX_ARMY_SIZE - m_nElements`), and no enemy/hostile guard blocking entry.
   2. On rejection: return illegal/failed result and leave every unit's `m_pos`, `m_flags`, world tree membership, and vision unchanged.
-  3. On acceptance: remove units from source vision and `g_theWorld`, update `SetPosAndNothingElse(dest)`, insert into `g_theWorld` at `dest`, `AddUnitVision()`, `ResetPos()`, `FixActors(oldPos, m_pos)`, and `g_director->AddShow()`.
+  3. On acceptance: move each unit through the existing world and vision update path, update the army position, and queue the destination actor positions.
+- Event arguments must preserve all three location coordinates, accept the plane-crossing direction while rejecting `NOWHERE`, and validate the location against the current world plane count. Saved events from formats through `CTP0070` must load their location on plane 0 because their plane field was not initialized. New saves use `CTP0071`.
+- When an accepted Tower transfer changes plane, the system must remove source-plane zones of control and insert destination-plane zones of control, and the director must teleport every unit actor to its destination. A selected army that has already crossed remains selected when the view reaches its destination plane.
 - Network games remain 1-plane (ADR-004); `World::IsSpace` / `EnvIsSpace` remain superseded by `pos.z` and `World::GetNumPlanes()`.
 
 ***test reqs***
 
 - Clean `/t:Rebuild` of both `Debug-SDL` (`ctp2-dbg.exe`) and `Final-SDL` (`ctp2.exe`) with zero error lines and both SHA-256 hashes recorded.
 - Same-plane path: an army on plane 0 or plane 1 paths normally without emitting any Plane-Crossing-Step.
+- Event arguments: planar directions and plane crossing are accepted, `NOWHERE` and invalid planes are rejected, both planes survive event and save round trips, and older saved event locations load on plane 0.
+- Transferred selection: at three distinct Tower tiles, a successful transfer followed by switching to the destination plane shows the army sprite and populated unit panel. Switching away from an off-plane selection clears it.
 - Legal paired transfer: an eligible army on a Paired-Tower tile paths across planes and transfers atomically to the paired endpoint; unit tree (`g_theUnitTree`), `Vision`, and `m_pos` match the destination plane, and the source plane no longer holds the army.
 - Missing pair rejection: a Tower tile without a valid counterpart on the other plane neither expands a cross-plane edge in `UnitAstar` nor mutates unit state.
 - Ineligible unit rejection: an army failing `CanSpaceLaunch`/`CanSpaceLand` (or lacking Planar Travel when required) cannot path or transfer across planes; `m_pos` and `m_flags` remain unchanged.

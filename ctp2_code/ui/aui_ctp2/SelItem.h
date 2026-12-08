@@ -193,6 +193,7 @@ public:
 	void NextItem();
 
 	void ClearWaypoints();
+	void RefreshPlaneSelection(const Army &army);
 	void NextPlayer();
 	sint32 GetPlayerAfterThis(const sint32 p);
 
