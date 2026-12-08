@@ -10024,6 +10024,8 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 
 				g_director->AddSpecialEffect(order->m_point, spriteID, soundID);
 			}
+			DPRINTF(k_DBG_GAMESTATE, ("Special order %d refused: gold %d below cost %d\n",
+			        (int)order->m_order, (int)g_player[m_owner]->m_gold->GetLevel(), (int)order_rec->GetGold()));
 			return true;
 		}
 	}
@@ -10035,6 +10037,9 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 	{
 		origVisibility |= m_array[i].GetVisibility();
 	}
+
+	DPRINTF(k_DBG_GAMESTATE, ("Special order %d dispatching, order record %d\n",
+	        (int)order->m_order, (int)odb));
 
 	ORDER_RESULT result;
 	switch(order->m_order)
