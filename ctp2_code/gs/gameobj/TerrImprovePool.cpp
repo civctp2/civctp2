@@ -124,11 +124,7 @@ UnfinishedImprovementPool::Create
 
 	Insert(newData);
 	g_theWorld->InsertUnfinishedImprovement(newImprovement, point);
-	// No map view exists while the game is still being set up (start portals).
-	if (g_tiledMap)
-	{
-		g_tiledMap->RedrawTile(&point);
-	}
+	g_tiledMap->RedrawTile(&point);
 
 	// Plays a sound when a tile improvement is built
 	if(dbTerrainImprovement->GetSoundIndex() >= 0)
