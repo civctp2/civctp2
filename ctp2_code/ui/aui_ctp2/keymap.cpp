@@ -301,6 +301,37 @@ KEYMAP::KEYMAP(BOOL useDefault)
 	}
 	while (!feof(fin));
 	fclose(fin);
+
+	// Add defaults to older saved keymaps only when their keys remain free.
+	struct DefaultBinding
+	{
+		KEY_FUNCTION function;
+		unsigned long key;
+	};
+	const DefaultBinding defaults[] = {
+		{ KEY_FUNCTION_TOGGLE_SPACE, 'v' }
+	};
+	for (const DefaultBinding &binding : defaults)
+	{
+		if (func2key[binding.function].keycode != 0)
+			continue;
+
+		uint32 slot = hash_32to16(binding.key) & MASK_MAX_KEYPRESS_MAP;
+		uint32 first = slot;
+		while (key2func[slot].function != KEY_FUNCTION_NOOP &&
+		       key2func[slot].keycode != binding.key)
+		{
+			slot = (slot + 1) % MAX_KEYPRESS_MAP;
+			if (slot == first)
+				return;
+		}
+		if (key2func[slot].function == KEY_FUNCTION_NOOP)
+		{
+			key2func[slot].keycode = binding.key;
+			key2func[slot].function = binding.function;
+			func2key[binding.function].keycode = binding.key;
+		}
+	}
 }
 
 uint32 KEYMAP::hash_32to16(unsigned long val)

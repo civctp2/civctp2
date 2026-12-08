@@ -1,4 +1,38 @@
 ---
+description: 'Wave 4: display, navigate, and pick tiles on one selected plane'
+
+***definitions***
+
+- :View-Plane: is the plane the local player sees and interacts with on the map and minimap.
+
+***implementation reqs***
+
+- Governing basis is Dual Maps plan Wave 4 and DM-REQ-02 in the Wave 2 design. Visibility and entity positions follow DM-REQ-03 and DM-REQ-04.
+- The map view must own one transient :View-Plane: in the range 0 through the current world's plane count minus one. It must start at 0 for every new or loaded game. The save format remains `CTP0070`.
+- When the player invokes the remappable switch-plane action during play, the view must cycle to the next plane and wrap at the end. The default key is lowercase `v` when that key is free. Existing key assignments must be preserved.
+- If a requested plane is invalid or already active, then the view must keep its state. In a one-plane game, switching must leave the camera, selection and display as they were.
+- When the plane changes, the camera must retain its horizontal position and zoom. The UI must clear off-plane selection and stale tile highlights and route previews before showing the destination plane.
+- While a plane is displayed, the renderer and minimap must read terrain, exploration, fog and last-seen data from that plane. They must draw only units, cities and other position-bound overlays belonging to that plane.
+- When a screen or minimap pixel resolves to a map tile, the resulting position must carry the :View-Plane:. When an off-plane entity requests camera focus, it must leave the active view unchanged.
+- When the view switches, the simulation must retain every army and unit position, including its plane. Cross-plane travel and Tower rules belong to Wave 5.
+
+***test reqs***
+
+- Rebuild Debug-SDL and Final-SDL from the same revision and record both binary hashes.
+- At 800×600, capture both planes from the same camera position using a fixture with distinct terrain and independently set exploration. Check known and unknown tiles in the map and minimap.
+- Pick the same map and minimap pixels on both planes and verify that x and y match while z follows the active plane. Compare tracked army positions before switching, after switching and after switching back.
+- In a one-plane game, invoke the switch and verify the frame, camera and selection are unchanged.
+
+***functional specs***
+
+- The player can view the other plane without issuing a move.
+  - Given a two-plane game with a selected army and a route preview, When the player switches planes, Then the camera stays at the same coordinates, the off-plane selection and preview clear, and the army stays at its original position.
+  - Given two planes with different terrain and exploration at matching coordinates, When the player switches planes, Then the map and minimap show the destination plane's terrain and fog.
+  - Given a new or loaded game, When the map opens, Then it displays plane 0.
+- A click addresses the displayed plane.
+  - Given plane 1 is displayed, When the player clicks a map tile or centers the camera using the minimap, Then the position used for that interaction belongs to plane 1.
+
+---
 description: 'Plane coordinate for CTP2 map locations: first slice of two persistent map planes'
 
 ***definitions***
