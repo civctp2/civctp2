@@ -1190,6 +1190,40 @@ bool Cell::HasTerrainImprovementOfType(sint32 type) const
 
 //----------------------------------------------------------------------------
 //
+// Name       : Cell::HasPlanePortal
+//
+// Description: Checks whether a finished terrain improvement that carries the
+//              IsPlanePortal flag stands in this cell (DM-ENG-REQ-027).
+//
+// Parameters : -
+//
+// Globals    : g_theTerrainImprovementDB: The tile improvement database
+//
+// Returns    : bool
+//
+// Remark(s)  : Only finished improvements count, so a portal under
+//              construction does not link the planes.
+//
+//----------------------------------------------------------------------------
+bool Cell::HasPlanePortal() const
+{
+	for (sint32 i = GetNumObjects() - 1; i >= 0; i--)
+	{
+		if ((m_objects->Access(i).m_id & k_ID_TYPE_MASK) != k_BIT_GAME_OBJ_TYPE_BUILT_IMPROVEMENT)
+			continue;
+
+		sint32 const type = static_cast<sint32>(m_objects->Access(i).m_id & k_ID_KEY_MASK);
+		TerrainImprovementRecord const * rec = g_theTerrainImprovementDB->Get(type);
+		TerrainImprovementRecord::Effect const * effect = rec ? rec->GetEffectPtr() : NULL;
+		if (effect && effect->GetIsPlanePortal())
+			return true;
+	}
+
+	return false;
+}
+
+//----------------------------------------------------------------------------
+//
 // Name       : Cell::HasTerrainImprovementOrInFuture
 //
 // Description: Checks whether a TerrainImprovment of type is in Cell, whether

@@ -4908,7 +4908,11 @@ bool ArmyData::CanPairedTowerTransfer(const MapPoint &dest) const
 	if (!g_theWorld->IsPairedTower(m_pos, pairedPos) || pairedPos != dest)
 		return false;
 
-	if (!CanSpaceLaunch() || !CanSpaceLand())
+	// A plane portal carries any army across (DM-ENG-REQ-028); the space
+	// unit flags only matter for the other kinds of tower tile.
+	Cell const * fromCell = g_theWorld->GetCell(m_pos);
+	bool const onPortal = fromCell && fromCell->HasPlanePortal();
+	if (!onPortal && (!CanSpaceLaunch() || !CanSpaceLand()))
 		return false;
 
 	CellUnitList * destArmy = g_theWorld->GetArmyPtr(dest);
