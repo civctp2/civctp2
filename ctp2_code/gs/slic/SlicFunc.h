@@ -646,8 +646,14 @@ SLICFUNC(SFR_INT, CreateWonder)
 SLICFUNC(SFR_INT, UnitMovementLeft)
 SLICFUNC(SFR_INT, GetStoredProduction)
 
-// Script-driven map targeting builtins
+// Script-driven map targeting & action builtins (ENG-1)
 SLICFUNC(SFR_VOID, BeginTargetMode)
+SLICFUNC(SFR_VOID, BeginTargetModeEx)
+SLICFUNC(SFR_VOID, CancelTargetMode)
 SLICFUNC(SFR_INT, IsTargetModeActive)
+SLICFUNC(SFR_INT, TeleportUnit)
+SLICFUNC(SFR_INT, ChangeTerrain)
+SLICFUNC(SFR_INT, CreateUnitFull)
+SLICFUNC(SFR_INT, TransferCity)
 
 #endif // __SLICFUNC_H__

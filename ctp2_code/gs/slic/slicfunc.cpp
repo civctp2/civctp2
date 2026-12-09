@@ -113,6 +113,7 @@
 #include "AttractWindow.h"
 #include "texttab.h"
 #include "UnitData.h"
+#include "ArmyData.h"
 #include "citydata.h"
 #include "profileDB.h"
 #include "statswindow.h"
@@ -7930,5 +7931,221 @@ SFN_ERROR Slic_IsTargetModeActive::Call(SlicArgList *args)
 		return SFN_ERROR_NUM_ARGS;
 
 	m_result.m_int = (g_scriptTargetMode && g_scriptTargetMode->IsActive()) ? 1 : 0;
+	return SFN_ERROR_OK;
+}
+
+// BeginTargetModeEx(callback_name, target_kind [, source_unit [, min_range [, max_range]]])
+SFN_ERROR Slic_BeginTargetModeEx::Call(SlicArgList *args)
+{
+	if(args->Count() < 2 || args->Count() > 5)
+		return SFN_ERROR_NUM_ARGS;
+
+	char *callbackName = NULL;
+	if(!args->GetString(0, callbackName) || !callbackName || callbackName[0] == '\0')
+		return SFN_ERROR_TYPE_ARGS;
+
+	sint32 targetKind = 0;
+	if(!args->GetInt(1, targetKind))
+		return SFN_ERROR_TYPE_ARGS;
+
+	Unit sourceUnit;
+	if(args->Count() >= 3) {
+		if(!args->GetUnit(2, sourceUnit))
+			return SFN_ERROR_TYPE_ARGS;
+	}
+
+	sint32 minRange = -1;
+	if(args->Count() >= 4) {
+		if(!args->GetInt(3, minRange))
+			return SFN_ERROR_TYPE_ARGS;
+	}
+
+	sint32 maxRange = -1;
+	if(args->Count() >= 5) {
+		if(!args->GetInt(4, maxRange))
+			return SFN_ERROR_TYPE_ARGS;
+	}
+
+	sint32 player = 0;
+	if(sourceUnit.IsValid())
+		player = sourceUnit.GetOwner();
+	else if(g_selected_item)
+		player = g_selected_item->GetVisiblePlayer();
+
+	if(g_scriptTargetMode)
+		g_scriptTargetMode->BeginEx(player, callbackName, targetKind, sourceUnit, minRange, maxRange);
+
+	return SFN_ERROR_OK;
+}
+
+// CancelTargetMode()
+SFN_ERROR Slic_CancelTargetMode::Call(SlicArgList *args)
+{
+	if(args->Count() != 0)
+		return SFN_ERROR_NUM_ARGS;
+
+	if(g_scriptTargetMode)
+		g_scriptTargetMode->Cancel();
+
+	return SFN_ERROR_OK;
+}
+
+// TeleportUnit(unit, location) -> 1 on success, 0 on failure
+SFN_ERROR Slic_TeleportUnit::Call(SlicArgList *args)
+{
+	if(args->Count() != 2)
+		return SFN_ERROR_NUM_ARGS;
+
+	Unit unit;
+	if(!args->GetUnit(0, unit))
+		return SFN_ERROR_TYPE_ARGS;
+
+	MapPoint pos;
+	if(!args->GetPos(1, pos))
+		return SFN_ERROR_TYPE_ARGS;
+
+	m_result.m_int = 0;
+	if(!unit.IsValid() || !g_theWorld)
+		return SFN_ERROR_OK;
+
+	Cell *cell = g_theWorld->GetCell(pos);
+	if(!cell)
+		return SFN_ERROR_OK;
+
+	Army army = unit.GetArmy();
+	if(!army.IsValid())
+		return SFN_ERROR_OK;
+
+	sint32 owner = unit.GetOwner();
+	if(cell->UnitArmy() && cell->UnitArmy()->GetOwner() != owner)
+		return SFN_ERROR_OK;
+	if(cell->GetCity().IsValid() && cell->GetCity().GetOwner() != owner)
+		return SFN_ERROR_OK;
+
+	army->SetPositionAndFixActors(pos);
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+// ChangeTerrain(location, terrain_type [, radius]) -> 1 on success, 0 on failure
+SFN_ERROR Slic_ChangeTerrain::Call(SlicArgList *args)
+{
+	if(args->Count() < 2 || args->Count() > 3)
+		return SFN_ERROR_NUM_ARGS;
+
+	MapPoint pos;
+	if(!args->GetPos(0, pos))
+		return SFN_ERROR_TYPE_ARGS;
+
+	sint32 terrainType = 0;
+	if(!args->GetInt(1, terrainType))
+		return SFN_ERROR_TYPE_ARGS;
+
+	sint32 radius = 0;
+	if(args->Count() == 3) {
+		if(!args->GetInt(2, radius))
+			return SFN_ERROR_TYPE_ARGS;
+	}
+
+	m_result.m_int = 0;
+	if(!g_theWorld || !g_theTerrainDB)
+		return SFN_ERROR_OK;
+	if(terrainType < 0 || terrainType >= g_theTerrainDB->NumRecords())
+		return SFN_ERROR_OK;
+	if(!g_theWorld->GetCell(pos))
+		return SFN_ERROR_OK;
+	if(radius < 0) radius = 0;
+	if(radius > 10) radius = 10;
+
+	g_theWorld->SmartSetTerrain(pos, terrainType, radius);
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+// CreateUnitFull(player, unit_type, location, hp_pct [, veteran [, home_city [, out_unit]]]) -> 1 on success, 0 on failure
+SFN_ERROR Slic_CreateUnitFull::Call(SlicArgList *args)
+{
+	if(args->Count() < 4 || args->Count() > 7)
+		return SFN_ERROR_NUM_ARGS;
+
+	sint32 owner = 0;
+	if(!args->GetPlayer(0, owner))
+		return SFN_ERROR_TYPE_ARGS;
+
+	sint32 type = 0;
+	if(!args->GetInt(1, type))
+		return SFN_ERROR_TYPE_ARGS;
+
+	MapPoint pos;
+	if(!args->GetPos(2, pos))
+		return SFN_ERROR_TYPE_ARGS;
+
+	sint32 hpPct = 100;
+	if(!args->GetInt(3, hpPct))
+		return SFN_ERROR_TYPE_ARGS;
+
+	sint32 veteran = 0;
+	if(args->Count() >= 5 && !args->GetInt(4, veteran))
+		return SFN_ERROR_TYPE_ARGS;
+
+	Unit homeCity;
+	if(args->Count() >= 6 && !args->GetCity(5, homeCity))
+		return SFN_ERROR_TYPE_ARGS;
+
+	m_result.m_int = 0;
+	if(!g_player[owner] || !g_theWorld || !g_theWorld->GetCell(pos))
+		return SFN_ERROR_OK;
+
+	const UnitRecord *rec = g_theUnitDB->Get(type, g_player[owner]->GetGovernmentType());
+	if(!rec)
+		return SFN_ERROR_UNKNOWN_UNIT_TYPE;
+
+	Unit unit = g_player[owner]->CreateUnit(type, pos, homeCity, FALSE, CAUSE_NEW_ARMY_SCENARIO);
+	if(!unit.IsValid())
+		return SFN_ERROR_OK;
+
+	sint32 maxHP = unit->CalculateTotalHP();
+	if(maxHP > 0) {
+		sint32 clampedPct = hpPct < 1 ? 1 : (hpPct > 100 ? 100 : hpPct);
+		double newHP = (double)maxHP * (double)clampedPct / 100.0;
+		if(newHP < 1.0) newHP = 1.0;
+		unit->SetHP(newHP);
+	}
+	if(veteran != 0)
+		unit->SetVeteran();
+
+	if(args->Count() >= 7 && args->m_argValue[6].m_type == SA_TYPE_INT_VAR) {
+		SlicSymbolData *sym = args->m_argValue[6].m_symbol;
+		sym->SetUnit(unit);
+	}
+
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+// TransferCity(city, new_owner) -> 1 on success, 0 on failure
+SFN_ERROR Slic_TransferCity::Call(SlicArgList *args)
+{
+	if(args->Count() != 2)
+		return SFN_ERROR_NUM_ARGS;
+
+	Unit city;
+	if(!args->GetCity(0, city))
+		return SFN_ERROR_TYPE_ARGS;
+
+	sint32 newOwner = 0;
+	if(!args->GetPlayer(1, newOwner))
+		return SFN_ERROR_TYPE_ARGS;
+
+	m_result.m_int = 0;
+	if(!city.IsValid() || !g_player[newOwner])
+		return SFN_ERROR_OK;
+
+	sint32 oldOwner = city.GetOwner();
+	if(oldOwner == newOwner || !g_player[oldOwner])
+		return SFN_ERROR_OK;
+
+	g_player[oldOwner]->GiveCity(newOwner, city);
+	m_result.m_int = 1;
 	return SFN_ERROR_OK;
 }
