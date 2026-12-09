@@ -366,7 +366,7 @@ bool TiledMap::DrawImprovementsLayer(aui_Surface *surface, MapPoint &pos, sint32
 
 				sint32  index   = effect->GetTilesetIndex();
 
-				data    = m_tileSet->GetImprovementData((uint16)index);
+				data    = GetTileSetForPlane(m_viewPlane)->GetImprovementData((uint16)index);
 
 				if (rec->GetDisplayLevel() > 0)
 				{
@@ -440,7 +440,7 @@ bool TiledMap::DrawImprovementsLayer(aui_Surface *surface, MapPoint &pos, sint32
 				{
 					if(!rec->GetClassRoad() && !rec->GetClassOceanRoad())
 					{
-						data = m_tileSet->GetImprovementData(static_cast<uint16>(effect->GetTilesetIndex()));
+						data = GetTileSetForPlane(m_viewPlane)->GetImprovementData(static_cast<uint16>(effect->GetTilesetIndex()));
 						DrawAnImprovement(surface,data,x,y,fog);
 					}
 				}
@@ -474,9 +474,9 @@ bool TiledMap::DrawImprovementsLayer(aui_Surface *surface, MapPoint &pos, sint32
 			(cell) ? cell->GetTerrain() : ucell.m_unseenCell->GetTerrainType();
 		const TerrainRecord *	rec		= g_theTerrainDB->Get(terrain);
 		if (pos.x&1)
-			data = m_tileSet->GetImprovementData((uint16)rec->GetHutTilesetIndexA());
+			data = GetTileSetForPlane(m_viewPlane)->GetImprovementData((uint16)rec->GetHutTilesetIndexA());
 		else
-			data = m_tileSet->GetImprovementData((uint16)rec->GetHutTilesetIndexB());
+			data = GetTileSetForPlane(m_viewPlane)->GetImprovementData((uint16)rec->GetHutTilesetIndexB());
 		DrawAnImprovement(surface,data,x,y,fog);
 		drewSomething = true;
 	}
@@ -506,25 +506,25 @@ void TiledMap::DrawPartiallyConstructedImprovement(aui_Surface *surface, uint32 
 	const TerrainImprovementRecord *rec = g_theTerrainImprovementDB->Get(type);
 	if (rec->GetNumConstructionTiles() < 1)
 	{
-		data = m_tileSet->GetImprovementData(1);
+		data = GetTileSetForPlane(m_viewPlane)->GetImprovementData(1);
 	}
 	else
 	{
 		if (percentComplete >= 100)
 		{
-			data = m_tileSet->GetImprovementData((uint16) rec->GetConstructionTiles(rec->GetNumConstructionTiles() - 1));
+			data = GetTileSetForPlane(m_viewPlane)->GetImprovementData((uint16) rec->GetConstructionTiles(rec->GetNumConstructionTiles() - 1));
 		}
 		else
 		{
 			sint32 const	ctIndex = (rec->GetNumConstructionTiles() * percentComplete) / 100;
 			if (ctIndex < rec->GetNumConstructionTiles())
 			{
-				data = m_tileSet->GetImprovementData((uint16) rec->GetConstructionTiles(ctIndex));
+				data = GetTileSetForPlane(m_viewPlane)->GetImprovementData((uint16) rec->GetConstructionTiles(ctIndex));
 			}
 			else
 			{
 				//No idea why the above is not enough, but this fixes the last assert I got when I place terraform improvements with the editor.
-				data = m_tileSet->GetImprovementData((uint16) rec->GetConstructionTiles(rec->GetNumConstructionTiles() - 1));
+				data = GetTileSetForPlane(m_viewPlane)->GetImprovementData((uint16) rec->GetConstructionTiles(rec->GetNumConstructionTiles() - 1));
 			}
 		}
 	}
@@ -1081,7 +1081,7 @@ sint32 TiledMap::DrawBlendedTile(aui_Surface *surface, const MapPoint &pos,sint3
 
 	uint16 index = tileInfo->GetTileNum();
 
-	BaseTile * baseTile = m_tileSet->GetBaseTile(index);
+	BaseTile * baseTile = GetTileSetForPlane(m_viewPlane)->GetBaseTile(index);
 
 	if (baseTile == NULL) return 0;
 
@@ -1096,12 +1096,12 @@ sint32 TiledMap::DrawBlendedTile(aui_Surface *surface, const MapPoint &pos,sint3
     Pixel16 *   t[k_NUM_TRANSITIONS];
     for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
     {
-        t[i]    = m_tileSet->GetTransitionData
+        t[i]    = GetTileSetForPlane(m_viewPlane)->GetTransitionData
                     (tilesetIndex_short, tileInfo->GetTransition(i), i);
     }
 
 	BaseTile *  transitionBuffer    =
-        m_tileSet->GetBaseTile(static_cast<uint16>((tilesetIndex * 100) + 99));
+        GetTileSetForPlane(m_viewPlane)->GetBaseTile(static_cast<uint16>((tilesetIndex * 100) + 99));
 	Pixel16 *   transData           =
         (transitionBuffer) ? transitionBuffer->GetTileData() : NULL;
     Pixel16 *   transDataPtr        = transData;
@@ -1199,7 +1199,7 @@ void TiledMap::DrawBlendedTileScaled(aui_Surface *surface, const MapPoint &pos, 
 	}
 
 	uint16      index       = tileInfo->GetTileNum();
-    BaseTile *	baseTile    = m_tileSet->GetBaseTile(index);
+    BaseTile *	baseTile    = GetTileSetForPlane(m_viewPlane)->GetBaseTile(index);
 	if (baseTile == NULL)
     {
 		return;
@@ -1215,12 +1215,12 @@ void TiledMap::DrawBlendedTileScaled(aui_Surface *surface, const MapPoint &pos, 
     Pixel16 *   t[k_NUM_TRANSITIONS];
     for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
     {
-        t[i]    = m_tileSet->GetTransitionData
+        t[i]    = GetTileSetForPlane(m_viewPlane)->GetTransitionData
                     (tilesetIndex_short, tileInfo->GetTransition(i), i);
     }
 
 	BaseTile *  transitionBuffer    =
-        m_tileSet->GetBaseTile(static_cast<uint16>((tilesetIndex * 100) + 99));
+        GetTileSetForPlane(m_viewPlane)->GetBaseTile(static_cast<uint16>((tilesetIndex * 100) + 99));
 	Pixel16 *   transData           =
         (transitionBuffer) ? transitionBuffer->GetTileData() : NULL;
     Pixel16 *   transDataPtr        = transData;
@@ -2117,14 +2117,14 @@ void TiledMap::DrawBlackScaledLow(aui_Surface *surface, const MapPoint &pos, sin
 	if (tileInfo == NULL) return;
 
 	uint16      index   = tileInfo->GetTileNum();
-	BaseTile *  baseTile = m_tileSet->GetBaseTile(index);
+	BaseTile *  baseTile = GetTileSetForPlane(m_viewPlane)->GetBaseTile(index);
 	if (baseTile == NULL) return;
 
 	Pixel16 *   data        = baseTile->GetTileData();
     Pixel16 *   t[k_NUM_TRANSITIONS];
     for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
     {
-        t[i]    = m_tileSet->GetTransitionData
+        t[i]    = GetTileSetForPlane(m_viewPlane)->GetTransitionData
                     (tileInfo->GetTerrainType(), tileInfo->GetTransition(i), i);
     }
 
@@ -3066,7 +3066,7 @@ void TiledMap::DrawTransitionTile(aui_Surface *surface, const MapPoint &pos, sin
 		return;
 
 	uint16      index       = tileInfo->GetTileNum();
-	BaseTile*   baseTile    = m_tileSet->GetBaseTile(index);
+	BaseTile*   baseTile    = GetTileSetForPlane(m_viewPlane)->GetBaseTile(index);
 	if (baseTile == NULL)
 		return;
 
@@ -3083,12 +3083,12 @@ void TiledMap::DrawTransitionTile(aui_Surface *surface, const MapPoint &pos, sin
 	Pixel16	*   tileData[k_NUM_TRANSITIONS];
     for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
     {
-	    tileData[i] = m_tileSet->GetTransitionData
+	    tileData[i] = GetTileSetForPlane(m_viewPlane)->GetTransitionData
                         (tilesetIndex_short, tileInfo->GetTransition(i), i);
     }
 
 	BaseTile *  transitionBuffer =
-        m_tileSet->GetBaseTile(static_cast<uint16>((tilesetIndex * 100) + 99));
+        GetTileSetForPlane(m_viewPlane)->GetBaseTile(static_cast<uint16>((tilesetIndex * 100) + 99));
 	Pixel16 *   transData       =
         (transitionBuffer) ? transitionBuffer->GetTileData() : NULL;
 	Pixel16 *   transDataPtr    = transData;
@@ -3246,7 +3246,7 @@ void TiledMap::DrawTransitionTileScaled(aui_Surface *surface, const MapPoint &po
 	}
 
 	uint16      index = tileInfo->GetTileNum();
-	BaseTile *  baseTile = m_tileSet->GetBaseTile(index);
+	BaseTile *  baseTile = GetTileSetForPlane(m_viewPlane)->GetBaseTile(index);
 	if (baseTile == NULL)
     {
 		return;
@@ -3260,12 +3260,12 @@ void TiledMap::DrawTransitionTileScaled(aui_Surface *surface, const MapPoint &po
     Pixel16 * t[k_NUM_TRANSITIONS];
     for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
     {
-        t[i] = m_tileSet->GetTransitionData
+        t[i] = GetTileSetForPlane(m_viewPlane)->GetTransitionData
                 (tilesetIndex_short, tileInfo->GetTransition(i), i);
     }
 
 	BaseTile *  transitionBuffer    =
-        m_tileSet->GetBaseTile(static_cast<uint16>((tilesetIndex * 100) + 99));
+        GetTileSetForPlane(m_viewPlane)->GetBaseTile(static_cast<uint16>((tilesetIndex * 100) + 99));
 	Pixel16 *   transData           =
         (transitionBuffer) ? transitionBuffer->GetTileData() : NULL;
 	Pixel16 *   transDataPtr        = transData;
@@ -4405,7 +4405,7 @@ TiledMap::DrawTerrainOverlay(aui_Surface *surf)
 
 	sint32 index   = effect->GetTilesetIndex();
 
-	Pixel16 *data    = m_tileSet->GetImprovementData((uint16)index);
+	Pixel16 *data    = GetTileSetForPlane(m_viewPlane)->GetImprovementData((uint16)index);
 
 	if (data==NULL)
 		return;

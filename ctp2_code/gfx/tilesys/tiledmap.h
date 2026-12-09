@@ -172,7 +172,7 @@ public:
 
 	void			LoadTileset(void);
 
-	sint16			TryRiver(BOOL c, BOOL n, BOOL ne, BOOL e, BOOL se, BOOL s, BOOL sw, BOOL w, BOOL nw, BOOL cwater);
+	sint16			TryRiver(BOOL c, BOOL n, BOOL ne, BOOL e, BOOL se, BOOL s, BOOL sw, BOOL w, BOOL nw, BOOL cwater, sint32 plane = 0);
 	bool			TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint16 e, uint16 se, uint16 s,
 									uint16 sw, uint16 w, uint16 nw, uint16 *newIndex);
 	void			TryMegaTiles(MapPoint &pos, BOOL regenTilenum);
@@ -389,6 +389,7 @@ public:
 	const RECT & GetMapViewRect(void) { return m_mapViewRect; }
 
 	TileSet		*GetTileSet(void) { return m_tileSet; }
+	TileSet		*GetTileSetForPlane(sint32 plane) const;
 
 	void		DrawLabel(aui_Surface *surface, sint32 color, sint32 x, sint32 y);
 
@@ -581,6 +582,7 @@ protected:
 	TILEHITMASK		m_tileHitMask[k_TILE_GRID_HEIGHT];
 
 	TileSet			*m_tileSet;
+	TileSet			*m_planeTileSets[k_MAX_MAP_PLANES];
 
 	MapPoint		m_hiliteMouseTile;
 	BOOL			m_drawHilite;

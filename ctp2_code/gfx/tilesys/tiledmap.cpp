@@ -220,6 +220,7 @@ TiledMap::TiledMap(MapPoint &size)
 	m_gridRects             (NULL),
 	m_chatRect              (RECT_INVISIBLE)
 {
+    std::fill(m_planeTileSets, m_planeTileSets + k_MAX_MAP_PLANES, static_cast<TileSet *>(NULL));
     std::fill(m_fortifyString, m_fortifyString + 4, 0);
     std::copy(s_zoomTilePixelWidth, s_zoomTilePixelWidth + k_MAX_ZOOM_LEVELS,
               m_zoomTilePixelWidth
@@ -315,6 +316,14 @@ TiledMap::~TiledMap()
 	delete m_mixDirtyList;
 	delete m_oldMixDirtyList;
 	delete m_mapDirtyList;
+	for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+	{
+		if (m_planeTileSets[plane] && m_planeTileSets[plane] != m_tileSet)
+		{
+			delete m_planeTileSets[plane];
+		}
+		m_planeTileSets[plane] = NULL;
+	}
 	delete m_tileSet;
 	// m_localVision    not deleted: reference only
 	// m_surface        not deleted: reference only
@@ -933,29 +942,61 @@ void TiledMap::UpdateMixFromMap(aui_Surface *mixSurf)
 
 
 
+TileSet *TiledMap::GetTileSetForPlane(sint32 plane) const
+{
+	if (plane >= 0 && plane < k_MAX_MAP_PLANES && m_planeTileSets[plane])
+		return m_planeTileSets[plane];
+	return m_tileSet;
+}
+
 void TiledMap::LoadTileset(void)
 {
+	for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+	{
+		if (m_planeTileSets[plane] && m_planeTileSets[plane] != m_tileSet)
+		{
+			delete m_planeTileSets[plane];
+		}
+		m_planeTileSets[plane] = NULL;
+	}
+
 	TileSet *tileSet = new TileSet;
 	tileSet->QuickLoadMapped();
 	delete m_tileSet;
 	m_tileSet = tileSet;
+	m_planeTileSets[0] = m_tileSet;
+
+	if (k_MAX_MAP_PLANES > 1 && g_civPaths)
+	{
+		const char *abyssFilename = g_is565Format ? "abyss565.til" : "abyss555.til";
+		MBCHAR abyssPath[_MAX_PATH];
+		if (g_civPaths->FindFile(C3DIR_TILES, abyssFilename, abyssPath, true, false, true, false) != NULL)
+		{
+			TileSet *abyssTileSet = new TileSet;
+			abyssTileSet->QuickLoadMapped(abyssFilename);
+			m_planeTileSets[1] = abyssTileSet;
+		}
+	}
 }
 
-sint16 TiledMap::TryRiver(BOOL bc, BOOL bn, BOOL bne, BOOL be, BOOL bse, BOOL bs, BOOL bsw, BOOL bw, BOOL bnw, BOOL cwater)
+sint16 TiledMap::TryRiver(BOOL bc, BOOL bn, BOOL bne, BOOL be, BOOL bse, BOOL bs, BOOL bsw, BOOL bw, BOOL bnw, BOOL cwater, sint32 plane)
 {
 	if (!bc) return -1;
 
-	for (uint16 i = 0; i < m_tileSet->GetNumRiverTransforms(); i++)
+	TileSet *tileSet = GetTileSetForPlane(plane);
+	if (!tileSet) return -1;
+
+	for (uint16 i = 0; i < tileSet->GetNumRiverTransforms(); i++)
 	{
-//		sint16 tn  = m_tileSet->GetRiverTransform(i, 2);
-		sint16 tne = m_tileSet->GetRiverTransform(i, 5);
-//		sint16 te  = m_tileSet->GetRiverTransform(i, 6);
-		sint16 tse = m_tileSet->GetRiverTransform(i, 7);
-		sint16 tc  = m_tileSet->GetRiverTransform(i, 4);
-//		sint16 ts  = m_tileSet->GetRiverTransform(i, 6);
-		sint16 tsw = m_tileSet->GetRiverTransform(i, 3);
-//		sint16 tw  = m_tileSet->GetRiverTransform(i, 0);
-		sint16 tnw = m_tileSet->GetRiverTransform(i, 1);
+//		sint16 tn  = tileSet->GetRiverTransform(i, 2);
+		sint16 tne = tileSet->GetRiverTransform(i, 5);
+//		sint16 te  = tileSet->GetRiverTransform(i, 6);
+		sint16 tse = tileSet->GetRiverTransform(i, 7);
+		sint16 tc  = tileSet->GetRiverTransform(i, 4);
+//		sint16 ts  = tileSet->GetRiverTransform(i, 6);
+		sint16 tsw = tileSet->GetRiverTransform(i, 3);
+//		sint16 tw  = tileSet->GetRiverTransform(i, 0);
+		sint16 tnw = tileSet->GetRiverTransform(i, 1);
 
 		if (	((cwater && (tc == 2)) || (bc && (tc==1)))
 			&&	((bne && tne)	|| (!bne && !tne))
@@ -1004,18 +1045,18 @@ sint16 TiledMap::TryRiver(BOOL bc, BOOL bn, BOOL bne, BOOL be, BOOL bse, BOOL bs
 bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint16 e, uint16 se,
 							 uint16 s, uint16 sw, uint16 w, uint16 nw, uint16 *newIndex)
 {
-	for (uint16 i = 0; i < m_tileSet->GetNumTransforms(); i++)
+	for (uint16 i = 0; i < GetTileSetForPlane(pos.z)->GetNumTransforms(); i++)
     {
-		sint16  tn      = m_tileSet->GetTransform(i,2);
-		sint16  tne     = m_tileSet->GetTransform(i,5);
-		sint16  te      = m_tileSet->GetTransform(i,8);
-		sint16  tse     = m_tileSet->GetTransform(i,7);
-		sint16  tc      = m_tileSet->GetTransform(i,4);
-		sint16  ts      = m_tileSet->GetTransform(i,6);
-		sint16  tsw     = m_tileSet->GetTransform(i,3);
-		sint16  tw      = m_tileSet->GetTransform(i,0);
-		sint16  tnw     = m_tileSet->GetTransform(i,1);
-		sint16  tNew    = m_tileSet->GetTransform(i,9);
+		sint16  tn      = GetTileSetForPlane(pos.z)->GetTransform(i,2);
+		sint16  tne     = GetTileSetForPlane(pos.z)->GetTransform(i,5);
+		sint16  te      = GetTileSetForPlane(pos.z)->GetTransform(i,8);
+		sint16  tse     = GetTileSetForPlane(pos.z)->GetTransform(i,7);
+		sint16  tc      = GetTileSetForPlane(pos.z)->GetTransform(i,4);
+		sint16  ts      = GetTileSetForPlane(pos.z)->GetTransform(i,6);
+		sint16  tsw     = GetTileSetForPlane(pos.z)->GetTransform(i,3);
+		sint16  tw      = GetTileSetForPlane(pos.z)->GetTransform(i,0);
+		sint16  tnw     = GetTileSetForPlane(pos.z)->GetTransform(i,1);
+		sint16  tNew    = GetTileSetForPlane(pos.z)->GetTransform(i,9);
 
 		if (MATCH_GLOB(tc,c) &&
 			MATCH_GLOB(tn, n) &&
@@ -1035,7 +1076,7 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 
                 for (uint16 j = 0; j < k_MAX_TRANSFORM_TO_LIST; j++)
                 {
-					xform = m_tileSet->GetTransform(i, k_TRANSFORM_TO_LIST_FIRST + j);
+					xform = GetTileSetForPlane(pos.z)->GetTransform(i, k_TRANSFORM_TO_LIST_FIRST + j);
 					if (xform != k_TRANSFORM_TO_LIST_ID) legal = true;
 				}
 
@@ -1045,7 +1086,7 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 				sint32      which   = ti->GetTransform() % k_MAX_TRANSFORM_TO_LIST;
 
 				do {
-					xform = (sint16)m_tileSet->GetTransform((uint16)i, (uint16)(k_TRANSFORM_TO_LIST_FIRST + which));
+					xform = (sint16)GetTileSetForPlane(pos.z)->GetTransform((uint16)i, (uint16)(k_TRANSFORM_TO_LIST_FIRST + which));
 					which--;
 					if(which < 0) {
 						which = k_MAX_TRANSFORM_TO_LIST;
@@ -1053,7 +1094,7 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 					if(which == ti->GetTransform() % k_MAX_TRANSFORM_TO_LIST) {
 						return false;
 					}
-				} while (xform == k_TRANSFORM_TO_LIST_ID || m_tileSet->GetBaseTile(xform) == NULL);
+				} while (xform == k_TRANSFORM_TO_LIST_ID || GetTileSetForPlane(pos.z)->GetBaseTile(xform) == NULL);
 
 				*newIndex = xform;
 			} else {
@@ -1070,7 +1111,7 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 
 void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 {
-	if (m_tileSet->GetNumMegaTiles() < 1)
+	if (GetTileSetForPlane(pos.z)->GetNumMegaTiles() < 1)
 		return;
 
 	MapPoint	newPos = pos;
@@ -1082,12 +1123,12 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 
 	MegaTileStep	step;
 
-	sint32 i = rand() % m_tileSet->GetNumMegaTiles();
+	sint32 i = rand() % GetTileSetForPlane(pos.z)->GetNumMegaTiles();
 
 	for
     (
         sint32 tilesTried = 0;
-        tilesTried < m_tileSet->GetNumMegaTiles();
+        tilesTried < GetTileSetForPlane(pos.z)->GetNumMegaTiles();
         ++tilesTried
     )
     {
@@ -1096,9 +1137,9 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
         std::fill(goodPathLastDirs, goodPathLastDirs + k_MAX_MEGATILE_STEPS, 0);
         std::fill(goodPathNextDirs, goodPathNextDirs + k_MAX_MEGATILE_STEPS, 0);
 
-		uint16  pathLen = m_tileSet->GetMegaTileLength(i);
+		uint16  pathLen = GetTileSetForPlane(pos.z)->GetMegaTileLength(i);
 		uint16  pathPos = 0;
-		step = m_tileSet->GetMegaTileStep(i, pathPos);
+		step = GetTileSetForPlane(pos.z)->GetMegaTileStep(i, pathPos);
 
 		while (pathPos < pathLen)
         {
@@ -1115,7 +1156,7 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 			pathPos++;
 
 			if (pathPos < pathLen) {
-				step = m_tileSet->GetMegaTileStep(i, pathPos);
+				step = GetTileSetForPlane(pos.z)->GetMegaTileStep(i, pathPos);
 
 				goodPathNextDirs[pathPos-1] = (uint8)step.direction;
 
@@ -1134,7 +1175,7 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 					break;
 				}
 
-				goodPathLastDirs[pathPos] = m_tileSet->ReverseDirection((sint32)step.direction);
+				goodPathLastDirs[pathPos] = GetTileSetForPlane(pos.z)->ReverseDirection((sint32)step.direction);
 			}
 		}
 
@@ -1150,7 +1191,7 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 			}
 		}
 
-		if (++i >= m_tileSet->GetNumMegaTiles()) i = 0;
+		if (++i >= GetTileSetForPlane(pos.z)->GetNumMegaTiles()) i = 0;
 	}
 }
 
@@ -1285,7 +1326,7 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 			cwater = TRUE;
 		}
 
-		sint16	river = TryRiver(rc, rn, rne, re, rse, rs, rsw, rw, rnw, cwater);
+		sint16	river = TryRiver(rc, rn, rne, re, rse, rs, rsw, rw, rnw, cwater, pos.z);
 
 		theTileInfo->SetRiverPiece(river);
 	} else {
@@ -1638,7 +1679,7 @@ sint32 TiledMap::CalculateWrap
 	TileInfo * tileInfo = GetTileInfo(pos);
 	if (tileInfo == NULL) return -1;
 
-	BaseTile * baseTile = m_tileSet->GetBaseTile(tileInfo->GetTileNum());
+	BaseTile * baseTile = GetTileSetForPlane(m_viewPlane)->GetBaseTile(tileInfo->GetTileNum());
 	if (baseTile == NULL) return -1;
 
 	bool      fog = !m_localVision->IsVisible(tempPos);
@@ -1651,7 +1692,7 @@ sint32 TiledMap::CalculateWrap
 			DrawTransitionTile(surface, pos, x, y);
 
 			if (river != -1)
-				DrawOverlay(surface, m_tileSet->GetRiverData(river), x, y);
+				DrawOverlay(surface, GetTileSetForPlane(m_viewPlane)->GetRiverData(river), x, y);
 		}
 		else
 		{
@@ -1659,13 +1700,13 @@ sint32 TiledMap::CalculateWrap
 
 				DrawBlendedTile(surface, pos,x,y,k_FOW_COLOR,k_FOW_BLEND_VALUE);
 				if (river != -1)
-					DrawBlendedOverlay(surface, m_tileSet->GetRiverData(river),x,y,k_FOW_COLOR,k_FOW_BLEND_VALUE);
+					DrawBlendedOverlay(surface, GetTileSetForPlane(m_viewPlane)->GetRiverData(river),x,y,k_FOW_COLOR,k_FOW_BLEND_VALUE);
 			} else {
 
 				DrawDitheredTile(surface, x,y,k_FOW_COLOR);
 
 				if (river != -1)
-					DrawDitheredOverlay(surface, m_tileSet->GetRiverData(river),x,y,k_FOW_COLOR);
+					DrawDitheredOverlay(surface, GetTileSetForPlane(m_viewPlane)->GetRiverData(river),x,y,k_FOW_COLOR);
 			}
 		}
 
@@ -1683,7 +1724,7 @@ sint32 TiledMap::CalculateWrap
 														GetZoomTilePixelHeight());
 
 			if (river != -1)
-				DrawScaledOverlay(surface, m_tileSet->GetRiverData(river),
+				DrawScaledOverlay(surface, GetTileSetForPlane(m_viewPlane)->GetRiverData(river),
 									x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight());
 		} else {
 
@@ -1693,7 +1734,7 @@ sint32 TiledMap::CalculateWrap
 										k_FOW_COLOR,k_FOW_BLEND_VALUE);
 
 				if (river != -1)
-					DrawBlendedOverlayScaled(surface, m_tileSet->GetRiverData(river),
+					DrawBlendedOverlayScaled(surface, GetTileSetForPlane(m_viewPlane)->GetRiverData(river),
 								x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight(),
 								k_FOW_COLOR, k_FOW_BLEND_VALUE);
 			} else {
@@ -1702,7 +1743,7 @@ sint32 TiledMap::CalculateWrap
 										GetZoomTilePixelHeight(),k_FOW_COLOR);
 
 				if (river != -1)
-					DrawDitheredOverlayScaled(surface, m_tileSet->GetRiverData(river),
+					DrawDitheredOverlayScaled(surface, GetTileSetForPlane(m_viewPlane)->GetRiverData(river),
 								x, y, GetZoomTilePixelWidth(), GetZoomTileGridHeight(),
 								k_FOW_COLOR);
 			}
@@ -1790,7 +1831,7 @@ sint32 TiledMap::CalculateWrapClipped(
 	if (tileInfo == NULL)
 		return -1;
 
-	BaseTile *baseTile = m_tileSet->GetBaseTile(tileInfo->GetTileNum());
+	BaseTile *baseTile = GetTileSetForPlane(m_viewPlane)->GetBaseTile(tileInfo->GetTileNum());
 
 	if (baseTile == NULL)
 		return -1;
@@ -1811,7 +1852,7 @@ sint32 TiledMap::CalculateWrapClipped(
 		if (!fog)
 		{
 			if (river != -1)
-				DrawScaledOverlay(surface, m_tileSet->GetRiverData(river),
+				DrawScaledOverlay(surface, GetTileSetForPlane(m_viewPlane)->GetRiverData(river),
 									drawx, drawy, GetZoomTilePixelWidth(), GetZoomTileGridHeight());
 		}
 		else
@@ -1823,7 +1864,7 @@ sint32 TiledMap::CalculateWrapClipped(
 										k_FOW_COLOR,k_FOW_BLEND_VALUE);
 
 				if (river != -1)
-					DrawBlendedOverlayScaled(surface, m_tileSet->GetRiverData(river),
+					DrawBlendedOverlayScaled(surface, GetTileSetForPlane(m_viewPlane)->GetRiverData(river),
 								drawx, drawy, GetZoomTilePixelWidth(), GetZoomTileGridHeight(),
 								k_FOW_COLOR, k_FOW_BLEND_VALUE);
 			}
@@ -1834,7 +1875,7 @@ sint32 TiledMap::CalculateWrapClipped(
 										GetZoomTilePixelHeight(),k_FOW_COLOR);
 
 				if (river != -1)
-					DrawDitheredOverlayScaled(surface, m_tileSet->GetRiverData(river),
+					DrawDitheredOverlayScaled(surface, GetTileSetForPlane(m_viewPlane)->GetRiverData(river),
 								drawx, drawy, GetZoomTilePixelWidth(), GetZoomTileGridHeight(),
 								k_FOW_COLOR);
 			}
@@ -2066,7 +2107,7 @@ sint32 TiledMap::CalculateHatWrap(
 
 	if (tileInfo == NULL) return -1;
 
-	BaseTile *baseTile = m_tileSet->GetBaseTile(tileInfo->GetTileNum());
+	BaseTile *baseTile = GetTileSetForPlane(m_viewPlane)->GetBaseTile(tileInfo->GetTileNum());
 	if (baseTile == NULL) return -1;
 
 	if (m_zoomLevel == k_ZOOM_LARGEST) {
@@ -2323,7 +2364,7 @@ void TiledMap::PaintArmyActors(MapPoint &pos)
 
 	maputils_MapXY2PixelXY(pos.x, pos.y, &x, &y);
 
-	Pixel16 *icon = m_tileSet->GetMapIconData(MAPICON_DAIS);
+	Pixel16 *icon = GetTileSetForPlane(m_viewPlane)->GetMapIconData(MAPICON_DAIS);
 
 	if (icon) {
 		DrawColorizedOverlayIntoMix(icon, x, y+24,
@@ -3752,7 +3793,7 @@ sint32 TiledMap::RedrawHat(
 	if (tileInfo == NULL)
 		return -1;
 
-	BaseTile *baseTile = m_tileSet->GetBaseTile(tileInfo->GetTileNum());
+	BaseTile *baseTile = GetTileSetForPlane(m_viewPlane)->GetBaseTile(tileInfo->GetTileNum());
 
 	if (baseTile == NULL)
 		return -1;
@@ -5093,7 +5134,7 @@ TiledMap::DrawTransitionTileClipped(aui_Surface *surface, MapPoint &pos, sint32 
 
 	uint16 index = tileInfo->GetTileNum();
 
-	BaseTile * baseTile = m_tileSet->GetBaseTile(index);
+	BaseTile * baseTile = GetTileSetForPlane(pos.z)->GetBaseTile(index);
 	if (baseTile == NULL)
 		return;
 
@@ -5102,10 +5143,10 @@ TiledMap::DrawTransitionTileClipped(aui_Surface *surface, MapPoint &pos, sint32 
 	Pixel16	*t[4];
 	Pixel16  defaults[4];
 
-	t[0] = m_tileSet->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(0), 0);
-	t[1] = m_tileSet->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(1), 1);
-	t[2] = m_tileSet->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(2), 2);
-	t[3] = m_tileSet->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(3), 3);
+	t[0] = GetTileSetForPlane(pos.z)->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(0), 0);
+	t[1] = GetTileSetForPlane(pos.z)->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(1), 1);
+	t[2] = GetTileSetForPlane(pos.z)->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(2), 2);
+	t[3] = GetTileSetForPlane(pos.z)->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(3), 3);
 
 	defaults[0] = 0xF800;
 	defaults[1] = 0x07E0;
