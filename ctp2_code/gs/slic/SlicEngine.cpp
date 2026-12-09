@@ -1009,6 +1009,10 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_ChangeTerrain);
 	m_functionHash->Add(new Slic_CreateUnitFull);
 	m_functionHash->Add(new Slic_TransferCity);
+	// Requirement-vector effect evaluator builtins (ENG-4)
+	m_functionHash->Add(new Slic_GetEffectValue);
+	m_functionHash->Add(new Slic_AddEffectRule);
+	m_functionHash->Add(new Slic_ClearEffectRules);
 
 }
 
