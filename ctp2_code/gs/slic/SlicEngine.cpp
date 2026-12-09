@@ -992,6 +992,11 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_UnitMovementLeft);
 	m_functionHash->Add(new Slic_GetStoredProduction);
 
+	// Requirement-vector effect evaluator builtins (ENG-4)
+	m_functionHash->Add(new Slic_GetEffectValue);
+	m_functionHash->Add(new Slic_AddEffectRule);
+	m_functionHash->Add(new Slic_ClearEffectRules);
+
 }
 
 void SlicEngine::Link()
