@@ -41,7 +41,7 @@
 // Library dependencies
 //----------------------------------------------------------------------------
 
-// None
+#include <vector>           // std::vector
 
 //----------------------------------------------------------------------------
 // Export overview
@@ -88,9 +88,12 @@ private:
 //----------------------------------------------------------------------------
 
 	// The pointers 4 bytes in a 32 bit and 8 bytes in a 64 bit program
-	uint16 **m_array;
-	UnseenCellQuadTree *m_unseenCells;
 	Vision *m_mergeFrom;
+
+	// One entry per plane of the world (ADR-005, DM-ENG-REQ-015): the grid
+	// [x][y] of explored bit and visibility count, and the last-seen cells.
+	std::vector<uint16 **>            m_planeArray;
+	std::vector<UnseenCellQuadTree *> m_planeUnseen;
 
 	// 4 bytes
 	sint32 m_owner;
@@ -120,6 +123,16 @@ private:
 	);
 	void DoFillCircleOp(const MapPoint &pos, CIRCLE_OP op,
 						DynamicArray<MapPoint> *removeadd);
+	// Merges m_mergeFrom's knowledge of pos (converted coordinates, any plane).
+	bool MergePoint(MapPoint const & pos);
+
+	// The grid and last-seen tree of a plane, 0 <= plane < GetNumPlanes().
+	uint16 ** Grid(sint32 plane) const;
+	UnseenCellQuadTree * Unseen(sint32 plane) const;
+	// Appends an unexplored plane of this vision's size.
+	void AddPlane();
+	// Frees every plane's grid and tree; the last-seen cells are not deleted.
+	void FreePlanes();
 
 public:
 	Vision(sint32 owner, bool amOnScreen = false);
@@ -189,8 +202,6 @@ public:
 	void Clear();
 
 	void CopyCircle(Vision *src, const MapPoint &center, sint32 radius);
-	bool MergePoint(sint32 x, sint32 y);
-	void ModifyPoint(Vision *src, sint32 x, sint32 y);
 
 	void Serialize(CivArchive &archive);
 
@@ -206,6 +217,7 @@ public:
 	void GarbageCollectUnseen();
 
 	sint32 GetOwner() const { return m_owner; }
+	sint32 GetNumPlanes() const { return static_cast<sint32>(m_planeArray.size()); }
 
 	void SetAmOnScreen(bool amOnScreen) { m_amOnScreen = amOnScreen; };
 
@@ -221,8 +233,8 @@ public:
 		DPRINTF(k_DBG_AI, ("m_xyConversion:         %d\n", sizeof(m_xyConversion)));
 		DPRINTF(k_DBG_AI, ("m_isYwrap:              %d\n", sizeof(m_isYwrap)));
 		DPRINTF(k_DBG_AI, ("m_amOnScreen:           %d\n", sizeof(m_amOnScreen)));
-		DPRINTF(k_DBG_AI, ("m_array:                %d\n", sizeof(m_array)));
-		DPRINTF(k_DBG_AI, ("m_unseenCells:          %d\n", sizeof(m_unseenCells)));
+		DPRINTF(k_DBG_AI, ("m_planeArray:           %d\n", sizeof(m_planeArray)));
+		DPRINTF(k_DBG_AI, ("m_planeUnseen:          %d\n", sizeof(m_planeUnseen)));
 		DPRINTF(k_DBG_AI, ("m_mergeFrom:            %d\n", sizeof(m_mergeFrom)));
 		DPRINTF(k_DBG_AI, ("\n"));
 	}

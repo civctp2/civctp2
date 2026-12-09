@@ -173,6 +173,8 @@ public:
 	double GetRoundsPrecise(const MapPoint & pos, sint32 & cells) const;
 
 	bool CanReachTargetContinent(const MapPoint & pos) const;
+	bool CanReachContinentPair(const MapPoint & from, const MapPoint & to) const;
+	bool FindBestPortalToPlane(const MapPoint & target, MapPoint & outPortal, sint32 & outDist) const;
 	bool EstimateTransportUtility(const Agent_ptr transport, Utility & utility) const;
 
 	void Set_Target_Order(const sint32   &target_order) { m_targetOrder = target_order; };

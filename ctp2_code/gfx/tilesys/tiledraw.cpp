@@ -556,6 +556,7 @@ void TiledMap::DrawPartiallyConstructedImprovement(aui_Surface *surface, uint32 
 
 void TiledMap::DrawHitMask(aui_Surface * surf, const MapPoint & pos)
 {
+	if (pos.z != m_viewPlane) return;
 	extern BOOL g_killMode;
 	Pixel16 color = GetColor(g_killMode ? COLOR_RED : g_curSelectColor);
 
@@ -575,6 +576,7 @@ void TiledMap::DrawHitMask(aui_Surface * surf, const MapPoint & pos)
 
 void TiledMap::DrawColoredHitMask(aui_Surface *surf, const MapPoint &pos, COLOR color)
 {
+	if (pos.z != m_viewPlane) return;
 	sint32		x, y;
 	maputils_MapXY2PixelXY(pos.x, pos.y, &x, &y);
 
@@ -651,6 +653,7 @@ void TiledMap::DrawHitMask(aui_Surface *surf, const MapPoint &pos, RECT *mapView
 
 void TiledMap::DrawColoredHitMaskEdge(aui_Surface *surf, const MapPoint &pos, Pixel16 selectColorPixel, WORLD_DIRECTION side)
 {
+	if (pos.z != m_viewPlane) return;
 	sint32		x, y;
 	maputils_MapXY2PixelXY(pos.x, pos.y, &x, &y);
 
@@ -3395,7 +3398,7 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 			sint32 mapX, mapY = tileY;
 			mapX = maputils_TileX2MapX(tileX,tileY);
 
-			MapPoint pos(mapX,mapY);
+			MapPoint pos(mapX,mapY,m_viewPlane);
 
 			fog = m_localVision && m_localVision->IsExplored(pos) && !m_localVision->IsVisible(pos);
 
@@ -4384,7 +4387,7 @@ TiledMap::SetTerrainOverlay(TerrainImprovementRecord *rec,MapPoint &pos,Pixel16 
 void
 TiledMap::DrawTerrainOverlay(aui_Surface *surf)
 {
-	if (!m_overlayActive)
+	if (!m_overlayActive || m_overlayPos.z != m_viewPlane)
 		return;
 
 	m_overlayActive=false;

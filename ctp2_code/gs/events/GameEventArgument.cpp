@@ -48,6 +48,8 @@
 #include "SlicSegment.h"
 #include "SlicFrame.h"
 #include "GameEventManager.h"    // g_gevManager
+#include "gamefile.h"            // g_saveFileVersion
+#include "World.h"               // g_theWorld
 
 GameEventArgument::GameEventArgument(GAME_EVENT_ARGUMENT type, const void* arg, bool isAlwaysValid)
 {
@@ -63,6 +65,7 @@ GameEventArgument::GameEventArgument(GAME_EVENT_ARGUMENT type, const MapPoint& a
 }
 
 GameEventArgument::GameEventArgument(CivArchive &archive)
+: m_IsAlwaysValid(false)
 {
 	Serialize(archive);
 }
@@ -88,6 +91,9 @@ void GameEventArgument::Serialize(CivArchive &archive)
 				break;
 			default:
 				archive.Load((uint8*)&m_data, sizeof(m_data));
+				if (m_type == GEA_MapPoint && g_saveFileVersion >= 0 &&
+				    g_saveFileVersion < k_SAVE_VERSION_EVENT_PLANE)
+					m_data.m_pos.z = 0;
 				break;
 		}
 	}
@@ -136,6 +142,7 @@ void GameEventArgument::Init(GAME_EVENT_ARGUMENT type, const void* arg, bool isA
 			pos = *(MapPoint*)arg;
 			m_data.m_pos.x = pos.x;
 			m_data.m_pos.y = pos.y;
+			m_data.m_pos.z = pos.z;
 
 			break;
 
@@ -235,6 +242,7 @@ bool GameEventArgument::GetPos(MapPoint &pos) const
 
 	pos.x = m_data.m_pos.x;
 	pos.y = m_data.m_pos.y;
+	pos.z = m_data.m_pos.z;
 
 	return true;
 }
@@ -338,8 +346,9 @@ bool GameEventArgument::IsValid() const
 			return true;
 		case GEA_MapPoint:
 		{
-			MapPoint pos(m_data.m_pos.x, m_data.m_pos.y);
-			return pos.IsValid();
+			MapPoint pos(m_data.m_pos.x, m_data.m_pos.y, m_data.m_pos.z);
+			return pos.IsValid() && g_theWorld && pos.z >= 0 &&
+			       pos.z < g_theWorld->GetNumPlanes();
 		}
 		case GEA_Player:
 		{
@@ -349,7 +358,8 @@ bool GameEventArgument::IsValid() const
 		case GEA_Direction:
 		{
 			sint32 direction = m_data.m_value;
-			return direction >= NORTH && direction < NOWHERE;
+			return (direction >= NORTH && direction < NOWHERE) ||
+			       direction == PLANE_CROSSING;
 		}
 		case GEA_Wonder:
 		{

@@ -155,8 +155,8 @@ private:
 	bool PretestDest                   (const MapPoint & start, const MapPoint & dest);
 
 	bool IsBeachLanding(const MapPoint & prev, const MapPoint & pos, const uint32 & m_move_intersection);
-	bool CanSpaceLaunch();
-	bool CanSpaceLand();
+	bool CanSpaceLaunch() const;
+	bool CanSpaceLand() const;
 	bool CanMoveIntoTransports(const MapPoint & dest);
 
 	float ComputeValidMoveCost(const MapPoint & pos, const Cell & cell) const;

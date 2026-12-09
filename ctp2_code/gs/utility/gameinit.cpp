@@ -58,6 +58,17 @@
 #include "AgreementPool.h"
 #include "AICause.h"
 #include "ArmyPool.h"
+#ifdef _DEBUG
+#include "ArmyData.h"
+#include "UnitAstar.h"
+#include "Path.h"
+#include "Order.h"
+#include "GameEventManager.h"
+#include "QuadTree.h"
+#include "Unit.h"
+extern QuadTree<Unit> * g_theUnitTree;
+extern bool g_debugWave5ForceSpaceEligible;
+#endif
 #include "aui.h"
 #include "aui.h"
 #include "aui_surface.h"
@@ -127,6 +138,7 @@
 #include "StrDB.h"
 #include "TerrainRecord.h"
 #include "TerrImprovePool.h"
+#include "TerrainImprovementRecord.h"
 #include "thronedb.h"
 #include "tiledmap.h"
 #include "TopTen.h"
@@ -390,7 +402,80 @@ void CreateInitialHuman
 	NewTurnCount::SetStopPlayer(index);
 }
 
+// Start positions waiting for their portals; filled while the starting units
+// are placed, drained by gameinit_PlaceStartPortals once the tile engine runs.
+bool   s_portalQueued[k_MAX_PLAYERS];
+sint32 s_portalX[k_MAX_PLAYERS];
+sint32 s_portalY[k_MAX_PLAYERS];
+
+//----------------------------------------------------------------------------
+//
+// Name       : PlacePlanePortals
+//
+// Description: Places every tile improvement that is flagged IsPlanePortal and
+//              PlacedAtStart on each plane at one start position
+//              (DM-ENG-REQ-030).
+//
+// Parameters : owner : the player the start position belongs to
+//              start : the start position; its plane is ignored
+//
+// Globals    : g_theTerrainImprovementDB, g_theWorld
+//
+// Returns    : -
+//
+// Remark(s)  : Needs the same x and y on every plane, which is what pairs the
+//              portal tiles (World::IsPairedTower). A single-plane game
+//              places one portal that pairs with nothing.
+//
+//----------------------------------------------------------------------------
+void PlacePlanePortals(Player * owner, MapPoint const & start)
+{
+	for (sint32 type = 0; type < g_theTerrainImprovementDB->NumRecords(); ++type)
+	{
+		TerrainImprovementRecord::Effect const * effect =
+			g_theTerrainImprovementDB->Get(type)->GetEffectPtr();
+		if (!effect || !effect->GetIsPlanePortal() || !effect->GetPlacedAtStart())
+			continue;
+
+		for (sint32 plane = 0; plane < g_theWorld->GetNumPlanes(); ++plane)
+		{
+			MapPoint const portalPos(start.x, start.y, plane);
+			if (plane != start.z)
+			{
+				// The portal tile takes the terrain of its twin, so a crossing
+				// never lands on open water (DM-ENG-REQ-030).
+				g_theWorld->GetCell(portalPos)->SetTerrain(g_theWorld->GetCell(start)->GetTerrainType());
+			}
+			owner->CreateSpecialImprovement(type, portalPos, 0);
+		}
+	}
+}
+
 }; // namespace
+
+//----------------------------------------------------------------------------
+//
+// Name       : gameinit_PlaceStartPortals
+//
+// Description: Places the plane portals of every player whose start position
+//              was queued by gameinit_PlaceInitalUnits (DM-ENG-REQ-030).
+//
+// Remark(s)  : Call after the tile engine is initialised: finishing a tile
+//              improvement post-processes map tiles, which do not exist yet
+//              while the starting units are placed.
+//
+//----------------------------------------------------------------------------
+void gameinit_PlaceStartPortals()
+{
+	for (sint32 i = 0; i < k_MAX_PLAYERS; ++i)
+	{
+		if (!s_portalQueued[i] || !g_player[i])
+			continue;
+
+		s_portalQueued[i] = false;
+		PlacePlanePortals(g_player[i], MapPoint(s_portalX[i], s_portalY[i]));
+	}
+}
 
 //----------------------------------------------------------------------------
 
@@ -486,6 +571,10 @@ sint32 gameinit_PlaceInitalUnits(sint32 nPlayers, MapPoint player_start_list[k_M
 			id =  g_player[i]->CreateUnit(settler, player_start_list[which], Unit(),
 										  FALSE, CAUSE_NEW_ARMY_INITIAL);
 		}
+
+		s_portalQueued[i] = true;
+		s_portalX[i]      = player_start_list[which].x;
+		s_portalY[i]      = player_start_list[which].y;
 
 #ifdef _DEBUG
 		sint32 age;
@@ -1123,7 +1212,8 @@ sint32 spriteEditor_Initialize(sint32 mWidth, sint32 mHeight)
 
 	g_theWorld = new World(mapSize,
 	                       g_theProfileDB->IsXWrap(),
-	                       g_theProfileDB->IsYWrap());
+	                       g_theProfileDB->IsYWrap(),
+	                       World::PlaneCountForNewGame());
 
 	g_theWorld->CreateTheWorld(g_player_start_list,
 	                           g_player_start_score);
@@ -1402,6 +1492,172 @@ sint32 gameinit_GetCivForSlot(sint32 slot)
 	}
 }
 
+#ifdef _DEBUG
+static void gameinit_RunWave5Probes()
+{
+	const char * outPath = getenv("CTP2_WAVE5_PROBE_OUT");
+	FILE * fp = outPath ? fopen(outPath, "w") : NULL;
+	auto logProbe = [&](const char * msg) {
+		DPRINTF(k_DBG_FIX, ("%s\n", msg));
+		if (fp) { fprintf(fp, "%s\n", msg); fflush(fp); }
+	};
+
+	bool allPass = true;
+	auto check = [&](const char * name, bool ok) {
+		char buf[256];
+		snprintf(buf, sizeof(buf), "WAVE5_PROBE %s=%s", name, ok ? "PASS" : "FAIL");
+		logProbe(buf);
+		if (!ok) allPass = false;
+	};
+
+	check("num_planes_2", g_theWorld && g_theWorld->GetNumPlanes() == 2);
+	if (!g_theWorld || g_theWorld->GetNumPlanes() < 2 || !g_player[1] || !g_player[2])
+	{
+		if (fp) fclose(fp);
+		exit(allPass ? 0 : 2);
+	}
+
+	sint32 landUnitType = -1;
+	for (sint32 t = 0; t < g_theUnitDB->NumRecords(); ++t)
+	{
+		const UnitRecord * rec = g_theUnitDB->Get(t);
+		if (rec && !rec->GetIsTrader() &&
+		    (rec->GetMovementType() & k_Unit_MovementType_Land_Bit) &&
+		    !rec->HasSpaceLaunch() && !rec->GetSpaceLand())
+		{
+			landUnitType = t;
+			break;
+		}
+	}
+	check("found_land_unit_type", landUnitType >= 0);
+
+	const UnitRecord * landRec = (landUnitType >= 0) ? g_theUnitDB->Get(landUnitType) : NULL;
+	uint32 moveBits = landRec ? landRec->GetMovementType() : 0;
+	MapPoint p0, p1, p0Adj;
+	bool foundSpot = false;
+	for (sint16 x = 2; x < g_theWorld->GetXWidth() - 2 && !foundSpot && landRec; ++x)
+	{
+		for (sint16 y = 2; y < g_theWorld->GetYHeight() - 2 && !foundSpot; ++y)
+		{
+			MapPoint c0(x, y, 0);
+			MapPoint c1(x, y, 1);
+			if (g_theWorld->CanEnter(c0, moveBits) && g_theWorld->CanEnter(c1, moveBits) &&
+			    !g_theWorld->GetArmyPtr(c0) && !g_theWorld->GetArmyPtr(c1) &&
+			    !g_theWorld->HasCity(c0) && !g_theWorld->HasCity(c1))
+			{
+				for (sint32 d = 0; d < sint32(NOWHERE); ++d)
+				{
+					MapPoint adj;
+					if (c0.GetNeighborPosition(WORLD_DIRECTION(d), adj) &&
+					    g_theWorld->CanEnter(adj, moveBits) && !g_theWorld->GetArmyPtr(adj) && !g_theWorld->HasCity(adj))
+					{
+						p0 = c0;
+						p1 = c1;
+						p0Adj = adj;
+						foundSpot = true;
+						break;
+					}
+				}
+			}
+		}
+	}
+	check("found_test_tiles", foundSpot);
+	if (!foundSpot)
+	{
+		if (fp) fclose(fp);
+		exit(2);
+	}
+
+	Unit u = g_player[1]->CreateUnit(landUnitType, p0, Unit(), false, CAUSE_NEW_ARMY_INITIAL);
+	g_gevManager->Resume();
+	g_gevManager->Process();
+	Army army = u.IsValid() ? u.GetArmy() : Army();
+	auto armyPos = [&]() { MapPoint p; if (army.IsValid()) army.GetPos(p); return p; };
+	check("created_test_army", u.IsValid() && army.IsValid());
+	if (!u.IsValid() || !army.IsValid())
+	{
+		if (fp) fclose(fp);
+		exit(2);
+	}
+
+	UnitAstar astar;
+	Path goodPath, badPath;
+	bool isBroken = false;
+	float totalCost = 0.0f;
+
+	bool samePlaneFound = astar.FindPath(army, p0, 1, p0Adj, goodPath, isBroken, badPath, totalCost);
+	MapPoint endSame = goodPath.GetEnd();
+	check("1_same_plane_path", samePlaneFound && endSame == p0Adj && endSame.z == 0);
+
+	g_theWorld->GetCell(p0)->SetWormhole(true);
+	g_theWorld->GetCell(p1)->SetWormhole(false);
+	MapPoint pairedOut;
+	bool isPairedMissing = g_theWorld->IsPairedTower(p0, pairedOut);
+	g_debugWave5ForceSpaceEligible = true;
+	bool missingPairPath = astar.FindPath(army, p0, 1, p1, goodPath, isBroken, badPath, totalCost);
+	bool missingPairReached = missingPairPath && !isBroken && (goodPath.GetEnd() == p1);
+	bool missingPairCan = army->CanPairedTowerTransfer(p1);
+	Order launchOrder(UNIT_ORDER_LAUNCH, NULL, p1, 0);
+	ORDER_RESULT missingPairRes = army->Launch(&launchOrder);
+	check("2_missing_pair_rejected",
+	      !isPairedMissing && !missingPairReached && !missingPairCan &&
+	      missingPairRes == ORDER_RESULT_ILLEGAL && armyPos() == p0);
+
+	g_theWorld->GetCell(p1)->SetWormhole(true);
+	bool isPairedNow = g_theWorld->IsPairedTower(p0, pairedOut) && pairedOut == p1;
+	check("paired_tower_detected", isPairedNow);
+
+	g_debugWave5ForceSpaceEligible = false;
+	bool ineligPath = astar.FindPath(army, p0, 1, p1, goodPath, isBroken, badPath, totalCost);
+	bool ineligReached = ineligPath && !isBroken && (goodPath.GetEnd() == p1);
+	bool ineligCan = army->CanPairedTowerTransfer(p1);
+	ORDER_RESULT ineligRes = army->Launch(&launchOrder);
+	check("3_ineligible_unit_rejected",
+	      !ineligReached && !ineligCan && ineligRes == ORDER_RESULT_ILLEGAL && armyPos() == p0);
+
+	g_debugWave5ForceSpaceEligible = true;
+	Unit enemyU = g_player[2]->CreateUnit(landUnitType, p1, Unit(), false, CAUSE_NEW_ARMY_INITIAL);
+	g_gevManager->Process();
+	bool enemyCan = army->CanPairedTowerTransfer(p1);
+	ORDER_RESULT enemyRes = army->Launch(&launchOrder);
+	check("4a_enemy_guarded_rejected",
+	      enemyU.IsValid() && !enemyCan && enemyRes == ORDER_RESULT_ILLEGAL && armyPos() == p0);
+	if (enemyU.IsValid())
+		enemyU.Kill(CAUSE_REMOVE_ARMY_EXPELLED_NO_CITIES, -1);
+	g_gevManager->Process();
+
+	Unit fullUnits[k_MAX_ARMY_SIZE];
+	for (sint32 k = 0; k < k_MAX_ARMY_SIZE; ++k)
+		fullUnits[k] = g_player[1]->CreateUnit(landUnitType, p1, Unit(), false, CAUSE_NEW_ARMY_INITIAL);
+	g_gevManager->Process();
+	bool fullCan = army->CanPairedTowerTransfer(p1);
+	ORDER_RESULT fullRes = army->Launch(&launchOrder);
+	check("4b_full_stack_rejected",
+	      !fullCan && fullRes == ORDER_RESULT_ILLEGAL && armyPos() == p0);
+	for (sint32 k = 0; k < k_MAX_ARMY_SIZE; ++k)
+	{
+		if (fullUnits[k].IsValid())
+			fullUnits[k].Kill(CAUSE_REMOVE_ARMY_EXPELLED_NO_CITIES, -1);
+	}
+	g_gevManager->Process();
+
+	bool legalPath = astar.FindPath(army, p0, 1, p1, goodPath, isBroken, badPath, totalCost);
+	MapPoint legalEnd = goodPath.GetEnd();
+	bool legalCan = army->CanPairedTowerTransfer(p1);
+	ORDER_RESULT legalRes = army->Launch(&launchOrder);
+	bool movedPos = (armyPos() == p1);
+	bool treeMoved = (g_theUnitTree->GetCount(p0) == 0) && (g_theUnitTree->GetCount(p1) >= 1);
+	bool visionUpdated = g_player[1]->IsExplored(p1);
+	check("5_legal_paired_transfer",
+	      legalPath && legalEnd == p1 && legalCan && legalRes == ORDER_RESULT_SUCCEEDED &&
+	      movedPos && treeMoved && visionUpdated);
+
+	g_debugWave5ForceSpaceEligible = false;
+	if (fp) fclose(fp);
+	exit(allPass ? 0 : 2);
+}
+#endif
+
 
 sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 {
@@ -1510,7 +1766,8 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 
 		g_theWorld = new World(mapSize,
 		                       g_theProfileDB->IsXWrap(),
-		                       g_theProfileDB->IsYWrap());
+		                       g_theProfileDB->IsYWrap(),
+		                       World::PlaneCountForNewGame());
 
 		g_theWorld->CreateTheWorld(g_player_start_list,
 		                           g_player_start_score);
@@ -2439,6 +2696,13 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 	// Created in CityData if the good database was changed in size.
 	delete [] g_newGoods;
 	g_newGoods = NULL;
+
+#ifdef _DEBUG
+	if (!archive && getenv("CTP2_WAVE5_PROBE"))
+	{
+		gameinit_RunWave5Probes();
+	}
+#endif
 
 	return 1;
 }

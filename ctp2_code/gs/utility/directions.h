@@ -39,7 +39,8 @@ enum WORLD_DIRECTION
   DOWN,
   UP,
 #endif
-  NOWHERE
+  NOWHERE,
+  PLANE_CROSSING
 };
 
 #endif

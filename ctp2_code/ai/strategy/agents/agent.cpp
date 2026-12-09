@@ -520,22 +520,19 @@ sint32 Agent::GetRounds(const MapPoint & pos, sint32 & cells) const
 	return static_cast<sint32>(ceil(GetRoundsPrecise(pos, cells)));
 }
 
-bool Agent::CanReachTargetContinent(const MapPoint & pos) const
+bool Agent::CanReachContinentPair(const MapPoint & from, const MapPoint & to) const
 {
-	if(m_army.GetMovementTypeAir())
-		return true;
-
 	sint16 target_cont;
 	sint16 my_continent;
 	bool   origin_is_land;
 	bool   target_is_land;
 
-	g_theWorld->GetContinent( Get_Pos(), my_continent, origin_is_land );
-	g_theWorld->GetContinent( pos, target_cont, target_is_land );
+	g_theWorld->GetContinent( from, my_continent, origin_is_land );
+	g_theWorld->GetContinent( to, target_cont, target_is_land );
 
 	if(origin_is_land && target_is_land)
 	{
-		return g_theWorld->LandShareWater(my_continent, target_cont);
+		return (my_continent == target_cont) || g_theWorld->LandShareWater(my_continent, target_cont);
 	}
 	else if(!origin_is_land && !target_is_land)
 	{
@@ -545,10 +542,73 @@ bool Agent::CanReachTargetContinent(const MapPoint & pos) const
 	{
 		return g_theWorld->IsLandNextToWater(my_continent, target_cont);
 	}
-	else // if(!origin_is_land && target_is_land) // Last possibility
+	else
 	{
 		return g_theWorld->IsLandNextToWater(target_cont, my_continent);
 	}
+}
+
+bool Agent::FindBestPortalToPlane(const MapPoint & target, MapPoint & outPortal, sint32 & outDist) const
+{
+	if(!g_theWorld || g_theWorld->GetNumPlanes() < 2)
+		return false;
+
+	MapPoint const origin = Get_Pos();
+	if(origin.z == target.z)
+		return false;
+
+	bool found = false;
+	sint32 bestDist = 0x7fffffff;
+	sint32 const w = g_theWorld->GetWidth();
+	sint32 const h = g_theWorld->GetHeight();
+
+	for(sint32 x = 0; x < w; ++x)
+	{
+		for(sint32 y = 0; y < h; ++y)
+		{
+			MapPoint portalPos(x, y, origin.z);
+			Cell *cell = g_theWorld->GetCell(portalPos);
+			if(!cell || !cell->HasPlanePortal())
+				continue;
+
+			MapPoint twinPos(x, y, target.z);
+			Cell *twinCell = g_theWorld->GetCell(twinPos);
+			if(!twinCell)
+				continue;
+
+			if(!CanReachContinentPair(origin, portalPos))
+				continue;
+			if(!CanReachContinentPair(twinPos, target))
+				continue;
+
+			sint32 d = origin.NormalizedDistance(portalPos) + twinPos.NormalizedDistance(target);
+			if(!found || d < bestDist)
+			{
+				found = true;
+				bestDist = d;
+				outPortal = portalPos;
+			}
+		}
+	}
+
+	if(found)
+		outDist = bestDist;
+	return found;
+}
+
+bool Agent::CanReachTargetContinent(const MapPoint & pos) const
+{
+	if(m_army.GetMovementTypeAir())
+		return true;
+
+	if(g_theWorld && g_theWorld->GetNumPlanes() >= 2 && Get_Pos().z != pos.z)
+	{
+		MapPoint portal;
+		sint32 dist = 0;
+		return FindBestPortalToPlane(pos, portal, dist);
+	}
+
+	return CanReachContinentPair(Get_Pos(), pos);
 }
 
 bool Agent::EstimateTransportUtility(const Agent_ptr transport, Utility & utility) const
