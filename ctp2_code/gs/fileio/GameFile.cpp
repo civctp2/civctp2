@@ -136,9 +136,9 @@ struct MagicValue
 };
 
 #if USE_FORMAT_67
-#define k_NUM_MAGIC_VALUES 19
+#define k_NUM_MAGIC_VALUES 20
 #else
-#define k_NUM_MAGIC_VALUES 18
+#define k_NUM_MAGIC_VALUES 19
 #endif
 MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 {
@@ -163,8 +163,9 @@ MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 	{ "CTP0066", 66},   // Activision CTP2 patched
 	{ "CTP0067", 67},   // Apolyton
 #else
-	{ "CTP0066", 66}
+	{ "CTP0066", 66},
 #endif
+	{ "CTP0068", 68}    // MoM player state (k_SAVE_VERSION_MOM_STATE)
 };
 
 sint32 gamefile_CurrentVersion()
