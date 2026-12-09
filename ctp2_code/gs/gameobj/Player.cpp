@@ -881,6 +881,14 @@ void Player::Serialize(CivArchive &archive)
 		m_gaiaController = new GaiaController(m_owner);
 	}
 	m_gaiaController->Serialize(archive);
+
+	if (archive.IsStoring()) {
+		m_momState.Serialize(archive);
+	} else if (g_saveFileVersion < 0 || g_saveFileVersion >= k_SAVE_VERSION_MOM_STATE) {
+		m_momState.Serialize(archive);
+	} else {
+		m_momState.Reset();
+	}
 }
 
 Unit Player::CreateUnitNoPosition(const sint32 t,
