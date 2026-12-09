@@ -135,6 +135,9 @@ public:
 	TiledMap(MapPoint &size);
 	virtual ~TiledMap();
 
+	sint32 GetViewPlane() const { return m_viewPlane; }
+	void SetViewPlane(sint32 plane);
+
 	void			AllocateTileInfoStorage(MapPoint *size);
 	void			DisposeTileInfoStorage(void);
 	TileInfo		*GetTileInfoStoragePtr(MapPoint &pos);
@@ -169,13 +172,14 @@ public:
 
 	void			LoadTileset(void);
 
-	sint16			TryRiver(BOOL c, BOOL n, BOOL ne, BOOL e, BOOL se, BOOL s, BOOL sw, BOOL w, BOOL nw, BOOL cwater);
+	sint16			TryRiver(BOOL c, BOOL n, BOOL ne, BOOL e, BOOL se, BOOL s, BOOL sw, BOOL w, BOOL nw, BOOL cwater, sint32 plane = 0);
 	bool			TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint16 e, uint16 se, uint16 s,
 									uint16 sw, uint16 w, uint16 nw, uint16 *newIndex);
 	void			TryMegaTiles(MapPoint &pos, BOOL regenTilenum);
 	void			PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 									BOOL regenTilenum = TRUE);
-	void			PostProcessMap(BOOL regenTilenums = TRUE);
+	void			PostProcessMap(BOOL regenTilenums = TRUE, sint32 firstPlane = 0);
+	void			RepairPlaneTileInfo();
 
 	void			BreakMegaTile(MapPoint &pos);
 	void			TileChanged(MapPoint &pos);
@@ -385,6 +389,7 @@ public:
 	const RECT & GetMapViewRect(void) { return m_mapViewRect; }
 
 	TileSet		*GetTileSet(void) { return m_tileSet; }
+	TileSet		*GetTileSetForPlane(sint32 plane) const;
 
 	void		DrawLabel(aui_Surface *surface, sint32 color, sint32 x, sint32 y);
 
@@ -534,6 +539,7 @@ protected:
 	void     DrawColoredBorderEdge(aui_Surface & surf, const MapPoint & pos, Pixel16 color, uint32 borders,
 				sint32 dashMode, sint32 indent);
 
+	sint32 m_viewPlane;
 	sint32	m_zoomLevel;
 	sint32	m_zoomTilePixelWidth[k_MAX_ZOOM_LEVELS];
 	sint32	m_zoomTilePixelHeight[k_MAX_ZOOM_LEVELS];
@@ -576,6 +582,7 @@ protected:
 	TILEHITMASK		m_tileHitMask[k_TILE_GRID_HEIGHT];
 
 	TileSet			*m_tileSet;
+	TileSet			*m_planeTileSets[k_MAX_MAP_PLANES];
 
 	MapPoint		m_hiliteMouseTile;
 	BOOL			m_drawHilite;

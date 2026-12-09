@@ -794,10 +794,10 @@ Error:
 	c3errors_FatalDialog("Tile Set", "Unable to load tileset.");
 }
 
-void TileSet::QuickLoadMapped(void)
+void TileSet::QuickLoadMapped(const char *filename)
 {
 	MBCHAR  path[_MAX_PATH];
-	g_civPaths->FindFile(C3DIR_TILES, TileSetFile(), path);
+	g_civPaths->FindFile(C3DIR_TILES, filename ? filename : TileSetFile(), path);
 
 #ifdef WIN32
 	m_fileHandle = CreateFile(path,

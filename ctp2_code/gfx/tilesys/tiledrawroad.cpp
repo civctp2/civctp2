@@ -121,7 +121,7 @@ void TiledMap::DrawRoads
 		}
 	}
 
-	data = m_tileSet->GetRoadData(ROAD_MAGLEVPOST+roadOffset);
+	data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_MAGLEVPOST+roadOffset);
 	if(data)
 	{
 		DrawARoadPiece(surface, data, x, y, fog);
@@ -129,7 +129,7 @@ void TiledMap::DrawRoads
 
 	if (!isConnectStraight && !isConnectDiagonal)
 	{
-		data = m_tileSet->GetRoadData(ROAD_NORTH+roadOffset);
+		data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_NORTH+roadOffset);
 		DrawARoadPiece(surface, data, x, y, fog);
 
 		return;
@@ -137,29 +137,29 @@ void TiledMap::DrawRoads
 
 	if (isConnectStraight == k_X_INTERSECT)
 	{
-		data = m_tileSet->GetRoadData(ROAD_X_STRAIGHT+roadOffset);
+		data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_X_STRAIGHT+roadOffset);
 		DrawARoadPiece(surface, data, x, y, fog);
 	}
 	else if (isConnectStraight == k_T_INTERSECT)
 	{
 		if ((neighborFlag & k_T_SOUTH) == k_T_SOUTH)
 		{
-			data = m_tileSet->GetRoadData(ROAD_T_SOUTH+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_T_SOUTH+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 		else if ((neighborFlag & k_T_WEST) == k_T_WEST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_T_WEST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_T_WEST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 		else if ((neighborFlag & k_T_NORTH) == k_T_NORTH)
 		{
-			data = m_tileSet->GetRoadData(ROAD_T_NORTH+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_T_NORTH+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 		else /*if((neighborFlag & k_T_EAST) == k_T_EAST) */
 		{
-			data = m_tileSet->GetRoadData(ROAD_T_EAST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_T_EAST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 	}
@@ -167,54 +167,54 @@ void TiledMap::DrawRoads
 	{
 		if (neighborFlag & k_BIT_SOUTH)
 		{
-			data = m_tileSet->GetRoadData(ROAD_SOUTH+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_SOUTH+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 
 		if (neighborFlag & k_BIT_WEST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_WEST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_WEST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 
 		if (neighborFlag & k_BIT_NORTH)
 		{
-			data = m_tileSet->GetRoadData(ROAD_NORTH+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_NORTH+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 
 		if (neighborFlag & k_BIT_EAST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_EAST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_EAST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 	}
 
 	if (isConnectDiagonal == k_X_INTERSECT)
 	{
-		data = m_tileSet->GetRoadData(ROAD_X_DIAGONAL+roadOffset);
+		data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_X_DIAGONAL+roadOffset);
 		DrawARoadPiece(surface, data, x, y, fog);
 	}
 	else if (isConnectDiagonal == k_T_INTERSECT)
 	{
 		if ((neighborFlag & k_T_SOUTHWEST) == k_T_SOUTHWEST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_T_SOUTHWEST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_T_SOUTHWEST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 		else if ((neighborFlag & k_T_NORTHWEST) == k_T_NORTHWEST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_T_NORTHWEST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_T_NORTHWEST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 		else if ((neighborFlag & k_T_NORTHEAST) == k_T_NORTHEAST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_T_NORTHEAST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_T_NORTHEAST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 		else /*if((neighborFlag & k_T_SOUTHEAST) == SOUTHEAST) */
 		{
-			data = m_tileSet->GetRoadData(ROAD_T_SOUTHEAST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_T_SOUTHEAST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 	}
@@ -222,25 +222,25 @@ void TiledMap::DrawRoads
 	{
 		if (neighborFlag & k_BIT_SOUTHWEST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_SOUTHWEST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_SOUTHWEST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 
 		if (neighborFlag & k_BIT_NORTHWEST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_NORTHWEST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_NORTHWEST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 
 		if (neighborFlag & k_BIT_NORTHEAST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_NORTHEAST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_NORTHEAST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 
 		if (neighborFlag & k_BIT_SOUTHEAST)
 		{
-			data = m_tileSet->GetRoadData(ROAD_SOUTHEAST+roadOffset);
+			data = GetTileSetForPlane(m_viewPlane)->GetRoadData(ROAD_SOUTHEAST+roadOffset);
 			DrawARoadPiece(surface, data, x, y, fog);
 		}
 	}

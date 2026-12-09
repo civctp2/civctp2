@@ -130,6 +130,21 @@ class World : public CityRadiusCallback
     MAP_GENERATOR m_mapGenerator;
 
     MapPoint m_size;
+
+    // One plane's cell storage. Every plane has the world's size and wrap.
+    struct PlaneStorage
+    {
+        CellXarray   map;       // map[x][y], padded by k_MAP_WRAPAROUND for wrapping
+        CellYarray * columns;   // allocation base of map
+        Cell *       cells;     // m_size.x * m_size.y cells, index y * m_size.x + x
+        TileInfo *   tileInfo;  // one TileInfo per cell, same index as cells
+    };
+
+    // Planes of this game, 1..k_MAX_MAP_PLANES; fixed at creation or load (ADR-004).
+    sint32       m_numPlanes;
+    PlaneStorage m_planes[k_MAX_MAP_PLANES];
+    // The working plane's grid: always m_planes[0].map. Two-coordinate access
+    // and the generation code read it. Plane 0 except while GeneratePlane runs.
     CellXarray	m_map;
 
     sint16 m_water_continent_max;
@@ -139,11 +154,7 @@ class World : public CityRadiusCallback
     DynamicArray<sint32> *m_water_size;
     DynamicArray<sint32> *m_land_size;
 
-    Cell		*m_cellArray;
-    CellYarray	*m_tmpx;
-
     sint32			m_player_start_list[8][2];
-    TileInfo		*m_tileInfoStorage;
     double          *m_goodValue;
 
 	sint32 m_num_civ_starts;
@@ -171,11 +182,16 @@ class World : public CityRadiusCallback
 public:
 	void SetCapitolDistanceDirtyFlags(uint32 flags) {m_capitolDistanceDirtyFlags |= flags;}
 
-    World(const MapPoint & m, const int xw, const int yw);
+    World(const MapPoint & m, const int xw, const int yw, const sint32 numPlanes = 1);
     World(CivArchive &archive, BOOL fromMapFile = FALSE);
     void CreateTheWorld(MapPoint player_start_list[k_MAX_PLAYERS],
 						sint32 player_start_score[k_MAX_PLAYERS]);
     virtual ~World();
+
+    // Plane count for a new world: Const.txt MAP_PLANES clamped to
+    // 1..k_MAX_MAP_PLANES, and 1 for a network game (ADR-004).
+    static sint32 PlaneCountForNewGame();
+    sint32 GetNumPlanes() const { return m_numPlanes; }
 
     void FreeMap();
     void AllocateMap();
@@ -190,13 +206,16 @@ public:
     sint32 GetXWidth() const { return m_size.x; }
     sint32 GetYHeight() const { return m_size.y; }
 
+    // The cell of the position's plane (DM-ENG-REQ-009).
     Cell * GetCell(const MapPoint &p) const {
         Assert(0 <= p.x);  Assert(p.x < m_size.x);
         Assert(0 <= p.y);  Assert(p.y < m_size.y);
+        Assert(0 <= p.z);  Assert(p.z < m_numPlanes);
 
-        return m_map[p.x][p.y];
+        return m_planes[p.z].map[p.x][p.y];
     };
 
+    // Two coordinates address the working plane, plane 0 outside generation (DM-ENG-REQ-010).
     Cell * GetCell(const size_t x, const size_t y)  const {
         Assert(x < static_cast<size_t>(m_size.x));
         Assert(y < static_cast<size_t>(m_size.y));
@@ -204,10 +223,7 @@ public:
     };
 
     Cell * AccessCell(const MapPoint &p)  {
-        Assert(0 <= p.x);  Assert(p.x < m_size.x);
-        Assert(0 <= p.y);  Assert(p.y < m_size.y);
-
-        return m_map[p.x][p.y];
+        return GetCell(p);
     };
 
     Cell * AccessCell(const size_t x, const size_t y)  {
@@ -315,8 +331,12 @@ public:
     sint16 GetMinLandContinent() const;
     sint16 GetMaxLandContinent() const;
 
+    // Numbers continents of every plane in one number space, plane 0 first
+    // (ADR-006, DM-ENG-REQ-022). The overload numbers planes 0 .. planes - 1
+    // only; world creation uses it before the planes above 0 exist.
     void NumberContinents();
-    void InitContinent();
+    void NumberContinents(const sint32 planes);
+    void InitContinent(const sint32 planes);
 
     // A tunnel/canal improvement placed away from a city founding (e.g. via
     // the public-works construction queue in TerrainImprovementData::Complete,
@@ -336,18 +356,18 @@ public:
         }
     }
 
-    void GrowOceans();
+    void GrowOceans(const sint32 planes);
     bool IsNewWater(MapPoint const & p) const;
     void GrowWater(MapPoint const & start);
 
     bool NextPoint(MapPointNode *& search_list, MapPointNode *&finished_list,
         MapPoint & p);
 
-    void GrowContinents();
+    void GrowContinents(const sint32 planes);
     bool IsNewLand(MapPoint const & p) const;
     void GrowLand(MapPoint const & start);
 
-    void FindContinentSize();
+    void FindContinentSize(const sint32 planes);
     sint32 GetLandContinentSize(sint32 cont_num) const;
     sint32 GetWaterContinentSize(sint32 cont_num) const;
 
@@ -356,7 +376,7 @@ public:
 
     void AllocateNeighborMem();
 
-    void FindContinentNeighbors();
+    void FindContinentNeighbors(const sint32 planes);
 
     void FindAContinentNeighbor
     (
@@ -375,7 +395,10 @@ public:
 
     bool GetIsChokePoint(MapPoint const & pos) const;
 
+    // Choke points of every plane; the overload covers planes 0 .. planes - 1
+    // (ADR-006, DM-ENG-REQ-023).
     void CalcChokePoints();
+    void CalcChokePoints(const sint32 planes);
 
     bool IsGFComputed(bool is_choke_land, MapPoint const & pos) const;
     void Grassfire8(bool is_choke_land, sint16 **tmp_map);
@@ -442,6 +465,8 @@ public:
 	bool EnvIsSpace(const uint32 env) const;
 	bool IsSpace(const MapPoint &pos) const;
 	bool IsSpace(const sint32 i, const sint32 j) const;
+	bool IsTowerTile(const MapPoint &pos) const;
+	bool IsPairedTower(const MapPoint &pos, MapPoint &pairedPos) const;
 
 	bool EnvIsMountain(const uint32 env) const;
 	bool IsMountain(const sint32 x, const sint32 y) const;
@@ -700,6 +725,12 @@ public:
 private:
     void AddToLandSearch(MapPointNode *& search_list, MapPoint const & pos);
     void AddToWaterSearch(MapPointNode *& search_list, MapPoint const & pos);
+
+    // Exchanges plane 0 and plane `plane` storage and refreshes m_map, so plane
+    // `plane` becomes the working plane. Calling it twice restores the order.
+    void SwapWorkingPlane(const sint32 plane);
+    // Generates the terrain of plane `plane` (> 0) with the plane-0 generator.
+    void GeneratePlane(const sint32 plane);
 };
 
 extern World *g_theWorld;
