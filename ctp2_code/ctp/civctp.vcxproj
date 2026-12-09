@@ -5193,6 +5193,7 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">Disabled</Optimization>
     </ClCompile>
+    <ClCompile Include="..\gs\gameobj\ReqEffectEvaluator.cpp" />
     <ClCompile Include="..\gs\gameobj\Player.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|Win32'">MaxSpeed</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|x64'">MaxSpeed</Optimization>
@@ -19899,6 +19900,7 @@
     <ClInclude Include="..\net\general\net_message.h" />
     <ClInclude Include="..\net\general\net_order.h" />
     <ClInclude Include="..\net\general\net_packet.h" />
+    <ClInclude Include="..\gs\gameobj\ReqEffectEvaluator.h" />
     <ClInclude Include="..\net\general\net_player.h" />
     <ClInclude Include="..\net\general\net_pollution.h" />
     <ClInclude Include="..\net\general\net_rand.h" />

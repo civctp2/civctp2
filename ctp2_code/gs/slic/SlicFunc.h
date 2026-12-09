@@ -646,4 +646,9 @@ SLICFUNC(SFR_INT, CreateWonder)
 SLICFUNC(SFR_INT, UnitMovementLeft)
 SLICFUNC(SFR_INT, GetStoredProduction)
 
+// Requirement-vector effect evaluator builtins (ENG-4)
+SLICFUNC(SFR_INT, GetEffectValue)
+SLICFUNC(SFR_INT, AddEffectRule)
+SLICFUNC(SFR_INT, ClearEffectRules)
+
 #endif // __SLICFUNC_H__
