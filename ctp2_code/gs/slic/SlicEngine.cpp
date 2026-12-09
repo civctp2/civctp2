@@ -992,6 +992,21 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_UnitMovementLeft);
 	m_functionHash->Add(new Slic_GetStoredProduction);
 
+	// MoM player state accessors (ENG-2)
+	m_functionHash->Add(new Slic_GetPlayerMana);
+	m_functionHash->Add(new Slic_SetPlayerMana);
+	m_functionHash->Add(new Slic_AddPlayerMana);
+	m_functionHash->Add(new Slic_GetPlayerSkill);
+	m_functionHash->Add(new Slic_SetPlayerSkill);
+	m_functionHash->Add(new Slic_GetPlayerPowerAlloc);
+	m_functionHash->Add(new Slic_SetPlayerPowerAlloc);
+	m_functionHash->Add(new Slic_GetPlayerBookRank);
+	m_functionHash->Add(new Slic_SetPlayerBookRank);
+	m_functionHash->Add(new Slic_GetPlayerRetortMask);
+	m_functionHash->Add(new Slic_SetPlayerRetortMask);
+	m_functionHash->Add(new Slic_HasPlayerSpell);
+	m_functionHash->Add(new Slic_SetPlayerSpell);
+
 }
 
 void SlicEngine::Link()
