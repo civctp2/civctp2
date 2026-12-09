@@ -93,7 +93,7 @@ private:
 	void CanUnitRecordSettle(const UnitRecord* rec, bool* settleTerrainTypes, bool &noSettleUnits) const;
 	bool HasCityInSettleDistance(const MapPoint & pos, sint32 min_settle_distance) const;
 
-	MapGrid<double> m_settleValues;
+	MapGrid<double> m_settleValues[k_MAX_MAP_PLANES];
 };
 
 #endif
