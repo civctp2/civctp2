@@ -80,8 +80,6 @@ template<>
 MapGrid<double>::MapGridArray MapGrid<double>::s_scratch = {};
 
 SettleMap::SettleMap()
-:
-	m_settleValues()
 {
 }
 
@@ -142,7 +140,8 @@ double SettleMap::ComputeSettleValue(const MapPoint & pos, const Unit &city) con
 
 void SettleMap::Cleanup()
 {
-	m_settleValues.Cleanup();
+	for (sint32 p = 0; p < k_MAX_MAP_PLANES; ++p)
+		m_settleValues[p].Cleanup();
 }
 
 void SettleMap::Initialize()
@@ -152,37 +151,42 @@ void SettleMap::Initialize()
 	MapPoint rc_pos;
 	MapPoint xy_pos;
 
-	m_settleValues.Clear();
-	m_settleValues.Resize(x_size, y_size, 1);
-
-	for(rc_pos.x = 0; rc_pos.x < x_size; rc_pos.x++)
+	sint32 const numPlanes = std::min<sint32>(k_MAX_MAP_PLANES, g_theWorld->GetNumPlanes());
+	for (sint32 p = 0; p < numPlanes; ++p)
 	{
-		for(rc_pos.y = 0; rc_pos.y < y_size; rc_pos.y++)
+		m_settleValues[p].Clear();
+		m_settleValues[p].Resize(x_size, y_size, 1);
+		rc_pos.z = static_cast<sint16>(p);
+
+		for(rc_pos.x = 0; rc_pos.x < x_size; rc_pos.x++)
 		{
-#if defined(USE_WORLDSIZE_CLASS)
-			xy_pos.rc2xy(rc_pos, g_theWorld->GetSize());
-#else
-			xy_pos.rc2xy(rc_pos, *g_theWorld->GetSize());
-#endif
-			double value    = VALUE_NEAR_EDGE_OF_WORLD;
-
-			if ( ( g_theWorld->IsYwrap() ||
-			       ( (xy_pos.y >= k_minimum_settle_city_size) &&
-			         (xy_pos.y + k_minimum_settle_city_size <= y_size)
-			       )
-			     )
-			     &&
-			     (  g_theWorld->IsXwrap() ||
-			        ( (xy_pos.x >= k_minimum_settle_city_size) &&
-			          (xy_pos.x + k_minimum_settle_city_size <= (x_size * 2))
-			        )
-			     )
-			   )
+			for(rc_pos.y = 0; rc_pos.y < y_size; rc_pos.y++)
 			{
-				value = ComputeSettleValue(rc_pos, Unit());
-			}
+#if defined(USE_WORLDSIZE_CLASS)
+				xy_pos.rc2xy(rc_pos, g_theWorld->GetSize());
+#else
+				xy_pos.rc2xy(rc_pos, *g_theWorld->GetSize());
+#endif
+				double value    = VALUE_NEAR_EDGE_OF_WORLD;
 
-			m_settleValues.AddValue(rc_pos, value);
+				if ( ( g_theWorld->IsYwrap() ||
+				       ( (xy_pos.y >= k_minimum_settle_city_size) &&
+				         (xy_pos.y + k_minimum_settle_city_size <= y_size)
+				       )
+				     )
+				     &&
+				     (  g_theWorld->IsXwrap() ||
+				        ( (xy_pos.x >= k_minimum_settle_city_size) &&
+				          (xy_pos.x + k_minimum_settle_city_size <= (x_size * 2))
+				        )
+				     )
+				   )
+				{
+					value = ComputeSettleValue(rc_pos, Unit());
+				}
+
+				m_settleValues[p].AddValue(rc_pos, value);
+			}
 		}
 	}
 }
@@ -211,7 +215,8 @@ void SettleMap::HandleCityGrowth(const Unit & city, sint32 oldSizeIndex)
 	{
 		MapPoint        claimPos    = settleIt.Pos();
 		double const    new_value   = ComputeSettleValue(claimPos, ignoreCity);
-		m_settleValues.SetGridValue(claimPos, new_value);
+		sint32 const p = (claimPos.z >= 0 && claimPos.z < k_MAX_MAP_PLANES) ? claimPos.z : 0;
+		m_settleValues[p].SetGridValue(claimPos, new_value);
 	}
 }
 
@@ -232,23 +237,28 @@ bool SettleMap::HasSettleTargets(const PLAYER_INDEX &playerId, bool isWater) con
 	(void)strategy.GetMinSettleDistance(min_settle_distance);
 
 	MapPoint rc_pos;
-	for(rc_pos.x = 0; rc_pos.x < g_theWorld->GetWidth(); rc_pos.x++)
+	sint32 const numPlanes = std::min<sint32>(k_MAX_MAP_PLANES, g_theWorld->GetNumPlanes());
+	for (sint32 p = 0; p < numPlanes; ++p)
 	{
-		for(rc_pos.y = 0; rc_pos.y < g_theWorld->GetHeight(); rc_pos.y++)
+		rc_pos.z = static_cast<sint16>(p);
+		for(rc_pos.x = 0; rc_pos.x < g_theWorld->GetWidth(); rc_pos.x++)
 		{
-			if(!CanSettlePos(rc_pos))
-				continue;
+			for(rc_pos.y = 0; rc_pos.y < g_theWorld->GetHeight(); rc_pos.y++)
+			{
+				if(!CanSettlePos(rc_pos))
+					continue;
 
-			if(m_settleValues.GetGridValue(rc_pos) <= settle_threshold)
+				if(m_settleValues[p].GetGridValue(rc_pos) <= settle_threshold)
 			{
 				continue;
 			}
 
-			if( g_theWorld->IsWater(rc_pos) == isWater
-			&& !HasCityInSettleDistance(rc_pos, min_settle_distance)
-			  )
-			{
-				return true;
+				if( g_theWorld->IsWater(rc_pos) == isWater
+				&& !HasCityInSettleDistance(rc_pos, min_settle_distance)
+				  )
+				{
+					return true;
+				}
 			}
 		}
 	}
@@ -290,11 +300,15 @@ void SettleMap::GetSettleTargets(const PLAYER_INDEX &playerId,
 	}
 
 	MapPoint rc_pos;
-	for(rc_pos.x = 0; rc_pos.x < g_theWorld->GetWidth(); rc_pos.x++)
+	sint32 const numPlanes = std::min<sint32>(k_MAX_MAP_PLANES, g_theWorld->GetNumPlanes());
+	for (sint32 p = 0; p < numPlanes; ++p)
 	{
-		for(rc_pos.y = 0; rc_pos.y < g_theWorld->GetHeight(); rc_pos.y++)
+		rc_pos.z = static_cast<sint16>(p);
+		for(rc_pos.x = 0; rc_pos.x < g_theWorld->GetWidth(); rc_pos.x++)
 		{
-			settle_target.m_value = m_settleValues.GetGridValue(rc_pos);
+			for(rc_pos.y = 0; rc_pos.y < g_theWorld->GetHeight(); rc_pos.y++)
+			{
+				settle_target.m_value = m_settleValues[p].GetGridValue(rc_pos);
 			settle_target.m_pos = rc_pos;
 
 			if(g_graphicsOptions->IsCellTextOn())
@@ -331,7 +345,8 @@ void SettleMap::GetSettleTargets(const PLAYER_INDEX &playerId,
 
 			if(!noSettleUnits) // The condition should be superflous
 			{
-				targets.push_back(settle_target);
+					targets.push_back(settle_target);
+				}
 			}
 		}
 	}
@@ -389,7 +404,8 @@ void SettleMap::GetSettleTargets(const PLAYER_INDEX &playerId,
 
 			for(tmp_iter = targets.begin(); tmp_iter != iter; ++tmp_iter)
 			{
-				if(MapPoint::GetSquaredDistance(iter->m_pos, tmp_iter->m_pos) <
+				if(iter->m_pos.z == tmp_iter->m_pos.z &&
+				   MapPoint::GetSquaredDistance(iter->m_pos, tmp_iter->m_pos) <
 				   (min_settle_distance * min_settle_distance)
 				  )
 				{
@@ -478,10 +494,12 @@ void SettleMap::CanUnitRecordSettle(const UnitRecord* rec, bool* settleTerrainTy
 
 bool SettleMap::CanSettlePos(const MapPoint & rc_pos) const
 {
-	return m_settleValues.GetGridValue(rc_pos) > 0.0;
+	sint32 const p = (rc_pos.z >= 0 && rc_pos.z < k_MAX_MAP_PLANES) ? rc_pos.z : 0;
+	return m_settleValues[p].GetGridValue(rc_pos) > 0.0;
 }
 
 double SettleMap::GetValue(const MapPoint &rc_pos) const
 {
-	return m_settleValues.GetGridValue(rc_pos);
+	sint32 const p = (rc_pos.z >= 0 && rc_pos.z < k_MAX_MAP_PLANES) ? rc_pos.z : 0;
+	return m_settleValues[p].GetGridValue(rc_pos);
 }
