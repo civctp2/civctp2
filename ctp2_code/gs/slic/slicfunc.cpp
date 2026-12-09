@@ -7889,3 +7889,156 @@ SFN_ERROR Slic_GetStoredProduction::Call(SlicArgList *args)
 
 	return SFN_ERROR_OK;
 }
+
+//----------------------------------------------------------------------------
+// MoM player state SLIC accessors (ENG-2)
+//----------------------------------------------------------------------------
+
+SFN_ERROR Slic_GetPlayerMana::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0;
+	if(!args->GetPlayer(0, player)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = g_player[player] ? g_player[player]->GetMomState().mana : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetPlayerMana::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, val = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, val)) return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	g_player[player]->GetMomState().mana = val < 0 ? 0 : val;
+	m_result.m_int = g_player[player]->GetMomState().mana;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_AddPlayerMana::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, delta = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, delta)) return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	sint32 next = g_player[player]->GetMomState().mana + delta;
+	g_player[player]->GetMomState().mana = next < 0 ? 0 : next;
+	m_result.m_int = g_player[player]->GetMomState().mana;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetPlayerSkill::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0;
+	if(!args->GetPlayer(0, player)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = g_player[player] ? g_player[player]->GetMomState().skill : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetPlayerSkill::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, val = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, val)) return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	g_player[player]->GetMomState().skill = val < 0 ? 0 : val;
+	m_result.m_int = g_player[player]->GetMomState().skill;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetPlayerPowerAlloc::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, channel = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, channel)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = 0;
+	if(!g_player[player]) return SFN_ERROR_OK;
+	const mom_player_state &st = g_player[player]->GetMomState();
+	if(channel == 0) m_result.m_int = st.power_magic;
+	else if(channel == 1) m_result.m_int = st.power_research;
+	else if(channel == 2) m_result.m_int = st.power_skill;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetPlayerPowerAlloc::Call(SlicArgList *args)
+{
+	if(args->Count() != 4) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, magic = 0, research = 0, skill = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, magic) ||
+	   !args->GetInt(2, research) || !args->GetInt(3, skill))
+		return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	mom_player_state &st = g_player[player]->GetMomState();
+	st.power_magic    = magic < 0 ? 0 : magic;
+	st.power_research = research < 0 ? 0 : research;
+	st.power_skill    = skill < 0 ? 0 : skill;
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetPlayerBookRank::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, realm = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, realm)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = 0;
+	if(!g_player[player] || realm < 0 || realm >= mom_player_state::k_NUM_REALMS)
+		return SFN_ERROR_OK;
+	m_result.m_int = g_player[player]->GetMomState().book_ranks[realm];
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetPlayerBookRank::Call(SlicArgList *args)
+{
+	if(args->Count() != 3) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, realm = 0, rank = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, realm) || !args->GetInt(2, rank))
+		return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = 0;
+	if(!g_player[player] || realm < 0 || realm >= mom_player_state::k_NUM_REALMS)
+		return SFN_ERROR_OK;
+	g_player[player]->GetMomState().book_ranks[realm] = rank < 0 ? 0 : rank;
+	m_result.m_int = g_player[player]->GetMomState().book_ranks[realm];
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetPlayerRetortMask::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0;
+	if(!args->GetPlayer(0, player)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = g_player[player] ? (sint32)g_player[player]->GetMomState().retort_mask : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetPlayerRetortMask::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, mask = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, mask)) return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	g_player[player]->GetMomState().retort_mask = (uint32)mask;
+	m_result.m_int = (sint32)g_player[player]->GetMomState().retort_mask;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_HasPlayerSpell::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, spellId = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, spellId)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = (g_player[player] && g_player[player]->GetMomState().HasSpell(spellId)) ? 1 : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetPlayerSpell::Call(SlicArgList *args)
+{
+	if(args->Count() != 3) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, spellId = 0, known = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, spellId) || !args->GetInt(2, known))
+		return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	g_player[player]->GetMomState().SetSpell(spellId, known != 0);
+	m_result.m_int = g_player[player]->GetMomState().HasSpell(spellId) ? 1 : 0;
+	return SFN_ERROR_OK;
+}

@@ -234,6 +234,8 @@ public:
 	static PointerList<GameMapInfo> *BuildSaveMapList(C3SAVEDIR dir);
 };
 
+#define k_SAVE_VERSION_MOM_STATE 68
+
 extern sint32 g_saveFileVersion;
 extern sint32 g_startInfoType;
 extern sint32 g_isScenario;
