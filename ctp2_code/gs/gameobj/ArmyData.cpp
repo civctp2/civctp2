@@ -4915,6 +4915,19 @@ bool ArmyData::CanPairedTowerTransfer(const MapPoint &dest) const
 	if (!onPortal && (!CanSpaceLaunch() || !CanSpaceLand()))
 		return false;
 
+	// Crossing a plane costs the unit's remaining movement unless departing
+	// from a friendly city tile (free city-portal movement).
+	Unit const fromCity = g_theWorld->GetCity(m_pos);
+	bool const inFriendlyCity = fromCity.IsValid() && fromCity.GetOwner() == m_owner;
+	if (!inFriendlyCity)
+	{
+		for (sint32 i = 0; i < m_nElements; i++)
+		{
+			if (m_array[i].GetMovementPoints() <= 0.0)
+				return false;
+		}
+	}
+
 	CellUnitList * destArmy = g_theWorld->GetArmyPtr(dest);
 	if (destArmy && destArmy->GetOwner() != m_owner)
 		return false;
@@ -4938,10 +4951,12 @@ ORDER_RESULT ArmyData::Launch(Order *order)
 			return ORDER_RESULT_ILLEGAL;
 		}
 
-		// A plane portal costs no movement (DM-ENG-REQ-028), so the army can
-		// cross straight back; a tower transfer keeps spending every point.
+		// Crossing a plane spends the unit's remaining movement (ending its
+		// turn) unless departing via a plane portal on a friendly city tile.
 		Cell const * fromCell = g_theWorld->GetCell(m_pos);
 		bool const fromPortal = fromCell && fromCell->HasPlanePortal();
+		Unit const fromCity = g_theWorld->GetCity(m_pos);
+		bool const inFriendlyCity = fromCity.IsValid() && fromCity.GetOwner() == m_owner;
 		double movePoints[k_MAX_ARMY_SIZE];
 		for (sint32 i = 0; i < m_nElements; i++)
 		{
@@ -4951,12 +4966,9 @@ ORDER_RESULT ArmyData::Launch(Order *order)
 		MoveActors(order->m_point, true);
 		MoveUnits(order->m_point);
 
-		if (fromPortal)
+		for (sint32 i = 0; i < m_nElements; i++)
 		{
-			for (sint32 i = 0; i < m_nElements; i++)
-			{
-				m_array[i].SetMovementPoints(movePoints[i]);
-			}
+			m_array[i].SetMovementPoints((fromPortal && inFriendlyCity) ? movePoints[i] : 0.0);
 		}
 
 		DPRINTF(k_DBG_GAMESTATE, ("Plane crossing done: army 0x%lx now at (%d,%d,%d)\n",
