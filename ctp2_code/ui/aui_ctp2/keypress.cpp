@@ -1055,7 +1055,32 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			}
 			else
 			{
-				g_tiledMap->SetViewPlane((g_tiledMap->GetViewPlane() + 1) % g_theWorld->GetNumPlanes());
+				sint32 const targetPlane = (g_tiledMap->GetViewPlane() + 1) % g_theWorld->GetNumPlanes();
+				PLAYER_INDEX const visPlayer = g_selected_item->GetVisiblePlayer();
+				bool hasPresence = false;
+				if (visPlayer >= 0 && visPlayer < k_MAX_PLAYERS && g_player && g_player[visPlayer])
+				{
+					if (UnitDynamicArray *units = g_player[visPlayer]->GetAllUnitList())
+					{
+						for (sint32 i = 0; i < units->Num() && !hasPresence; ++i)
+						{
+							if (units->Access(i).IsValid() && units->Access(i).RetPos().z == targetPlane)
+								hasPresence = true;
+						}
+					}
+					if (UnitDynamicArray *cities = g_player[visPlayer]->GetAllCitiesList())
+					{
+						for (sint32 i = 0; i < cities->Num() && !hasPresence; ++i)
+						{
+							if (cities->Access(i).IsValid() && cities->Access(i).RetPos().z == targetPlane)
+								hasPresence = true;
+						}
+					}
+				}
+				if (hasPresence)
+				{
+					g_tiledMap->SetViewPlane(targetPlane);
+				}
 			}
 		}
 		break;
