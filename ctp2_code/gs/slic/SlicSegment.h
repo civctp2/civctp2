@@ -68,11 +68,17 @@ private:
 	uint32 m_specialVariables;
 	BOOL m_isAlert;
 	BOOL m_isHelp;
-	bool m_verticalButtons;
-	bool m_uniformButtonWidth;
 	GAME_EVENT m_event;
 	GAME_EVENT_PRIORITY m_priority;
 	sint32 m_fromFile;
+	// Not part of the Serialize() chunk below (StoreChunk/LoadChunk blits
+	// the raw [&m_type, &m_fromFile] byte range) - these are transient,
+	// re-set every time this segment's VerticalButtons()/UniformButtonWidth()
+	// SLIC calls actually execute, so they don't need to survive a save,
+	// and including them in that range would desync loading any save
+	// written before these two fields existed.
+	bool m_verticalButtons;
+	bool m_uniformButtonWidth;
 	sint32 m_lastShown[k_MAX_PLAYERS];
 	sint32 m_firstLineNumber;
 
