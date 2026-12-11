@@ -60,6 +60,10 @@ Installation::RemoveAllReferences()
 	   GetDBRec()->GetSquaredBorderRadius(sqRad))
 	{
 		terrainutil_RemoveBorders(pos, GetOwner(), intRad, sqRad, Unit());
+
+		// Freed tiles would otherwise stay PLAYER_UNASSIGNED indefinitely;
+		// let every nearby claimant re-run its standard claim pass over them.
+		terrainutil_RegenerateBordersAround(pos);
 	}
 
 	if(GetOwner() >= 0 && g_player[GetOwner()]) {
