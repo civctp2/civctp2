@@ -740,6 +740,9 @@ STDEHANDLER(ArmyMoveEvent)
 		return GEV_HD_Continue;
 
 	ArmyData *  armyData    = army.AccessData();
+	if (dir == PLANE_CROSSING && !armyData->CanPairedTowerTransfer(newPos))
+		return GEV_HD_Continue;
+
 	if (armyData->CheckSpecialUnitMove(newPos)) {
 		return GEV_HD_Continue;
 	}
@@ -1473,7 +1476,7 @@ STDEHANDLER(DirectorMoveUnitsEvent)
 		g_director->AddCenterMap(newPos);
 	}
 
-	if (hiddenMove || !to.IsNextTo(from)) {
+	if (hiddenMove || from.z != to.z || !to.IsNextTo(from)) {
 		g_director->AddTeleport(top_src, from, newPos, numRest, restOfStack);
 	} else {
 		g_director->AddMove(top_src, from, newPos, numRest, restOfStack, top_src.GetMoveSoundID());

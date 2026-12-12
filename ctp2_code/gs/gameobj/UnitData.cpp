@@ -119,6 +119,7 @@
 #include "FeatTracker.h"
 #include "GameObj.h"
 #include "GameEventManager.h"
+#include "gamefile.h"                   // g_saveFileVersion, k_SAVE_VERSION_MAP_PLANE
 #include "gamesounds.h"
 #include "Gold.h"
 #include "HappyTracker.h"

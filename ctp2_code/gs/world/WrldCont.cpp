@@ -70,15 +70,27 @@ struct MapPointNode
 
 void World::NumberContinents()
 {
-    InitContinent();
-    GrowOceans();
-    GrowContinents();
+    NumberContinents(m_numPlanes);
+}
+
+// Numbers planes 0 .. planes - 1 in one number space (ADR-006, DM-ENG-REQ-022):
+// the counters reset once and each plane continues them, plane 0 first, so a
+// continent number names one continent on one plane and plane 0 gets the
+// numbers a one-plane numbering gives. The helpers read cells through MapPoint
+// and grow through same-plane neighbours, so no flood fill leaves its plane.
+void World::NumberContinents(const sint32 planes)
+{
+    Assert(1 <= planes && planes <= m_numPlanes);
+
+    InitContinent(planes);
+    GrowOceans(planes);
+    GrowContinents(planes);
 
     m_continents_are_numbered=TRUE;
     m_continents_dirty=FALSE;
 
-    FindContinentNeighbors();
-    FindContinentSize();
+    FindContinentNeighbors(planes);
+    FindContinentSize(planes);
     MapAnalysis::GetMapAnalysis().ResizeContinents();
 }
 
@@ -87,28 +99,32 @@ sint16 World::GetMaxWaterContinent() const { return m_water_continent_max; }
 sint16 World::GetMinLandContinent() const { return LAND_CONTINENT_START; }
 sint16 World::GetMaxLandContinent() const { return m_land_continent_max; }
 
-void World::InitContinent()
+void World::InitContinent(const sint32 planes)
 {
     m_water_continent_max = WATER_CONTINENT_START;
     m_land_continent_max = LAND_CONTINENT_START;
 
     MapPoint p;
-    for (p.x = 0; p.x <m_size.x; p.x++) {
-        for (p.y = 0; p.y <m_size.y; p.y++) {
-            GetCell(p)->InvalidateContinent();
+    for (p.z = 0; p.z < planes; p.z++) {
+        for (p.x = 0; p.x <m_size.x; p.x++) {
+            for (p.y = 0; p.y <m_size.y; p.y++) {
+                GetCell(p)->InvalidateContinent();
+            }
         }
     }
 }
 
-void World::GrowOceans()
+void World::GrowOceans(const sint32 planes)
 {
     MapPoint p;
 
-    for (p.x = 0; p.x <m_size.x; p.x++) {
-        for (p.y = 0; p.y <m_size.y; p.y++) {
+    for (p.z = 0; p.z < planes; p.z++) {
+        for (p.x = 0; p.x <m_size.x; p.x++) {
+            for (p.y = 0; p.y <m_size.y; p.y++) {
 
-            if (IsNewWater(p)) {
-                GrowWater(p);
+                if (IsNewWater(p)) {
+                    GrowWater(p);
+                }
             }
         }
     }
@@ -223,14 +239,16 @@ bool World::NextPoint
 
 
 
-void World::GrowContinents()
+void World::GrowContinents(const sint32 planes)
 {
     MapPoint p;
 
-    for (p.x = 0; p.x <m_size.x; p.x++) {
-        for (p.y = 0; p.y <m_size.y; p.y++) {
-            if (IsNewLand(p)) {
-                GrowLand(p);
+    for (p.z = 0; p.z < planes; p.z++) {
+        for (p.x = 0; p.x <m_size.x; p.x++) {
+            for (p.y = 0; p.y <m_size.y; p.y++) {
+                if (IsNewLand(p)) {
+                    GrowLand(p);
+                }
             }
         }
     }
@@ -320,7 +338,7 @@ void World::AddToLandSearch
 }
 
 
-void World::FindContinentSize()
+void World::FindContinentSize(const sint32 planes)
 {
     m_water_size->ExtendNFlat(m_water_continent_max);
 
@@ -339,13 +357,15 @@ void World::FindContinentSize()
     bool is_land;
     sint16 cont;
     MapPoint pos;
-    for (pos.x = 0; pos.x<m_size.x; pos.x++) {
-        for (pos.y=0; pos.y<m_size.y; pos.y++) {
-            GetContinent(pos, cont, is_land);
-            if (is_land) {
-                m_land_size->Access(cont)++;
-            } else {
-                m_water_size->Access(cont)++;
+    for (pos.z = 0; pos.z < planes; pos.z++) {
+        for (pos.x = 0; pos.x<m_size.x; pos.x++) {
+            for (pos.y=0; pos.y<m_size.y; pos.y++) {
+                GetContinent(pos, cont, is_land);
+                if (is_land) {
+                    m_land_size->Access(cont)++;
+                } else {
+                    m_water_size->Access(cont)++;
+                }
             }
         }
     }
@@ -422,7 +442,7 @@ void World::AllocateNeighborMem()
     }
 }
 
-void World::FindContinentNeighbors()
+void World::FindContinentNeighbors(const sint32 planes)
 {
     sint16 center_cont;
     MapPoint center;
@@ -431,6 +451,8 @@ void World::FindContinentNeighbors()
 
     AllocateNeighborMem();
 
+    // Neighbour positions keep center's plane, so no plane borders another.
+    for(center.z=0; center.z<planes; center.z++) {
     for(center.x=0; center.x<m_size.x; center.x++) {
         for(center.y=0; center.y<m_size.y; center.y++) {
 
@@ -451,6 +473,7 @@ void World::FindContinentNeighbors()
             if(center.GetNeighborPosition(SOUTH, test_cont))
 				FindAContinentNeighbor(center_cont, test_cont, is_land);
         }
+    }
     }
 }
 
@@ -572,6 +595,17 @@ bool World::GetIsChokePoint(MapPoint const & pos) const
 
 void World::CalcChokePoints()
 {
+    CalcChokePoints(m_numPlanes);
+}
+
+// Choke points of planes 0 .. planes - 1, each from its own terrain
+// (ADR-006, DM-ENG-REQ-023). SaveGF writes through two-coordinate access,
+// which addresses the working plane, so each plane above 0 is made the
+// working plane while it is computed (SwapWorkingPlane, ADR-004).
+void World::CalcChokePoints(const sint32 planes)
+{
+    Assert(1 <= planes && planes <= m_numPlanes);
+
     sint16 ** water_map = new sint16*[m_size.x];
     sint32 x;
     for (x=0; x<m_size.x; x++) {
@@ -583,13 +617,27 @@ void World::CalcChokePoints()
         land_map[x] = new sint16[m_size.y];
     }
 
-    Grassfire8(FALSE, water_map);
-    ClipGF(water_map);
+    for (sint32 plane = 0; plane < planes; ++plane)
+    {
+        if (plane > 0)
+        {
+            SwapWorkingPlane(plane);
+        }
 
-    Grassfire8(TRUE, land_map);
-    ClipGF(land_map);
+        // Grassfire8 sets every cell of the scratch maps before reading them.
+        Grassfire8(FALSE, water_map);
+        ClipGF(water_map);
 
-    SaveGF(water_map, land_map);
+        Grassfire8(TRUE, land_map);
+        ClipGF(land_map);
+
+        SaveGF(water_map, land_map);
+
+        if (plane > 0)
+        {
+            SwapWorkingPlane(plane);
+        }
+    }
 
     for (x=0; x<m_size.x; x++) {
         delete[] land_map[x];

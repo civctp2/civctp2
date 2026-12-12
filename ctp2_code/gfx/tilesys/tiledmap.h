@@ -135,6 +135,9 @@ public:
 	TiledMap(MapPoint &size);
 	virtual ~TiledMap();
 
+	sint32 GetViewPlane() const { return m_viewPlane; }
+	void SetViewPlane(sint32 plane);
+
 	void			AllocateTileInfoStorage(MapPoint *size);
 	void			DisposeTileInfoStorage(void);
 	TileInfo		*GetTileInfoStoragePtr(MapPoint &pos);
@@ -175,7 +178,8 @@ public:
 	void			TryMegaTiles(MapPoint &pos, BOOL regenTilenum);
 	void			PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 									BOOL regenTilenum = TRUE);
-	void			PostProcessMap(BOOL regenTilenums = TRUE);
+	void			PostProcessMap(BOOL regenTilenums = TRUE, sint32 firstPlane = 0);
+	void			RepairPlaneTileInfo();
 
 	void			BreakMegaTile(MapPoint &pos);
 	void			TileChanged(MapPoint &pos);
@@ -534,6 +538,7 @@ protected:
 	void     DrawColoredBorderEdge(aui_Surface & surf, const MapPoint & pos, Pixel16 color, uint32 borders,
 				sint32 dashMode, sint32 indent);
 
+	sint32 m_viewPlane;
 	sint32	m_zoomLevel;
 	sint32	m_zoomTilePixelWidth[k_MAX_ZOOM_LEVELS];
 	sint32	m_zoomTilePixelHeight[k_MAX_ZOOM_LEVELS];

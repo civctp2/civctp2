@@ -825,6 +825,21 @@ void SelectedItem::ClearWaypoints()
 	m_waypoints.Clear();
 }
 
+void SelectedItem::RefreshPlaneSelection(const Army &army)
+{
+	PLAYER_INDEX const player = GetVisiblePlayer();
+	army.GetPos(m_select_pos[player]);
+	delete m_good_path;
+	m_good_path = NULL;
+	m_bad_path.Clear();
+	m_is_pathing = false;
+	if (g_controlPanel)
+	{
+		g_controlPanel->SetStack(army, g_theWorld->GetCell(m_select_pos[player])->UnitArmy());
+		MainControlPanel::SelectedUnit();
+	}
+}
+
 void SelectedItem::NextPlayer()
 
 {

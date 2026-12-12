@@ -342,6 +342,7 @@ public:
 	sint32 GetBuiltImprovementType(sint32 index) const;
 	bool HasTerrainImprovementOfType(sint32 type) const;
 	bool HasTerrainImprovementOrInFuture(sint32 type) const;
+	bool HasPlanePortal() const;
 
 #ifdef BATTLE_FLAGS
 	void AddBattleFlag(sint32 player);

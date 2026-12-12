@@ -1016,19 +1016,74 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		}
 		break;
 
-#if defined(CTP1_HAS_RISEN_FROM_THE_GRAVE)
 	case KEY_FUNCTION_TOGGLE_SPACE:
-	{
-		if(!g_network.IsActive())
+		if (g_tiledMap && g_theWorld && g_theWorld->GetNumPlanes() > 1)
 		{
-			extern sint32 g_fog_toggle;
-			g_fog_toggle = !g_fog_toggle;
-			void WhackScreen();
-			WhackScreen();
+			// DM-ENG-REQ-029: with the selected army on a plane portal the
+			// key crosses the army and follows it; anywhere else it only
+			// switches the viewed plane.
+			PLAYER_INDEX portalPlayer;
+			ID portalItem;
+			SELECT_TYPE portalState;
+			g_selected_item->GetTopCurItem(portalPlayer, portalItem, portalState);
+
+			Army portalArmy(portalItem);
+			MapPoint portalPos;
+			MapPoint portalPaired;
+			bool crossAtPortal = false;
+			if (isMyTurn
+			&&  portalState == SELECT_TYPE_LOCAL_ARMY
+			&&  portalArmy.IsValid())
+			{
+				portalArmy.GetPos(portalPos);
+				crossAtPortal = g_theWorld->GetCell(portalPos)->HasPlanePortal()
+				             && g_theWorld->IsPairedTower(portalPos, portalPaired)
+				             && portalArmy->CanPairedTowerTransfer(portalPaired);
+			}
+
+			DPRINTF(k_DBG_GAMESTATE, ("Plane key: myTurn=%d state=%d armyValid=%d pos=(%d,%d,%d) cross=%d\n",
+			        (int)isMyTurn, (int)portalState, (int)portalArmy.IsValid(),
+			        portalPos.x, portalPos.y, portalPos.z, (int)crossAtPortal));
+
+			if (crossAtPortal)
+			{
+				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_LaunchOrder,
+				                       GEA_Army, portalArmy,
+				                       GEA_MapPoint, portalPaired,
+				                       GEA_End);
+				g_tiledMap->SetViewPlane(portalPaired.z);
+			}
+			else
+			{
+				sint32 const targetPlane = (g_tiledMap->GetViewPlane() + 1) % g_theWorld->GetNumPlanes();
+				PLAYER_INDEX const visPlayer = g_selected_item->GetVisiblePlayer();
+				bool hasPresence = false;
+				if (visPlayer >= 0 && visPlayer < k_MAX_PLAYERS && g_player && g_player[visPlayer])
+				{
+					if (UnitDynamicArray *units = g_player[visPlayer]->GetAllUnitList())
+					{
+						for (sint32 i = 0; i < units->Num() && !hasPresence; ++i)
+						{
+							if (units->Access(i).IsValid() && units->Access(i).RetPos().z == targetPlane)
+								hasPresence = true;
+						}
+					}
+					if (UnitDynamicArray *cities = g_player[visPlayer]->GetAllCitiesList())
+					{
+						for (sint32 i = 0; i < cities->Num() && !hasPresence; ++i)
+						{
+							if (cities->Access(i).IsValid() && cities->Access(i).RetPos().z == targetPlane)
+								hasPresence = true;
+						}
+					}
+				}
+				if (hasPresence)
+				{
+					g_tiledMap->SetViewPlane(targetPlane);
+				}
+			}
 		}
 		break;
-	}
-#endif
 
 	case KEY_FUNCTION_TOGGLE_CITY_NAMES:
 		{
