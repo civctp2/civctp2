@@ -1506,6 +1506,71 @@ void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intR
 	g_tiledMap->Refresh();
 }
 
+void terrainutil_RegenerateBordersAround(const MapPoint &center)
+{
+	// Companion to the border release in Installation::RemoveAllReferences():
+	// a destroyed fort frees the tiles inside its own claim, but those tiles
+	// then stay PLAYER_UNASSIGNED until some unrelated border recalculation
+	// happens to run - for cities that normally means a size change, so
+	// without this the land can sit neutral indefinitely. Run one fresh
+	// GenerateBorders() pass for every city and every border-granting
+	// installation close enough to reach any of the freed tiles, so the
+	// destroyers neighbouring cities pick up what their radius covers (and
+	// a city founded next to a foreign fort stops losing the overlap
+	// forever).
+	//
+	// Reach bound: a fort's tiles sit within Chebyshev IntBorderRadius (2)
+	// of the fort, and a city can claim within BORDER_INT_RADIUS (4) of
+	// itself, so any city that can reach a freed tile is within Chebyshev 6
+	// of the fort - i.e. squared euclidean distance <= 6*6 + 6*6 = 72.
+	// Fort-to-fort overlap (2 + 2) is well inside the same bound. Calls for
+	// claimants that cannot actually reach anything are harmless:
+	// GenerateBorders() only claims unowned cells and stops at cells owned
+	// by another player.
+	const sint32 maxSquaredDistance = 72;
+
+	for(sint32 pl = 0; pl < k_MAX_PLAYERS; pl++)
+	{
+		if(!g_player[pl])
+			continue;
+
+		if(g_player[pl]->m_all_cities)
+		{
+			for(sint32 i = 0; i < g_player[pl]->m_all_cities->Num(); i++)
+			{
+				Unit city = g_player[pl]->m_all_cities->Access(i);
+				if(MapPoint::GetSquaredDistance(center, city.RetPos())
+				   <= maxSquaredDistance)
+				{
+					GenerateBorders(city.RetPos(), pl,
+						g_theConstDB->Get(0)->GetBorderIntRadius(),
+						g_theConstDB->Get(0)->GetBorderSquaredRadius());
+				}
+			}
+		}
+
+		if(g_player[pl]->m_allInstallations)
+		{
+			for(sint32 i = 0; i < g_player[pl]->m_allInstallations->Num(); i++)
+			{
+				Installation inst = g_player[pl]->m_allInstallations->Access(i);
+				sint32 intRad = 0, sqRad = 0;
+				if(!inst.GetDBRec()->GetIntBorderRadius(intRad) ||
+				   !inst.GetDBRec()->GetSquaredBorderRadius(sqRad))
+					continue;
+
+				if(MapPoint::GetSquaredDistance(center, inst.RetPos())
+				   <= maxSquaredDistance)
+				{
+					GenerateBorders(inst.RetPos(), pl, intRad, sqRad);
+				}
+			}
+		}
+	}
+
+	g_tiledMap->Refresh();
+}
+
 #endif
 
 TERRAIN_TYPE terrainutil_GetForest()
