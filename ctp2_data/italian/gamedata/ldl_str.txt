@@ -329,6 +329,8 @@ str_ldl_Music_Off				"Musica: no"
 str_ldl_Music_On				"Musica: sì"
 str_ldl_Show_City_Inflence_Off			"Nasconde influenza città"
 str_ldl_Show_City_Inflence_On			"Mostra influenza città"
+str_ldl_ShowMapEdge_Off			"Bordo mappa: no"
+str_ldl_ShowMapEdge_On			"Bordo mappa: sì"
 str_ldl_Auto_Tab_Select_Off			"Scelta automatica scheda: no"
 str_ldl_Auto_Tab_Select_On			"Scelta automatica scheda: sì"
 

@@ -127,6 +127,7 @@ ProfileDB::ProfileDB()
     m_autocenter                        (TRUE),
     m_fullScreenMovies                  (FALSE),
     m_showCityInfluence                 (FALSE),
+    m_showMapEdge                       (FALSE),
     m_invulnerableTrade                 (FALSE),
     m_fogOfWar                          (FALSE),
     m_startType                         (FALSE),
@@ -202,6 +203,12 @@ ProfileDB::ProfileDB()
     m_battleSpeed                       (SLIDER_MIDDLE),
     m_showEnemyHealth                   (TRUE),
     m_scrollDelay                       (0),
+    m_edgeScroll                        (TRUE),
+    m_wasdScroll                        (FALSE),
+    m_dragScroll                        (TRUE),
+    m_wheelZoom                         (FALSE),
+    m_rightClickMove                    (FALSE),
+    m_mapFullResolution                 (FALSE),
     m_autoRenameCities                  (FALSE),
     m_autoOpenCityWindow                (TRUE),
     m_endTurnSound                      (TRUE),
@@ -413,6 +420,12 @@ ProfileDB::ProfileDB()
 	Var("BattleSpeed"                , PV_NUM   , &m_battleSpeed                , NULL);
 
 	Var("ScrollDelay"                , PV_NUM   , &m_scrollDelay                , NULL);
+	Var("EdgeScroll"                 , PV_BOOL  , &m_edgeScroll                 , NULL);
+	Var("WASDScroll"                 , PV_BOOL  , &m_wasdScroll                 , NULL);
+	Var("DragScroll"                 , PV_BOOL  , &m_dragScroll                 , NULL);
+	Var("WheelZoom"                  , PV_BOOL  , &m_wheelZoom                  , NULL);
+	Var("RightClickMove"             , PV_BOOL  , &m_rightClickMove             , NULL);
+	Var("MapFullResolution"          , PV_BOOL  , &m_mapFullResolution          , NULL);
 
 	Var("AutoSwitchTabs"             , PV_BOOL  , &m_autoSwitchTabs             , NULL);
 	Var("AutoRenameCities"           , PV_BOOL  , &m_autoRenameCities           , NULL, false);
@@ -422,6 +435,7 @@ ProfileDB::ProfileDB()
 
 	Var("ShowCityInfluence"          , PV_BOOL  , &m_showCityInfluence          , NULL, false);
 	Var("ShowPoliticalBorders"       , PV_BOOL  , &m_showPoliticalBorders       , NULL, false);
+	Var("ShowMapEdge"                , PV_BOOL  , &m_showMapEdge                , NULL, false);
 
 	Var("GoodRichness"               , PV_NUM   , &m_richness                   , NULL, false);
 	Var("EndTurnSound"               , PV_BOOL  , &m_endTurnSound               , NULL);

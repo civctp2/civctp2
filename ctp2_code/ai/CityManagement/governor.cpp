@@ -131,6 +131,7 @@
 #include "AdvanceRecord.h"
 #include "AgreementMatrix.h"
 #include <algorithm>
+#include <cmath>
 #include "ArmyData.h"
 #include "BuildingBuildListRecord.h"
 #include "BuildingRecord.h"
@@ -138,6 +139,7 @@
 #include "Cell.h"
 #include "cellunitlist.h"
 #include "CityAstar.h"
+#include "TradeAstar.h"
 #include "citydata.h"
 #include "CityInfluenceIterator.h"
 #include "CitySizeRecord.h"
@@ -193,13 +195,29 @@
 #endif
 
 extern CityAstar    g_city_astar;
+extern TradeAstar   g_theTradeAstar;
 
 namespace
 {
-	sint32 const            BORDER_DISTANCE_SEARCH_MULT = 4;
+	sint32 const            BORDER_DISTANCE_SEARCH_MULT = 5; /// Maximum distance multiplied by the civilization border radius to connect cities with roads
 	/// Value for a trade route not requiring caravans (should not occur)
 	double const            VALUE_FREE_LUNCH 	        =
 		std::numeric_limits<double>::max();
+
+	// Idea (lower-bound a candidate buyer's cost to skip the real A*-based trade distance search
+	// for one that can't win anyway) from an upstream patch by Brian Malley (bmalley); reworked
+	// to use Governor::GoodsOffer (governor.h, next to TiGoal) instead of a type local to this
+	// file, so the candidate list itself can be a reused Governor member instead of a per-good
+	// local. The real trade distance itself, when an offer can't be skipped, now comes from
+	// Governor::TradeSearches (also governor.h) - see ManageGoodsTradeRoutes.
+
+	// Whether an offer replaces the one held: a higher value, or the same value from an offer
+	// compared earlier. Comparing in order with a plain > picks the same one, so this preserves
+	// the original loop's tie-breaking exactly.
+	bool Beats(double value, sint32 index, double heldValue, sint32 heldIndex)
+	{
+		return value > heldValue || (value == heldValue && value > 0.0 && index < heldIndex);
+	}
 }
 
 Governor::GovernorVector    Governor::s_theGovernors;
@@ -302,6 +320,9 @@ Governor::Governor(PLAYER_INDEX const & playerId)
 	m_neededFreight             (0),
 	m_tileImprovementGoals      (),
 	m_cityTileImpGoals          (),
+	m_tradeSearches             (),
+	m_tileFreight               (),
+	m_goodsOffers               (),
 	m_canBuildLandSettlers      (false),
 	m_canBuildSeaSettlers       (false)
 { ; }
@@ -330,6 +351,9 @@ Governor::Governor(Governor const & copyme)
 	m_neededFreight             (copyme.m_neededFreight),
 	m_tileImprovementGoals      (),
 	m_cityTileImpGoals          (),
+	m_tradeSearches             (),
+	m_tileFreight               (),
+	m_goodsOffers               (),
 	m_canBuildLandSettlers      (copyme.m_canBuildLandSettlers),
 	m_canBuildSeaSettlers       (copyme.m_canBuildSeaSettlers)
 {
@@ -341,9 +365,14 @@ Governor::Governor(Governor const & copyme)
 	          copyme.m_tileImprovementGoals.end(),
 	          std::back_inserter(m_tileImprovementGoals)
 	         );
-	// m_cityTileImpGoals deliberately left empty, unlike the above - it's
-	// pure scratch space local to one PlaceTileImprovements call, never
-	// holding meaningful state between calls.
+	// m_cityTileImpGoals/m_goodsOffers deliberately left empty, unlike the
+	// above - both are pure scratch space local to one call
+	// (PlaceTileImprovements / ManageGoodsTradeRoutes), never holding
+	// meaningful state between calls. m_tradeSearches/m_tileFreight are
+	// likewise left at their default (empty) state - they do hold state
+	// between calls, but a copied Governor is never the one ManageGoods-
+	// TradeRoutes keeps calling, so there is nothing of copyme's worth
+	// carrying over.
 }
 
 //----------------------------------------------------------------------------
@@ -366,6 +395,9 @@ Governor::~Governor()
 	UnitCountVector().swap(m_currentUnitCount);
 	TiGoalQueue().swap(m_tileImprovementGoals);
 	TiGoalQueue().swap(m_cityTileImpGoals);
+	m_tradeSearches = Governor::TradeSearches();
+	std::vector<float>().swap(m_tileFreight);
+	std::vector<GoodsOffer>().swap(m_goodsOffers);
 }
 
 void Governor::SetPlayerId(const PLAYER_INDEX &playerId)
@@ -395,8 +427,10 @@ sint32 Governor::ComputeBestGovernment() const
 			continue;
 
 		bool obsolete = false;
-		for(sint32 i = 0; i < rec->GetNumObsoleteAdvance(); i++){
-			if(player_ptr->HasAdvance(rec->GetObsoleteAdvance(i)->GetIndex())){
+		for(sint32 i = 0; i < rec->GetNumObsoleteAdvance(); i++)
+		{
+			if(player_ptr->HasAdvance(rec->GetObsoleteAdvance(i)->GetIndex()))
+			{
 				obsolete = true;
 				break;
 			}
@@ -836,7 +870,8 @@ void Governor::OptimizeSliders(SlidersSetting & sliders_setting) const
 			sliders_setting = food_sliders_setting;
 			slider_tests = food_slider_tests;
 		}
-		else{
+		else
+		{
 			// the values aren't satisfying we have to select one other setting.
 			// Real equal need a better solution
 			if(valueProd >= value
@@ -862,20 +897,25 @@ void Governor::OptimizeSliders(SlidersSetting & sliders_setting) const
 				sliders_setting = food_sliders_setting;
 				slider_tests = food_slider_tests;
 			}
-			else{
-				if(!FoodSliderReachedMin(sliders_setting)){
+			else
+			{
+				if(!FoodSliderReachedMin(sliders_setting))
+				{
 					sliders_setting = food_sliders_setting;
 					slider_tests = food_slider_tests;
 				}
-				else if(!ProdSliderReachedMin(sliders_setting)){
+				else if(!ProdSliderReachedMin(sliders_setting))
+				{
 					sliders_setting = prod_sliders_setting;
 					slider_tests = prod_slider_tests;
 				}
-				else if(!GoldSliderReachedMin(sliders_setting)){
+				else if(!GoldSliderReachedMin(sliders_setting))
+				{
 					sliders_setting = gold_sliders_setting;
 					slider_tests = gold_slider_tests;
 				}
-				else{
+				else
+				{
 					Assert(false);
 					break;
 				}
@@ -1560,12 +1600,14 @@ sint32 Governor::ScoreGrowthImprovement(TiGoal & goal, const MapPoint & pos, sin
 		strategy.GetImproveSmallCityGrowthBonus(bonus);
 		goal.utility += bonus * (1.0 - growth_rank);
 	}
-	else if(growth_rank < 0.2){
+	else if(growth_rank < 0.2)
+	{
 		strategy.GetImproveSmallCityGrowthBonus(bonus);
 		goal.utility +=  bonus * (1.0 - growth_rank);
 	}
 
-	if(g_theWorld->IsGood(pos)){
+	if(g_theWorld->IsGood(pos))
+	{
 		strategy.GetImproveGoodBonus(bonus);
 		goal.utility += bonus;
 	}
@@ -2028,7 +2070,8 @@ void Governor::ScoreFallbackTerraform(TiGoal & goal, const MapPoint & pos, sint3
 		}
 		else if(terrain_type == terrainutil_GetDesert())
 		{
-			if(player_ptr->CanCreateImprovement(terrainutil_GetTerraformGrasslandImprovement(), pos, false)){
+			if(player_ptr->CanCreateImprovement(terrainutil_GetTerraformGrasslandImprovement(), pos, false))
+			{
 				strategy.GetImproveGrowthBonus(bonus);
 				if(elem)
 					bonus += elem->GetImproveGrowthBonus();
@@ -2618,7 +2661,8 @@ void Governor::GetBestTerraformImprovement(const MapPoint & pos, sint32 & food_i
 
 	double pwCosts;
 	sint32 i;
-	for(i = 0; i < g_theTerrainDB->NumRecords(); ++i){
+	for(i = 0; i < g_theTerrainDB->NumRecords(); ++i)
+	{
 		toRec = g_theTerrainDB->Get(i);
 
 		if(!player_ptr->HasAdvance(toRec->GetAddAdvanceIndex()))
@@ -2632,7 +2676,8 @@ void Governor::GetBestTerraformImprovement(const MapPoint & pos, sint32 & food_i
 		tmp_bonus_prod = static_cast<double>(cell->GetShieldsFromTerrain((sint8)i) - cell->GetShieldsFromTerrain());
 		tmp_bonus_gold = static_cast<double>(cell->GetGoldFromTerrain((sint8)i) - cell->GetGoldFromTerrain());
 
-		if(pwPerBonus){
+		if(pwPerBonus)
+		{
 			pwCosts = static_cast<double>(fromRec->GetTransformRemovePtr()->GetMaterials()
 			                              + toRec->GetTransformAddPtr()->GetMaterials());
 
@@ -2674,13 +2719,16 @@ void Governor::GetBestTerraformImprovement(const MapPoint & pos, sint32 & food_i
 		if(!rec->GetTerraformTerrainIndex(ter))
 			continue;
 
-		if(food_ter == ter){
+		if(food_ter == ter)
+		{
 			food_imp = i;
 		}
-		if(prod_ter == ter){
+		if(prod_ter == ter)
+		{
 			prod_imp = i;
 		}
-		if(gold_ter == ter){
+		if(gold_ter == ter)
+		{
 			gold_imp = i;
 		}
 	}
@@ -2871,7 +2919,8 @@ void Governor::AssignPopulation(CityData *city, bool hasAllAdvances) const
 	sint32 max_workers = g_theCitySizeDB->Get(size_index)->GetMaxWorkers();
 	sint32 minSpecialists = 0;
 
-	if(max_workers < city->WorkerCount() + city->SlaveCount()){
+	if(max_workers < city->WorkerCount() + city->SlaveCount())
+	{
 		minSpecialists = (city->WorkerCount() + city->SlaveCount()) - max_workers;
 	}
 #endif
@@ -2938,7 +2987,8 @@ void Governor::AssignPopulation(CityData *city, bool hasAllAdvances) const
 
 	count = static_cast<sint32>(ceil(specialists * pop_assignment->GetLaborerPercent()));
 	count = (count <= laborers) ? count : laborers;
-	if(count > city->WorkerCount()){
+	if(count > city->WorkerCount())
+	{
 		count = city->WorkerCount();
 	}
 
@@ -3431,7 +3481,8 @@ sint32 Governor::ComputeMinimumWorkers(CityData *city,
 		){
 			farmers += workers;
 		}
-		else{
+		else
+		{
 			farmersMaxReached = true;
 		}
 
@@ -3440,7 +3491,8 @@ sint32 Governor::ComputeMinimumWorkers(CityData *city,
 		){
 			laborers += workers;
 		}
-		else{
+		else
+		{
 			laborersMaxReached = true;
 		}
 
@@ -3449,7 +3501,8 @@ sint32 Governor::ComputeMinimumWorkers(CityData *city,
 		){
 			merchants += workers;
 		}
-		else{
+		else
+		{
 			merchantsMaxReached = true;
 		}
 
@@ -3832,10 +3885,12 @@ sint32 Governor::ComputeMinimumWorkers(CityData *city,
 
 			workers_needed += static_cast<sint32>(ceil(utilization_needed *
 									(part_rec->GetMaxWorkers() - workers_needed)));
-			if(WorkersNeeded < workers_needed){
+			if(WorkersNeeded < workers_needed)
+			{
 				WorkersNeeded = workers_needed;
 			}
-			if(workers_needed > 0){
+			if(workers_needed > 0)
+			{
 				minScie = workers_needed;
 			}
 			notScienceFound = false;
@@ -5780,6 +5835,71 @@ StringId Governor::GetTacticalAdvice(SlicContext & sc) const
 	return -1;
 }
 
+// Forgets the searches whose tiles changed cost since the last call (see
+// Update's declaration, governor.h, for why a kept search still holds
+// otherwise).
+void Governor::TradeSearches::Update(std::vector<float> const & tileCosts)
+{
+	++m_calls;
+	if (m_width  != g_theWorld->GetXWidth()  || m_height != g_theWorld->GetYHeight() ||
+	    m_xWrap  != g_theWorld->IsXwrap()    || m_yWrap  != g_theWorld->IsYwrap()    ||
+	    m_tileCosts.size() != tileCosts.size())
+	{
+		// Map size or wrap changed (or this is the first call) - everything
+		// kept so far refers to a different map, so none of it applies.
+		m_width  = g_theWorld->GetXWidth();
+		m_height = g_theWorld->GetYHeight();
+		m_xWrap  = g_theWorld->IsXwrap();
+		m_yWrap  = g_theWorld->IsYwrap();
+		m_searches.clear();
+	}
+	else
+	{
+		std::vector<size_t> changed;
+		for (size_t i = 0; i < tileCosts.size(); ++i)
+		{
+			if (tileCosts[i] != m_tileCosts[i])
+			{
+				changed.push_back(i);
+			}
+		}
+
+		for (std::unordered_map<uint64, TradeSearch>::iterator s = m_searches.begin(); s != m_searches.end(); )
+		{
+			bool stale = (m_calls - s->second.m_lastUsed > 10); // a city gone, or no longer a buyer
+			for (size_t c = 0; !stale && c < changed.size(); ++c)
+			{
+				stale = (s->second.m_tiles[changed[c] / 64] >> (changed[c] % 64)) & 1;
+			}
+			s = stale ? m_searches.erase(s) : std::next(s);
+		}
+	}
+	m_tileCosts = tileCosts;
+}
+
+// tradeutil_GetTradeDistance(from, to), reusing a kept search when its
+// source/destination still match and none of the tiles it looked at have
+// changed cost since (Update above already dropped any search for which
+// that's no longer true).
+sint32 Governor::TradeSearches::GetTradeDistance(Unit const & from, Unit const & to)
+{
+	uint64 const key = (static_cast<uint64>(from.m_id) << 32) | to.m_id;
+	std::unordered_map<uint64, TradeSearch>::iterator known = m_searches.find(key);
+	if (known != m_searches.end() && known->second.m_from == from.RetPos() && known->second.m_to == to.RetPos())
+	{
+		known->second.m_lastUsed = m_calls;
+		return known->second.m_distance;
+	}
+
+	TradeSearch & search = m_searches[key];
+	search.m_from     = from.RetPos();
+	search.m_to       = to.RetPos();
+	search.m_distance = tradeutil_GetTradeDistance(from, to);
+	search.m_lastUsed = m_calls;
+	search.m_tiles    = g_theTradeAstar.GetSearchedTiles();
+	return search.m_distance;
+}
+
 /// Information about a trade route
 struct GoodsRoute
 {
@@ -5829,11 +5949,102 @@ void Governor::ManageGoodsTradeRoutes()
 
 	m_neededFreight = 0;
 
+	// The cheapest a trade route's per-tile freight cost can possibly be,
+	// anywhere on the map right now - lets a candidate destination's real
+	// trade distance (an A* path) be lower-bounded cheaply, without
+	// running the search. The answer doesn't depend on which player is
+	// asking, only on the shared map state, so the per-tile cost (not
+	// just the minimum) is recomputed once per round rather than once
+	// per player per round - every Governor shares the same statics.
+	// CalcTerrainFreightCost depends on cities/roads, which only get more
+	// numerous (and cheaper to cross) as the game goes on, so this still
+	// can't be cached forever. A tile improvement finishes during
+	// whichever player's own turn processing builds it, not all at once
+	// between rounds - so the cached values can go stale from any
+	// player's completions for the rest of the round they were computed
+	// in, not just a narrow one-overlap case. Still always safe for the
+	// minimum: a stale (too high) value only makes the bound a bit less
+	// tight that round, never unsound, and it self-corrects the next
+	// round regardless of how much changed in the meantime. For the
+	// per-tile grid below, going stale mid-round just means a path search
+	// (or TradeSearches::Update) sees last round's cost for a tile that
+	// improved this round - the same one-round-late staleness, same
+	// self-correction next round. Risk assessed against tileimp.txt, not
+	// just argued abstractly: only three tiers actually lower cost at all
+	// - Road (70) -> Railroad (50) -> Maglev (30), each gated behind
+	// later tech - so the values can only drop on the rare round each
+	// tier first completes anywhere, not continuously; every other round
+	// this cache is exact, not just "close enough".
+	static sint32             s_minTileFreightRound = -1;
+	static double             s_minTileFreight      = std::numeric_limits<double>::max();
+#if defined(USE_PRECISETRADEROUTECALC)
+	static std::vector<float> s_rawTileFreight; // index x * mapHeight + y, shared raw (unmasked) cost
+#endif
+	if (s_minTileFreightRound != NewTurnCount::GetCurrentRound())
+	{
+		s_minTileFreightRound = NewTurnCount::GetCurrentRound();
+		s_minTileFreight      = std::numeric_limits<double>::max();
+#if defined(USE_PRECISETRADEROUTECALC)
+		s_rawTileFreight.assign(static_cast<size_t>(g_theWorld->GetXWidth()) * g_theWorld->GetYHeight(), 0.0f);
+#endif
+		for (sint32 x = 0; x < g_theWorld->GetXWidth(); x++)
+		{
+			for (sint32 y = 0; y < g_theWorld->GetYHeight(); y++)
+			{
+				double const freight = std::ceil(g_theWorld->GetCell(x, y)->CalcTerrainFreightCost());
+				s_minTileFreight = std::min(s_minTileFreight, freight);
+#if defined(USE_PRECISETRADEROUTECALC)
+				s_rawTileFreight[static_cast<size_t>(x) * g_theWorld->GetYHeight() + y] = static_cast<float>(freight);
+#endif
+			}
+		}
+	}
+	double const minTileFreight = s_minTileFreight;
+
+#if defined(USE_PRECISETRADEROUTECALC)
+	// This player's view of the grid above: the same raw costs, but -1
+	// where unexplored (TradeAstar::EntryCost/SetCostGrid's convention) -
+	// so this part, unlike the raw costs, genuinely differs per player and
+	// is rebuilt every call. Still cheap: a copy and a per-tile IsExplored
+	// check, no CalcTerrainFreightCost. A Governor member (m_tileFreight)
+	// so the buffer itself is grown once, not reallocated every turn.
+	// Mechanism (keep a grid for TradeAstar to read instead of
+	// recomputing per-tile cost per search, and keep trade distances
+	// between calls while the grid a search read from is unchanged) from
+	// an upstream patch by Brian Malley (bmalley); the cross-turn cache
+	// itself lives in m_tradeSearches (governor.h), a Governor member
+	// (one per player already) instead of his own file-static array
+	// indexed by player id. Only worth doing - and only correct to do -
+	// while USE_PRECISETRADEROUTECALC makes tradeutil_GetTradeDistance
+	// actually run this search: with it undefined, that function never
+	// touches g_theTradeAstar at all (a cheap closed-form estimate
+	// instead, see tradeutil.cpp), so TradeAstar::GetSearchedTiles()
+	// would hand TradeSearches the leftover bits from some unrelated
+	// search elsewhere (e.g. TradeRouteData.cpp's route creation),
+	// not the tiles this lookup actually depended on.
+	if (m_tileFreight.size() != s_rawTileFreight.size())
+	{
+		m_tileFreight.resize(s_rawTileFreight.size());
+	}
+	for (sint32 x = 0; x < g_theWorld->GetXWidth(); x++)
+	{
+		for (sint32 y = 0; y < g_theWorld->GetYHeight(); y++)
+		{
+			size_t const i = static_cast<size_t>(x) * g_theWorld->GetYHeight() + y;
+			m_tileFreight[i] = player_ptr->IsExplored(MapPoint(x, y)) ? s_rawTileFreight[i] : -1.0f;
+		}
+	}
+	g_theTradeAstar.SetCostGrid(m_playerId, &m_tileFreight);
+	m_tradeSearches.Update(m_tileFreight);
+#endif // USE_PRECISETRADEROUTECALC
+
 	UnitDynamicArray * city_list = player_ptr->GetAllCitiesList();
 	sint32             cityCount = city_list ? city_list->Num() : 0;
-	for (sint32 i = 0; i < cityCount; i++) {
-	    totalRoutes += city_list->Access(i).CD()->GetTradeSourceList()->Num(); // apparently there is no GetTotalRoutes() or similar, see e.g. https://github.com/civctp2/civctp2/blob/8ed4659c7075e856b9ba72e02e21facf0329ce26/ctp2_code/ui/interface/trademanager.cpp#L539
-	    }
+	for (sint32 i = 0; i < cityCount; i++)
+	{
+		totalRoutes += city_list->Access(i).CD()->GetTradeSourceList()->Num(); // apparently there is no GetTotalRoutes() or similar, see e.g. https://github.com/civctp2/civctp2/blob/8ed4659c7075e856b9ba72e02e21facf0329ce26/ctp2_code/ui/interface/trademanager.cpp#L539
+	}
+
 	for (sint32 i = 0; i < cityCount; i++)
 	{
 		Unit & city = city_list->Access(i);
@@ -5857,16 +6068,19 @@ void Governor::ManageGoodsTradeRoutes()
 					curDestRoute.m_id = 0;
 				}
 
-				Unit maxCity;
-				double bestValuePerCaravan = 0.0;
-				double maxValuePerCaravan = 0.0;
-				sint32 maxCost = 0;
-				sint32 maxNeededFreight = 0;
+				// The cities that could buy good g, with a lower bound on each one's cost: freight
+				// costs at least the cheapest tile's (less 5% for an orthogonal step) for each
+				// step of the straight-line distance - so an upper bound on its value per caravan,
+				// without running the real (A*-based) trade distance search. m_goodsOffers is a
+				// Governor member (governor.h) rather than a local so its heap buffer is grown
+				// once and reused good after good, city after city, instead of being allocated
+				// and freed from empty every single good.
+				m_goodsOffers.clear();
 				for (sint32 op = 1; op < k_MAX_PLAYERS; op++) // determine player offering highest price for good g
 				{
 					if (m_playerId != op) // skip all players not awailable for trading
 					{
-						if (!g_player[op]) // player gone/dead 
+						if (!g_player[op]) // player gone/dead
 							continue;
 
 						if (!player_ptr->HasContactWith(op)) // player not yet known
@@ -5879,7 +6093,8 @@ void Governor::ManageGoodsTradeRoutes()
 							continue;
 					}
 
-					for (sint32 d = 0; d < g_player[op]->m_all_cities->Num(); d++) { // check all cities if suitabel for trading
+					for (sint32 d = 0; d < g_player[op]->m_all_cities->Num(); d++) // check all cities if suitabel for trading
+					{
 						Unit destCity = g_player[op]->m_all_cities->Access(d);
 
 						if(!(destCity.GetVisibility() & (1 << m_playerId))) // city not visible/known
@@ -5895,22 +6110,71 @@ void Governor::ManageGoodsTradeRoutes()
 						    curDestRoute->GetDestination().m_id == destCity.m_id) // exclude standing trade route destination
 							continue;
 
-						const sint32 price = tradeutil_GetTradeValue(m_playerId, destCity, g); // # of gold
-						const sint32 cost = tradeutil_GetTradeDistance(city, destCity); // # of caravans
-						const double valuePerCaravan = static_cast<double>(price) / cost; // cost = tradeutil_GetAccurateTradeDistance returns > 1.0
+						GoodsOffer offer;
+						offer.m_city  = destCity;
+						offer.m_index = static_cast<sint32>(m_goodsOffers.size());
+						offer.m_price = tradeutil_GetTradeValue(m_playerId, destCity, g); // # of gold
+						const double minFreight = 0.999 * 0.95 * minTileFreight *
+						    city.RetPos().NormalizedDistance(destCity.RetPos());
+						offer.m_minCost = std::min(DISTANCE_UNKNOWN,
+						    static_cast<sint32>(std::round(std::max<double>(tradeutil_GetNetTradeCosts(minFreight), 1.0))));
+						offer.m_maxValuePerCaravan = static_cast<double>(offer.m_price) / offer.m_minCost;
+						m_goodsOffers.push_back(offer);
+					}
+				}
 
-						if (valuePerCaravan > bestValuePerCaravan) // determine best offer (and its cost) that would be available, to set goal for # of caravans (m_neededFreight)
-						{
-							maxNeededFreight = cost;
-							bestValuePerCaravan = valuePerCaravan;
-						}
+				// Best offers first, so the real trade distance search can be skipped for an
+				// offer that couldn't win even at its lowest possible cost. Ties go to the
+				// earlier offer, same as when they were compared in their original order.
+				std::stable_sort(m_goodsOffers.begin(), m_goodsOffers.end());
 
-						if ((valuePerCaravan > maxValuePerCaravan) && (cost < total_freight - totalRoutes)) // determine best offer that can be afforded (considering all currently available (used + unused) trade-units); - 1 for each existing trade route (lost when cancelling)
-						{
-							maxValuePerCaravan = valuePerCaravan;
-							maxCity = destCity;
-							maxCost = cost; // needed for bookkeeping concerning unused_freight when creating new routes
-						}
+				Unit maxCity;
+				double bestValuePerCaravan = 0.0;
+				double maxValuePerCaravan = 0.0;
+				sint32 bestIndex = 0;
+				sint32 maxIndex = 0;
+				sint32 maxCost = 0;
+				sint32 maxNeededFreight = 0;
+				for (size_t o = 0; o < m_goodsOffers.size(); o++)
+				{
+					const GoodsOffer & offer = m_goodsOffers[o];
+					const bool mayBeBest = Beats(offer.m_maxValuePerCaravan, offer.m_index, bestValuePerCaravan, bestIndex);
+					const bool mayBeMax  = Beats(offer.m_maxValuePerCaravan, offer.m_index, maxValuePerCaravan, maxIndex)
+					                    && (offer.m_minCost < total_freight - totalRoutes);
+					if (!mayBeBest && !mayBeMax)
+					{
+						// Offers are sorted by upper-bound value descending, and the two running
+						// bests only ever grow, so no offer further down the list could fare any
+						// better either.
+						break;
+					}
+
+					// # of caravans. With USE_PRECISETRADEROUTECALC, this is an A* path, kept from
+					// call to call while the tiles it was found on stay the same (m_tradeSearches);
+					// without it, tradeutil_GetTradeDistance is already an O(1) estimate (see
+					// tradeutil.cpp) that never touches g_theTradeAstar, so there is nothing to
+					// usefully cache - and m_tradeSearches must not be used here either way, since
+					// without a matching Update() call its entries would never be invalidated.
+#if defined(USE_PRECISETRADEROUTECALC)
+					const sint32 cost = m_tradeSearches.GetTradeDistance(city, offer.m_city);
+#else
+					const sint32 cost = tradeutil_GetTradeDistance(city, offer.m_city);
+#endif
+					const double valuePerCaravan = static_cast<double>(offer.m_price) / cost; // cost = tradeutil_GetAccurateTradeDistance returns > 1.0
+
+					if (Beats(valuePerCaravan, offer.m_index, bestValuePerCaravan, bestIndex)) // determine best offer (and its cost) that would be available, to set goal for # of caravans (m_neededFreight)
+					{
+						maxNeededFreight = cost;
+						bestValuePerCaravan = valuePerCaravan;
+						bestIndex = offer.m_index;
+					}
+
+					if (Beats(valuePerCaravan, offer.m_index, maxValuePerCaravan, maxIndex) && (cost < total_freight - totalRoutes)) // determine best offer that can be afforded (considering all currently available (used + unused) trade-units); - 1 for each existing trade route (lost when cancelling)
+					{
+						maxValuePerCaravan = valuePerCaravan;
+						maxIndex = offer.m_index;
+						maxCity = offer.m_city;
+						maxCost = cost; // needed for bookkeeping concerning unused_freight when creating new routes
 					}
 				} // determined player offering highest price for good g
 
@@ -5935,7 +6199,8 @@ void Governor::ManageGoodsTradeRoutes()
 						GEA_TradeRoute, curDestRoute.m_id,
 						GEA_Int, CAUSE_KILL_TRADE_ROUTE_BETTER_OFFER,
 						GEA_End);
-					if(g_network.IsClient()) {
+					if(g_network.IsClient())
+					{
 						g_network.SendAction(new NetAction(NET_ACTION_CANCEL_TRADE_ROUTE, (uint32)curDestRoute));
 					}
 				}
@@ -5954,6 +6219,10 @@ void Governor::ManageGoodsTradeRoutes()
 			}
 		}
 	}
+
+#if defined(USE_PRECISETRADEROUTECALC)
+	g_theTradeAstar.SetCostGrid(PLAYER_INDEX_INVALID, NULL);
+#endif
 
 	m_neededFreight -= total_freight - totalRoutes; // cravans needed to sell all goods available (with an offer); subtract those that already exist (and would be available if existing routes got killed); - 1 for each existing trade route
 	if(m_neededFreight < 0) // m_neededFreight should be >= 0

@@ -144,6 +144,7 @@
 #include "c3.h"
 #include "ArmyData.h"
 
+#include "agent.h"
 #include "Agreement.h"
 #include "AgreementMatrix.h"
 #include "AgreementPool.h"
@@ -1072,6 +1073,29 @@ bool ArmyData::CanEntrench() const
 	return true;
 }
 
+// Returns true if this army has cargo and every cargo unit can entrench.
+// A loaded transport's own hull is what sits in m_array, but it's the
+// cargo that actually fights/garrisons (see Compute_Squad_Class's
+// CharacterizeCargo switch) - so an OnlyFortifiable goal should judge a
+// loaded transport by its cargo, not by the hull's own CanEntrench.
+bool ArmyData::CargoCanEntrench() const
+{
+	for(sint32 i = 0; i < m_nElements; i++)
+	{
+		UnitDynamicArray const * cargo = m_array[i].AccessData()->GetCargoList();
+
+		if (cargo)
+		{
+			for(sint32 j = 0; j < cargo->Num(); j++)
+			{
+				if (!cargo->Access(j)->CanEntrench())
+					return false;
+			}
+		}
+	}
+	return true;
+}
+
 // Entrench (fortify) this army
 void ArmyData::Entrench()
 {
@@ -1311,6 +1335,23 @@ void ArmyData::GroupUnit(Unit unit)
 	if(m_nElements == 0)
 	{
 		m_pos = upos;
+	}
+
+	// TEMP DIAGNOSTIC (2026-12-01) - a GOAL_SEIGE force in front of
+	// Semarang (player 10, turn 757+) has several same-tile, movement-
+	// type-compatible stragglers that Goal::GroupTroops() should merge
+	// on sight, but that stay separate, unmerged, same army ids, across
+	// many real turns. Group_With()'s GEV_GroupUnitOrder only transfers
+	// the unit if upos == m_pos still holds by the time THIS handler
+	// runs - silently no-ops otherwise, with Get_Group_Order_Pending()
+	// then blocking a retry of this exact pairing until next turn. Log
+	// every miss to find out whether the unit or the absorbing army (or
+	// both) moved in between, instead of guessing.
+	if(upos != m_pos)
+	{
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("ArmyData::GroupUnit: SKIPPED army 0x%lx (at %d,%d) grouping unit 0x%lx (at %d,%d) - position mismatch\n",
+		     m_id, m_pos.x, m_pos.y, unit.m_id, upos.x, upos.y));
 	}
 
 	if(upos == m_pos)
@@ -8284,20 +8325,37 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 				{
 					ClearOrders();
 					m_addOrdersAI = false;
-					Scheduler::s_needAnotherCycle = true;
+
+					// Used to just set Scheduler::s_needAnotherCycle,
+					// restarting this whole player's entire match-list
+					// pass from the top. Queuing this instead gives just
+					// the one goal that owns this army (if any, re-
+					// derived fresh when the event actually fires, not
+					// captured here) another look - see
+					// scheduler_process_cycles_replacement_idea memory.
+					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ReconsiderGoal,
+					                       GEA_Army, Army(m_id),
+					                       GEA_End);
 				}
 			}
 
-			if(m_array[i].HasLeftMap())
+			// Was: HasLeftMap() alone - that flag (k_UDF_HAS_LEFT_MAP) is
+			// shared between two unrelated leftover mechanics from this
+			// game's predecessor: the Wormhole (set/cleared together with
+			// k_UDF_IN_WORMHOLE in UnitData::SetPos/ExitWormhole) and
+			// Space Launch (LaunchUnitEvent, unitevent.cpp - its own
+			// k_UDF_IN_SPACE sub-flag, ArmyData::Reenter() clears both
+			// together on success). MoveUnits wasn't written expecting an
+			// ordinary move to land a unit on a wormhole tile, but this
+			// check couldn't tell a real wormhole exit apart from a Space
+			// Launch leaving the shared flag behind for an unrelated
+			// reason - confirmed via playtest log: one unit's Space
+			// Launch/reentry sequence left HasLeftMap() misread as
+			// "wormhole" on every later move, 71 times, with no actual
+			// wormhole involved. Check the wormhole-specific sub-flag
+			// directly instead, so Space Launch can't trigger this.
+			if(m_array[i].Flag(k_UDF_IN_WORMHOLE))
 			{
-				// HasLeftMap() only comes from wormhole entry
-				// (UnitData::SetPos, k_UDF_HAS_LEFT_MAP), a leftover
-				// mechanic from this game's predecessor - MoveUnits wasn't
-				// written expecting an ordinary move to land a unit on a
-				// wormhole tile. The transition itself is already fully
-				// handled by SetPos by this point; log which unit/army and
-				// where, to see whether this is routine wormhole traffic
-				// before deciding whether the assert still makes sense.
 				DPRINTF(k_DBG_GAMESTATE,
 				    ("ArmyData::MoveUnits: unit 0x%lx (army 0x%lx, owner %d) left the map via wormhole at (%d,%d), moving from (%d,%d)\n",
 				     m_array[i].m_id, m_id, m_owner, pos.x, pos.y, oldPos.x, oldPos.y));
@@ -8774,9 +8832,51 @@ bool ArmyData::ExecuteUnloadOrder(Order *order)
 		// a hint on it so that once its Agent is actually constructed, it
 		// gets committed to the same goal instead of being freely
 		// re-matched to whatever goal scores highest for it next cycle.
-		if(m_agent != NULL)
+		//
+		// Resolve the goal RIGHT NOW, rather than storing m_agent itself
+		// for the new Agent to query later - this same transport is
+		// commonly rolled back from its own goal (e.g. "transporter not
+		// needed anymore") in the very same pass, right after delivering,
+		// which clears ITS Get_Goal() to NULL before the debarked unit's
+		// Agent is even constructed. Storing the Agent pointer instead of
+		// the Goal meant the hint silently no-op'd once consumed - the
+		// debarked unit was never actually committed to the goal that
+		// just delivered it, and fell back to being freely re-matched
+		// to whatever other goal the same scheduler pass happened to
+		// process next. Confirmed live: a settler delivered to a
+		// GOAL_SETTLE_LAND target landed exactly on-target, then got
+		// swept into a different, distant GOAL_SETTLE_LAND instead of
+		// settling where it already stood.
+		if(m_agent != NULL && m_agent->Get_Goal() != NULL)
 		{
-			debark.AccessData()->SetTransferGoalFrom(m_agent);
+			Goal_ptr const transferGoal = m_agent->Get_Goal();
+			debark.AccessData()->SetTransferGoalFrom(transferGoal);
+
+			// Roll this transport out of the goal right now, rather than
+			// leaving it to whatever later pass normally notices an
+			// emptied transport is no longer needed (Rollback_Emptied_
+			// Transporters(), via Pretest_Bid failing once GetCargoNum()
+			// is 0). That later pass is what left the "Transporter not
+			// needed anymore" trace in every previously-working playtest
+			// log, always BEFORE the debarked unit's own Agent got
+			// constructed below - this transport's own cargo is already
+			// empty right here, so there's nothing left to wait for.
+			// Skipping this when the unload is reached via a path that
+			// runs before that later pass (e.g. the same-turn adjacent-
+			// tile unload fallback, ArmyMoveEvent's own insufficient-
+			// points branch in armyevent.cpp) leaves this transport still
+			// formally committed to the goal below - so when the debarked
+			// unit's own Commit_Agent() runs moments from now, the goal
+			// still looks fully satisfied (this transport's own strength
+			// still counted) and silently declines to also commit the
+			// new unit, leaving it goal-less and free to be swept into
+			// whatever other goal's matching pass runs next. Confirmed
+			// via playtest log: Goal::Add_Match's own "agent already in
+			// m_matches" assert fired for the debarked settler right
+			// after Scheduler::Add_New_Agent wrongly concluded it was
+			// still free (Has_Any_Goal() false) and matched it against
+			// every goal, including the one it was already hinted into.
+			transferGoal->Rollback_Agent(m_agent);
 		}
 
 		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
@@ -8877,6 +8977,9 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 		else if(g_theWorld->GetCity(to_pt).m_id != 0 &&
 		        g_theWorld->GetCity(to_pt).GetOwner() != m_owner)
 		{
+			Unit c = g_theWorld->GetCity(to_pt);
+			PLAYER_INDEX city_owner = c.GetOwner();
+
 			if(!g_theArmyPool->AccessArmy(debark)->CanAtLeastOneCaptureCity())
 			{
 				for(i = debark.Num() - 1; i >= 0; i--)
@@ -8900,6 +9003,38 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 						debark.DelIndex(i);
 					}
 				}
+			}
+			// This branch only ever decided whether landing units should
+			// be bounced back for being incapable of capturing - unlike
+			// ArmyMoveEvent's own MoveUnitsEvent handler (armyevent.cpp,
+			// see CAPTURECHECKDIAG), nothing here ever actually captured
+			// the city for units that DID land. A transport unloading
+			// straight onto an undefended foreign city's own tile (no
+			// beach assault needed, since IsOccupiedByForeigner above is
+			// false - there's no defending army, just an ownership
+			// mismatch) left debarked troops sitting there indefinitely,
+			// city never changing hands. Confirmed live: a 12-unit stack
+			// debarked onto a barbarian city and sat there for 450+
+			// turns with the city still barbarian-owned.
+			//
+			// Mirrors MoveUnitsEvent's own gate exactly - still gated on
+			// IsEnemy (not just owner mismatch), so an unload that
+			// somehow targets an allied/ceasefire city's tile doesn't
+			// capture it; this function has no equivalent of
+			// CanMoveIntoCell's own alliedCity block to rely on, since
+			// unloading never goes through that check at all.
+			else if(debark.IsValid() && debark.Num() > 0 && IsEnemy(city_owner))
+			{
+				DPRINTF(k_DBG_GAMESTATE,
+				    ("CAPTURECHECKDIAG FinishUnloadOrder queuing GEV_CaptureCity for city 0x%lx at (%d,%d), new owner %d\n",
+				     c.m_id, to_pt.x, to_pt.y, m_owner));
+
+				g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
+				                       GEV_CaptureCity,
+				                       GEA_City, c,
+				                       GEA_Player, m_owner,
+				                       GEA_Int, (sint32)CAUSE_REMOVE_CITY_ATTACK,
+				                       GEA_End);
 			}
 		}
 
@@ -8952,8 +9087,43 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 				// memory). The subsequent MoveUnits() call, when it does
 				// run, still works correctly on an already-inserted unit -
 				// it just removes and re-inserts at the same position.
+				// Confirmed (beach assault, 2026-11-07): when to_pt is still
+				// foreign-occupied at this point, the enemy garrison there
+				// hasn't actually been cleared yet - MoveIntoForeigner()
+				// above didn't resolve combat; the real attack only runs
+				// later, through this army's own queued UNIT_ORDER_MOVE_TO
+				// below (ArmyMoveEvent's usual attack pipeline). Registering
+				// a surviving unit into to_pt right now, before that attack
+				// has run, puts our own unit in the same CellUnitList as
+				// the defenders it's about to fight - a playtest caught it
+				// misidentified as one of its own attack's *defenders*
+				// (ctp2combat.cpp's roster listed it at defender[11], army
+				// matching the attacker's own). It also independently
+				// overflowed k_MAX_ARMY_SIZE once another unit from the
+				// same stack had already been wrongly inserted this way,
+				// tripping CellUnitList::Insert's own unconditional Assert.
+				// Skip the immediate insert for this case entirely and let
+				// the queued attack-then-move order put the unit there once
+				// the tile is actually won and cleared.
+				bool stillForeignOccupied = IsOccupiedByForeigner(to_pt);
+
 				for(sint32 i = 0; i < debark.Num(); i++)
 				{
+					if(stillForeignOccupied)
+					{
+						DPRINTF(k_DBG_GAMESTATE,
+						    ("ArmyData::FinishUnloadOrder: skipping immediate InsertUnit for debarking unit 0x%lx at (%d,%d) - still foreign-occupied, deferring to its own queued attack order\n",
+						     debark[i].m_id, to_pt.x, to_pt.y));
+						// Marks "disembarked in the data model, not yet actually
+						// registered anywhere" - so RemoveAllReferences doesn't
+						// assert if this unit dies (loses the deferred fight)
+						// before ever reaching a real SetPos. Cleared there
+						// unconditionally once the unit does go through one -
+						// see k_UDF_IS_BEACH_ASSAULTING's own comment (UnitData.h).
+						debark[i].AccessData()->SetFlag(k_UDF_IS_BEACH_ASSAULTING);
+						continue;
+					}
+
 					// UnitData::UnloadCargo already committed this
 					// passenger's position to to_pt via
 					// SetPosAndNothingElse() before this runs - if
@@ -8964,13 +9134,45 @@ void ArmyData::FinishUnloadOrder(Army &debark, MapPoint &to_pt)
 					// Unit::SetPosition's own diagnostic (see
 					// citydata_setcurrentgarrison_overflow memory) - a
 					// separate path to the same symptom, since this call
-					// bypasses Unit::SetPosition entirely.
-					if(!g_theWorld->InsertUnit(to_pt, debark[i]))
+					// bypasses Unit::SetPosition entirely. Checked ourselves
+					// first so this already-understood, tolerated rejection
+					// doesn't also trip CellUnitList::Insert's own Assert.
+					if(g_theWorld->GetCell(to_pt)->GetNumUnits() >= k_MAX_ARMY_SIZE)
 					{
 						DPRINTF(k_DBG_GAMESTATE,
-						    ("ArmyData::FinishUnloadOrder: InsertUnit rejected for debarking unit 0x%lx at (%d,%d) - cell already at k_MAX_ARMY_SIZE=%d, unit not in CellUnitList\n",
+						    ("ArmyData::FinishUnloadOrder: skipping InsertUnit for debarking unit 0x%lx at (%d,%d) - cell already at k_MAX_ARMY_SIZE=%d, unit not in CellUnitList\n",
 						     debark[i].m_id, to_pt.x, to_pt.y, k_MAX_ARMY_SIZE));
 					}
+					else if(!g_theWorld->InsertUnit(to_pt, debark[i]))
+					{
+						DPRINTF(k_DBG_GAMESTATE,
+						    ("ArmyData::FinishUnloadOrder: InsertUnit rejected for debarking unit 0x%lx at (%d,%d), unit not in CellUnitList\n",
+						     debark[i].m_id, to_pt.x, to_pt.y));
+					}
+				}
+
+				// This unit's position was committed directly via
+				// SetPosAndNothingElse()+InsertUnit() above, so its own
+				// queued UNIT_ORDER_MOVE_TO(to_pt) below is a pure no-op
+				// (m_pos already == to_pt) and never reaches
+				// ArmyData::MoveUnits() - the only place a normal move
+				// triggers CheckTerrainEvents() (goody huts, etc.) via
+				// MoveUnitsEvent. A unit disembarking straight onto a
+				// goody hut tile (e.g. dropped by a transport that
+				// couldn't itself enter the land tile) would otherwise
+				// just sit there forever, the hut never opened - confirmed
+				// via playtest log (turn 268, a debarked Spy landing
+				// directly on a hut at (40,4), still unopened turns
+				// later). Run it here instead, once, on the just-built
+				// debark army (its own m_pos is already to_pt - the
+				// first Insert() into a fresh ArmyData sets m_pos from
+				// the inserted unit). The stillForeignOccupied case is
+				// unaffected: there, position wasn't committed yet, so
+				// its later real move through the attack pipeline still
+				// reaches MoveUnits() normally.
+				if(!stillForeignOccupied && debark.IsValid())
+				{
+					debark.AccessData()->CheckTerrainEvents();
 				}
 
 				for(sint32 i = 0; i < debark.Num(); i++)
@@ -9404,9 +9606,34 @@ bool ArmyData::ExecuteTeleportOrder(Order *order)
 		    ("ArmyData::ExecuteTeleportOrder: army 0x%lx (player %d) teleport to (%d,%d) blocked - already occupied by foreign player %d\n",
 		     m_id, m_owner, order->m_point.x, order->m_point.y,
 		     g_theWorld->GetCell(order->m_point)->UnitArmy()->GetOwner()));
-		bool teleportTargetOccupiedByForeigner = false;
-		Assert(teleportTargetOccupiedByForeigner);
-		return true;
+
+		// The destination is usually a nearest-friendly-city pick that was
+		// computed earlier (e.g. ArmyData::Expel's NearestFriendlyCityWith
+		// Room call) and can go stale by the time this order actually
+		// executes, if the owner loses that same tile to whoever's now
+		// blocking it in the meantime (confirmed: an expelled spy's own
+		// return city got captured by the very civ that expelled it, one
+		// turn after the destination was picked). Look for a still-valid
+		// destination fresh, right now, instead of just giving up - same
+		// search ArmyData::Expel itself uses.
+		MapPoint newPos;
+		if
+		(
+		    m_nElements > 0
+		&&  m_array[0].NearestFriendlyCityWithRoom(newPos, m_nElements, Army(m_id))
+		&& !IsOccupiedByForeigner(newPos)
+		){
+			DPRINTF(k_DBG_GAMESTATE,
+			    ("ArmyData::ExecuteTeleportOrder: army 0x%lx (player %d) retrying teleport at a freshly found destination (%d,%d) instead\n",
+			     m_id, m_owner, newPos.x, newPos.y));
+			order->m_point = newPos;
+		}
+		else
+		{
+			bool teleportTargetOccupiedByForeigner = false;
+			Assert(teleportTargetOccupiedByForeigner);
+			return true;
+		}
 	}
 
 	UpdateZOCForRemoval();

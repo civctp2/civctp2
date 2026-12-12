@@ -225,6 +225,7 @@ void Unit::RemoveAllReferences(const CAUSE_REMOVE_ARMY cause, PLAYER_INDEX kille
 	&& !IsTempSlaveUnit() // kept, because there should be no g_theWorld->InsertUnit for the TempSlaveUnit
 	&& !IsBeingTransported()
 	&& !HasLeftMap()
+	&& !IsBeachAssaulting() // disembarked in the data model, deferred insert pending combat - see k_UDF_IS_BEACH_ASSAULTING
 	){
 		r = g_theWorld->RemoveUnitReference(pos, *this);
 		if (!r)
@@ -2128,6 +2129,11 @@ void Unit::ExitWormhole(MapPoint &pos)
 bool Unit::HasLeftMap() const
 {
 	return GetData()->HasLeftMap();
+}
+
+bool Unit::IsBeachAssaulting() const
+{
+	return GetData()->IsBeachAssaulting();
 }
 
 sint32 Unit::FreeSlaves()

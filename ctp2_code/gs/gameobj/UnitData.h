@@ -167,6 +167,19 @@ private:
 #define k_UDF_MAD_LAUNCHED                           0x10000000
 #define k_UDF_TELEPORT_DEATH                         0x20000000
 #define k_UDF_BEACH_ASSAULT_LEGAL                    0x40000000
+// Last free bit in this 32-bit field - see unit_removeallreferences_assert
+// memory before adding another; this field would need widening or an old
+// bit retired first. Set in ArmyData::FinishUnloadOrder's stillForeignOccupied
+// branch (disembarked in the data model, not yet actually registered in the
+// world - the tile is still contested and insertion is deferred to this
+// unit's own queued attack order); cleared unconditionally in
+// UnitData::SetPos, since reaching that function at all means the unit just
+// went through a real, full position-setting regardless of why the flag was
+// set. Guards Unit::RemoveAllReferences the same way IsBeingTransported()
+// already does, for the case where the unit dies (loses the deferred fight)
+// before ever reaching that real SetPos - it was never in the world's
+// per-cell registry to begin with, so there's nothing to remove.
+#define k_UDF_IS_BEACH_ASSAULTING                    0x80000000
 
 class UnitData : public GameObj,
                  public CityRadiusCallback
@@ -633,6 +646,7 @@ public:
 
 	void ExitWormhole(MapPoint &pos);
 	bool HasLeftMap() const;
+	bool IsBeachAssaulting() const { return Flag(k_UDF_IS_BEACH_ASSAULTING); }
 
 	sint32 FreeSlaves();
 

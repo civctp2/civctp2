@@ -411,6 +411,12 @@ void UnitData::SetPos(const MapPoint &p, bool &left_map)
 		ClearFlag(k_UDF_IS_ENTRENCHED);
 	}
 
+	// Reaching this (the real, full position-setter) at all means this
+	// unit just went through an actual move/registration, regardless of
+	// why k_UDF_IS_BEACH_ASSAULTING might have been set - see its own
+	// comment (UnitData.h) and ArmyData::FinishUnloadOrder's setter.
+	ClearFlag(k_UDF_IS_BEACH_ASSAULTING);
+
 	RemoveUnitVision();
 
 	UndoVision();
@@ -1058,8 +1064,14 @@ bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &cou
 
 	Cell *cell = g_theWorld->GetCell(unload_pos);
 
+	// Also used below to decide whether a debarking passenger's position
+	// can be committed to unload_pos yet - see the comment at
+	// SetPosAndNothingElse further down.
+	bool const stillForeignOccupied =
+	    cell->UnitArmy() && cell->UnitArmy()->GetOwner() != m_owner;
+
 	sint32 max_debark;
-	if(cell->UnitArmy() && cell->UnitArmy()->GetOwner() != m_owner)
+	if(stillForeignOccupied)
 	{
 		// Get the max number of units we can unload
 		max_debark = k_MAX_ARMY_SIZE;
@@ -1103,7 +1115,23 @@ bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &cou
 			// in the QuadTree while riding), which can corrupt the tree
 			// exactly like the already-fixed leaked-rebase-entry bug -
 			// see quadtree_leaked_rebase_entry memory.
-			passenger .SetPosAndNothingElse(unload_pos);
+			// But committing to unload_pos at all is itself wrong while the
+			// tile is still foreign-occupied (stillForeignOccupied, computed
+			// above): combat hasn't been won yet, so this would make the
+			// passenger believe it already occupies ground it doesn't -
+			// breaking ArmyData::ExecuteMoveOrder's UNIT_ORDER_MOVE_TO
+			// no-op check (m_pos == order->m_point) once FinishUnloadOrder
+			// queues the follow-up move, and any later goal re-evaluation
+			// that treats "already at target" as "nothing left to do".
+			// Either way the unit never gets a real InsertUnit and ends up
+			// a permanent, unregistered ghost even after it wins the fight.
+			// Leaving it at this transport's own position instead keeps the
+			// normal attack pipeline's invariant intact (position differs
+			// from target until a move genuinely succeeds), so the queued
+			// move actually dispatches through ArmyMoveEvent's usual
+			// attack/combat handling instead of silently completing as a
+			// no-op. See foreign_tile_sharing_root_cause memory.
+			passenger .SetPosAndNothingElse(stillForeignOccupied ? m_pos : unload_pos);
 			passenger .UnsetIsInTransport();
 
 			// Used to call g_theWorld->InsertUnit(m_pos, passenger) here
@@ -5373,7 +5401,10 @@ void UnitData::UnsetIsInTransport()
 
 void UnitData::SetIsProfessional(bool on)
 {
-	SetFlag(k_UDF_IS_PROFESSIONAL);
+	if (on)
+		SetFlag(k_UDF_IS_PROFESSIONAL);
+	else
+		ClearFlag(k_UDF_IS_PROFESSIONAL);
 	ENQUEUE();
 }
 
