@@ -648,4 +648,9 @@ SLICFUNC(SFR_INT, CreateWonder)
 SLICFUNC(SFR_INT, UnitMovementLeft)
 SLICFUNC(SFR_INT, GetStoredProduction)
 
+// Unit stat modifier builtins
+SLICFUNC(SFR_INT, ModifyUnitStat)
+SLICFUNC(SFR_INT, ClearUnitStatModifiers)
+SLICFUNC(SFR_INT, HealUnit)
+
 #endif // __SLICFUNC_H__
