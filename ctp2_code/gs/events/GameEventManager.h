@@ -274,6 +274,7 @@ private:
 	sint32 m_pauseCount;
 
 	sint32 m_lastTurnProcessed;
+	sint32 m_lastTurnPlayer = -1;
 	bool   m_endTurnRequested;
 };
 

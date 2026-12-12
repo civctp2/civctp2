@@ -90,6 +90,7 @@ class CityData;
 #define k_CITYDATA_VERSION_MINOR    0
 
 class CivArchive;
+class AgeCityStyleRecord;
 class Happy;
 class SlicObject;
 class Cell;
@@ -371,15 +372,17 @@ public:
 	sint32 GetNetCityProduction() const { return m_net_production; }
 	sint32 GetGrossCityProduction() const { return m_gross_production; }
 
-	sint32 ComputeMaterialsPaid(double percent_terrain);
+	sint32 ComputeMaterialsPaid(double percent_terrain, sint32 militaryPaid = 0) const;
 
 	void PayFederalProduction(double percent_military,
 	                          sint32 &mil_paid,
 	                          double percent_terrain,
-	                          sint32 &mat_paid);
+	                          sint32 &mat_paid,
+	                          bool projectedOnly = false);
 	void PayFederalProductionAbs(sint32 mil_paid,
 	                             double percent_mat,
-	                             sint32 &mat_paid);
+	                             sint32 &mat_paid,
+	                             bool projectedOnly = false);
 
 	void ShieldSupportTroops();
 	void AddShieldsToBuilding();
@@ -559,6 +562,7 @@ public:
 	bool GetIsRioting(void) const { return m_is_rioting; }
 
 	void CalcHappiness(bool isFirstPass = false);
+	void RefreshGovernmentHappiness();
 	void CheckRiot();
 	double GetHappiness() const;
 	double GetHappySize() const;
@@ -803,6 +807,23 @@ public:
 	sint32 GetBestSpecialist(const POP_TYPE & type) const;
 
 	void AdjustSizeIndices();
+	class SpecialistUpdateBatch
+	{
+	public:
+		explicit SpecialistUpdateBatch(CityData &city);
+		~SpecialistUpdateBatch();
+
+		SpecialistUpdateBatch(const SpecialistUpdateBatch &) = delete;
+		SpecialistUpdateBatch &operator=(const SpecialistUpdateBatch &) = delete;
+
+	private:
+		friend class CityData;
+
+		CityData &m_city;
+		SpecialistUpdateBatch *m_previous;
+		bool m_pending = false;
+	};
+
 	void ChangeSpecialists(POP_TYPE type, sint32 delta);
 	void ChangePopulation(sint32 delta);
 	void FindBestSpecialists();
@@ -860,8 +881,10 @@ public:
 	sint32 GetStarvationProtection();
 
 	double GetOffenseBonus(const Unit &defender);
+	uint64 GetProvidedBuildings() const;
 	uint64 GetEffectiveBuildings() const;
 
+	const AgeCityStyleRecord *GetAgeCityStyle() const;
 	sint32 GetDesiredSpriteIndex(bool justTryLand = false);
 
 	bool IsACopy();
@@ -993,6 +1016,9 @@ public:
 	double  GetBonusScieCoeff() const { return m_bonusScieCoeff; };
 
 private:
+	SpecialistUpdateBatch *m_specialistUpdateBatch = nullptr;
+	void SendSpecialistUpdate();
+
 	void    SetNameLocal(const MBCHAR *name);
 	bool    IsBankrupting(void) const;
 	bool    PayWages(bool projectedOnly);

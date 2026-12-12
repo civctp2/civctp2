@@ -109,7 +109,7 @@ public:
 
 	size_t	GetMaxFieldLen( void ) const { return m_maxFieldLen; }
 	size_t	SetMaxFieldLen( size_t maxFieldLen );
-	size_t  GetTextLength() { return strlen(m_Text); };
+	size_t	GetTextLength();
 
 	virtual aui_Control	*SetKeyboardFocus( void );
 	virtual AUI_ERRCODE	ReleaseKeyboardFocus( void );

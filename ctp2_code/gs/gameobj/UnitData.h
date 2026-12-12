@@ -91,16 +91,22 @@ public:
 
 	}
 
-	uint32 GetCurrentVisibility(sint32 player) {
-		return m_array[GetArrayIndex(player) & (1 << player)];
+	uint32 GetCurrentVisibility(sint32 player) const {
+		return m_array[GetArrayIndex(player)] & (1u << player);
+	}
+
+	uint32 ClearDurations() {
+		const uint32 visibility = m_array[0] | m_array[1];
+		m_array[0] = m_array[1] = 0;
+		return visibility;
 	}
 	void NextTurn(sint32 player) {
-		m_array[GetArrayIndex(player)] &= ~(1 << player);
+		m_array[GetArrayIndex(player)] &= ~(1u << player);
 		IncArrayIndex(player);
 	}
 
 	void SetCurrentVisibility(const sint32 player) {
-		m_array[GetArrayIndex(player)] |= (1 << player);
+		m_array[GetArrayIndex(player)] |= (1u << player);
 	}
 
 	void SetVisibleDuration(const sint32 player, sint32 duration) {
@@ -111,19 +117,19 @@ public:
 
 		sint32 index = GetArrayIndex(player);
 		for(sint32 i = 0; i < duration; i++) {
-			m_array[index] |= (1 << player);
+			m_array[index] |= (1u << player);
 			index++;
 			if(index >= k_DEFAULT_VIS_DURATION_SIZE)
 				index = 0;
 		}
 	}
 
-	uint8 GetArrayIndex(sint32 player) {
-		return uint8((m_array_index & (1 << player)) >> player);
+	uint8 GetArrayIndex(sint32 player) const {
+		return uint8((m_array_index & (1u << player)) >> player);
 	}
 
 	void IncArrayIndex(sint32 player) {
-		m_array_index ^= (1 << player);
+		m_array_index ^= (1u << player);
 	}
 
 	void Serialize(CivArchive &archive);
@@ -167,6 +173,10 @@ private:
 #define k_UDF_MAD_LAUNCHED                           0x10000000
 #define k_UDF_TELEPORT_DEATH                         0x20000000
 #define k_UDF_BEACH_ASSAULT_LEGAL                    0x40000000
+#define k_UDF_USED_EXPEL_THIS_TURN                   0x80000000u
+
+// Both flags use up the unit's special action. Only a non-expulsion special action blocks a regular attack.
+#define k_UDF_SPECIAL_ACTION_THIS_TURN_MASK          (k_UDF_USED_SPECIAL_ACTION_THIS_TURN | k_UDF_USED_EXPEL_THIS_TURN)
 
 class UnitData : public GameObj,
                  public CityRadiusCallback
@@ -196,6 +206,8 @@ private:
 
 	// 4 byte
 	Unit                m_transport;
+	// Retained while the passenger waits for the landing to resolve.
+	Unit                m_unloadingTransport;
 	Unit                m_target_city;
 	Army                m_army;
 
@@ -290,10 +302,12 @@ public:
 	    Unit                the_cargo,
 	    MapPoint const &    unload_pos,
 	    bool                use_vision,
-	    bool                check_move_points = true
+	    bool                check_move_points = true,
+	    bool *              blockedByDefenders = nullptr
 	) const;
 
-	bool UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &count, bool unloadSelected = false);
+	bool UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &count,
+	                 bool unloadSelected = false, bool *blockedByDefenders = nullptr);
 
 	bool IsBeingTransported() const { return Flag(k_UDF_IS_IN_TRANSPORT); };
 	void SetIsInTransport(const Unit &transport);
@@ -415,6 +429,10 @@ public:
 	void KillVision();
 
 	uint32 GetVisibility() const;
+	bool IsRevealedByMap(PLAYER_INDEX player) const
+	{
+		return m_temp_visibility_array.GetCurrentVisibility(player) != 0;
+	}
 	uint32 GetRealVisibility() const { return m_visibility; }
 	uint32 GetRadarVisibility() const { return m_radar_visibility; }
 	uint32 GetEverVisible() const { return m_ever_visible; }
@@ -428,10 +446,12 @@ public:
 	void PayFederalProduction(double percent_military,
 	                          sint32 &mil_paid,
 	                          double percent_terrain,
-	                          sint32 &mat_paid);
+	                          sint32 &mat_paid,
+	                          bool projectedOnly = false);
 	void PayFederalProductionAbs(sint32 mil_paid,
 	                             double percent_mat,
-	                             sint32 &mat_paid);
+	                             sint32 &mat_paid,
+	                             bool projectedOnly = false);
 
 	void SetMaterialContribution(bool on);
 	bool GetMaterialContribution() const;
@@ -677,6 +697,8 @@ public:
 	void BuildInfrastructure();
 
 	const Unit &GetTransport() const;
+	const Unit &GetUnloadingTransport() const { return m_unloadingTransport; }
+	void ClearUnloadingTransport() { m_unloadingTransport = Unit(); }
 	void RemoveTransportedUnit(const Unit &u);
 
 	void DisbandCity();

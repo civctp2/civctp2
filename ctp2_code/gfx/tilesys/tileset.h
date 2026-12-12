@@ -337,6 +337,9 @@ public:
 	void			LoadImprovements(FILE *file);
 	void			LoadMegaTiles(FILE *file);
 
+	uint8 GetHatOwnerDirections() const { return m_hatOwnerDirections; }
+	void ResolveHatOwners();
+
 	void			LoadMapIcons(void);
 	//Pixel16			ConvertMapIcons(const MBCHAR *name);  //EMOD
 
@@ -394,6 +397,7 @@ private:
 
 	uint8			*m_tileSetData;
 
+	uint8           m_hatOwnerDirections;
 	uint16			m_numMegaTiles;
 	uint16			m_megaTileLengths[k_MAX_MEGATILES];
 	MegaTileStep	m_megaTileData[k_MAX_MEGATILES][k_MAX_MEGATILE_STEPS];

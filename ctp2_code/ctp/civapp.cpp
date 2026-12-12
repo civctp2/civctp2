@@ -95,6 +95,8 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "TerrImproveData.h"
+#include "TerrImprove.h"
 #include "civapp.h"
 
 #include "AdvanceBranchRecord.h"
@@ -1809,6 +1811,25 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 
 	g_theProgressWindow->StartCountingTo( 690 );
 
+	// Older autosaves can precede completion events queued at the end of the build phase.
+	if (archive && !g_network.IsClient())
+	{
+		for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+		{
+			if (!g_player[player])
+				continue;
+			DynamicArray<TerrainImprovement> *improvements = g_player[player]->GetAllTileimpsList();
+			for (sint32 i = 0; i < improvements->Num(); ++i)
+			{
+				TerrainImprovement improvement = improvements->Access(i);
+				if (improvement.IsValid() && improvement.GetData()->IsBuilding() &&
+				    improvement.GetData()->GetCompletion() <= 0)
+					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ImprovementComplete,
+					                       GEA_Improvement, improvement, GEA_End);
+			}
+		}
+	}
+
 	m_gameLoaded = TRUE;
 	g_gevManager->Resume();
 	g_gevManager->Process();
@@ -1874,19 +1895,32 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 
 	g_theProgressWindow->StartCountingTo( 760 );
 
-	if (archive && g_turn->IsHotSeat())
+	if (g_turn->IsHotSeat())
 	{
-		// Indicate the resuming player when loading a saved hotseat game
+		// Let the first or resuming player reveal the interface with Ready.
+		if (!archive)
+		{
+			radarwindow_Hide();
+		}
 		g_turn->SendNextPlayerMessage();
 	}
 	else if (g_selected_item)
 	{
 		if (!archive)
 		{
+			const sint32 visible = g_selected_item->GetVisiblePlayer();
+			Player *player = visible >= 0 && visible < k_MAX_PLAYERS ? g_player[visible] : NULL;
+			if (player && !g_network.IsActive())
+			{
+				if (player->m_all_units->Num() > 0)
+					g_selected_item->SetSelectUnit(player->m_all_units->Access(0));
+				else if (player->m_all_cities->Num() > 0)
+					g_selected_item->SetSelectCity(player->m_all_cities->Access(0));
+			}
 			g_selected_item->Refresh();
 		}
 
-		if (g_director)
+		if (g_director && (archive || g_selected_item->GetState() != SELECT_TYPE_NONE))
 			g_director->AddCenterMap(g_selected_item->GetCurSelectPos());
 	}
 
@@ -2494,6 +2528,15 @@ sint32 CivApp::ProcessProfile(void)
 	return 0;
 }
 
+bool CivApp::IsInBackground(void) const
+{
+	// The network shell services its connection through the UI idle loop.
+	if (!m_gameLoaded && g_netshell && g_netfunc && g_netfunc->Connected())
+		return false;
+
+	return m_inBackground && !g_theProfileDB->IsRunInBackground() && !g_runInBackground;
+}
+
 sint32 CivApp::Process(void)
 {
 #ifdef _DEBUG
@@ -2649,7 +2692,7 @@ sint32 CivApp::LoadSavedGame(MBCHAR const * name)
 
 	if (!g_turn->IsHotSeat())
 	{
-		g_selected_item->NextUnmovedUnit(TRUE, TRUE);
+		g_selected_item->NextUnmovedUnit(TRUE, TRUE, false);
 	}
 
 	ProgressWindow::EndProgress( g_theProgressWindow );
@@ -2769,8 +2812,15 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 	leaderName[SAVE_LEADER_NAME_SIZE] = '\0';
 	c3files_StripSpaces(leaderName);
 
+	// A guest's checkpoint must not rotate the host's autosave.
+	MBCHAR playerSuffix[16] = "";
+	if (!isQuickSave && g_network.IsActive() && player != g_network.GetPlayerIndex())
+	{
+		sprintf(playerSuffix, "-p%d", player);
+	}
+
 	MBCHAR			filename[_MAX_PATH];
-	sprintf(filename, "%s-%s", autosaveName, leaderName);
+	sprintf(filename, "%s-%s%s", autosaveName, leaderName, playerSuffix);
 
 	C3SAVEDIR       dir = (g_network.IsActive()) ? C3SAVEDIR_MP : C3SAVEDIR_GAME;
 
@@ -2809,7 +2859,7 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 			}
 
 			MBCHAR			previousFilename[_MAX_PATH];
-			sprintf(previousFilename, "%s-%s", previousAutosaveName, leaderName);
+			sprintf(previousFilename, "%s-%s%s", previousAutosaveName, leaderName, playerSuffix);
 
 			MBCHAR			previousFullpath[_MAX_PATH];
 			sprintf(previousFullpath, "%s%s%s%s%s", path, FILE_SEP, leaderName, FILE_SEP, previousFilename);
@@ -2819,7 +2869,10 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 		}
 
 		g_isScenario = FALSE;
-		GameFile().Save(fullpath, NULL);
+		SaveInfo info;
+		GameFile::GetExtendedInfoFromProfile(&info);
+		LoadSaveWindow::GetAutoSavePowerGraph(&info);
+		GameFile().Save(fullpath, &info);
 	}
 	else
 	{

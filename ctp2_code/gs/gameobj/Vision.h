@@ -41,7 +41,7 @@
 // Library dependencies
 //----------------------------------------------------------------------------
 
-// None
+#include <vector>
 
 //----------------------------------------------------------------------------
 // Export overview
@@ -111,6 +111,7 @@ private:
 	friend class NetVision;
 	friend class MapFile;
 
+	bool MergeUnseen(const MapPoint &point, const Vision *src, bool donorVisible);
 	void FillCircle
 	(
 		MapPoint const &			center,
@@ -119,7 +120,8 @@ private:
 		DynamicArray<MapPoint> *	removeadd = NULL
 	);
 	void DoFillCircleOp(const MapPoint &pos, CIRCLE_OP op,
-						DynamicArray<MapPoint> *removeadd);
+						DynamicArray<MapPoint> *removeadd, std::vector<TradeRoute> &routes);
+	void RevealTradeRouteState(TradeRoute route);
 
 public:
 	Vision(sint32 owner, bool amOnScreen = false);
@@ -179,10 +181,9 @@ public:
 
 	void AddUnseen(const MapPoint &point);
 	void AddUnseen(UnseenCell *ucell);
-	void UpdateUnseen(const MapPoint &point);
+	void UpdateUnseen(const MapPoint &point, UnseenCell *received = NULL);
 	void GetUnseenCellList(DynamicArray<UnseenCellCarton> &array);
 
-	void RevealTradeRouteState(const MapPoint &iso);
 	void RevealTradeRouteTiles(TradeRoute route);
 	void RevealTradeRouteCities(TradeRoute route);
 	void RevealCity(Unit city);

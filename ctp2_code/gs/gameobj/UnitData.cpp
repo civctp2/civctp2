@@ -402,6 +402,11 @@ UnitData::~UnitData()
 //----------------------------------------------------------------------------
 void UnitData::SetPosAndNothingElse(const MapPoint &p)
 {
+	if (m_pos != p)
+	{
+		// Moving a unit invalidates the position shown by a map gift.
+		m_temp_visibility &= ~m_temp_visibility_array.ClearDurations();
+	}
 	m_pos = p;
 }
 
@@ -414,7 +419,7 @@ void UnitData::SetPos(const MapPoint &p, bool &left_map)
 	RemoveUnitVision();
 
 	UndoVision();
-	m_pos = p;
+	SetPosAndNothingElse(p);
 
 	m_roundTheWorldMask->SetBit(m_pos.x);
 	const UnitRecord *rec = GetDBRec();
@@ -964,7 +969,8 @@ bool UnitData::CanThisCargoUnloadAt
     Unit             the_cargo,
     MapPoint const & unload_pos,
     bool             use_vision,
-    bool             check_move_points
+    bool             check_move_points,
+    bool *           blockedByDefenders
 ) const
 {
 	const UnitData * the_cargo_data = the_cargo.GetData();
@@ -975,7 +981,10 @@ bool UnitData::CanThisCargoUnloadAt
 
 	Cell *          the_dest        = g_theWorld->GetCell(unload_pos);
 	CellUnitList *  the_dest_army   = the_dest ? the_dest->UnitArmy() : NULL;
-	sint32          destUnitCount   = the_dest_army ? the_dest_army->Num() : 0;
+	const bool knownArmy = the_dest_army &&
+	                       (!use_vision || the_dest_army->GetOwner() == m_owner ||
+	                        the_dest_army->IsVisible(m_owner));
+	sint32 destUnitCount = knownArmy ? the_dest_army->Num() : 0;
 
 	if (    (destUnitCount >= k_MAX_ARMY_SIZE)
 	     && (m_owner == the_dest_army->GetOwner())
@@ -989,18 +998,9 @@ bool UnitData::CanThisCargoUnloadAt
 
 	if (check_baddies)
 	{
-		if (    (0 < destUnitCount)
-		     && (the_dest_army->GetOwner() != m_owner)
-		     && !the_cargo->CanBeachAssaultRightNow()
-		   )
-		{
-			// Guarded beach
-			return false;
-		}
-
 		if (    (m_pos != unload_pos)
 		     && !the_cargo.IsIgnoresZOC()
-		     && g_theWorld->IsMoveZOC(m_owner, m_pos, unload_pos, false)
+		     && g_theWorld->IsMoveZOC(m_owner, m_pos, unload_pos, use_vision)
 		   )
 		{
 			// Zone of control violation
@@ -1008,12 +1008,17 @@ bool UnitData::CanThisCargoUnloadAt
 		}
 	}
 
-	if (    the_dest->HasCity()
-	     && (the_dest->GetCity().GetOwner() != m_owner)
-	     && the_cargo.GetDBRec()->GetCantCaptureCity()
-	   )
+	if (the_dest->HasCity())
 	{
-		return false;
+		const Unit city = the_dest->GetCity();
+		const PLAYER_INDEX passengerOwner = the_cargo.GetOwner();
+		if (city.GetOwner() != passengerOwner &&
+		    (the_cargo.GetDBRec()->GetCantCaptureCity() ||
+		     ((!use_vision || (city.GetVisibility() & (1u << passengerOwner))) &&
+		      !CellUnitList::MayEnterForeignCity(passengerOwner, city.GetOwner()))))
+		{
+			return false;
+		}
 	}
 
 	if (    the_dest->HasCity()
@@ -1030,7 +1035,18 @@ bool UnitData::CanThisCargoUnloadAt
 		return false;
 	}
 
-	return g_theWorld->CanEnter(unload_pos, the_cargo.GetMovementType());
+	if (!g_theWorld->CanEnter(unload_pos, the_cargo.GetMovementType()))
+		return false;
+
+	if (check_baddies && destUnitCount > 0 && the_dest_army->GetOwner() != m_owner &&
+	    !the_cargo->CanBeachAssaultRightNow())
+	{
+		if (blockedByDefenders)
+			*blockedByDefenders = true;
+		return false;
+	}
+
+	return true;
 }
 
 //----------------------------------------------------------------------------
@@ -1051,7 +1067,8 @@ bool UnitData::CanThisCargoUnloadAt
 // Remark(s)  : Better to check max_debark > 0 before returning true ?
 //
 //----------------------------------------------------------------------------
-bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &count, bool unloadSelected)
+bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &count,
+                          bool unloadSelected, bool *blockedByDefenders)
 {
 	if(!m_cargo_list)
 		return false;
@@ -1085,44 +1102,20 @@ bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &cou
 		if (max_debark <= count)
 			break;
 
-		if (CanThisCargoUnloadAt(m_cargo_list->Access(i), unload_pos, false))
+		const Unit candidate = m_cargo_list->Access(i);
+		if (debark.IsValid() && candidate.GetOwner() != debark.GetOwner())
+			continue;
+
+		// Report an enemy-blocked landing so the confirmed order can reveal the blocker.
+		if (CanThisCargoUnloadAt(candidate, unload_pos, false, true, blockedByDefenders))
 		{
 			count++;
 
 			passenger = (*m_cargo_list)[i];
 			m_cargo_list->DelIndex(i);
-			// Was m_pos (this transport's own position) - wrong whenever
-			// unload_pos is a different, adjacent tile (the normal case:
-			// ArmyData::ExecuteSpecialOrder's UNIT_ORDER_UNLOAD handling
-			// explicitly allows to_pt to be next to, not just equal to,
-			// the transport's from_pt). A passenger's own m_pos ending up
-			// at the transport's stale position - rather than where it
-			// actually disembarks - means the brand-new debark army's
-			// first MoveUnits() call later removes-by-position from a
-			// tile this unit was never inserted at (cargo isn't tracked
-			// in the QuadTree while riding), which can corrupt the tree
-			// exactly like the already-fixed leaked-rebase-entry bug -
-			// see quadtree_leaked_rebase_entry memory.
-			passenger .SetPosAndNothingElse(unload_pos);
-			passenger .UnsetIsInTransport();
-
-			// Used to call g_theWorld->InsertUnit(m_pos, passenger) here
-			// whenever the unload target was this transport's own tile
-			// (e.g. a beach assault, CanBeachAssault - see
-			// UNIT_MARINE - attacking directly from a Crawler without
-			// first stepping onto a separate land tile). A passenger
-			// can't actually, independently occupy the transport's own
-			// tile (a Marine has no water movement type), so registering
-			// it there mixed its entry into the same cell/QuadTree slot
-			// as the transport's own unit - confirmed via a playtest
-			// where a beach-assaulting Marine's own death repeatedly
-			// failed to find itself registered at that tile at all
-			// (Unit.cpp's RemoveUnitReference-failure diagnostic; the
-			// cell only ever reported the still-present Crawler). Now
-			// deferred uniformly to "will be handled when the unit
-			// moves" for every unload target, not just adjacent ones.
-
-			passenger.AddUnitVision();
+			passenger.SetPosAndNothingElse(unload_pos);
+			passenger.UnsetIsInTransport();
+			passenger.AccessData()->m_unloadingTransport = Unit(m_id);
 
 			if(debark.m_id == 0)
 			{
@@ -1183,6 +1176,16 @@ bool UnitData::CanConvertCity(Unit city) const
 	    && GetMovementPoints() >= g_theConstDB->Get(0)->GetSpecialActionMoveCost();
 }
 
+// Torpedoes can hit the sea colony enclosing any kind of garrison.
+static bool CanBombardSeaCity(const UnitRecord *rec, const MapPoint &pos)
+{
+	if (!rec->GetCanBombardWater())
+		return false;
+
+	const Unit city = g_theWorld->GetCity(pos);
+	return city.IsValid() && city.GetDBRec()->GetMovementTypeSea();
+}
+
 //----------------------------------------------------------------------------
 //
 // Name       : UnitData::CanBombard
@@ -1212,6 +1215,9 @@ bool UnitData::CanBombard(CellUnitList const & defender) const
 
 	if (dist > rge)
 		return false;
+
+	if (CanBombardSeaCity(rec, dpos))
+		return true;
 
 	if (rec->GetCanBombardLand() && defender.IsAtLeastOneMoveLand())
 		return true;
@@ -1461,6 +1467,9 @@ void UnitData::BombardOneRound(const UnitRecord *rec, Unit &defender,
 bool UnitData::CanBombardType(const Unit & defender) const
 {
 	const UnitRecord *rec = GetDBRec();
+
+	if (CanBombardSeaCity(rec, defender.RetPos()))
+		return true;
 
 	if (rec->GetCanBombardLand() || rec->GetDefendLand()) {
 		if (defender.GetMovementTypeLand()) {
@@ -1912,11 +1921,12 @@ void UnitData::UnsetVisible(PLAYER_INDEX player)
 
 void UnitData::BeginTurnVision(PLAYER_INDEX player)
 {
-	if(m_visibility & (1 << player)) {
-		m_temp_visibility |= (1 << player);
+	const uint32 playerMask = 1u << player;
+	m_temp_visibility_array.NextTurn(player);
+	if(m_visibility & playerMask) {
+		m_temp_visibility |= playerMask;
 	} else {
-		m_temp_visibility &= ~(1 << player);
-		m_temp_visibility_array.NextTurn(player);
+		m_temp_visibility &= ~playerMask;
 		m_temp_visibility |= m_temp_visibility_array.GetCurrentVisibility(player);
 		if(g_player[player]->m_hasGlobalRadar && m_army.IsValid() && !m_army.IsInvisibleForGlobeSat() && GetDBRec()->GetVisionClassStandard()) {
 			m_temp_visibility |= (1 << player);
@@ -2266,7 +2276,9 @@ void UnitData::Serialize(CivArchive &archive)
 		else
 			archive<<(uint8)(false);
 
-		m_actor->Serialize(archive);
+		// A save can run before the director moves the actor to this tile.
+		const bool onMap = m_pos.IsValid() && !IsBeingTransported() && !Flag(k_UDF_IN_SPACE) && !HasLeftMap();
+		m_actor->Serialize(archive, onMap ? &m_pos : NULL);
 
 		m_temp_visibility_array.Serialize(archive);
 		m_transport.Serialize(archive);
@@ -2756,7 +2768,21 @@ uint32 UnitData::GetVisibility() const
 
 	if (g_god) return 0xFFFFFFFF;
 
-	return m_visibility | m_temp_visibility;
+	uint32 visibility = m_visibility | m_temp_visibility;
+	// A city is visible while its tile is in sight, even when only an installation provides vision.
+	if (IsCity() && m_pos.IsValid())
+	{
+		for (PLAYER_INDEX player = 0; player < k_MAX_PLAYERS; ++player)
+		{
+			const uint32 playerMask = 1u << player;
+			if (!(visibility & playerMask) && g_player[player] && g_player[player]->m_vision &&
+				g_player[player]->IsVisible(m_pos))
+			{
+				visibility |= playerMask;
+			}
+		}
+	}
+	return visibility;
 }
 
 void UnitData::UndoVision()
@@ -2895,23 +2921,25 @@ sint32 UnitData::CollectProduction(sint32 &mil, sint32 &mat)
 void UnitData::PayFederalProduction (double percent_military,
                                      sint32 &mil_paid,
                                      double percent_terrain,
-                                     sint32 &mat_paid)
+                                     sint32 &mat_paid,
+                                     bool projectedOnly)
 {
 	Assert(m_city_data);
 	if(!m_city_data)
 		return;
 	m_city_data->PayFederalProduction(percent_military, mil_paid, percent_terrain,
-	    mat_paid);
+	    mat_paid, projectedOnly);
 }
 
 void UnitData::PayFederalProductionAbs (sint32 mil_paid,
                                         double percent_mat,
-                                        sint32 &mat_paid)
+                                        sint32 &mat_paid,
+                                        bool projectedOnly)
 {
 	Assert(m_city_data);
 	if(!m_city_data)
 		return;
-	m_city_data->PayFederalProductionAbs (mil_paid, percent_mat, mat_paid);
+	m_city_data->PayFederalProductionAbs (mil_paid, percent_mat, mat_paid, projectedOnly);
 }
 
 void UnitData::SetMaterialContribution(bool on)
@@ -3043,8 +3071,8 @@ void UnitData::BeginTurn()
 		needsEnqueue = true;
 	}
 
-	if(Flag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN)) {
-		ClearFlag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN);
+	if(Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK)) {
+		ClearFlag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK);
 		needsEnqueue = true;
 	}
 
@@ -4130,49 +4158,42 @@ bool UnitData::HasForceField() const
 
 bool UnitData::StoppedBySpies(const Unit &c)
 {
-	SlicObject	*so ;
-	MapPoint pos;
-	c.GetPos(pos);
-	Cell *cell = g_theWorld->GetCell(pos);
+	const sint32 owner = c.GetOwner();
+	Cell *cell = g_theWorld->GetCell(c.RetPos());
+	const sint32 n = cell->GetNumUnits();
 
-	sint32 n = cell->GetNumUnits();
-
-	for (sint32 i = 0; i < n; i++)
+	// The Agency provides one city-wide check, even without a garrison.
+	bool stopped = wonderutil_GetSpiesEverywhere(g_player[owner]->GetBuiltWonders()) &&
+	               g_rand->Next(100) < 50;
+	for (sint32 i = 0; i < n && !stopped; ++i)
 	{
 		double chance = 0.0;
 		cell->AccessUnit(i).GetDBRec()->GetDefendAgainstSpies(chance);
-
-		if (wonderutil_GetSpiesEverywhere(g_player[c.GetOwner()]->GetBuiltWonders()))
-		{
-			chance = std::max<double>(0.5, chance);
-		}
-
-		if(chance > 0.001)
-		{
-			if(g_rand->Next(100) <= static_cast<sint32>(chance * 100.0))
-			{
-				DPRINTF(k_DBG_GAMESTATE, ("Spy was stopped by spies stationed in city\n"));
-				so = new SlicObject("10zStoppedBySpies") ;
-				so->AddRecipient(c.GetOwner()) ;
-				so->AddCivilisation(m_owner) ;
-				so->AddCity(c) ;
-				so->AddUnitRecord(m_type);
-				g_slicEngine->Execute(so) ;
-
-				so = new SlicObject("11zStoppedBySpies") ;
-				so->AddRecipient(m_owner) ;
-				so->AddCivilisation(c.GetOwner()) ;
-				so->AddCity(c) ;
-				so->AddUnitRecord(m_type);
-				g_slicEngine->Execute(so) ;
-				Unit me(m_id);
-				me.Kill(CAUSE_REMOVE_ARMY_DIED_IN_SPYING, -1);
-
-				return true;
-			}
-		}
+		stopped = chance > 0.001 && g_rand->Next(100) <= static_cast<sint32>(chance * 100.0);
 	}
-	return false;
+	if (!stopped)
+		return false;
+
+	SlicObject *so;
+	DPRINTF(k_DBG_GAMESTATE, ("Spy was stopped by spies stationed in city\n"));
+	so = new SlicObject("10zStoppedBySpies") ;
+	so->AddRecipient(c.GetOwner()) ;
+	so->AddCivilisation(m_owner) ;
+	so->AddCity(c) ;
+	so->AddUnitRecord(m_type);
+	g_slicEngine->Execute(so) ;
+
+	so = new SlicObject("11zStoppedBySpies") ;
+	so->AddRecipient(m_owner) ;
+	so->AddCivilisation(c.GetOwner()) ;
+	so->AddCity(c) ;
+	so->AddUnitRecord(m_type);
+	g_slicEngine->Execute(so) ;
+	Unit me(m_id);
+	me.Kill(CAUSE_REMOVE_ARMY_DIED_IN_SPYING, -1);
+
+
+	return true;
 }
 
 //----------------------------------------------------------------------------
@@ -5096,7 +5117,7 @@ void UnitData::ForceVisibleDuration(const PLAYER_INDEX to_me, sint32 duration)
 {
 	Assert(duration >= 0);
 	m_temp_visibility_array.SetVisibleDuration(to_me, duration);
-	m_temp_visibility |= (1 << to_me);
+	m_temp_visibility |= (1u << to_me);
 }
 
 void VisibilityDurationArray::Serialize(CivArchive &archive)
@@ -5354,6 +5375,7 @@ sint32 UnitData::GetLastBattle() const
 
 void UnitData::SetIsInTransport(const Unit &transport)
 {
+	m_temp_visibility &= ~m_temp_visibility_array.ClearDurations();
 	SetFlag(k_UDF_IS_IN_TRANSPORT);
 	m_army.Del(Unit(m_id));
 	m_army      = Army();
@@ -5864,6 +5886,13 @@ void UnitData::ChangeArmy(const Army &army, CAUSE_NEW_ARMY cause)
 		if(cause != CAUSE_NEW_ARMY_INITIAL && cause != CAUSE_NEW_ARMY_REMOTE_UNGROUPING)
 			g_network.Block(m_owner);
 
+		// Expel creates armies while the acting player is blocked.
+		if (cause == CAUSE_NEW_ARMY_EXPELLED)
+		{
+			g_network.Enqueue(army.AccessData());
+			g_network.Enqueue(new NetInfo(NET_INFO_CODE_ADD_ARMY, m_owner, cause, army.m_id, 0));
+		}
+
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_CHANGE_ARMY,
 									  m_id, m_army, army));
 
@@ -6245,7 +6274,7 @@ bool UnitData::CanPerformSpecialAction() const
 	if(m_movement_points < g_theConstDB->Get(0)->GetSpecialActionMoveCost())
 		return false;
 
-	if(Flag(k_UDF_USED_SPECIAL_ACTION_THIS_TURN))
+	if(Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK))
 		return false;
 
 	if(Flag(k_UDF_FOUGHT_THIS_TURN))

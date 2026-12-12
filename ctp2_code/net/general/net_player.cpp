@@ -12,6 +12,7 @@
 #include "bset.h"
 #include "network.h"
 #include "Unit.h"
+#include "citydata.h"
 #include "Score.h"
 
 #include "MainControlPanel.h"
@@ -102,6 +103,8 @@ void NetPlayer::Packetize(uint8* buf, uint16& size)
 	for(i = 0; i < k_MAX_EVENT_POLLUTION_TURNS; i++) {
 		PUSHLONG(m_player->m_event_pollution[i]);
 	}
+
+	PUSHLONG(m_player->m_age);
 }
 
 void NetPlayer::Unpacketize(uint16 id, uint8* buf, uint16 size)
@@ -197,6 +200,15 @@ void NetPlayer::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 	for(i = 0; i < k_MAX_EVENT_POLLUTION_TURNS; i++) {
 		PULLLONG(p->m_event_pollution[i]);
+	}
+
+	sint32 previousAge = p->m_age;
+	PULLLONG(p->m_age);
+	if (p->m_age != previousAge) {
+		UnitDynamicArray *cities = p->GetAllCitiesList();
+		for (sint32 cityIndex = 0; cityIndex < cities->Num(); ++cityIndex) {
+			cities->Access(cityIndex).CD()->UpdateSprite();
+		}
 	}
 
 	if(g_selected_item && g_controlPanel && g_selected_item->GetCurPlayer() == p->m_owner) {

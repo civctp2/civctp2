@@ -182,6 +182,7 @@ public:
 	}
 
 	AUI_ERRCODE	HandleMouseEvent( aui_MouseEvent *input, BOOL handleIt = TRUE );
+	void ResetMouseState(const aui_MouseEvent &input);
 	void MouseDispatch( aui_MouseEvent *input, BOOL handleIt );
 
 	void MouseDispatchEdit( aui_MouseEvent *input, BOOL handleIt );

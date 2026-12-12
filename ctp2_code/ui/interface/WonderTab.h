@@ -36,7 +36,7 @@ private:
 
 	void LoadData();
 
-	void AddWonderItem(sint32 wonder, sint32 player, sint32 turn);
+	void AddWonderItem(const struct EventData &event);
 
 	static sint32 CompareWonderItems(ctp2_ListItem *item1, ctp2_ListItem *item2, sint32 column);
 

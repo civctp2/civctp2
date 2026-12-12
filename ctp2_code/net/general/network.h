@@ -210,6 +210,7 @@ public:
 
 	BOOL IsHost() { return m_initialized && m_iAmHost; };
 	BOOL IsClient() { return m_initialized && m_iAmClient; };
+	bool IsHostId(uint16 id) const { return id == m_hostId; }
 	BOOL IsActive() { return m_initialized; };
 	BOOL IsLaunchHost() { return m_launchHost; }
 
@@ -290,7 +291,7 @@ public:
 	void QueuePacket(uint16 id, Packetizer *packet);
 	void QueuePacketBookmark(uint16 id, Packetizer *packet);
 	void QueueHeadPacket(uint16 id, Packetizer *packet);
-	void QueuePacketToAll(Packetizer *packet);
+	void QueuePacketToAll(Packetizer *packet, bool includeBlocked = false);
 
 	void Freeze(uint16 id = 0xffff);
 	void Unfreeze(uint16 id = 0xffff);

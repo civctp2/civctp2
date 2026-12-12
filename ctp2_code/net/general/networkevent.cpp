@@ -64,7 +64,9 @@ STDEHANDLER(NetBeginTurnEvent)
 		else
 			g_network.SetMyTurn(FALSE);
 
-		Diplomat::GetDiplomat(g_network.GetPlayerIndex()).ClearInitiatives();
+		// Another civilization starting its turn must not erase our pending reply.
+		if (g_network.IsLocalPlayer(pl))
+			Diplomat::GetDiplomat(pl).ClearInitiatives();
 	}
 
 	if(g_network.IsClient() && g_network.IsLocalPlayer(pl)) {

@@ -263,6 +263,7 @@
 #include "MessagePool.h"
 #include "net_action.h"
 #include "net_info.h"
+#include "net_cell.h"
 #include "network.h"
 #include "player.h"                     // g_player
 #include "pollution.h"
@@ -1313,10 +1314,6 @@ void CityData::Initialize(sint32 settlerType)
 	GenerateBorders(center_point, m_owner, g_theConstDB->Get(0)->GetBorderIntRadius(), g_theConstDB->Get(0)->GetBorderSquaredRadius());
 
 	UpdateSprite();
-
-	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_OpenInitialCityInterface,
-	                       GEA_City, m_home_city,
-	                       GEA_End);
 }
 
 // called only by NetUnit::Unpacketize
@@ -2303,46 +2300,42 @@ double CityData::ProjectMilitaryContribution()
 //
 // Description: Test whether this city should save some shields.
 //
-// Parameters : double percent_terrain  :  actually, player->m_materialsTax
+// Parameters : percent_terrain : player's public works rate
+//              militaryPaid   : shields allocated to military upkeep
 //
 // Globals    : -
 //
-// Returns    : sint32 (1 or 0)
+// Returns    : the city's public works contribution
 //
 // Remark(s)  :
 //
 //----------------------------------------------------------------------------
-sint32 CityData::ComputeMaterialsPaid(double percent_terrain)
+sint32 CityData::ComputeMaterialsPaid(double percent_terrain, sint32 militaryPaid) const
 {
 	return(m_contribute_materials ? (static_cast<sint32>(
-	              (static_cast<double>(m_net_production) *
+	              (static_cast<double>(m_net_production - militaryPaid) *
 	               percent_terrain) + 0.000001)) : 0);
 }
 
 void CityData::PayFederalProduction (double percent_military,
                                      sint32 &mil_paid,
                                      double percent_terrain,
-                                     sint32 &mat_paid)
+                                     sint32 &mat_paid,
+                                     bool projectedOnly)
 {
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	sint32 origShields = m_net_production;
 #endif
 
-	if(m_contribute_military)
-	{
-		mil_paid  = (sint32)(ceil((double)m_net_production * percent_military));
-		m_net_production -= mil_paid;
-	}
-	else
-	{
-		mil_paid = 0;
-	}
+	mil_paid = m_contribute_military
+		? static_cast<sint32>(ceil(static_cast<double>(m_net_production) * percent_military))
+		: 0;
+	mat_paid = ComputeMaterialsPaid(percent_terrain, mil_paid);
+	if (projectedOnly)
+		return;
 
-	mat_paid = ComputeMaterialsPaid(percent_terrain);
-	if(m_contribute_materials)
-	{
-		m_net_production -= mat_paid;
-	}
+	m_net_production -= mil_paid;
+	m_net_production -= mat_paid;
 
 	DPRINTF(k_DBG_GAMESTATE, ("City %lx: S: %d, %d mil(%lf), %d mat(%lf)\n", (uint32)m_home_city, origShields, mil_paid, percent_military, mat_paid, percent_terrain));
 	Assert (0 <= m_net_production);
@@ -2350,23 +2343,22 @@ void CityData::PayFederalProduction (double percent_military,
 
 void CityData::PayFederalProductionAbs (sint32 mil_paid,
                                         double percent_mat,
-                                        sint32 &mat_paid)
+                                        sint32 &mat_paid,
+                                        bool projectedOnly)
 {
-
 #ifdef _DEBUG
-	if(0 < mil_paid)
+	if (!projectedOnly && mil_paid > 0 && !m_contribute_military)
 	{
-		if (!m_contribute_military)
-		{
-			Assert(0);
-			return;
-		}
+		Assert(0);
+		return;
 	}
 #endif
 
-	m_net_production -= mil_paid;
+	mat_paid = ComputeMaterialsPaid(percent_mat, mil_paid);
+	if (projectedOnly)
+		return;
 
-	mat_paid = ComputeMaterialsPaid(percent_mat);
+	m_net_production -= mil_paid;
 	m_net_production -= mat_paid;
 
 	Assert (0 <= m_net_production);
@@ -5058,16 +5050,15 @@ void CityData::DelTradeRoute(TradeRoute route)
 	Assert((route.GetSource() == m_home_city) ||
 	       (route.GetDestination() == m_home_city));
 
-	if(route.GetSource() == m_home_city)
+	if(route.GetSource() == m_home_city && m_tradeSourceList.Del(route))
 	{
-		m_tradeSourceList.Del(route);
 		ROUTE_TYPE type;
 		sint32 resource;
 		route.GetSourceResource(type, resource);
 		switch(type)
 		{
 			case ROUTE_TYPE_RESOURCE:
-				if(m_sellingResources[resource] > 0) // can be already zero if called 2nd time from TradeRoute::RemoveAllReferences
+				if(m_sellingResources[resource] > 0)
 				{
 					m_sellingResources.AddResource(resource, -1);
 				}
@@ -5077,16 +5068,15 @@ void CityData::DelTradeRoute(TradeRoute route)
 		}
 	}
 
-	if(route.GetDestination() == m_home_city)
+	if(route.GetDestination() == m_home_city && m_tradeDestinationList.Del(route))
 	{
-		m_tradeDestinationList.Del(route);
 		ROUTE_TYPE type;
 		sint32 resource;
 		route.GetSourceResource(type, resource);
 		switch(type)
 		{
 			case ROUTE_TYPE_RESOURCE:
-				if(m_buyingResources[resource] > 0) // can be already zero if called 2nd time from TradeRoute::RemoveAllReferences
+				if(m_buyingResources[resource] > 0)
 				{
 					m_buyingResources.AddResource(resource, -1);
 				}
@@ -5131,7 +5121,6 @@ void CityData::InitBeginTurnVariables()
 {
 	m_capturedThisTurn           = false;
 	m_terrainWasPolluted         = false;
-	m_happinessAttackedBy        = PLAYER_UNASSIGNED;
 	m_terrainImprovementWasBuilt = false;
 	m_improvementWasBuilt        = false;
 
@@ -5423,6 +5412,16 @@ void CityData::CalcHappiness(bool isFirstPass)
 {
 	sint32 delta_martial_law;
 	m_happy->CalcHappiness(*this, false, delta_martial_law, isFirstPass);
+	if (isFirstPass && !WasHappinessAttacked())
+		m_happinessAttackedBy = PLAYER_UNASSIGNED;
+}
+
+void CityData::RefreshGovernmentHappiness()
+{
+	Player *player = g_player[m_owner];
+	m_happy->CalcTooManyCities(player, false);
+	m_happy->CalcDistanceFromCapitol(*this, player);
+	CalcHappiness(false);
 }
 
 void CityData::CheckRiot()
@@ -6091,9 +6090,8 @@ void CityData::CityRadiusFunc(const MapPoint &pos)
 
 					if(g_network.IsHost())
 					{
-						g_network.Block(m_owner);
-						g_network.Enqueue(g_theWorld->GetCell(pos), pos.x, pos.y);
-						g_network.Unblock(m_owner);
+						// CutImprovements sent a pre-Kill snapshot; the owner needs the final tile too.
+						g_network.QueuePacketToAll(new NetCellData(cell, pos.x, pos.y), true);
 					}
 				}
 			}
@@ -7631,7 +7629,10 @@ bool CityData::CanBuildUnit(sint32 type) const
 //----------------------------------------------------------------------------
 bool CityData::CanBuildBuilding(sint32 type) const
 {
-	if(HasBuilding(type)) // This does not excludes buildings given by wonders, maybe change this
+	// A wonder-provided building already supplies the same effect in this city.
+	if (HasBuilding(type) ||
+	    ((GetEffectiveBuildings() & (uint64(1) << type)) != 0 &&
+	     (GetProvidedBuildings() & (uint64(1) << type)) != 0))
 	{
 		return false;
 	}
@@ -8319,9 +8320,6 @@ void CityData::HappinessAttackedBy(sint32 player)
 
 bool CityData::WasHappinessAttacked(void) const
 {
-	if(m_happinessAttackedBy >= 0)
-		return true;
-
 	double val;
 	StringId name;
 	m_happy->GetHappyTracker()->GetHappiness(HAPPY_REASON_HAPPINESS_ATTACK,
@@ -8960,6 +8958,35 @@ sint32 CityData::SpecialistCount(POP_TYPE type) const
 	return m_numSpecialists[type];
 }
 
+CityData::SpecialistUpdateBatch::SpecialistUpdateBatch(CityData &city)
+:
+	m_city(city),
+	m_previous(city.m_specialistUpdateBatch)
+{
+	m_city.m_specialistUpdateBatch = this;
+}
+
+CityData::SpecialistUpdateBatch::~SpecialistUpdateBatch()
+{
+	m_city.m_specialistUpdateBatch = m_previous;
+	if (m_pending)
+		m_city.SendSpecialistUpdate();
+}
+
+void CityData::SendSpecialistUpdate()
+{
+	if (m_specialistUpdateBatch)
+	{
+		m_specialistUpdateBatch->m_pending = true;
+		return;
+	}
+
+	g_network.Block(m_owner);
+	// The CityData-only overload sends the build queue, not specialists.
+	g_network.Enqueue(m_home_city.AccessData(), this);
+	g_network.Unblock(m_owner);
+}
+
 void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta)
 {
 	Assert(type != POP_WORKER);
@@ -8990,13 +9017,16 @@ void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta)
 
 	AdjustSizeIndices();
 
-	if(g_network.IsHost())
+	if(g_network.IsHost() && delta != 0)
 	{
-		g_network.Block(m_owner);
-		g_network.Enqueue(this);
-		g_network.Unblock(m_owner);
+		// Governor projections and an ownership change are not complete city states.
+		if(this == m_home_city.CD() && m_owner == m_home_city.GetOwner())
+		{
+			ProcessAllResources();
+			SendSpecialistUpdate();
+		}
 	}
-	else if(g_network.IsClient())
+	else if(g_network.IsClient() && delta != 0)
 	{
 		if(this == m_home_city.CD())
 		{
@@ -9174,6 +9204,7 @@ void CityData::AdjustSizeIndices()
 
 void CityData::ChangePopulation(sint32 delta)
 {
+	const bool hadPopulation = m_population > 0;
 	m_population                 += delta;
 	m_numSpecialists[POP_WORKER] += (sint16) delta;
 
@@ -9197,6 +9228,10 @@ void CityData::ChangePopulation(sint32 delta)
 	ProcessAllResources();
 	//CalculateGrowthRate();
 	//ProcessProduction(true);
+
+	// Founding and abandonment cross the population threshold used by the city limit.
+	if (hadPopulation != (m_population > 0))
+		g_player[m_owner]->CalcAllHappiness();
 
 	UpdateSprite();
 
@@ -9733,6 +9768,25 @@ double CityData::GetOffenseBonus(const Unit &defender)
 	return bonus;
 }
 
+uint64 CityData::GetProvidedBuildings() const
+{
+	Player *owner = g_player[m_owner];
+	if (!owner || !owner->GetWonderBuildings())
+		return 0;
+
+	uint64 buildings = 0;
+	for (sint32 i = 0; i < g_theWonderDB->NumRecords(); ++i)
+	{
+		if (!owner->HasWonder(i) || wonderutil_IsObsolete(i))
+			continue;
+		sint32 building;
+		// BuildingEffectEverywhere supplies statistics without providing the building itself.
+		if (wonderutil_Get(i, m_owner)->GetBuildingEverywhereIndex(building))
+			buildings |= uint64(1) << building;
+	}
+	return buildings & owner->GetWonderBuildings();
+}
+
 uint64 CityData::GetEffectiveBuildings() const
 {
 	Assert(g_player[m_owner]);
@@ -9740,6 +9794,42 @@ uint64 CityData::GetEffectiveBuildings() const
 		return m_built_improvements | g_player[m_owner]->GetWonderBuildings();
 	else
 		return m_built_improvements;
+}
+
+const AgeCityStyleRecord *CityData::GetAgeCityStyle() const
+{
+	const Player *owner = g_player[m_owner];
+	const CityStyleRecord *styleRec = g_theCityStyleDB->Get(GetCityStyle(), owner->GetGovernmentType());
+	if (!styleRec) return NULL;
+
+	const AgeCityStyleRecord *ageStyleRec = styleRec->GetAgeStyle(owner->m_age);
+	// A captured sea city can belong to an era without sea-city artwork.
+	// Use the first sea style of this civilization for both the city and its walls.
+	const TerrainRecord *terrain = g_theTerrainDB->Get(g_theWorld->GetTerrainType(m_pos));
+	if (ageStyleRec && (terrain->GetMovementTypeSea() || terrain->GetMovementTypeShallowWater()))
+	{
+		bool hasSeaSprite = false;
+		for (sint32 i = 0; i < ageStyleRec->GetNumSprites(); ++i)
+		{
+			if (ageStyleRec->GetSprites(i)->GetType() != 0)
+				hasSeaSprite = true;
+		}
+		for (sint32 age = 0; age < styleRec->GetNumAgeStyle() && !hasSeaSprite; ++age)
+		{
+			const AgeCityStyleRecord *seaStyle = styleRec->GetAgeStyle(age);
+			if (!seaStyle) continue;
+			for (sint32 i = 0; i < seaStyle->GetNumSprites(); ++i)
+			{
+				if (seaStyle->GetSprites(i)->GetType() != 0)
+				{
+					ageStyleRec = seaStyle;
+					hasSeaSprite = true;
+					break;
+				}
+			}
+		}
+	}
+	return ageStyleRec;
 }
 
 sint32 CityData::GetDesiredSpriteIndex(bool justTryLand)
@@ -9751,12 +9841,7 @@ sint32 CityData::GetDesiredSpriteIndex(bool justTryLand)
 	const TerrainRecord *rec = g_theTerrainDB->Get(g_theWorld->GetTerrainType(m_pos));
 	bool isLand = justTryLand || !(rec->GetMovementTypeSea() || rec->GetMovementTypeShallowWater());
 
-	//
-	const CityStyleRecord *styleRec = g_theCityStyleDB->Get(GetCityStyle(), g_player[m_owner]->GetGovernmentType());
-
-	if(!styleRec) return -1;
-
-	const AgeCityStyleRecord *ageStyleRec = styleRec->GetAgeStyle(g_player[m_owner]->m_age);
+	const AgeCityStyleRecord *ageStyleRec = GetAgeCityStyle();
 	if(!ageStyleRec) return -1;
 
 	const AgeCityStyleRecord::SizeSprite *spr = NULL;
@@ -10089,6 +10174,8 @@ void CityData::CalcGoldLoss(const bool projectedOnly, sint32 &gold, sint32 &conv
 //----------------------------------------------------------------------------
 sint32 CityData::GetProjectedScience()
 {
+	// Resource bonuses are derived and are not restored from a save or NetCity.
+	PreResourceCalculation();
 #if defined(NEW_RESOURCE_PROCESS)
 	///////////////////////////////////////////////
 	// Unsplit science and gold

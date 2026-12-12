@@ -83,6 +83,7 @@ public:
 	uint16 GetNumFrames() const { return m_numFrames; }
 	uint16 GetPlaybackTime() const { return m_playbackTime; }
 	uint16 GetDelay() const { return m_delay; }
+	uint16 GetFirstFrame() const { return m_numFrames ? m_frames[0] : 0; }
 	uint16 GetCurrentFrame() const;
 	uint16 GetCurrentTransparency() const;
 

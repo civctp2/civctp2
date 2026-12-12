@@ -67,6 +67,8 @@
 #include "ArmyPool.h"
 #include "CTP2Combat.h"
 #include "net_action.h"
+#include "net_order.h"
+#include "net_info.h"
 #include "MainControlPanel.h"
 #include "gamesounds.h"
 #include "soundmanager.h"
@@ -641,6 +643,16 @@ STDEHANDLER(ArmyGetExpelledOrderEvent)
 
 	a->AutoAddOrdersWrongTurn(UNIT_ORDER_EXPEL_TO, NULL, pos, 0);
 
+	// Other clients do not predict the victim's new army IDs.
+	if (g_network.IsHost() && a.IsValid() && a.Num() > 0 && a->RetPos() == pos)
+	{
+		g_network.Block(victim);
+		g_network.Enqueue(new NetOrder(victim, a, UNIT_ORDER_EXPEL_TO, NULL, pos, 0, GEV_MAX));
+		g_network.Enqueue(new NetInfo(NET_INFO_CODE_EXECUTE_ORDERS, a.m_id));
+		g_network.Unblock(victim);
+	}
+
+
 	SlicObject *so = new SlicObject("42UnitExpelled");
 	so->AddCivilisation(player);
 	so->AddRecipient(victim);
@@ -707,11 +719,11 @@ STDEHANDLER(TargetOrderEvent)
 STDEHANDLER(UpgradeOrderEvent)
 {
 	Army a;
-	MapPoint targetPos;
-
 	if(!args->GetArmy(0, a)) return GEV_HD_Continue;
 
-	a->AddOrders(UNIT_ORDER_UPGRADE);
+	sint32 target = 0;
+	args->GetInt(0, target);
+	a->AddOrders(UNIT_ORDER_UPGRADE, NULL, a->RetPos(), target);
 	return GEV_HD_Continue;
 }
 
@@ -848,7 +860,8 @@ STDEHANDLER(ArmyMoveEvent)
 				return GEV_HD_Continue;
 			}
 
-			if(g_player[owner]->IsRobot() && army->CanFight(*defender) || g_player[owner]->IsHuman())
+			// A remote human has NETWORK type on the host.
+			if(!g_player[owner]->IsRobot() || army->CanFight(*defender))
 			{
 				DPRINTF(k_DBG_GAMESTATE, ("Army 0x%lx gets event to attack foreigner\n", army.m_id));
 				g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
@@ -1057,6 +1070,19 @@ STDEHANDLER(AftermathEvent)
 	CellUnitList    defender;
 	g_theWorld->GetArmy(pos, defender);
 
+	bool defenderAlive = false;
+	if(fromARealBattle)
+	{
+		for(sint32 i = 0; i < defender.Num(); i++)
+		{
+			if(defender[i].IsValid() && defender[i].GetHP() >= 0.99999)
+			{
+				defenderAlive = true;
+				break;
+			}
+		}
+	}
+
 	if(c.IsValid())
 	{
 		//add civil war here?  no because its in MoveEvent? Why?  EMOD
@@ -1067,8 +1093,8 @@ STDEHANDLER(AftermathEvent)
 			//shouldn't constDB allow players to set how many buildings be destroyed?
 			c.DestroyRandomBuilding();
 		}
-		//this code actually isn't used...
-		if(defender.Num() > 0)
+		// Dead defenders stay listed until their queued KillUnit events.
+		if(defenderAlive)
 		{
 			if(c.PopCount() > 1 && (g_rand->Next(100) < g_theConstDB->Get(0)->GetAssaultKillPopChance() * 100))
 			{
@@ -1117,26 +1143,13 @@ STDEHANDLER(AftermathEvent)
 		}
 	}
 
-	bool defenderAlive = false;
-	if(fromARealBattle)
-	{
-		for(sint32 i = 0; i < defender.Num(); i++)
-		{
-			if(defender[i].IsValid() && defender[i].GetHP() >= 0.99999)
-			{
-				defenderAlive = true;
-				break;
-			}
-		}
-	}
-
 	bool attackerWon = attackerAlive && !defenderAlive;
 
 	if(attackerWon)
 	{
 		if(g_selected_item->IsPlayerVisible(defense_owner) && !c.m_id)
 		{
-			g_soundManager->AddGameSound(GAMESOUNDS_VICTORY_FANFARE);
+			g_soundManager->AddGameSound(GAMESOUNDS_LOSE_PLAYER_BATTLE);
 		}
 
 		if(g_selected_item->IsPlayerVisible(attack_owner) && !c.m_id)
@@ -1158,7 +1171,7 @@ STDEHANDLER(AftermathEvent)
 
 		if(g_selected_item->IsPlayerVisible(defense_owner) && !c.m_id)
 		{
-			g_soundManager->AddGameSound(GAMESOUNDS_LOSE_PLAYER_BATTLE);
+			g_soundManager->AddGameSound(GAMESOUNDS_VICTORY_FANFARE);
 		}
 
 		defender.DoVictoryEnslavement(attack_owner, ta);
@@ -1200,10 +1213,8 @@ STDEHANDLER(AftermathEvent)
 			army[i].SetFlag(k_UDF_FIRST_MOVE);
 		}
 //		g_director->IncrementPendingGameActions();
-		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_VictoryMoveOrder,
-							   GEA_Army, army,
-							   GEA_MapPoint, pos,
-							   GEA_End);
+		// The combat producer queues the advance behind its deferred deaths,
+		// before unrelated orders can move the army away from the battlefield.
 	}
 
 	for(sint32 i = 0; i < defender.Num() ; i++)
@@ -1290,138 +1301,9 @@ STDEHANDLER(MoveUnitsEvent)
 
 	a->MoveUnits(to);
 
-//	sint32 old_cell_owner = g_theWorld->GetCell(from)->GetOwner();
-	sint32 new_cell_owner = g_theWorld->GetCell(to)->GetOwner();
-	sint32 army_owner = a->GetOwner();
-
-	Player *player_ptr = g_player[new_cell_owner];
-	if ( new_cell_owner != -1 &&
-		 new_cell_owner != army_owner &&
-		 player_ptr &&
-		 player_ptr->IsVisible(to)) {
-
-		const Diplomat & new_cell_diplomat = Diplomat::GetDiplomat(new_cell_owner);
-		uint32 incursion_permission = new_cell_diplomat.GetIncursionPermission();
-		if (!(incursion_permission & (0x1 << army_owner)) &&
-			!new_cell_diplomat.GetBorderIncursionBy(army_owner))
-		{
-			bool is_threat = (a->HasCargo() || !a->IsCivilian()) &&
-			                 a->PlayerCanSee(new_cell_owner);
-
-			if (is_threat)
-			{
-				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BorderIncursion,
-					GEA_Player, new_cell_owner,
-					GEA_Player, army_owner,
-					GEA_End);
-			}
-		}
-	}
-
-	if(g_theWorld->HasCity(to))
-	{
-		Unit c = g_theWorld->GetCity(to);
-		PLAYER_INDEX city_owner = c.GetOwner();
-		if(city_owner != a->GetOwner())
-		{
-			if(!a->IsEnemy(city_owner))
-			{
-				SlicObject *so;
-				if(g_network.IsActive()
-				&& g_network.TeamsEnabled()
-				&& g_player[a->GetOwner()]->m_networkGroup == g_player[city_owner]->m_networkGroup
-				){
-					so = new SlicObject("110aCantAttackTeammates");
-				}
-				else
-				{
-					so = new SlicObject("110CantAttackAllies");
-				}
-				so->AddRecipient(a->GetOwner());
-				so->AddCivilisation(city_owner);
-				so->AddUnit(a[0]);
-				so->AddLocation(to);
-				g_slicEngine->Execute(so);
-			}
-			else
-			{
-				for(sint32 i = 0; i < a->Num(); i++)
-				{
-					if(!a[i].IsCantCaptureCity())
-					{
-						PLAYER_INDEX originalOwner = c.GetOwner();
-
-						if(g_rand->Next(100) < g_theConstDB->Get(0)->GetCaptureKillPopChance() * 100)
-						{
-							g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_KillPop,
-												   GEA_City, c.m_id,
-												   GEA_End);
-#if 0
-							if(g_network.IsHost())
-							{
-								g_network.Block(a.GetOwner());
-							}
-							c.CD()->ChangePopulation(-1);
-							if(g_network.IsHost())
-							{
-								g_network.Unblock(a.GetOwner());
-							}
-#endif
-						}
-
-						if (c.IsCapitol())
-						{
-							//civil war code didnt work here either  EMOD
-
-							SlicObject *so = new SlicObject("127CapitalCityCapturedVictim");
-							so->AddRecipient(originalOwner);
-							so->AddCity(c);
-							g_slicEngine->Execute(so);
-
-							so = new SlicObject("126CapitalCityCapturedAttacker");
-							so->AddRecipient(a->GetOwner());
-							so->AddCivilisation(originalOwner);
-							so->AddCity(c);
-							g_slicEngine->Execute(so);
-						}
-						else if (c.GetData()->GetCityData()->PopCount() >= 1)
-						{
-						//	Maybe we find another use for this message
-						//	SlicObject *so = new SlicObject("123CitiesCapturedVictim");
-						//	so->AddRecipient(originalOwner);
-						//	so->AddCity(c);
-						//	g_slicEngine->Execute(so);
-						}
-
-						if(c.GetOwner() == g_selected_item->GetVisiblePlayer())
-							g_director->AddCenterMap(to);
-
-						for(sint32 k = 0; k < a->Num(); k++)
-						{
-							a[k].SetMovementPoints(0.0);
-						}
-
-						g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
-											   GEV_CaptureCity,
-											   GEA_City, c,
-											   GEA_Player, a->GetOwner(),
-											   GEA_Int, (sint32)CAUSE_REMOVE_CITY_ATTACK,
-											   GEA_End);
-						break;
-					}
-				}
-			}
-		}
-	}
-
-	a->CheckActiveDefenders(to, false);
-
-	if(!a.IsValid())
-	{
+	a->CheckEnteredCell(to);
+	if (!a.IsValid())
 		return GEV_HD_Stop;
-	}
-
-	a->CheckTerrainEvents();
 
 	a->IncrementOrderPath();
 
@@ -1497,6 +1379,16 @@ STDEHANDLER(ArmyFinishUnloadEvent)
 	if(!args->GetPos(0, to_pt)) return GEV_HD_Continue;
 
 	transportArmy->FinishUnloadOrder(unloadingArmy, to_pt);
+
+	return GEV_HD_Continue;
+}
+
+STDEHANDLER(ArmyCompleteUnloadEvent)
+{
+	Army army;
+	MapPoint pos;
+	if (args->GetArmy(0, army) && args->GetPos(0, pos))
+		army->CompleteUnload(pos);
 
 	return GEV_HD_Continue;
 }
@@ -1742,6 +1634,7 @@ void armyevent_Initialize()
 
 	g_gevManager->AddCallback(GEV_BeginTurnArmy, GEV_PRI_Primary, &s_BeginTurnArmyEvent);
 	g_gevManager->AddCallback(GEV_FinishUnload, GEV_PRI_Primary, &s_ArmyFinishUnloadEvent);
+	g_gevManager->AddCallback(GEV_CompleteUnload, GEV_PRI_Primary, &s_ArmyCompleteUnloadEvent);
 
 	g_gevManager->AddCallback(GEV_Lawsuit, GEV_PRI_Primary, &s_LawsuitEvent);
 	g_gevManager->AddCallback(GEV_RemoveFranchise, GEV_PRI_Primary, &s_RemoveFranchiseEvent);

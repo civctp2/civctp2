@@ -408,6 +408,9 @@ uint32 GameFile::Save(const MBCHAR *filepath, SaveInfo *info)
 	if(saveEverything)
 		CtpAi::Save(archive);
 
+	if (saveEverything)
+		g_eventTracker->SaveWonderBuilderNames(archive);
+
 	PROGRESS( 360 );
 
 	FILE *  fpSave = c3files_fopen(C3DIR_DIRECT, filepath, "wb");

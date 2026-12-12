@@ -26,6 +26,7 @@ public:
 	static void Cleanup();
 
 	void Update();
+	static void NotifyResourceChange();
 
 private:
 

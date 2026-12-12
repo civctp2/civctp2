@@ -44,6 +44,8 @@
 #ifndef TILEDMAP_H__
 #define TILEDMAP_H__
 
+#include <vector>
+
 //----------------------------------------------------------------------------
 // Library dependencies
 //----------------------------------------------------------------------------
@@ -214,6 +216,10 @@ public:
 
 	sint32			CalculateWrap(aui_Surface *surface, sint32 i, sint32 j);
 	sint32			CalculateWrapClipped(aui_Surface *surface, sint32 i, sint32 j);
+	struct TerrainHat { Pixel16 *data; bool fog; };
+	BaseTile *GetKnownBaseTile(const MapPoint &pos);
+	sint32 GetTerrainHats(const MapPoint &pos, TerrainHat hats[4]);
+	void DrawTerrainHats(aui_Surface *surface, const MapPoint &pos, sint32 x, sint32 y, bool scaled);
 	sint32			CalculateHatWrap(aui_Surface *surface, sint32 i, sint32 j);
 
 	sint32			DrawImprovements(aui_Surface *surface, sint32 i, sint32 j, bool clip=false);
@@ -224,6 +230,8 @@ public:
 	void			RepaintImprovements(const RECT & repaintRect, bool clip=false);
 	void			RepaintCellText(const RECT & repaintRect);
 	void			RepaintHats(const RECT & repaintRect, bool clip=false);
+	void			RedrawRiver(sint32 row, sint32 col);
+	void			RepaintRivers(const RECT &repaintRect, bool clip = false);
 	void			RepaintBorders(const RECT & repaintRect, bool clip=false);
 	void			RepaintEdgeX(const RECT & repaintRect);
 	void			RepaintEdgeY(const RECT & repaintRect);
@@ -267,6 +275,7 @@ public:
 	void			PaintArmyActors(MapPoint &pos);
 
 	void			PaintUnitActor(UnitActor *actor, bool fog = false);
+	void			QueueUnitShield(const UnitActor *actor);
 
 	sint32			RepaintLayerSprites(const RECT & paintRect, sint32 layer);
 	sint32			RepaintSprites(aui_Surface *surf, const RECT & paintRect, bool scrolling);
@@ -289,6 +298,7 @@ public:
 					};
 	void			SetSmoothScrollOffsets(sint32 xoff,sint32 yoff)
 					{
+						FlushTileRedraws();
 						m_smoothOffsetX = xoff;
 						m_smoothOffsetY = yoff;
 					};
@@ -299,6 +309,8 @@ public:
 	sint32			RedrawHat(aui_Surface *surface, sint32 i, sint32 j,bool clip=false);
 	sint32          RedrawBorders(aui_Surface *surface, sint32 i, sint32 j, bool clip = false);
 	void			RedrawTile(const MapPoint *point);
+	void            RedrawTileInternal(const MapPoint *point);
+	void			FlushTileRedraws();
 	void			RedrawTileClipped(const MapPoint *point);
 	void			BlackTile(aui_Surface *surface, const MapPoint *point);
 
@@ -438,6 +450,7 @@ public:
 
 	void		NextPlayer(void);
 	void		CopyVision();
+	void		ClearVision();
 	const Vision		*GetLocalVision(void) const { return m_localVision; }
 	void		AddVisible(MapPoint& pos, double& radius) { m_localVision->AddVisible(pos, radius); };
 	void		RemoveVisible(MapPoint& pos, double& radius) { m_localVision->RemoveVisible(pos, radius); };
@@ -580,6 +593,9 @@ protected:
 	MapPoint		m_hiliteMouseTile;
 	BOOL			m_drawHilite;
 
+	void RedrawTileRegion();
+	std::vector<RECT> m_tileRedrawRegions;
+
 	aui_DirtyList	*m_mapDirtyList;
 	aui_DirtyList	*m_mixDirtyList;
 	aui_DirtyList	*m_oldMixDirtyList;
@@ -588,6 +604,7 @@ protected:
 
 	PLAYER_INDEX    m_oldPlayer;
 	aui_BitmapFont	*m_font;
+	aui_BitmapFont	*m_chatFont;
 	MBCHAR			m_fortifyString[4];
 
 	sint32			m_gridWidth;
@@ -601,6 +618,8 @@ protected:
 	RECT m_chatRect;
 
 private:
+	std::vector<const UnitActor *> m_unitShields;
+
 	void DrawUnfinishedPath(aui_Surface & surface, const Army & army);
 	void DrawUnfinishedTurnCount(aui_Surface & surface, const Army & army);
 

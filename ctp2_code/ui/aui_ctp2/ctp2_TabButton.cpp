@@ -57,7 +57,7 @@ ctp2_TabButton::~ctp2_TabButton()
 uint32 ctp2_TabButton::ShouldDraw(uint32 draw)
 {
 
-	if(draw & k_AUI_REGION_DRAWFLAG_UPDATE) {
+	if (draw & m_drawMask & ~k_AUI_REGION_DRAWFLAG_OVERLAP) {
 
 		ctp2_Tab *tab = static_cast<ctp2_Tab*>(GetParent());
 		Assert(tab);

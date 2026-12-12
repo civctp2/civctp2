@@ -666,6 +666,13 @@ ActivNetIO::Idle()
 				break;
 			case ADDME_ID:
 			{
+				// The two-byte handshake shares "AM" with game agreement packets.
+				// A short peace update can arrive uncompressed and must reach the game handler.
+				if (size != 2)
+				{
+					m_response->PacketReady(idFrom, buf, static_cast<sint32>(size));
+					break;
+				}
 				if(m_isHost) {
 					PointerList<AnetPlayerData>::Walker walk(&m_playerList);
 					BOOL add = TRUE;

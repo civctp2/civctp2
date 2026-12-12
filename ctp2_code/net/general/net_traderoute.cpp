@@ -85,7 +85,9 @@ void NetTradeRoute::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 	g_network.CheckReceivedObject((uint32)route);
 
-	if(!g_theTradePool->IsValid(route)) {
+	bool const knownRoute = g_theTradePool->IsValid(route);
+	bool const wasActive = knownRoute && route.IsActive();
+	if(!knownRoute) {
 		m_routeData = new TradeRouteData(route);
 	} else {
 		m_routeData = g_theTradePool->AccessTradeRoute(route);
@@ -117,20 +119,24 @@ void NetTradeRoute::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLLONG(sourceCityID);
 	PULLLONG(destCityID);
 
-	if(!g_theTradePool->IsValid(m_routeData->m_id)) {
+	if(!knownRoute) {
 		m_routeData->m_sourceCity = Unit(sourceCityID);
 		m_routeData->m_destinationCity = Unit(destCityID);
 	} else {
-		if(m_routeData->m_sourceCity.m_id != sourceCityID) {
-			m_routeData->m_sourceCity.DelTradeRoute(route);
+		if(m_routeData->m_sourceCity.m_id != sourceCityID || wasActive != m_routeData->IsActive()) {
+			if (wasActive && m_routeData->m_sourceCity.IsValid())
+				m_routeData->m_sourceCity.DelTradeRoute(route);
 			m_routeData->m_sourceCity = Unit(sourceCityID);
-			m_routeData->m_sourceCity.AddTradeRoute(route);
+			if (m_routeData->IsActive())
+				m_routeData->m_sourceCity.AddTradeRoute(route);
 		}
 
-		if(m_routeData->m_destinationCity.m_id != destCityID) {
-			m_routeData->m_destinationCity.DelTradeRoute(route);
+		if(m_routeData->m_destinationCity.m_id != destCityID || wasActive != m_routeData->IsActive()) {
+			if (wasActive && m_routeData->m_destinationCity.IsValid())
+				m_routeData->m_destinationCity.DelTradeRoute(route);
 			m_routeData->m_destinationCity = Unit(destCityID);
-			m_routeData->m_destinationCity.AddTradeRoute(route);
+			if (m_routeData->IsActive())
+				m_routeData->m_destinationCity.AddTradeRoute(route);
 		}
 	}
 
@@ -154,11 +160,15 @@ void NetTradeRoute::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		g_theWorld->GetCell(pnt)->AddTradeRoute(route);
 	}
 
-	if(!g_theTradePool->IsValid(route)) { // should work for active an inactive routes
+	if(!knownRoute) {
 		g_theTradePool->HackSetKey(((uint32)m_routeData->m_id & k_ID_KEY_MASK) + 1);
 		g_theTradePool->Insert(m_routeData);
-		m_routeData->m_sourceCity.AddTradeRoute(route, !m_newRoute);
-		m_routeData->m_destinationCity.AddTradeRoute(route, !m_newRoute);
+		// A route retained for fog of war has no active import or export.
+		if (m_routeData->IsActive())
+		{
+			m_routeData->m_sourceCity.AddTradeRoute(route, !m_newRoute);
+			m_routeData->m_destinationCity.AddTradeRoute(route, !m_newRoute);
+		}
 		g_theTradePool->m_all_routes->Insert(route);
 		g_director->AddTradeRouteAnimation(route);
 	}

@@ -29,6 +29,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include <algorithm>
 
 #include "c3files.h"
 
@@ -46,8 +47,10 @@ BaseTile::BaseTile()
     m_tileDataLen   (0),
     m_hatDataLen    (0),
     m_tileData      (NULL),
-    m_hatData       (NULL)
+    m_hatData       (NULL),
+    m_hatOwner      (NULL)
 {
+    std::fill(m_hatFragments, m_hatFragments + 4, static_cast<BaseTile *>(NULL));
 }
 
 BaseTile::~BaseTile()

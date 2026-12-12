@@ -39,6 +39,8 @@
 #include "c3.h"
 #include "Vision.h"
 
+#include <algorithm>
+
 #include "Army.h"
 #include "Cell.h"
 #include "cellunitlist.h"
@@ -47,8 +49,10 @@
 #include "player.h"                   // g_player
 #include "net_info.h"
 #include "network.h"
+#include "net_vision.h"
 #include "SelItem.h"                  // g_selected_item
 #include "tiledmap.h"                 // g_tiledMap
+#include "UnitRecord.h"
 #include "UnseenCellQuadTree.h"
 #include "World.h"                    // g_theWorld
 
@@ -231,12 +235,41 @@ bool Vision::GetLastSeen(const MapPoint &pos, UnseenCellCarton &ucell) const
 	return m_unseenCells->GetAt(pos, ucell);
 }
 
+// Keep our own memory when neither player currently sees the tile.
+bool Vision::MergeUnseen(const MapPoint &point, const Vision *src, bool donorVisible)
+{
+	UnseenCellCarton snapshot;
+	if (donorVisible)
+	{
+		if (m_unseenCells->RemoveAt(point, snapshot))
+			delete snapshot.m_unseenCell;
+		snapshot.m_unseenCell = new UnseenCell(point);
+	}
+	else
+	{
+		Cell *cell = g_theWorld->GetCell(point);
+		// The donor knows its own current borders even outside direct sight,
+		// just as TiledMap::GetVisibleCellOwner/GetVisibleCityOwner do.
+		if (m_unseenCells->GetAt(point, snapshot))
+		{
+			if (cell->GetOwner() != src->m_owner)
+				return false;
+			return snapshot.m_unseenCell->UpdateOwnership(src->m_owner, cell->GetCityOwner().m_id);
+		}
+		if (!src->m_unseenCells->GetAt(point, snapshot))
+			return false;
+		snapshot.m_unseenCell = new UnseenCell(snapshot.m_unseenCell);
+		if (cell->GetOwner() == src->m_owner)
+			snapshot.m_unseenCell->UpdateOwnership(src->m_owner, cell->GetCityOwner().m_id);
+	}
+	m_unseenCells->Insert(snapshot);
+	return true;
+}
+
 void Vision::MergeMap(Vision *src)
 {
 	Assert(m_width == src->m_width && m_height == src->m_height);
 	Assert(m_owner != src->m_owner);
-
-	UnseenCellCarton ucell;
 
 	for (int x = 0; x < m_width; x++)
 	{
@@ -246,7 +279,26 @@ void Vision::MergeMap(Vision *src)
 			if(!(*hisVersion & k_EXPLORED_BIT)) // He does not see this tile so go to next tile.
 				continue;
 
+			MapPoint point(x, y);
+			Unconvert(point);
+
+			// Share detected units of any class, never unseen units on a known tile.
+			// IsVisible also includes the donor's satellite coverage.
+			if(src->IsVisible(point))
+			{
+				Cell *cell = g_theWorld->GetCell(point);
+				for(sint32 i = 0; i < cell->GetNumUnits(); ++i)
+				{
+					Unit &unit = cell->AccessUnit(i);
+					if(unit.GetVisibility() & (1u << src->m_owner))
+					{
+						unit.ForceVisibleDuration(m_owner, 1);
+					}
+				}
+			}
+
 			uint16 *myVersion = &m_array[x][y];
+			const bool donorVisible = (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0;
 			if(*myVersion & k_EXPLORED_BIT) // We know of this tile
 			{
 				if((*myVersion & k_VISIBLE_REFERENCE_MASK) > 0) // We see this tile
@@ -254,61 +306,19 @@ void Vision::MergeMap(Vision *src)
 					continue;
 				}
 
-				MapPoint point(x, y);
-				Unconvert(point);
-
-				if
-				  (
-				    (*hisVersion & k_VISIBLE_REFERENCE_MASK) > 0
-				    || g_theWorld->GetOwner(point) == src->GetOwner()
-				  ) // He sees this tile but we don't or he owns it
+				if (donorVisible)
 				{
-					if(m_unseenCells->RemoveAt(point, ucell))
-					{
-						delete ucell.m_unseenCell;
-					}
 					Cell* cell = g_theWorld->GetCell(point);
-					sint32 n = cell->GetNumUnits();
-					for(sint32 i = 0; i < n; i++)
-					{
-						if(cell->AccessUnit(i).GetVisibility() & (1 << src->m_owner))
-						{
-							if(cell->AccessUnit(i).GetVisibilityClass() & 1)
-							{
-								cell->AccessUnit(i).ForceVisibleDuration(m_owner, 1);
-							}
-						}
-					}
-					// Create always an unseen cell
 					if(cell->GetCity().m_id != 0)
 						cell->GetCity().SetVisible(m_owner);
-
-					ucell.m_unseenCell = new UnseenCell(point);
-					m_unseenCells->Insert(ucell);
 				}
-				else
-				{
-					// Unfortunately there is no way to figure out whether our unseen cell is older than his
-				}
+				MergeUnseen(point, src, donorVisible);
 			}
 			else
 			{
 				*myVersion |= k_EXPLORED_BIT;
-				MapPoint point(x, y);
-				Unconvert(point);
 
 				Cell* cell = g_theWorld->GetCell(point);
-				sint32 n = cell->GetNumUnits();
-				for(sint32 i = 0; i < n; i++)
-				{
-					if(cell->AccessUnit(i).GetVisibility() & (1 << src->m_owner))
-					{
-						if(cell->AccessUnit(i).GetVisibilityClass() & 1)
-						{
-							cell->AccessUnit(i).ForceVisibleDuration(m_owner, 1);
-						}
-					}
-				}
 
 				if(cell->GetCity().m_id != (0) &&
 				   cell->GetCity().GetVisibility() & (1 << src->m_owner))
@@ -316,16 +326,7 @@ void Vision::MergeMap(Vision *src)
 					cell->GetCity().SetVisible(m_owner);
 				}
 
-				if((*hisVersion & k_VISIBLE_REFERENCE_MASK) == 0)
-				{
-					if(src->m_unseenCells->GetAt(point, ucell))
-					{
-						UnseenCellCarton newUnseen(
-							new UnseenCell(ucell.m_unseenCell));
-
-						m_unseenCells->Insert(newUnseen);
-					}
-				}
+				MergeUnseen(point, src, donorVisible);
 			}
 		}
 	}
@@ -388,45 +389,15 @@ bool Vision::MergePoint(sint32 x, sint32 y)
 
 	uint16 *myVersion = &m_array[x][y];
 
-	if(*myVersion & k_EXPLORED_BIT)
-	{
-		if((*myVersion & k_VISIBLE_REFERENCE_MASK) > 0)
-		{
-			return false;
-		}
+	if (*myVersion & k_VISIBLE_REFERENCE_MASK)
+		return false;
 
-		if((*hisVersion & k_VISIBLE_REFERENCE_MASK) > 0)
-		{
-			MapPoint point(x, y);
-			Unconvert(point);
-			UnseenCellCarton ucell;
-			if(m_unseenCells->RemoveAt(point, ucell))
-			{
-				delete ucell.m_unseenCell;
-			}
-			return true;
-		}
-	}
-	else
-	{
-		*myVersion |= k_EXPLORED_BIT;
-
-		if((*hisVersion & k_VISIBLE_REFERENCE_MASK) == 0)
-		{
-			MapPoint point(x, y);
-			Unconvert(point);
-			UnseenCellCarton ucell;
-			if(m_mergeFrom->m_unseenCells->GetAt(point, ucell))
-			{
-				UnseenCellCarton newUnseen(
-					new UnseenCell(ucell.m_unseenCell));
-
-				m_unseenCells->Insert(newUnseen);
-			}
-		}
-		return true;
-	}
-	return false;
+	bool newlyExplored = (*myVersion & k_EXPLORED_BIT) == 0;
+	*myVersion |= k_EXPLORED_BIT;
+	MapPoint point(x, y);
+	Unconvert(point);
+	bool changed = MergeUnseen(point, m_mergeFrom, (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0);
+	return newlyExplored || changed;
 }
 
 //----------------------------------------------------------------------------
@@ -468,6 +439,7 @@ void Vision::FillCircle
 {
 	double const	r	= radius + 0.5;
 	sint32 const	rsq	= sint32(r * r);
+	std::vector<TradeRoute> routes;
 
 	for (sint16 dx = sint16(r); dx >= 0; dx--)
 	{
@@ -485,7 +457,7 @@ void Vision::FillCircle
 					testXY.Move(MapPointData(+ dx + dy, - dx + dy));
 					if (testXY.IsValid())
 					{
-						DoFillCircleOp(testXY.GetRC(), op, removeadd);
+						DoFillCircleOp(testXY.GetRC(), op, removeadd, routes);
 					}
 				}
 
@@ -495,7 +467,7 @@ void Vision::FillCircle
 					testXY.Move(MapPointData(- dx + dy, + dx + dy));
 					if (testXY.IsValid())
 					{
-						DoFillCircleOp(testXY.GetRC(), op, removeadd);
+						DoFillCircleOp(testXY.GetRC(), op, removeadd, routes);
 					}
 				}
 
@@ -505,7 +477,7 @@ void Vision::FillCircle
 					testXY.Move(MapPointData(+ dx - dy, - dx - dy));
 					if (testXY.IsValid())
 					{
-						DoFillCircleOp(testXY.GetRC(), op, removeadd);
+						DoFillCircleOp(testXY.GetRC(), op, removeadd, routes);
 					}
 				}
 
@@ -515,12 +487,17 @@ void Vision::FillCircle
 					testXY.Move(MapPointData(- dx - dy, + dx - dy));
 					if (testXY.IsValid())
 					{
-						DoFillCircleOp(testXY.GetRC(), op, removeadd);
+						DoFillCircleOp(testXY.GetRC(), op, removeadd, routes);
 					}
 				}
 			}
 		}
 	}
+
+	// A route may cross several cells of the same circle. Refresh it once
+	// after direct visibility has been updated for all of those cells.
+	for (TradeRoute route : routes)
+		RevealTradeRouteState(route);
 }
 
 //----------------------------------------------------------------------------
@@ -542,7 +519,7 @@ void Vision::FillCircle
 //
 //----------------------------------------------------------------------------
 void Vision::DoFillCircleOp(const MapPoint &posRC, CIRCLE_OP op,
-							DynamicArray<MapPoint> *removeadd)
+							DynamicArray<MapPoint> *removeadd, std::vector<TradeRoute> &routes)
 {
 	MapPoint	pos(posRC);
 	Convert(pos);
@@ -568,9 +545,14 @@ void Vision::DoFillCircleOp(const MapPoint &posRC, CIRCLE_OP op,
 				}
 			}
 
-			RevealTradeRouteState(iso); // reveal trade route state
-
 			*entry = (*entry + 1) | k_EXPLORED_BIT;
+			Cell *cell = g_theWorld->GetCell(iso);
+			for (sint32 i = 0; i < cell->GetNumTradeRoutes(); ++i)
+			{
+				TradeRoute route = cell->GetTradeRoute(i);
+				if (route.IsValid() && std::find(routes.begin(), routes.end(), route) == routes.end())
+					routes.push_back(route);
+			}
 			if(redraw && removeadd)
 			{
 				if(removeadd->Del(iso))
@@ -669,53 +651,54 @@ void Vision::AddUnseen(const MapPoint &point)
 	}
 }
 
-void Vision::UpdateUnseen(const MapPoint &posRC){ //// in contrast to AddUnseen also update already seen ucells even for unexplored tiles
-    
-    MapPoint point(posRC);
-    Convert(point); // essential for m_array[point.x][point.y]
-    MapPoint iso(point);
-    Unconvert(iso); // needed for RemoveAt
-    UnseenCellCarton ucell;
-    bool removed= false;
-  
-    if(m_unseenCells->RemoveAt(iso, ucell)){
-	removed= true; // there was a ucell before, i.e. tile is not in vision or unexplored
-	delete ucell.m_unseenCell;
+void Vision::UpdateUnseen(const MapPoint &point, UnseenCell *received)
+{
+	// The host owns trade intelligence. A client may have different local improvements.
+	if (g_network.IsClient() && !received)
+		return;
+	if (point.x < 0 || point.x >= m_width || point.y < 0 || point.y >= m_height)
+	{
+		delete received;
+		return;
 	}
-    
-    if(!IsExplored(iso) || removed){ // if tile is unexplored or ucell was removed, i.e. not in vision (IsExplored needs iso NOT point!!!)
-	ucell.m_unseenCell= new UnseenCell(iso);
-	m_unseenCells->Insert(ucell); 
-	if(g_network.IsHost())
-	    g_network.Enqueue(new NetInfo(NET_INFO_CODE_ADD_UNSEEN, m_owner, g_network.PackedPos(point)));
-	}
-    
-    if(g_tiledMap && m_amOnScreen && (!IsExplored(iso) || removed)){ // only redraw if tile is not in vision to avoid overdrawing of units
-	g_tiledMap->RedrawTile(&iso); // without the ucell is only redrawn on the next redraw of the map
+	MapPoint index(point);
+	Convert(index);
+	uint16 &entry = m_array[index.x][index.y];
+	entry |= k_EXPLORED_BIT;
+	if (entry & k_VISIBLE_REFERENCE_MASK)
+	{
+		delete received;
+		return;
 	}
 
-    m_array[point.x][point.y] |= k_EXPLORED_BIT; // AddExplored(point, 0) similar but contains execution of RevealTradeRouteState (OK for city pos, not revealing other trade routes of that city)
-    }
+	UnseenCellCarton snapshot;
+	if (m_unseenCells->RemoveAt(point, snapshot))
+		delete snapshot.m_unseenCell;
+	snapshot.m_unseenCell = received ? received : new UnseenCell(point);
+	m_unseenCells->Insert(snapshot);
 
-void Vision::RevealTradeRouteState(const MapPoint &iso){ // reaveals or removes trade route drawing depending on trade route state
-    Cell *cell = g_theWorld->GetCell(iso);
-    for(sint32 i = 0; i < cell->GetNumTradeRoutes(); i++){
-	TradeRoute route= cell->GetTradeRoute(i);
-	if(route.IsValid()){
-	    if(route.IsActive()){
+	if (g_network.IsHost())
+	{
+		// A client creating a route also needs the host snapshot while its predicted actions are blocked.
+		g_network.QueuePacketToAll(new NetUnseenCell(snapshot.m_unseenCell, static_cast<uint8>(m_owner), true), true);
+	}
+	if (g_tiledMap && m_amOnScreen)
+		g_tiledMap->RedrawTile(&point);
+}
+
+void Vision::RevealTradeRouteState(TradeRoute route)
+{
+	if (route.IsActive())
+	{
 		route.AddSeenByBit(m_owner);
 		RevealTradeRouteCities(route);
 		RevealTradeRouteTiles(route);
-		}
-	    else { // either inactive or cancelled but not yet deleted (because m_seenBy not yet 0)
-		route.RemoveSeenByBit(m_owner);
-		}
-	    }
-	else { // in case route is invalid (should not happen)
-	    route.RemoveSeenByBit(m_owner);
-	    }
 	}
-    }
+	else
+	{
+		route.RemoveSeenByBit(m_owner);
+	}
+}
 
 void Vision::RevealTradeRouteTiles(TradeRoute route){ //// reveal trade route tiles (info gotten from the traders) to avoid knowledge of isolated cities (which can lead to invalid routes) and to make discovery of new trade route even more interesting and helpful for the AI
     

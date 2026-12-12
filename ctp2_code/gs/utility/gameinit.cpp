@@ -1752,6 +1752,9 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 		g_theAchievementTracker = new AchievementTracker();
 	}
 
+	if (archive && loadEverything && g_saveFileVersion >= 55)
+		g_theAchievementTracker->RestoreFromMessages();
+
 	if (archive)
     {
 		delete g_exclusions;
@@ -2117,6 +2120,7 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 		SPLASH_STRING("Load AI data elements...");
 
 		CtpAi::Load(*archive);
+		g_eventTracker->LoadWonderBuilderNames(*archive);
 		createRobotInterface = false;
 		if(!g_theProfileDB->IsAIOn()) {
 

@@ -130,10 +130,11 @@ AUI_ERRCODE ctp2_Button::DrawThis(aui_Surface *surface,
 
 void ctp2_Button::MouseLGrabInside(aui_MouseEvent *mouseData)
 {
-
-	RenderDown();
-
 	aui_Button::MouseLGrabInside(mouseData);
+
+	// An overlapping button may have taken the click; only its owner is pressed.
+	if(GetMouseOwnership() == this)
+		RenderDown();
 }
 
 void ctp2_Button::MouseLDropInside(aui_MouseEvent *mouseData)

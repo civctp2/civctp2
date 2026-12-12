@@ -5831,6 +5831,7 @@ SFN_ERROR Slic_BlankScreen::Call(SlicArgList *args)
 			g_selected_item->SetSelectCity(g_player[g_selected_item->GetVisiblePlayer()]->m_all_cities->Access(0));
 			g_director->AddCenterMap(g_player[g_selected_item->GetVisiblePlayer()]->m_all_cities->Access(0).RetPos());
 		}
+		if (g_selected_item->GetState() != SELECT_TYPE_NONE)
 		g_director->AddCenterMap(g_selected_item->GetCurSelectPos());
 		radarwindow_Show();
 		g_controlPanel->Show();

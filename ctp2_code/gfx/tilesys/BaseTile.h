@@ -41,6 +41,12 @@
 #define k_BTF_TRANSITION2		0x04
 #define k_BTF_TRANSITION3		0x08
 
+// Optional .til hat owner: bits 4..6 contain a MegaTile direction (0 = self).
+// Use only for artwork belonging entirely to a neighboring peak.
+// Complete local peaks must keep their own visibility (direction 0).
+// Only visibility changes; pixels and draw positions stay intact.
+#define k_BTF_HAT_OWNER_MASK     0x70
+
 #define k_BTF_QUICKLOADED		0x80
 
 class BaseTile {
@@ -100,6 +106,16 @@ public:
 	void	SetHatData(Pixel16 *hatData) { m_hatData = hatData; }
 	Pixel16	*GetHatData(void) const { return m_hatData; }
 
+	uint8 GetHatOwnerDirection() const { return (m_flags & k_BTF_HAT_OWNER_MASK) >> 4; }
+	void SetHatOwnerDirection(uint8 direction)
+	{
+		m_flags = (m_flags & ~k_BTF_HAT_OWNER_MASK) | ((direction << 4) & k_BTF_HAT_OWNER_MASK);
+	}
+	BaseTile *GetHatOwner() const { return m_hatOwner; }
+	BaseTile *GetHatFragment(uint8 direction) const { return m_hatFragments[direction - 1]; }
+	void SetHatOwner(BaseTile *owner) { m_hatOwner = owner; }
+	void SetHatFragment(uint8 direction, BaseTile *fragment) { m_hatFragments[direction - 1] = fragment; }
+
 	BOOL	Read(FILE *file);
 	BOOL	QuickRead(uint8 **dataPtr, BOOL mapped);
 	BOOL	WasQuickLoaded(void) { return m_flags & k_BTF_QUICKLOADED; }
@@ -114,6 +130,8 @@ private:
 
 	Pixel16		*m_tileData;
 	Pixel16		*m_hatData;
+	BaseTile    *m_hatOwner;
+	BaseTile    *m_hatFragments[4];
 };
 
 #endif

@@ -2597,9 +2597,13 @@ void SlicEngine::BlankScreen(bool blank)
 
 void SlicEngine::CheckPendingResearch()
 {
-	if(m_doResearchOnUnblank) {
+	if (m_doResearchOnUnblank && m_researchOwner == g_selected_item->GetVisiblePlayer())
+	{
 		m_doResearchOnUnblank = FALSE;
-		if(m_researchOwner == g_selected_item->GetVisiblePlayer()) {
+		Player *player = g_player[m_researchOwner];
+		if (player && !player->m_advances->HasAllAdvances())
+		{
+			player->PauseForResearchChoice();
 			g_director->AddInvokeResearchAdvance(m_researchText);
 		}
 	}

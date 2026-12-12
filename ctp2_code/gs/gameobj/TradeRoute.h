@@ -54,7 +54,7 @@ public:
 	void KillRoute(CAUSE_KILL_TRADE_ROUTE cause);
 	void Kill(CAUSE_KILL_TRADE_ROUTE cause) { KillRoute(cause); }
 
-	void RemoveAllReferences(CAUSE_KILL_TRADE_ROUTE cause);
+	void RemoveAllReferences();
 
 	const TradeRouteData* GetData() const;
 	TradeRouteData* AccessData() const;

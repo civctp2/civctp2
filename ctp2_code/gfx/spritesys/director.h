@@ -105,7 +105,7 @@ public:
 		SpriteState *projectileEndState,
 		sint32      projectilePath
 	) = 0;
-	virtual void AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID) = 0;
+	virtual void AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID, uint32 visiblePlayers = 0) = 0;
 	virtual void AddMorphUnit(UnitActor *morphingActor, SpriteState *spriteState, sint32 type,  const Unit &id) = 0;
 	virtual void AddHide(const Unit &hider) = 0;
 	virtual void AddShow(const Unit &hider) = 0;

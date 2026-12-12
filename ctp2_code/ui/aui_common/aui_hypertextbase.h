@@ -42,11 +42,13 @@ public:
 		const MBCHAR *hyperText,
 		uint32 maxlen = 0xffffffff );
 	virtual AUI_ERRCODE	AppendHyperText( const MBCHAR *hyperText );
+	// Set before appending text; existing runs retain their font descriptors.
+	void SetHyperTextCodePage(uint32 codePage) { m_hyperCodePage = codePage; }
 
 protected:
 	virtual AUI_ERRCODE AddHyperStatics( const MBCHAR *hyperText );
 	void RemoveHyperStatics( void );
-	static aui_Static *CreateHyperStatic(
+	aui_Static *CreateHyperStatic(
 		const MBCHAR *string,
 		uint32 len,
 		MBCHAR ttffile[ MAX_PATH + 1 ],
@@ -81,6 +83,7 @@ protected:
 	BOOL		m_hyperShadow;
 	COLORREF	m_hyperShadowColor;
 	uint32		m_hyperFlags;
+	uint32		m_hyperCodePage;
 };
 
 #endif

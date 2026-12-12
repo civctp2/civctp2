@@ -2816,6 +2816,8 @@ void Governor::AssignPopulation(CityData *city, bool hasAllAdvances) const
 		return;
 	}
 
+	CityData::SpecialistUpdateBatch specialistUpdates(*city);
+
 	// Reset all specialists to workers
 	city->ChangeSpecialists(POP_ENTERTAINER, -city->EntertainerCount());
 	city->ChangeSpecialists(POP_FARMER,      -city->FarmerCount());

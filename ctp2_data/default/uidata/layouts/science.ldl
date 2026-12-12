@@ -361,6 +361,20 @@ ScienceManagementDialog:CTP2_DIALOG_WINDOW {
 		}
 	}
 
+	ScrollCivilizationsLeft:CTP2_GENERIC_SIZABLE_TEXT_BUTTON {
+		int xpix 440
+		int ypix 329
+		int widthpix 26
+		string text "<"
+	}
+
+	ScrollCivilizationsRight:CTP2_GENERIC_SIZABLE_TEXT_BUTTON {
+		int xpix 472
+		int ypix 329
+		int widthpix 26
+		string text ">"
+	}
+
 	# Background image.
 	Background:CTP2_DIALOG_BG {
 		# Background.

@@ -137,6 +137,23 @@ bool IsValidTribeIndex(sint32 a_Index)
 	return (a_Index >= 0) && (a_Index < k_TRIBES_MAX);
 }
 
+bool IsEmptyGuid(const GUID &guid)
+{
+	const GUID emptyGuid = {};
+	return guid == emptyGuid;
+}
+
+sint32 SavedTribeForGuid(const CivGuid (&savedTribes)[k_MAX_PLAYERS], const GUID &guid)
+{
+	for (const CivGuid &saved : savedTribes)
+	{
+		if (saved.guid == guid && saved.civIndex >= 1 && saved.civIndex < k_TRIBES_MAX - 1)
+			return saved.civIndex + 1;
+	}
+
+	return 0;
+}
+
 } // namespace
 
 AllinoneWindow::AllinoneWindow(
@@ -227,7 +244,6 @@ AUI_ERRCODE AllinoneWindow::InitCommon( void )
 
 	custommapscreen_Initialize( AllinoneWorldTypeCallback );
 	spnewgamediffscreen_Initialize( AllinoneDifficultyCallback );
-	spnewgamerulesscreen_Initialize( AllinoneMoreRulesCallback );
 
 	m_numAvailUnits = 0;
 	memset( m_units, 0, sizeof( m_units ) );
@@ -2136,18 +2152,10 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 							playerData.data,
 							sizeof(CivGuid) * k_MAX_PLAYERS);
 
-						if ( m_mode == CONTINUE_JOIN && m_joinedGame && gotpacket )
+						if (m_mode == CONTINUE_JOIN && m_joinedGame && gotpacket &&
+					!IsEmptyGuid(*g_network.GetGuid()))
 						{
-							sint32 i;
-							for(i = 0; i < k_MAX_PLAYERS; i++) {
-								if(m_civGuids[i].guid == *g_network.GetGuid()) {
-									RequestTribe( m_civGuids[ i ].civIndex + 1 );
-									break;
-								}
-							}
-
-							if ( i == k_MAX_PLAYERS )
-								RequestTribe( 0 );
+							RequestTribe(SavedTribeForGuid(m_civGuids, *g_network.GetGuid()));
 						}
 					} else if(playerData.key == k_SCENARIO_INFO_ID) {
 						memcpy(&m_scenInfo, playerData.data, sizeof(ns_ScenarioInfo));
@@ -2346,19 +2354,14 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 			g_playersetup.SetKey( g_netfunc->GetPlayer()->GetKey() );
 			if ( m_mode == CONTINUE_JOIN )
 			{
-				if ( m_receivedGuids )
+				// With no local GUID, the host can pick a free saved tribe immediately.
+				if (IsEmptyGuid(*g_network.GetGuid()))
 				{
-					sint32 i;
-
-					for (i = 0; i < k_MAX_PLAYERS; i++) {
-						if(m_civGuids[i].guid == *g_network.GetGuid()) {
-							RequestTribe( m_civGuids[ i ].civIndex + 1 );
-							break;
-						}
-					}
-
-					if ( i == k_MAX_PLAYERS )
-						RequestTribe( 0 );
+					RequestTribe(0);
+				}
+				else if (m_receivedGuids)
+				{
+					RequestTribe(SavedTribeForGuid(m_civGuids, *g_network.GetGuid()));
 				}
 			}
 			else
@@ -2541,6 +2544,12 @@ void AllinoneWindow::UpdateDisplay( void )
 
 void AllinoneWindow::UpdateTribeSwitches( void )
 {
+	// All return paths restore the viewport after the authoritative roster update.
+	struct RestoreScroll
+	{
+		sint32 value;
+		~RestoreScroll() { spnewgametribescreen_setScroll(value); }
+	} restoreScroll = { spnewgametribescreen_getScroll() };
 	TribeSlot *tribeSlots = g_gamesetup.GetTribeSlots();
 
 	if ( !g_netfunc->IsHost() )
@@ -4459,7 +4468,7 @@ void AllinoneWindow::MoreRulesButtonAction::Execute(
 {
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
 	
-	spnewgamerulesscreen_displayMyWindow();
+	spnewgamerulesscreen_displayMyWindow(AllinoneMoreRulesCallback);
 }
 
 void AllinoneMoreRulesCallback(

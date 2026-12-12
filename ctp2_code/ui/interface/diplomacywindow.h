@@ -86,6 +86,7 @@ class DiplomacyWindow {
 	static void GotoTab(sint32 tab);
 
 	static bool IsShown();
+	static void SelectIntelligencePlayer(sint32 player);
 
 	void ShowInitialSections();
 	void ShowSection(MBCHAR *section, bool show);

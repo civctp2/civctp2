@@ -149,10 +149,17 @@ PLAYER_INDEX civilisation_NewCivilisationOrVandals(PLAYER_INDEX old_owner)
 //----------------------------------------------------------------------------
 void civilisation_CreateNewPlayer(sint32 pi, sint32 old_owner)
 {
+	if (g_network.IsActive() && g_network.IsHost())
+	{
+		// Allocate the remote Player before its constructor publishes CivilisationData.
+		// NEW_CIVILIZATION only creates the player; NetCivilization carries the chosen civ.
+		g_network.AddCivilization(pi, PLAYER_TYPE_ROBOT, CIV_INDEX_RANDOM);
+	}
+
 	g_player[pi] = new Player
 	    (PLAYER_INDEX(pi), 0, PLAYER_TYPE_ROBOT, CIV_INDEX_RANDOM, GENDER_RANDOM);
 
-	if (g_network.IsActive())
+	if (g_network.IsActive() && g_network.IsClient())
 	{
 		g_network.AddCivilization
 		    (pi, PLAYER_TYPE_ROBOT, g_player[pi]->GetCivilisation()->GetCivilisation());

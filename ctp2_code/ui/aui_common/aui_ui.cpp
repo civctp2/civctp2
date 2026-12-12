@@ -50,6 +50,9 @@
 #include "aui_joystick.h"
 #include "aui_keyboard.h"
 #include "aui_ldl.h"
+#include "aui_listbox.h"
+#include "aui_hypertextbox.h"
+#include "aui_ranger.h"
 #include "aui_mouse.h"
 #include "aui_rectangle.h"
 #include "aui_region.h"
@@ -1302,6 +1305,91 @@ AUI_ERRCODE aui_UI::ShowSelectedRegion( aui_Region *region )
 
 	return AUI_ERRCODE_OK;
 
+}
+
+namespace
+{
+aui_Region *FindWheelTarget(aui_Region *region, sint32 x, sint32 y)
+{
+	if (region->IsHidden() || region->IgnoringEvents()) return NULL;
+
+	// AUI draws children back to front and does not clip them to grouping
+	// controls. In particular tabs may have a zero-sized parent rectangle,
+	// and ranger arrows extend outside the ranger's own rectangle.
+	ListPos position = region->ChildList()->GetHeadPosition();
+	while (position)
+	{
+		aui_Region *child = region->ChildList()->GetNext(position);
+		aui_Region *target = FindWheelTarget(child, x - region->X(), y - region->Y());
+		if (target) return target;
+	}
+	return region->IsInside(x, y) ? region : NULL;
+}
+
+aui_Ranger *WheelRanger(aui_Region *region)
+{
+	if (aui_ListBox *box = dynamic_cast<aui_ListBox *>(region))
+		return box->GetVerticalRanger();
+	if (aui_HyperTextBox *box = dynamic_cast<aui_HyperTextBox *>(region))
+		return box->GetRanger();
+	return NULL;
+}
+}
+
+aui_Window *aui_UI::HandleMouseWheel(sint32 deltaY)
+{
+	if (!m_mouse || !deltaY || aui_Control::GetMouseOwnership()) return NULL;
+
+	const sint32 x = m_mouse->X();
+	const sint32 y = m_mouse->Y();
+	ListPos position = m_childList->GetHeadPosition();
+	while (position)
+	{
+		aui_Window *window = static_cast<aui_Window *>(m_childList->GetNext(position));
+		if (window->IsHidden() || window->Type() == AUI_WINDOW_TYPE_TIP) continue;
+		if (!window->IsInside(x, y))
+		{
+			// Neither kind of modal window gives wheel input to windows behind it.
+			if (window->IsModal()) return NULL;
+			continue;
+		}
+		if (window->IgnoringEvents())
+		{
+			if (window->IsModal()) return NULL;
+			continue;
+		}
+
+		// Window surfaces are the clipping boundary. Find the visible hit
+		// first, including non-scrolling controls that cover a list.
+		aui_Region *target = FindWheelTarget(window, x, y);
+		if (target == window && (window->Type() == AUI_WINDOW_TYPE_POPUP || window->IsWeaklyModal())
+		    && window->ChildList()->L() == 1)
+		{
+			// The frame of a single-list menu belongs to that list too.
+			aui_Region *child = window->ChildList()->GetHead();
+			if (!child->IsHidden() && !child->IgnoringEvents() && WheelRanger(child))
+				target = child;
+		}
+
+		for (aui_Region *region = target; region && region != this; region = region->GetParent())
+		{
+			aui_Ranger *ranger = WheelRanger(region);
+			if (!ranger) continue;
+			if (!region->IsDisabled() && !ranger->IsDisabled())
+			{
+				if (deltaY < 0) ranger->IncrementDownY();
+				else ranger->IncrementUpY();
+			}
+			// A list owns its event even when short, disabled or at either end.
+			// Its existing ranger callback preserves selection and keyboard focus.
+			return NULL;
+		}
+
+		// Never fall through to a sibling, a covered window or a stale focus.
+		// The caller may handle the background of this exact window (the map).
+		return target == window && !window->IsModal() && !window->IsDisabled() ? window : NULL;
+	}
+	return NULL;
 }
 
 AUI_ERRCODE aui_UI::HandleMouseEvents(

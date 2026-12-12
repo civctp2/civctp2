@@ -46,6 +46,7 @@
 #include "UnitActor.h"
 #include "Cell.h"
 #include "Army.h"
+#include "ArmyData.h"
 #include "cellunitlist.h"
 #include "UnitData.h"
 #include "ConstRecord.h"
@@ -345,8 +346,15 @@ void unitutil_ExecuteMadLaunch(Unit & unit)
 			sint32 count = 0;
 			unit.SetFlag(k_UDF_TEMP_TRANSPORT_SELECT);
 			Unit transport = unit.GetTransport();
-			Army debark = g_player[unit.GetOwner()]->GetNewArmy(CAUSE_NEW_ARMY_TRANSPORTED);
-			transport.UnloadCargo(transport.RetPos(), debark, count, true);
+			const MapPoint launchPos = transport.RetPos();
+			Army debark;
+			transport.UnloadCargo(launchPos, debark, count, true);
+			if (!debark.IsValid())
+				return;
+
+			debark->CompleteUnload(launchPos);
+			if (!unit.IsValid() || unit.IsBeingTransported())
+				return;
 		}
 		else
 		{

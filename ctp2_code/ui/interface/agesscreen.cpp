@@ -147,7 +147,12 @@ sint32 agesscreen_removeMyWindow(uint32 action)
 
 AUI_ERRCODE agesscreen_Initialize( aui_Control::ControlActionCallback *callback )
 {
-	if ( s_agesScreen ) return AUI_ERRCODE_OK;
+	if (s_agesScreen)
+	{
+		if (callback)
+			return s_back->SetActionFuncAndCookie(callback, nullptr);
+		return AUI_ERRCODE_OK;
+	}
 
 	MBCHAR		windowBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
 	strcpy(windowBlock, "agesscreen");

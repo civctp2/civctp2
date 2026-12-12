@@ -207,18 +207,14 @@ public:
 	aui_Item *ConstructAndAddTextItem(const MBCHAR *ldlblock, const MBCHAR *text, void *userData);
 
 	void SetIgnoreOutsideDrops(bool ignore) { m_ignoreOutsideDrops = ignore; }
+	void SetIgnoreEmptyLeftClicks(bool ignore) { m_ignoreEmptyLeftClicks = ignore; }
 
 	virtual void SendKeyboardAction();
 	virtual bool HandleKey(uint32 wParam);
 
 	void SetKeyboardActionControl(aui_Control *control);
 
-	static aui_ListBox *ms_mouseFocusListBox;
 
-	static aui_ListBox *GetMouseFocusListBox(void) { return ms_mouseFocusListBox; }
-	static void SetMouseFocusListBox(aui_ListBox *box) { ms_mouseFocusListBox = box; }
-
-	void ForceScroll(sint32 deltaX, sint32 deltaY);
 
 protected:
 	AUI_ERRCODE	CalculateDimensions( void );
@@ -303,6 +299,7 @@ protected:
 
 	BOOL		m_savedForceSelect;
 	bool        m_ignoreOutsideDrops;
+	bool        m_ignoreEmptyLeftClicks;
 
 	aui_Control *m_keyboardActionControl;
 

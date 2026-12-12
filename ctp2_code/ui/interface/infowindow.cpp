@@ -123,6 +123,12 @@ void InfoWindow::Update(void)
     }
 }
 
+void InfoWindow::UpdateWonders()
+{
+	if (s_InfoWindow && g_c3ui && g_c3ui->GetWindow(s_InfoWindow->m_window->Id()))
+		s_InfoWindow->m_wonder_tab->UpdateList();
+}
+
 void InfoWindow::Close(void)
 {
     if (s_InfoWindow)

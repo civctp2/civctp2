@@ -227,6 +227,7 @@ public:
     bool CanBeSued() const;
     ORDER_RESULT Sue(const MapPoint &point);
     ORDER_RESULT SueFranchise(const MapPoint &point);
+    bool CanExpelTarget(const MapPoint &point, bool checkMovement = false) const;
     ORDER_RESULT Expel(const MapPoint &point);
 
     bool CanCauseUnhappiness(double &chance, sint32 &timer, sint32 &amount,
@@ -454,6 +455,7 @@ public:
     void MoveUnits(const MapPoint &pos, bool skipRemoval = false);
     void DeductMoveCost(const MapPoint &pos);
 
+    void CheckEnteredCell(const MapPoint &pos);
     void CheckTerrainEvents();
 
     void Disband();
@@ -469,12 +471,13 @@ public:
     void ActionSuccessful(SPECATTACK attack, Unit &unit, const Unit &c);
 
     bool ExecuteSpecialOrder(Order *order, bool &keepGoing);
-    void AddSpecialActionUsed(Unit &who);
+    void AddSpecialActionUsed(Unit &who, bool isExpulsion = false);
 
     bool CheckWasEnemyVisible(const MapPoint &pos, bool justCheck = false);
     bool DoLeaveOurLandsCheck(const MapPoint &newPos, UNIT_ORDER_TYPE order_type);
 
     void FinishUnloadOrder(Army &unloadingArmy, MapPoint &to_pt);
+    void CompleteUnload(const MapPoint &pos);
 
     Path *RemovePathedOrder();
 
@@ -565,8 +568,10 @@ public:
     bool HasVeterans() const;
     bool NearestUnexplored(MapPoint &pos) const;
 
-    bool Upgrade();
-    bool UpgradeTypeAndCosts(bool & full, sint32 & costs, sint32 & fullCosts, sint8 & numUpgrade, sint8 & numUpgradeAll) const;
+    void PerformUpgradeOrder(const Unit &unit, bool sameType);
+    bool Upgrade(sint32 target = 0);
+    bool UpgradeTypeAndCosts(bool & full, sint32 & costs, sint32 & fullCosts, sint8 & numUpgrade, sint8 & numUpgradeAll,
+                             sint32 selectedUnit = -1) const;
 
     static void DisassociateEventsFromOrdersDB(){ delete[] s_orderDBToEventMap; s_orderDBToEventMap = NULL; };
     static void AssociateEventsWithOrdersDB();

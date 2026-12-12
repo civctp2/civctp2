@@ -4,6 +4,8 @@
 #ifndef _NET_ORDER_H_
 #define _NET_ORDER_H_
 
+#include <vector>
+
 #include "net_packet.h"
 #include "Army.h"
 #include "MapPoint.h"
@@ -30,6 +32,7 @@ private:
 	MapPoint m_point;
 	sint32 m_argument;
 	GAME_EVENT m_event;
+	std::vector<uint32> m_unloadSelection;
 };
 
 #endif

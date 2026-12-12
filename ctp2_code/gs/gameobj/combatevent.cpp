@@ -73,6 +73,15 @@ STDEHANDLER(RunCombatEvent)
 	}
 	else if (g_theCurrentBattle->IsDone())
 	{
+		// AfterCurrent inserts in reverse order: cleanup must precede the advance.
+		if (g_theCurrentBattle->GetNumLivingAttackers() > 0 &&
+		    g_theCurrentBattle->GetNumLivingDefenders() == 0)
+		{
+			g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_VictoryMoveOrder,
+			                       GEA_Army, army,
+			                       GEA_MapPoint, pos,
+			                       GEA_End);
+		}
 		g_theCurrentBattle->KillUnits(GEV_INSERT_AfterCurrent); // insert unit kill event such that it is exectued after BattleAftermath event
 		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, // BattleAftermath event has to be added after unit kill to be executed before
 		                       GEV_BattleAftermath,

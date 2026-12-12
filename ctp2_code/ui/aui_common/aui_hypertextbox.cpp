@@ -79,6 +79,10 @@ AUI_ERRCODE aui_HyperTextBox::InitCommonLdl( const MBCHAR *ldlBlock )
 
 AUI_ERRCODE aui_HyperTextBox::InitCommon( void )
 {
+	// Hover does not change how the text is drawn.
+	SetDrawMask( GetDrawMask() & ~(k_AUI_REGION_DRAWFLAG_MOUSEMOVEOVER |
+		k_AUI_REGION_DRAWFLAG_MOUSEMOVEAWAY) );
+
 	m_ranger = NULL;
 	m_rangerSize = k_CONTROL_DEFAULT_SIZE;
 	m_alwaysRanger = FALSE;

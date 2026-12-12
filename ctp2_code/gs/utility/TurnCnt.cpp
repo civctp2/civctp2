@@ -64,6 +64,8 @@
 #include "gamesounds.h"
 #include "GovernmentRecord.h"
 #include "MaterialPool.h"
+#include "MessageData.h"
+#include "MessagePool.h"
 #include "messagemodal.h"
 #include "messagewin.h"
 #include "net_action.h"
@@ -1158,6 +1160,23 @@ void TurnCount::SendNextPlayerMessageEvent()
 
 	if(!g_player[player])
 		return;
+
+	if (m_isHotSeat)
+	{
+		// Loading may already have restored this player's unanswered Ready.
+		// Keep the screen covered, but do not enqueue a second confirmation.
+		const SlicSegment *ready = g_slicEngine->GetSegment("104NextHotSeatPlayer");
+		for (sint32 i = 0; i < g_player[player]->m_messages->Num(); ++i)
+		{
+			Message message = g_player[player]->m_messages->Access(i);
+			if (ready && g_theMessagePool->IsValid(message) &&
+			    message.AccessData()->GetSlicSegment() == ready)
+			{
+				g_slicEngine->BlankScreen(true);
+				return;
+			}
+		}
+	}
 
 	if(m_isEmail) {
 

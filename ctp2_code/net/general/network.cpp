@@ -373,6 +373,7 @@ Network::~Network()
 void
 Network::Cleanup()
 {
+	NetAgreementMatrix::Reset();
 	uint16 i;
 
 	c3_RemoveAbortMessage();
@@ -973,6 +974,7 @@ Network::GetHandler(uint8* buf,
 		case k_PACKET_CITY_NAME_ID:     handler = new NetCityName; break;
 		case k_PACKET_DIP_PROPOSAL_ID:  handler = new NetDipProposal; break;
 		case k_PACKET_DIP_RESPONSE_ID:  handler = new NetDipResponse; break;
+		case k_PACKET_DIP_STATE_ID:     handler = new NetDipState; break;
 		case k_PACKET_MESSAGE_ID:       handler = new NetMessage; break;
 		case k_PACKET_CITY2_ID:         handler = new NetCity2; break;
 		case k_PACKET_POLLUTION_ID:     handler = new NetPollution; break;
@@ -986,6 +988,7 @@ Network::GetHandler(uint8* buf,
 		case k_PACKET_WONDER_TRACKER_ID: handler= new NetWonderTracker; break;
 		case k_PACKET_ACHIEVEMENT_TRACKER_ID: handler= new NetAchievementTracker; break;
 		case k_PACKET_VISION_ID:        handler = new NetVision; break;
+		case k_PACKET_UPDATE_UNSEEN_ID:
 		case k_PACKET_UNSEEN_CELL_ID:   handler = new NetUnseenCell; break;
 		case k_PACKET_EXCLUSIONS_ID:    handler = new NetExclusions; break;
 		case k_PACKET_RESOURCES_ID:     handler = new NetCityResources; break;
@@ -1459,8 +1462,14 @@ void Network::SetReady(uint16 id)
 			chunkPackets.AddTail(new NetInstallation(g_player[p]->m_allInstallations->Access(i).AccessData()));
 		}
 
-		chunkPackets.AddTail( new NetInfo(NET_INFO_CODE_GOLD,
-											  p, g_player[p]->m_gold->GetLevel()));
+		// Research progress is separate from NetPlayer/NetResearch. Restore it
+		// with gold before the joining/resynchronizing client starts its turn.
+		chunkPackets.AddTail(new NetInfo(NET_INFO_CODE_GOLD_SCIENCE,
+		                                p, g_player[p]->m_gold->GetLevel(),
+		                                g_player[p]->GetCurrentScienceLevel()));
+
+		chunkPackets.AddTail(new NetInfo(NET_INFO_CODE_SET_FRANCHISE_PRODUCTION, p,
+		                                g_player[p]->GetProductionFromFranchises()));
 
 		chunkPackets.AddTail(new NetReadiness(g_player[p]->m_readiness));
 
@@ -1498,7 +1507,7 @@ void Network::SetReady(uint16 id)
 
 	chunkPackets.AddTail(new NetPollution());
 
-	chunkPackets.AddTail(new NetWonderTracker());
+	NetWonderTracker::AppendSnapshot(chunkPackets);
 	chunkPackets.AddTail(new NetAchievementTracker());
 	chunkPackets.AddTail(new NetFeatTracker());
 	chunkPackets.AddTail(new NetExclusions());
@@ -1525,7 +1534,13 @@ void Network::SetReady(uint16 id)
 
 	PROGRESS(95);
 
-	chunkPackets.AddTail(new NetAgreementMatrix);
+	NetAgreementMatrix::AppendPackets(chunkPackets);
+
+	// Restore every pair, including empty slots, before ALL_PLAYERS_READY.
+	for (sint32 sender = 1; sender < k_MAX_PLAYERS; ++sender)
+		for (sint32 receiver = 1; receiver < k_MAX_PLAYERS; ++receiver)
+			if (sender != receiver && g_player[sender] && g_player[receiver])
+				chunkPackets.AddTail(new NetDipState(sender, receiver));
 
 	chunkPackets.AddTail(new NetRand());
 
@@ -1953,7 +1968,7 @@ Network::QueuePacketBookmark(uint16 id,
 }
 
 void
-Network::QueuePacketToAll(Packetizer* packet)
+Network::QueuePacketToAll(Packetizer* packet, bool includeBlocked)
 {
 	PacketManager	l_AutoRelease(packet);
 
@@ -1972,7 +1987,7 @@ Network::QueuePacketToAll(Packetizer* packet)
 
 
 
-			if(m_playerData[pl]->m_blocked > 0)
+			if(!includeBlocked && m_playerData[pl]->m_blocked > 0)
 				continue;
 
 
@@ -3546,12 +3561,16 @@ void Network::SetReadyToStart(BOOL ready)
 		g_tiledMap->Refresh();
 		g_radarMap->Update();
 
-		if(g_player[m_playerIndex]->m_first_city) {
-			MapPoint pos;
-			if(g_player[m_playerIndex]->m_all_armies->Num() > 0) {
-				g_player[m_playerIndex]->m_all_armies->Access(0).GetPos(pos);
-				g_director->AddCenterMap(pos);
-			}
+		const sint32 visible = g_selected_item->GetVisiblePlayer();
+		if (visible >= 0 && visible < k_MAX_PLAYERS && g_player[visible])
+		{
+			Player *player = g_player[visible];
+			MapPoint pos(-1, -1);
+			if (player->m_all_units->Num() > 0)
+				pos = player->m_all_units->Access(0).RetPos();
+			else if (player->m_all_cities->Num() > 0)
+				pos = player->m_all_cities->Access(0).RetPos();
+			if (pos.x >= 0) g_director->AddCenterMap(pos);
 		}
 
 		if(m_wasAttached) {
@@ -3720,6 +3739,7 @@ void Network::Resync(sint32 playerIndex)
 
 void Network::StartResync()
 {
+	NetAgreementMatrix::Reset();
 	Assert(m_iAmClient);
 	if(!m_iAmClient)
 		return;

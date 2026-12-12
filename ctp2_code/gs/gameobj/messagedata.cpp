@@ -46,6 +46,7 @@
 #include "StrDB.h"
 #include "SlicObject.h"
 #include "SlicEngine.h"
+#include "SlicSegment.h"
 #include "UnitData.h"
 #include "Unit.h"
 #include "SlicButton.h"
@@ -68,6 +69,27 @@ extern TurnCount             *g_turn;
 extern Player               **g_player;
 extern StringDB              *g_theStringDB;
 extern MessageModal          *g_modalMessage;
+
+const SlicSegment *MessageData::GetEndTurnWarningSegment() const
+{
+	const SlicSegment *segment = m_slicSegment;
+	if (!segment)
+	{
+		// Saved message buttons retain their original SLIC context.
+		SlicButton *button = m_buttonList->GetHead();
+		if (button && button->GetContext())
+			segment = button->GetContext()->GetSegment();
+	}
+
+	const char *name = segment ? segment->GetName() : nullptr;
+	if (name && (strcmp(name, "16IAOutOfFuel") == 0
+	          || strcmp(name, "23IACityWillStarve") == 0
+	          || strcmp(name, "21IACannotAffordMaintenance") == 0
+	          || strcmp(name, "22IACannotAffordSupport") == 0))
+		return segment;
+
+	return nullptr;
+}
 
 MessageData::MessageData(CivArchive &archive)
 :
@@ -374,7 +396,12 @@ void MessageData::Serialize(CivArchive &archive)
 
 		archive >> count;
 		for(i = 0; i < count; i++) {
-			m_buttonList->AddTail(new SlicButton(archive));
+			SlicButton *button = new SlicButton(archive);
+			m_buttonList->AddTail(button);
+			// The saved button context retains the originating messagebox.
+			// Recover its identity without changing the save format.
+			if (!m_slicSegment && button->GetContext())
+				m_slicSegment = button->GetContext()->GetSegment();
 		}
 
 		archive >> count;

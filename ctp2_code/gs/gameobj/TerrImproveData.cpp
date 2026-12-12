@@ -97,7 +97,8 @@ BOOL TerrainImprovementData::Complete(void)
 							  m_type, m_point.x, m_point.y));
 
 	const TerrainImprovementRecord *rec = g_theTerrainImprovementDB->Get(m_type);
-	if(!rec->GetClassTerraform() && !rec->GetClassOceanform())
+	const bool changesTerrain = rec->GetClassTerraform() || rec->GetClassOceanform();
+	if(!changesTerrain)
 	{
 		theCell->InsertBuiltImprovementType(m_type);
 
@@ -161,8 +162,12 @@ BOOL TerrainImprovementData::Complete(void)
 		GenerateBorders(m_point, m_owner, intRad, sqRad);
 	}
 
-	g_tiledMap->PostProcessTile(m_point, g_theWorld->GetTileInfo(m_point));
-	g_tiledMap->TileChanged(m_point);
+	// Ordinary improvements must not reroll terrain variants or break a mountain range.
+	if (changesTerrain)
+	{
+		g_tiledMap->PostProcessTile(m_point, g_theWorld->GetTileInfo(m_point));
+		g_tiledMap->TileChanged(m_point);
+	}
 
 	MapPoint pos;
 
@@ -170,11 +175,17 @@ BOOL TerrainImprovementData::Complete(void)
 	{
 		if(m_point.GetNeighborPosition(d, pos))
 		{
-			g_tiledMap->PostProcessTile(pos, g_theWorld->GetTileInfo(pos));
-			g_tiledMap->TileChanged(pos);
+			if (changesTerrain)
+			{
+				g_tiledMap->PostProcessTile(pos, g_theWorld->GetTileInfo(pos));
+				g_tiledMap->TileChanged(pos);
+			}
 			g_tiledMap->RedrawTile(&pos);
 		}
 	}
+
+	// Finishing our own work updates the remembered tile even outside unit sight.
+	g_player[m_owner]->m_vision->UpdateUnseen(m_point);
 
 	g_tiledMap->RedrawTile(&m_point);
 	if(g_network.IsHost())
@@ -212,7 +223,8 @@ BOOL TerrainImprovementData::AddTurn(sint32 turns)
 	}
 	else{
 
-		g_gevManager->AddEvent(GEV_INSERT_Tail,
+		// Finish before the build-phase autosave can retain a ready but unfinished job.
+		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
 							   GEV_ImprovementComplete,
 							   GEA_Improvement, TerrainImprovement(m_id),
 							   GEA_End);

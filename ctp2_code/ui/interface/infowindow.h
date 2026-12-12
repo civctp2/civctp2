@@ -59,6 +59,7 @@ public:
 	static void Open(void);
 	static void Close(void);
 	static void Update(void);
+	static void UpdateWonders();
 	static void SelectRankingTab(void);
 	static void SelectScoreTab(void);
 	static void SelectWonderTab(void);

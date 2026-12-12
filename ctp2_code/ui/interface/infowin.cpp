@@ -840,7 +840,7 @@ sint32 infowin_UpdateGraph( LineGraph *infoGraph,
 	infoGraph->SetYAxisName("Power");
 
 	double minRound = s_minRound;
-	double curRound = g_turn->GetRound();
+	double curRound = Strengths::GetHistoryRound();
 	double minPower = 0.0;
 	double maxPower = 10.0;
 
@@ -893,9 +893,11 @@ sint32 infowin_UpdateGraph( LineGraph *infoGraph,
 	{
 		if (g_player[i] && (i != PLAYER_INDEX_VANDALS))
 		{
+			const Strengths &strengths = *g_player[i]->m_strengths;
+			const sint32 lastRound = strengths.GetLastRecordedRound();
 			for (sint32 round = 0 ; round < infoXCount ; ++round)
 			{
-                sint32 strValue = GetCombinedStrength(*g_player[i]->m_strengths, round);
+                sint32 strValue = GetCombinedStrength(strengths, std::min(round, lastRound));
 				(*infoGraphData)[playerCount][round] = strValue;
 
 				while (strValue > maxPower)

@@ -233,6 +233,7 @@ public:
 
 	void SetSlicSegment(SlicSegment *segment) { m_slicSegment = segment; }
 	const SlicSegment *GetSlicSegment() { return m_slicSegment; }
+	const SlicSegment *GetEndTurnWarningSegment() const;
 
 	void SetClass(sint32 mclass) { m_class = mclass; }
 	sint32 GetClass() const { return m_class; }

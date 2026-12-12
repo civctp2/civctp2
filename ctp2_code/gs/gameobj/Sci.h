@@ -47,9 +47,10 @@ public:
 
 	void Serialize(CivArchive &archive) ;
 
-	static sint32 ComputeScienceFromResearchPacts(const sint32 playerId);
+	static sint32 ComputeScienceFromResearchPacts(const sint32 playerId, bool projected = false);
 
-	static sint32 ComputeScienceFromResearchPact(const sint32 playerId, const sint32 foreignerId);
+	static sint32 ComputeScienceFromResearchPact(const sint32 playerId, const sint32 foreignerId,
+		bool projected = false);
 
 };
 

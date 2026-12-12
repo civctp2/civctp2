@@ -38,6 +38,7 @@
 #include "Cell.h"
 
 #include "network.h"
+#include "ScienceManagementDialog.h"
 #include "net_info.h"
 #include "net_util.h"
 #include "net_action.h"
@@ -542,16 +543,8 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			DPRINTF(k_DBG_NET, ("Net: Killing trade route %d\n", m_data));
 
 
-			if(g_network.DeadUnit(m_data)) {
-				g_network.RemoveDeadUnit(m_data);
-			} else {
-				TradeRoute route(m_data);
-				if(g_theTradePool->IsValid(route)) {
-					route.KillRoute(CAUSE_KILL_TRADE_ROUTE(m_data2));
-
-					g_network.RemoveDeadUnit(m_data);
-				}
-			}
+			TradeRoute route(m_data);
+			route.KillRoute(CAUSE_KILL_TRADE_ROUTE(m_data2));
 			break;
 		}
 		case NET_INFO_CODE_BUILDING_UNIT:
@@ -904,6 +897,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 								m_data, m_data2));
 			if(g_player[m_data]) {
 				g_player[m_data]->ActuallySetGovernment(m_data2);
+				ScienceManagementDialog::RefreshForecast();
 			}
 			break;
 		}
@@ -998,6 +992,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			Unit unit(m_data);
 			if(unit.IsValid()) {
 				unit.SetMovementPoints(0.0);
+				unit.ClearFlag(k_UDF_FIRST_MOVE);
 			} else {
 				g_network.RequestResync(RESYNC_INVALID_UNIT);
 			}
