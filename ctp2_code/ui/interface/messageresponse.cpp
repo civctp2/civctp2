@@ -159,6 +159,13 @@ void messageresponse_AssignNumberKeys(tech_WLList<ctp2_Button *> * buttons)
 	for (size_t i = 0; i < ordered.size(); ++i)
 	{
 		sint32 digit = messageresponse_LabelDigit(ordered[i]);
+		if (digit < 0 && counts[0] == 0 && closeCount == 1
+		    && messageresponse_IsCloseLabel(ordered[i]))
+		{
+			ordered[i]->SetActionKey('0');
+			used[0] = true;
+			continue;
+		}
 		if (!labelled)
 		{
 			digit = (next <= 9) ? next++ : -1;
@@ -168,12 +175,6 @@ void messageresponse_AssignNumberKeys(tech_WLList<ctp2_Button *> * buttons)
 		{
 			ordered[i]->SetActionKey(static_cast<uint32>('0' + digit));
 			used[digit] = true;
-		}
-		else if (digit < 0 && counts[0] == 0 && closeCount == 1
-		         && messageresponse_IsCloseLabel(ordered[i]))
-		{
-			ordered[i]->SetActionKey('0');
-			used[0] = true;
 		}
 	}
 }
