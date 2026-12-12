@@ -421,6 +421,11 @@ void MessageModal::MouseLDragAway (aui_MouseEvent *mouseData)
 }
 
 
+bool MessageModal::OwnsKeyboardSurface(const aui_Window *window) const
+{
+	return window && (window == this || window == m_topBar || window == m_bottomBar);
+}
+
 void MessageModal::BringBorderToTop()
 {
 	if ( m_topBar )
