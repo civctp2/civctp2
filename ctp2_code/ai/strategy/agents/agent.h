@@ -123,6 +123,81 @@ public:
 
 	bool CanMove() const { return m_army.IsValid() && m_army->CanMove(); };
 
+	// CanMove()/CurMinMovementPoints() alone can't tell "still has
+	// usable points" apart from "has points, but every attempt to use
+	// them keeps failing" - e.g. a unit that already moved once this
+	// turn and is now short of the exact terrain cost of the one step
+	// it actually needs (a road dropping 200 to 50, say). The real move
+	// execution (ArmyMoveEvent's own IsMovePointsEnough(newPos) check)
+	// then silently refuses it without spending anything, so
+	// CurMinMovementPoints() stays pinned forever - the order itself
+	// can't be inspected after the fact either, since PerformOrderHere
+	// queues its own companion GEV_ClearOrders right behind it, which
+	// fires before the next retry pass ever gets to look (confirmed via
+	// a playtest diagnostic: GetOrder(0) always NULL by then). Comparing
+	// the points reading itself against its own value as of the last
+	// check does: unchanged across two passes while not yet arrived
+	// means the last attempt demonstrably achieved nothing. Sentinel
+	// (negative) means "nothing recorded yet" so the very first check
+	// can't false-positive as stuck.
+	double Get_Last_Move_Points() const { return m_last_move_points; }
+	void Set_Last_Move_Points(const double & points) { m_last_move_points = points; }
+
+	// Same idiom as Get/Set_Last_Move_Points(), for UnloadCargo()'s own
+	// retry-in-place hazard: cargo that boarded its transport this same
+	// turn genuinely cannot be unloaded again this same turn (confirmed
+	// by the user - a real game rule, not a bug), so
+	// ExecuteUnloadOrder's own max_debark-style checks silently refuse
+	// it every single call, consuming nothing. CargoCanEnter() can't
+	// catch this - it's a pure terrain/movement-type compatibility
+	// check, unrelated to occupancy or turn timing. Comparing this
+	// army's own GetCargoNum() reading against its value as of the
+	// last check catches it the same way, regardless of the exact
+	// reason the attempt failed. Sentinel (negative) means "nothing
+	// recorded yet".
+	sint32 Get_Last_Cargo_Num() const { return m_last_cargo_num; }
+	void Set_Last_Cargo_Num(const sint32 & cargoNum) { m_last_cargo_num = cargoNum; }
+
+	// True from the moment Group_With() queues THIS ARMY'S OWN
+	// absorption into another one (GEV_GroupUnitOrder, one per unit)
+	// until Reset_Agent_Execution() clears it next cycle. Only ever
+	// set on the absorbed party (Group_With()'s second_army), never on
+	// the absorbing survivor - see that function's own comment for why
+	// (an army that already absorbed one straggler this turn must stay
+	// free to absorb another, rather than being blocked from any
+	// further merging for the rest of the turn). Group_With() doesn't
+	// execute synchronously, so without this, Goal::GroupTroops() -
+	// which deliberately no longer requires Get_Can_Be_Executed()
+	// (2026-11-27, so a just-arrived agent can still be grouped) -
+	// could re-select the exact same about-to-vanish army on every
+	// retry before its first merge has even landed, re-queuing the
+	// same per-unit orders over and over. Confirmed via playtest log
+	// (army 0xd0001f9c/Truppe #1087, turn 543): several unit ids
+	// grouped 2-3 times each. Harmless in practice - UnitData::
+	// ChangeArmy() no-ops once a unit is already in the target army -
+	// but pure waste, worth gating out directly rather than relying on
+	// that coincidence. See rally_unnecessary_delay memory.
+	bool Get_Group_Order_Pending() const { return m_group_order_pending; }
+	void Set_Group_Order_Pending(const bool & pending) { m_group_order_pending = pending; }
+
+	// True once Scheduler::Queue_Execute_Orders_For_Goal has queued this
+	// agent's GEV_BeginTurnExecute for THIS turn, cleared again by
+	// Reset_Agent_Execution() next turn. Needed because that queued
+	// execution now runs (and drains m_orders back to empty) well before
+	// Agent::DisbandObsoleteUnits()'s own NumOrders() > 0 check ever
+	// sees it - under the old design that blanket execution pass ran
+	// *after* DisbandObsoleteArmies, so NumOrders() > 0 reliably caught
+	// anything just ordered this turn; the per-goal execution timing
+	// (7f6cee4d2) defeated that for every goal-matched agent, letting
+	// e.g. a siege stack that just got its attack order fall straight
+	// through to the unit_count > 1 Ungroup_Order()/disband branch.
+	// This is a dedicated, correctly-scoped signal instead of trying to
+	// repurpose Get_Can_Be_Executed() (which several *other*, unrelated
+	// retry-in-place mechanisms also clear this same turn) for the same
+	// job - see feedback_propagate_dont_repurpose_flags memory.
+	bool Get_Order_Given() const { return m_order_given; }
+	void Set_Order_Given(const bool & given) { m_order_given = given; }
+
 	// Shared A* solver (PATH_TYPE_TRANSPORT) behind all transport-related
 	// task pathfinding below - it doesn't itself know or care whether the
 	// mover is empty, being picked up, or already loaded.
@@ -221,6 +296,10 @@ private:
 	sint32         m_playerId;
 	sint32         m_targetOrder;
 	MapPoint       m_targetPos;
+	double         m_last_move_points;
+	sint32         m_last_cargo_num;
+	bool           m_group_order_pending;
+	bool           m_order_given;
 	SQUAD_CLASS    m_squad_class;
 	sint16         m_agent_type;
 	bool           m_can_be_executed;

@@ -108,6 +108,7 @@
 #include "EndGameObjectRecord.h"
 #include "RegardEvent.h"
 #include "reactevent.h"
+#include "excesscitygift.h"
 #include "ProposalResponseEvent.h"
 #include "CounterResponseEvent.h"
 #include "ThreatResponseEvent.h"
@@ -141,6 +142,7 @@
 #include "radarmap.h"                       // g_radarMap
 #include "MoveFlags.h"
 #include <list>
+#include <limits>
 #include "Events.h"
 #include "GameEventUser.h"
 #include "settlemap.h"
@@ -621,7 +623,6 @@ STDEHANDLER(CtpAi_BeginSchedulerEvent)
 	scheduler.Sort_Goals();
 	DPRINTF(k_DBG_AI, ("//  elapsed time = %d ms\n", (GetTickCount() - t1)));
 
-	Scheduler::s_needAnotherCycle = false;
 	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ProcessMatches,
 						   GEA_Player, playerId,
 						   GEA_Int, 0,
@@ -642,12 +643,8 @@ STDEHANDLER(CtpAi_ProcessMatchesEvent)
 		return GEV_HD_Continue;
 
 	cycle++;
-	sint32 diff_cycles = 0;
-	if (g_theGameSettings->GetDifficulty() == (g_theDifficultyDB->NumRecords() - 1))
-		diff_cycles = 2;
 
-	Player *    player_ptr  = g_player[playerId];
-	sint32      round       = player_ptr->GetCurRound();
+	sint32      round       = g_player[playerId]->GetCurRound();
 	time_t      t1          = GetTickCount();
 	Scheduler & scheduler   = Scheduler::GetScheduler(playerId);
 
@@ -666,74 +663,175 @@ STDEHANDLER(CtpAi_ProcessMatchesEvent)
 	scheduler.Sort_Goal_Matches_If_Necessary();
 	DPRINTF(k_DBG_AI, ("//  elapsed time = %d ms\n", (GetTickCount() - t1)));
 
-	t1 = GetTickCount();
 	DPRINTF(k_DBG_AI, (LOG_SECTION_START));
 	DPRINTF(k_DBG_AI, ("// PROCESS MATCHES -- Turn %d\n", round));
 	DPRINTF(k_DBG_AI, ("//                    Cycle %d\n", cycle));
 	DPRINTF(k_DBG_AI, ("//                    Player %d\n", playerId));
 
-	scheduler.Match_Resources(player_ptr->IsRobot());
+	// Match_Resources only kicks off the GEV_ProcessGoal chain and
+	// returns right away now - there is nothing left here to time or to
+	// follow up on synchronously; see CtpAi_FinishMatchesEvent for what
+	// used to run immediately after this call.
+	scheduler.Match_Resources(cycle);
 
-	DPRINTF(k_DBG_AI, ("//  elapsed time = %d ms\n", (GetTickCount() - t1)));
+	return GEV_HD_Continue;
+}
 
-	// Modified by Martin Gühmann so that this can be exposed to const.txt
-	if ( cycle < g_theConstDB->Get(0)->GetMaxMatchListCycles() + diff_cycles || Scheduler::s_needAnotherCycle)
+STDEHANDLER(CtpAi_ProcessGoalEvent)
+{
+	PLAYER_INDEX playerId;
+	sint32       cycle;
+
+	if (!args->GetPlayer(0, playerId))
+		return GEV_HD_Continue;
+
+	if (!args->GetInt(0, cycle))
+		return GEV_HD_Continue;
+
+	Scheduler & scheduler = Scheduler::GetScheduler(playerId);
+
+	if (scheduler.Process_Goal_Step())
 	{
-		Scheduler::s_needAnotherCycle = false;
-		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ProcessMatches,
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ProcessGoal,
 							   GEA_Player, playerId,
 							   GEA_Int, cycle,
 							   GEA_End);
 	}
 	else
 	{
-		if(player_ptr->IsRobot())
+		// Tail-inserted rather than called inline here, so it's
+		// guaranteed to run after anything the match pass itself queued
+		// (agent move orders, etc.) rather than racing it.
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_FinishMatches,
+							   GEA_Player, playerId,
+							   GEA_Int, cycle,
+							   GEA_End);
+	}
+
+	return GEV_HD_Continue;
+}
+
+STDEHANDLER(CtpAi_FinishMatchesEvent)
+{
+	PLAYER_INDEX    playerId;
+	sint32          cycle;
+
+	if (!args->GetPlayer(0, playerId))
+		return GEV_HD_Continue;
+
+	if (!args->GetInt(0, cycle))
+		return GEV_HD_Continue;
+
+	Player *    player_ptr = g_player[playerId];
+	Scheduler & scheduler  = Scheduler::GetScheduler(playerId);
+
+	// Orders no longer need a blanket per-army GEV_BeginTurnExecute pass
+	// here - Scheduler::Queue_Execute_Orders_For_Goal already queues one
+	// for every committed agent right after its own goal gives orders
+	// (see scheduler_process_cycles_replacement_idea memory). Any army
+	// that got no goal this cycle has nothing queued in m_orders to
+	// execute anyway; anything still queued after this player's matching
+	// is fully done (e.g. DisbandObsoleteArmies' own disband order,
+	// below) is still caught by GameEventManager::EndTurnRequest's own
+	// per-army catch-all pass, called further down.
+
+	// A single Match_Resources pass through the sorted goal list is
+	// sufficient - a goal can only ever free agents for *lower*-ranked
+	// goals (a higher-ranked one already took whatever it needed/
+	// preferred before a later, lower-ranked goal could fail and roll
+	// anything back), and those still get their turn as m_goal_iter
+	// keeps moving forward within this same pass. The old repeat here
+	// (re-walking the whole list from the top, up to
+	// GetMaxMatchListCycles() + diff_cycles times) bought nothing a
+	// single forward pass doesn't already get right, and multiplied
+	// every per-agent failure (including any path-failure dialog) by
+	// however many cycles ran - observed directly: a genuinely stuck
+	// ship's ~58 failed goal matches repeated identically on cycle 2,
+	// cycle 3, etc. Scheduler::s_needAnotherCycle's own job (something
+	// changed mid-pass, take another look) is now GEV_ReconsiderGoal,
+	// queued right where s_needAnotherCycle used to be set
+	// (ArmyData.cpp's reveal-during-move handling) - scoped to just the
+	// one goal whose agent revealed something, not a global restart.
+	// See scheduler_process_cycles_replacement_idea memory.
+	if(player_ptr->IsRobot())
+	{
+		if (player_ptr->GetGaiaController() &&
+			player_ptr->GetGaiaController()->CanStartCountdown())
 		{
-			if (player_ptr->GetGaiaController() &&
-				player_ptr->GetGaiaController()->CanStartCountdown())
-			{
-				player_ptr->GetGaiaController()->StartCountdown();
-			}
-
-			const StrategyRecord & strategy =
-				Diplomat::GetDiplomat(playerId).GetCurrentStrategy();
-
-			sint32 count;
-			strategy.GetDisbandArmyCount(count);
-
-			scheduler.DisbandObsoleteArmies(count);
-
-			CtpAi::ExecuteOpportunityActions(playerId);
+			player_ptr->GetGaiaController()->StartCountdown();
 		}
 
-		if(player_ptr->IsRobot() &&
-		   (!g_network.IsClient() || g_network.IsLocalPlayer(playerId)))
-		{
-			for(sint32 i = 0; i < player_ptr->m_all_armies->Num(); i++)
-			{
-				g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_BeginTurnExecute,
-									   GEA_Army, player_ptr->m_all_armies->Access(i).m_id,
-									   GEA_End);
-			}
-		}
+		const StrategyRecord & strategy =
+			Diplomat::GetDiplomat(playerId).GetCurrentStrategy();
 
-		if (playerId != NewTurnCount::GetStopPlayer())
+		sint32 count;
+		strategy.GetDisbandArmyCount(count);
+
+		scheduler.DisbandObsoleteArmies(count);
+
+		CtpAi::ExecuteOpportunityActions(playerId);
+	}
+
+	if (playerId != NewTurnCount::GetStopPlayer())
+	{
+		Assert(playerId == g_selected_item->GetCurPlayer());
+		if (playerId == g_selected_item->GetCurPlayer())
 		{
-			Assert(playerId == g_selected_item->GetCurPlayer());
-			if (playerId == g_selected_item->GetCurPlayer())
+			if(!g_network.IsActive() || g_network.IsLocalPlayer(playerId))
 			{
-				if(!g_network.IsActive() || g_network.IsLocalPlayer(playerId))
+				if(!g_network.IsClient() ||
+					(g_network.IsClient() && player_ptr->IsRobot()))
 				{
-					if(!g_network.IsClient() ||
-						(g_network.IsClient() && player_ptr->IsRobot()))
-					{
-						DPRINTF(k_DBG_GAMESTATE, ("AI End turn, %d\n", playerId));
-						g_gevManager->EndTurnRequest();
-					}
+					DPRINTF(k_DBG_GAMESTATE, ("AI End turn, %d\n", playerId));
+					g_gevManager->EndTurnRequest();
 				}
 			}
 		}
 	}
+
+	return GEV_HD_Continue;
+}
+
+STDEHANDLER(CtpAi_ReconsiderGoalEvent)
+{
+	// Replaces Scheduler::s_needAnotherCycle's old job (something changed
+	// mid-pass, take another look) - queued right where that flag used to
+	// be set (ArmyData.cpp, when a move reveals a unit), scoped to just
+	// the one goal whose agent did the revealing, instead of restarting
+	// the whole match-list pass. Re-derives the agent's current goal
+	// fresh here rather than capturing a Goal_ptr at the point the event
+	// was queued - same "look up by id, don't trust a potentially-stale
+	// reference" discipline as Goal::Remove_Dead_Agents() and
+	// Scheduler::Add_Transport_Matches_For_Goal's own dead-agent check
+	// (see scheduler_process_cycles_replacement_idea memory) - whatever
+	// ran between queueing this event and it actually firing could have
+	// changed or ended this agent's commitment entirely.
+	Army army;
+	if (!args->GetArmy(0, army) || !army.IsValid())
+		return GEV_HD_Continue;
+
+	Agent * agent = army->GetAgent();
+	if (agent == NULL)
+		return GEV_HD_Continue;
+
+	Goal_ptr goal_ptr = agent->Get_Goal();
+	if (goal_ptr == NULL)
+		return GEV_HD_Continue;
+
+	// The reveal-during-move handler that queued this event (ArmyData.cpp,
+	// MoveUnits) set m_addOrdersAI false specifically to stop this same
+	// move loop from re-adding an order to itself - but AutoAddOrders/
+	// AutoAddOrdersWrongTurn/AddOrders all check that same flag for a
+	// robot player, so it also silently drops the fresh order this event
+	// exists to give. That flag otherwise only gets reset by
+	// Scheduler::Process_Agent_Changes()'s once-per-outer-cycle sweep, not
+	// per GEV_ReconsiderGoal firing - without resetting it here, the
+	// reconsideration below is a no-op and the army sits idle with
+	// movement points left until the next cycle (observed in-game: a
+	// ship stops on revealing a unit and never resumes that turn).
+	army->SetAICanAddOrders();
+
+	Scheduler::GetScheduler(army->GetOwner()).Reconsider_Goal(goal_ptr);
 
 	return GEV_HD_Continue;
 }
@@ -752,6 +850,38 @@ STDEHANDLER(CtpAi_TransportLoaded)
 		return GEV_HD_Continue;
 
 	a->ClearOrders();
+
+	return GEV_HD_Continue;
+}
+
+// Runs Post (after ArmyFinishUnloadEvent has already physically moved the
+// cargo off the transport) so a transport that just delivered everything
+// its own goal needed is released from that goal right away, instead of
+// waiting for the once-a-turn Scheduler::Rollback_Emptied_Transporters()
+// sweep. That sweep runs once, early in the next turn - too late once a
+// different goal has already boarded a brand-new passenger onto this same
+// still-"committed" transport within the current turn (observed: the
+// transport's own goal, unaware its cargo now belongs elsewhere, just sees
+// "I'm at my target, unload" again next turn and dumps the new passenger
+// right back out, over and over). Reuses Rollback_Emptied_Transporters()'s
+// own Pretest_Bid-based "still needed" check rather than duplicating it.
+STDEHANDLER(CtpAi_FinishUnloadEvent)
+{
+	Army transportArmy;
+	if(!args->GetArmy(0, transportArmy)) return GEV_HD_Continue;
+
+	if(!transportArmy.IsValid())
+		return GEV_HD_Continue;
+
+	Agent * agent = transportArmy->GetAgent();
+	if(agent == NULL)
+		return GEV_HD_Continue;
+
+	Goal_ptr goal = agent->Get_Goal();
+	if(goal != NULL)
+	{
+		goal->Rollback_Emptied_Transporters();
+	}
 
 	return GEV_HD_Continue;
 }
@@ -863,6 +993,7 @@ void CtpAi::InitializeEvents()
 	ResponseEventCallbacks::AddCallbacks();
 	StrategicStateEventCallbacks::AddCallbacks();
 	DiplomaticStateEventCallbacks::AddCallbacks();
+	ExcessCityGiftCallbacks::AddCallbacks();
 
 	ArmyData::AssociateEventsWithOrdersDB();
 
@@ -889,6 +1020,18 @@ void CtpAi::InitializeEvents()
 	g_gevManager->AddCallback(GEV_ProcessMatches,
 		GEV_PRI_Primary,
 		&s_CtpAi_ProcessMatchesEvent);
+
+	g_gevManager->AddCallback(GEV_ProcessGoal,
+		GEV_PRI_Primary,
+		&s_CtpAi_ProcessGoalEvent);
+
+	g_gevManager->AddCallback(GEV_FinishMatches,
+		GEV_PRI_Primary,
+		&s_CtpAi_FinishMatchesEvent);
+
+	g_gevManager->AddCallback(GEV_ReconsiderGoal,
+		GEV_PRI_Primary,
+		&s_CtpAi_ReconsiderGoalEvent);
 
 	g_gevManager->AddCallback(GEV_CaptureCity,
 		GEV_PRI_Pre,
@@ -917,6 +1060,10 @@ void CtpAi::InitializeEvents()
 	g_gevManager->AddCallback(GEV_MoveIntoTransport,
 		GEV_PRI_Pre,
 		&s_CtpAi_TransportLoaded);
+
+	g_gevManager->AddCallback(GEV_FinishUnload,
+		GEV_PRI_Post,
+		&s_CtpAi_FinishUnloadEvent);
 
 	g_gevManager->AddCallback(GEV_ImprovementComplete,
 		GEV_PRI_Post,
@@ -1259,6 +1406,7 @@ void CtpAi::BeginTurn(const PLAYER_INDEX player)
 
 		strategy.GetPublicWorksPercent(pw_percent);
 		strategy.GetSciencePercent(sci_percent);
+		sci_percent = SciencePercentForTreasury(player_ptr, sci_percent);
 
 		player_ptr->SetMaterialsTax(pw_percent/100.0);
 		player_ptr->SetTaxes(sci_percent/100.0);
@@ -1554,6 +1702,15 @@ void CtpAi::RecomputeCityGarrison(const Unit & city, const Army & excludeArmy)
 		if (army->GetCargo(transports, max, empty))
 			continue;
 
+		// Only units that can actually sit still and fortify count toward
+		// the city's garrison - otherwise a settler/worker idling in the
+		// city (e.g. waiting to settle in another city once the map is
+		// full) gets tallied as a defender, which can make the governor
+		// think the garrison quota is already met. Mirrors the
+		// OnlyFortifiable check goals like GOAL_GARRISON already use.
+		if (!army->CanEntrench())
+			continue;
+
 		sint8 defense_count;
 		sint8 tmp_count;
 		float tmp;
@@ -1606,32 +1763,44 @@ void CtpAi::MakeRoomForNewUnits(const PLAYER_INDEX playerId)
 		{
 
 			Army    move_army;
+			Army    fallback_army;
 			sint32  min_size = k_MAX_ARMY_SIZE;
 			for (j = 0; j < garrison.Num(); j++)
 			{
-				if (garrison.Access(j).GetArmy().Num() < min_size)
+				Army candidate = garrison.Access(j).GetArmy();
+				if (fallback_army.m_id == 0x0)
 				{
-					min_size = garrison.Access(j).GetArmy().Num();
-					move_army = garrison.Access(j).GetArmy();
+					fallback_army = candidate;
+				}
+				if (candidate.Num() < min_size)
+				{
+					min_size = candidate.Num();
+					move_army = candidate;
 				}
 			}
 
 			if (move_army.m_id == 0x0)
 			{
-				// Can happen if every unit in the garrison belongs to a
-				// single army whose own size is already >= k_MAX_ARMY_SIZE
-				// (e.g. grown past the cap via repeated grouping) - there
-				// is then no smaller sub-army left to relocate. Log each
-				// garrison army's id/size to confirm.
+				// Every army garrisoned here is already at k_MAX_ARMY_SIZE
+				// (e.g. repeated grouping merged the whole garrison into
+				// one maxed-out stack, as seen in a playtest: 12 garrison
+				// units, all the same single army) - there's no smaller
+				// candidate to prefer, but relocating one is still the
+				// whole point of this function, so fall back to whichever
+				// garrisoned army we saw first instead of giving up.
+				// garrison.Num() >= k_MAX_ARMY_SIZE (the condition that got
+				// us into this block) guarantees at least one iteration
+				// above, so fallback_army is always set here.
+				move_army = fallback_army;
+				Assert(move_army.m_id != 0x0);
+
 				for (j = 0; j < garrison.Num(); j++)
 				{
 					DPRINTF(k_DBG_AI,
-						("\tMakeRoomForNewUnits: no army smaller than k_MAX_ARMY_SIZE (%d) - player %d, city %s at (%d,%d), garrison unit %d: army 0x%lx, army.Num()=%d\n",
+						("\tMakeRoomForNewUnits: no army smaller than k_MAX_ARMY_SIZE (%d), falling back to the first one seen - player %d, city %s at (%d,%d), garrison unit %d: army 0x%lx, army.Num()=%d\n",
 						 k_MAX_ARMY_SIZE, playerId, city.GetName(), pos.x, pos.y,
 						 j, garrison.Access(j).GetArmy().m_id, garrison.Access(j).GetArmy().Num()));
 				}
-				Assert(0);
-				continue;
 			}
 
 			for (j = 0; j < NOWHERE; j++)
@@ -1739,6 +1908,7 @@ void CtpAi::NetworkClientBeginTurn(PLAYER_INDEX player)
 
 			strategy.GetPublicWorksPercent(pw_percent);
 			strategy.GetSciencePercent(sci_percent);
+			sci_percent = SciencePercentForTreasury(player_ptr, sci_percent);
 
 			player_ptr->SetMaterialsTax(pw_percent/100.0);
 			player_ptr->SetTaxes(sci_percent/100.0);
@@ -2075,6 +2245,11 @@ void CtpAi::ComputeCityGarrisons(const PLAYER_INDEX playerId )
 		if (army->GetCargo(transports, max, empty))
 			continue;
 
+		// See RecomputeCityGarrison: only count units that can actually
+		// fortify in place toward the city's garrison.
+		if (!army->CanEntrench())
+			continue;
+
 		sint8 defense_count;
 		sint8 tmp_count;
 		float tmp;
@@ -2244,7 +2419,7 @@ bool CtpAi::GetNearestRefuel(const Army & army, const MapPoint & start_pos, MapP
 	return true;
 }
 
-void CtpAi::RefuelAirplane(const Army & army)
+bool CtpAi::RefuelAirplane(const Army & army)
 {
 	sint32 num_tiles_to_half;
 	sint32 num_tiles_to_empty;
@@ -2252,17 +2427,17 @@ void CtpAi::RefuelAirplane(const Army & army)
 
 	MapPoint pos;
 	if (num_tiles_to_half > 0 && army->GetNextPathPoint(pos))
-		return;
+		return false;
 
 	MapPoint start_pos = army->RetPos();
 	Unit city = g_theWorld->GetCity(start_pos);
 	if (city.IsValid())
-		return;
+		return false;
 
 	MapPoint refueling_pos;
 	sint32 refueling_distance;
 	if (!CtpAi::GetNearestRefuel(army, start_pos, refueling_pos, refueling_distance))
-		return;
+		return false;
 
 	// GetNearestRefuel also considers aircraft carriers, not just cities
 	// (already excluded above) - a plane already parked on a carrier gets
@@ -2272,7 +2447,7 @@ void CtpAi::RefuelAirplane(const Army & army)
 	// request (NO_REFUEL_PATH, confirmed via this exact case in a
 	// playtest log). Nothing to path to when already at the destination.
 	if (refueling_pos == start_pos)
-		return;
+		return false;
 
 	float const trans_max_r = 0.8f;
 	Path new_path;
@@ -2310,7 +2485,7 @@ void CtpAi::RefuelAirplane(const Army & army)
 
 		bool NO_REFUEL_PATH = false;
 		Assert(NO_REFUEL_PATH);
-		return;
+		return false;
 	}
 
 	Path *tmpPath = new Path(new_path);
@@ -2324,6 +2499,7 @@ void CtpAi::RefuelAirplane(const Army & army)
 		GEA_End);
 
 	g_graphicsOptions->AddTextToArmy(army, "Refuel", 255);
+	return true;
 }
 
 void CtpAi::ExecuteOpportunityActions(const PLAYER_INDEX player)
@@ -2341,6 +2517,19 @@ void CtpAi::ExecuteOpportunityActions(const PLAYER_INDEX player)
 		if ( !army.IsValid() )
 			continue;
 
+		// An idle plane out in the field flies back to refuel before it
+		// looks for something to bombard: a bombard order used to keep it
+		// from the refuel order below, and it ran out of fuel (civctp2 #180).
+		bool const has_fuel = (army->GetMinFuel() != 0x7fffffff);
+		if (has_fuel
+		&&  army->NumOrders() == 0
+		&& !g_theWorld->GetCity(army->RetPos()).IsValid()
+		){
+			// The move order is an event, it is not in the army's orders yet.
+			if (CtpAi::RefuelAirplane(army))
+				continue;
+		}
+
 		// First get max bombard range
 		sint32 min_rge = 0;
 		sint32 max_rge = 0;
@@ -2355,6 +2544,11 @@ void CtpAi::ExecuteOpportunityActions(const PLAYER_INDEX player)
 		if(army->NumOrders() == 0)
 		{
 			ExpellAdjacentUnits(army);
+		}
+
+		if(army->NumOrders() == 0)
+		{
+			StrikeAdjacentWeakEnemy(army);
 		}
 
 		// If we don't have anything to do then we may refuel, otherwise we do something and crash
@@ -2421,6 +2615,25 @@ const sint32 CtpAi::GetGoalSeigeIndex()
 const sint32 CtpAi::GetEndgameWorldUnionIndex()
 {
 	return sm_endgameWorldUnionIndex;
+}
+
+// The strategy's science percent, or as much science as the government
+// allows while the treasury holds more than 25 turns of expenses (and at
+// least 500 gold): gold that only piles up is better spent on research.
+sint32 CtpAi::SciencePercentForTreasury(Player * player_ptr, sint32 sci_percent)
+{
+	sint32 income, cleric, crime, maintenance, wages, science, old_savings, savings;
+	player_ptr->m_gold->GetGoldLevels(&income, &cleric, &crime, &maintenance,
+	                                  &wages, &science, &old_savings, &savings);
+
+	sint32 const gold     = player_ptr->m_gold->GetLevel();
+	sint32 const expenses = maintenance + wages;
+	if (gold >= 500 && gold > 25 * expenses)
+	{
+		return 100;
+	}
+
+	return sci_percent;
 }
 
 void CtpAi::SetResearch(const PLAYER_INDEX player)
@@ -2529,8 +2742,12 @@ void CtpAi::SpendGoldToRushBuy(const PLAYER_INDEX player)
 		GetGoldLevels(&income, &lost_to_cleric, &lost_to_crime, &maintenance,
 					  &wages, &science, &old_savings, &current_savings);
 
-	sint32 reserve = sint32((lost_to_cleric + lost_to_crime + maintenance + wages +
-		science) * reserve_percent /* * 0.01*/); // It is percent, not a fraction, however it is now treated as fraction.
+	// The reserve covers the expenses paid from the treasury. The science
+	// share of the commerce is not one of them; counted in, it made the
+	// reserve larger than the treasury of a civilisation researching at the
+	// maximum, which then never rush bought and piled up gold.
+	sint32 reserve = sint32((lost_to_cleric + lost_to_crime + maintenance + wages)
+		* reserve_percent /* * 0.01*/); // It is percent, not a fraction, however it is now treated as fraction.
 
 	current_savings -= reserve;
 
@@ -2569,41 +2786,41 @@ void CtpAi::SpendGoldToRushBuy(const PLAYER_INDEX player)
 		}
 	}
 
+	// Undefended cities first, then small ones, then the others; each group
+	// by turns left. Before, the other cities were left out altogether while
+	// there was an undefended or small city, so a civilisation with a few
+	// new cities never rush bought in its big ones and its gold piled up.
+	sint32 const k_group = 100000;
 	for(i = 0; i < num_cities; i++)
 	{
 		city = player_ptr->m_all_cities->Access(i);
 		Assert( city.IsValid() );
 		Assert( city->GetCityData() != NULL );
 
-		if(hasSmallCities)
-		{
-			sint32 citySize;
-			city->GetPop(citySize);
+		sint32 citySize;
+		city->GetPop(citySize);
 
-			if
-			  (
-			       citySize > unitutil_GetSmallCityMaxSize()
-			    && g_theWorld->GetCell(city->GetPos())->GetNumUnits() > 0
-			  )
-			{
-				continue;
-			}
+		sint32 group = 2;
+		if (hasDefenselessCities && g_theWorld->GetCell(city->GetPos())->GetNumUnits() <= 0)
+		{
+			group = 0;
 		}
-
-		if
-		  (
-		       hasDefenselessCities
-		    && g_theWorld->GetCell(city->GetPos())->GetNumUnits() > 0
-		  )
+		else if (hasSmallCities && citySize <= unitutil_GetSmallCityMaxSize())
 		{
-			continue;
+			group = 1;
 		}
 
 		rush_buy.first = city.CD()->HowMuchLonger();
 		if(rush_buy.first > 1)
 		{
-			rush_buy.first +=
-				(sint32) ceil(1.0 - MapAnalysis::GetMapAnalysis().GetThreatRank(city.CD()) * threat_bonus);
+			// The threat adjustment can exceed two turns. Clamp the complete sum,
+			// rather than reserving a fixed amount of headroom in the turn count.
+			double priority = static_cast<double>(rush_buy.first) +
+				ceil(1.0 - MapAnalysis::GetMapAnalysis().GetThreatRank(city.CD()) * threat_bonus) +
+				static_cast<double>(group) * k_group;
+			rush_buy.first = static_cast<sint32>(std::max<double>(
+				std::numeric_limits<sint32>::min(), std::min<double>(
+				std::numeric_limits<sint32>::max(), priority)));
 			rush_buy.second = city.m_id;
 
 			rush_buy_list.push_back(rush_buy);
@@ -2779,6 +2996,70 @@ void CtpAi::BombardNearbyEnemies(const Army & army, const sint32 & max_rge)
 	}
 }
 
+// An army in one of our cities attacks an enemy army on an adjacent tile
+// that it clearly outmatches, as long as the city keeps other defenders.
+// The goals never do it: the units in a city belong to its garrison
+// (GOAL_GARRISON outranks GOAL_ATTACK), so a lone pirate or raider next to
+// a well defended city was left alone (scenario test ai_attack_pirate).
+void CtpAi::StrikeAdjacentWeakEnemy(const Army & army)
+{
+	PLAYER_INDEX const playerId = army->GetOwner();
+	Player * player_ptr = g_player[playerId];
+	if (player_ptr == NULL)
+		return;
+
+	MapPoint const pos = army->RetPos();
+	if (g_theWorld->GetCity(pos).m_id == 0)
+		return;
+
+	// Somebody stays in the city
+	if (g_theWorld->GetCell(pos)->GetNumUnits() <= army->Num())
+		return;
+
+	if (army->HasCargo())
+		return;
+
+	float attack, defense, ranged, land_bombard, water_bombard, air_bombard, value;
+	sint8 defenders, ranged_units;
+	army->ComputeStrength(attack, defense, ranged, defenders, ranged_units,
+	                      land_bombard, water_bombard, air_bombard, value, false);
+	if (attack <= 0.0f)
+		return;
+
+	MapPoint adj;
+	for (sint8 dir = 0; dir < (sint8) NOWHERE; dir++)
+	{
+		if (!pos.GetNeighborPosition((WORLD_DIRECTION)dir, adj))
+			continue;
+
+		Cell * cell = g_theWorld->GetCell(adj);
+		if (cell->GetNumUnits() <= 0 || g_theWorld->GetCity(adj).m_id != 0)
+			continue;
+
+		CellUnitList * enemy = cell->UnitArmy();
+		PLAYER_INDEX const enemyId = enemy->GetOwner();
+		if (enemyId == playerId
+		|| !enemy->IsVisible(playerId)
+		|| !player_ptr->HasWarWith(enemyId))
+			continue;
+
+		float e_attack, e_defense, e_ranged, e_land, e_water, e_air, e_value;
+		sint8 e_defenders, e_ranged_units;
+		enemy->ComputeStrength(e_attack, e_defense, e_ranged, e_defenders, e_ranged_units,
+		                       e_land, e_water, e_air, e_value, false);
+
+		if (attack >= 3.0f * e_defense)
+		{
+			g_gevManager->AddEvent(GEV_INSERT_Tail,
+			                       GEV_MoveToOrder,
+			                       GEA_Army, army.m_id,
+			                       GEA_Direction, dir,
+			                       GEA_End);
+			return;
+		}
+	}
+}
+
 void CtpAi::ExpellAdjacentUnits(const Army & army)
 {
 	if (!army->CanExpel())
@@ -2808,7 +3089,18 @@ void CtpAi::ExpellAdjacentUnits(const Army & army)
 			&&  g_player[playerId]
 			&& !g_player[playerId]->HasAllianceWith(adj_army->GetOwner())
 			){
-				g_gevManager->AddEvent( GEV_INSERT_Tail,
+				// Was GEV_INSERT_Tail - on a busy turn (hundreds of pending
+				// events) that could delay GEV_ExpelOrder past this army's
+				// own order-processing pass for the turn, pushing the whole
+				// expel chain (UNIT_ORDER_EXPEL -> GEV_GetExpelledOrder ->
+				// UNIT_ORDER_EXPEL_TO) into next turn instead. By then the
+				// victim's precomputed return destination can have changed
+				// hands, tripping ExecuteTeleportOrder's foreign-occupied
+				// block (see foreign_tile_sharing_root_cause memory,
+				// 2026-11-08 analysis). AfterCurrent runs it promptly
+				// instead, so the whole chain has a much better chance of
+				// resolving within this same turn.
+				g_gevManager->AddEvent( GEV_INSERT_AfterCurrent,
 				                        GEV_ExpelOrder,
 				                        GEA_Army, army.m_id,
 				                        GEA_MapPoint, adj,

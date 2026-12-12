@@ -103,17 +103,24 @@ sint32 tradeutil_GetTradeValue(const sint32 owner, const Unit & destination, sin
 	return static_cast<sint32>(std::min<double>(totalValue, std::numeric_limits<int>::max())); // Limit totalValue to max value of sint32 before casting
 }
 
-sint32 tradeutil_GetTradeDistance(const Unit &source, const Unit &destination)
+sint32 tradeutil_GetTradeDistance(const Unit &source, const Unit &destination, PLAYER_INDEX payingFor)
 {
 	Path    path;
 
 #ifdef USE_PRECISETRADEROUTECALC
 	float   cost; // Must be float for astar
 
+	// Whoever pays operates the caravans, so it's their exploration that should gate the
+	// search - defaults (PLAYER_INDEX_INVALID) to the source's own, true for every
+	// self-paid route (the AI's and the human UI's own candidate scanning/route creation,
+	// via GEV_SendGood - see PlayerEvent.cpp's SendGoodEvent). Only differs for a route
+	// paid for by the destination (TradeOfferData.cpp's negotiated trade deals).
+	PLAYER_INDEX const pathingPlayer = (payingFor != PLAYER_INDEX_INVALID) ? payingFor : source.GetOwner();
+
 	// Used to be tradeutil_GetAccurateTradeDistance which is exact but takes much longer to compute due to use of astar
 	// Just open the trade manager in a late game in a debug version, that's not fun
 	if (g_theTradeAstar.FindPath // comparable to TradeRouteData::GeneratePath cost calculation
-	        (source.GetOwner(), source.RetPos(), destination.RetPos(), path, cost, FALSE)
+	        (pathingPlayer, source.RetPos(), destination.RetPos(), path, cost, FALSE)
 	   )
 	{
 		return static_cast<sint32>(std::round(std::max<double>(tradeutil_GetNetTradeCosts(cost), 1.0)));

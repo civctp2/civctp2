@@ -91,6 +91,18 @@ public:
 	static Threat s_badThreat;
 	static Response s_badResponse;
 	static NewProposal s_badNewProposal;
+
+	// Counts of proposals by first type, for the benchmark log: considered
+	// (a handler offered it), sent (chosen and made) and agreed.
+	enum { STAT_CONSIDERED, STAT_SENT, STAT_AGREED, STAT_MAX };
+	static sint32 s_proposalStats[PROPOSAL_MAX][STAT_MAX];
+
+	// How AIs answered peace offers (PeaceTreaty_ProposalResponseEvent),
+	// for the benchmark log.
+	enum { PEACE_NO_PRIORITY, PEACE_LOW_REGARD, PEACE_HOT_ATTACK, PEACE_COLD_ATTACK,
+	       PEACE_LOW_TRUST, PEACE_DESIRE_WAR, PEACE_INCURSION, PEACE_ACCEPT,
+	       PEACE_ACCEPT_OUTMATCHED, PEACE_MAX };
+	static sint32 s_peaceAnswers[PEACE_MAX];
 	static Motivation s_badMotivation;
 	static ai::Agreement s_badAgreement;
 
@@ -185,6 +197,27 @@ public:
 
 	void RecomputeRegard();
 
+	// Balance of power: finds the strongest player this player knows and,
+	// if it runs away from the rest, makes this player like it less and
+	// like the others who know it more (Foreigner effective regard).
+	void UpdatePowerBalance();
+
+	// The runaway leader this player fears (PLAYER_UNASSIGNED if none) and
+	// how much, 0 to 1. Not saved: set again at the start of each turn.
+	PLAYER_INDEX GetPowerLeader() const { return m_powerLeader; }
+	double GetPowerThreat() const { return m_powerThreat; }
+
+	// Whether foreignerId shares the fear of the runaway leader: it is not
+	// the leader, and knows it.
+	bool SharesPowerThreat(const PLAYER_INDEX foreignerId) const;
+
+	// Whether this player and foreignerId are both at war with the same
+	// third player (the enemy of my enemy), and not at war with each other.
+	bool SharesEnemyWith(const PLAYER_INDEX foreignerId) const;
+
+	// Whether some player this player has met shares an enemy with it.
+	bool HasCoBelligerent() const;
+
 	void UpdateRegard(const PLAYER_INDEX foreignerId);
 
 	sint32 AddAgreement(const PLAYER_INDEX & foreignerId);
@@ -278,6 +311,17 @@ public:
 							   const NewProposal & newProposal );
 
 	void ExecuteNewProposal     (const NewProposal  & proposal);
+
+	// Fires a one-sided gift proposal (no counter-request) straight to
+	// receiver, bypassing this player's own per-turn motivation cycle -
+	// for a system-triggered gift (e.g. CityData::Revolt's excess-city
+	// handoff under WONDER_EGALITARIAN_ACT) that was never chosen via a
+	// Motivation this round. Keeps m_outstandingProposals balanced the
+	// same way ChooseNewProposal does for a normal round, since
+	// ContinueDiplomacy always decrements it once the response is in.
+	void ExecuteSimpleGiftProposal(const PLAYER_INDEX & receiver,
+	                               const PROPOSAL_TYPE giftType,
+	                               const DiplomacyArg & giftArg);
 	void ExecuteNewProposal     (const PLAYER_INDEX & receiver);
 	void ExecuteEventNewProposal(const PLAYER_INDEX & receiver);
 
@@ -334,6 +378,7 @@ public:
 	void ConsiderDiplomaticState( const PLAYER_INDEX & foreignerId, const AiState & state );
 
 	const AiState & GetBestDiplomaticState() const;
+	void ClearBestDiplomaticState();
 
 	const AiState & GetCurrentDiplomaticState( const PLAYER_INDEX & foreignerId ) const;
 
@@ -511,6 +556,8 @@ private:
 	sint8 m_enemyCount;
 	sint32 m_friendPower;
 	sint32 m_enemyThreat;
+	PLAYER_INDEX m_powerLeader;
+	double m_powerThreat;
 
 	uint32 m_incursionPermission;
 

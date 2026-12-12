@@ -1,0 +1,124 @@
+// civctp2 #117: "piracy booty is not assigned in case multiple civs pirate
+// the same route in the same turn".
+// A route remembers one pirating army. A pirate collects the booty at the
+// start of its turn if the route still names its army; each new pirate order
+// replaced the army. Two civs whose units pirate the same route every turn
+// thus overwrite each other: neither gets booty, and the route's owner, who
+// loses the route's gold anyway, is never told (045TradePirated).
+// The booty should go to one distinct pirate: the one closest to the route's
+// source along the route.
+//
+// Setup: a route between two cities of player 1. Archers of the barbarians
+// (farther along the route) and of player 2 (next to the source) pirate it in
+// each of their turns, as the AI does, the barbarians first. All three
+// players are human (DetachRobot): the order of an AI player's army is not
+// taken, and nothing else moves the units or cancels the route. See
+// pirate_own_import.slc for things to know about trade route tests.
+
+int_t OWNER_P;          // route owner
+int_t NEAR_P;           // pirate next to the source
+int_t FAR_P;            // pirate farther along the route
+city_t SOURCE;
+city_t DEST;
+unit_t NEAR_ARCHER;
+unit_t FAR_ARCHER;
+army_t NEAR_ARMY;
+army_t FAR_ARMY;
+int_t ROUTE_DONE;       // the route and the archers are there
+
+void_f TestSetup()
+{
+	unit_t u;
+	location_t loc;
+	int_t i;
+
+	OWNER_P = 1;
+	NEAR_P = 2;
+	FAR_P = 0;
+	DetachRobot(OWNER_P);
+	DetachRobot(NEAR_P);
+	DetachRobot(FAR_P);
+	AddGold(OWNER_P, 1000);
+
+	GetUnitByIndex(OWNER_P, 0, u);
+	loc = u.location;
+	TestCheck(CreateCity(OWNER_P, loc, 0, SOURCE), "setup: player %d's source city", OWNER_P);
+	TestCheck(CreateCity(OWNER_P, loc, 3, DEST), "setup: player %d's destination city", OWNER_P);
+
+	// A good for the source city, and caravans for the route
+	PlantSpecificGood(SOURCE.location, 1);
+	for (i = 0; i < 10; i = i + 1) {
+		Event:CreateUnit(OWNER_P, SOURCE.location, SOURCE, UnitDB(UNIT_CARAVAN), 5);   // as a city builds one
+	}
+}
+
+// The route is there once the SendGood event is done
+HandleEvent(SendGood) 'TestPirateSameRoute' post
+{
+	location_t tile;
+	int_t len;
+
+	if (city[0].owner == OWNER_P && !ROUTE_DONE) {
+		ROUTE_DONE = 1;
+		len = TestTradeRoute(SOURCE, 0, 2);
+		TestCheck(len >= 4, "setup: route of %d tiles, cost %d", len, TestTradeRoute(SOURCE, 0, 0));
+
+		TestTradeRouteTile(SOURCE, 0, 1, tile);
+		TestCheck(CreateUnit(NEAR_P, UnitDB(UNIT_ARCHER), tile, 0, NEAR_ARCHER),
+		          "setup: player %d's archer on tile 1 of the route", NEAR_P);
+		TestTradeRouteTile(SOURCE, 0, len - 2, tile);
+		TestCheck(CreateUnit(FAR_P, UnitDB(UNIT_ARCHER), tile, 0, FAR_ARCHER),
+		          "setup: player %d's archer on tile %d of the route", FAR_P, len - 2);
+	}
+}
+
+// Each pirate pirates in its own turn, after the start of the turn (where it
+// collects its booty)
+HandleEvent(BeginTurn) 'TestPirateSameRouteAgain' post
+{
+	int_t p;
+
+	p = player[0];      // player[0] == x does not compare the player's index
+	if (ROUTE_DONE) {
+		if (p == NEAR_P) {
+			GetArmyFromUnit(NEAR_ARCHER, NEAR_ARMY);
+			Event:PirateOrder(NEAR_ARMY);
+		}
+		if (p == FAR_P) {
+			GetArmyFromUnit(FAR_ARCHER, FAR_ARMY);
+			Event:PirateOrder(FAR_ARMY);
+		}
+	}
+}
+
+void_f TestTurn(int_t round)
+{
+	int_t nearBooty;
+	int_t farBooty;
+	int_t told;
+	int_t good;
+
+	if (round == 1) {
+		good = HasGood(SOURCE.location);
+		Event:SendGood(good, SOURCE, DEST);
+	}
+
+	nearBooty = TestMessages(NEAR_P, "044TradePirateGold");
+	farBooty  = TestMessages(FAR_P, "044TradePirateGold");
+	told      = TestMessages(OWNER_P, "045TradePirated");
+	TestLog("route pirated by player %d; booty: player %d %d times, player %d %d times; owner told %d times",
+	        TestTradeRoute(SOURCE, 0, 1), NEAR_P, nearBooty, FAR_P, farBooty, told);
+
+	if (round == 4) {
+		TestCheck(TestTradeRoute(SOURCE, 0, 0) > 0, "setup: the route still exists");
+		TestCheck(ArmyIsValid(NEAR_ARMY), "setup: player %d's archer still exists", NEAR_P);
+		TestCheck(ArmyIsValid(FAR_ARMY), "setup: player %d's archer still exists", FAR_P);
+		TestCheck(TestTradeRoute(SOURCE, 0, 1) == NEAR_P,
+		          "the route is pirated by player %d, the pirate closest to the source (pirate: %d)",
+		          NEAR_P, TestTradeRoute(SOURCE, 0, 1));
+		TestCheck(nearBooty >= 2, "player %d, closest to the source, got the booty each round (%d times)", NEAR_P, nearBooty);
+		TestCheck(farBooty == 0, "player %d got no booty (%d times)", FAR_P, farBooty);
+		TestCheck(told >= 2, "player %d was told each round that its route was pirated (%d times)", OWNER_P, told);
+		TestFinish();
+	}
+}

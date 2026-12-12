@@ -604,10 +604,11 @@ void spriteutils_CreateQuarterSize(Pixel32 *srcBuf, sint32 srcWidth, sint32 srcH
 }
 
 
-void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height, const MBCHAR * filename)
+void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height, size_t bufferSize, const MBCHAR * filename)
 {
 	Pixel16     *table = frame+1;
 	Pixel16     *dataStart = table + height;
+	Pixel16     * const bufferEnd = frame + (bufferSize / sizeof(Pixel16));
 
 	for(sint32 j=0; j<height; j++) {
 		if (table[j] != k_EMPTY_TABLE_ENTRY) {
@@ -615,6 +616,22 @@ void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height,
 			Pixel16     tag;
 
 			rowData = dataStart + table[j];
+
+			// table[j] is a row offset read straight from the sprite file;
+			// a corrupt/truncated file can make it point anywhere, so check
+			// it lands inside the actual allocated buffer before touching
+			// it - otherwise this walks off into unrelated heap memory
+			// (seen with GU059.SPR / #454: offsets far beyond the buffer,
+			// sometimes landing in another live allocation and corrupting
+			// it instead of crashing right away).
+			if (rowData < dataStart || rowData >= bufferEnd) {
+				DPRINTF(k_DBG_FIX,
+					("spriteutils_ConvertPixelFormat: row %d offset %u points outside the frame buffer - file %s, %dx%d\n",
+					 j, (unsigned)table[j], filename ? filename : "?", width, height));
+				Assert(FALSE);
+				table[j] = k_EMPTY_TABLE_ENTRY;
+				continue;
+			}
 
 			tag = *rowData++;
 
@@ -626,6 +643,15 @@ void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height,
 						break;
 					case k_COPY_RUN_ID      : {
 							short len = (tag & 0x00FF);
+							if (rowData + len > bufferEnd) {
+								DPRINTF(k_DBG_FIX,
+									("spriteutils_ConvertPixelFormat: row %d copy run of %d pixels runs past the frame buffer - file %s, %dx%d\n",
+									 j, len, filename ? filename : "?", width, height));
+								Assert(FALSE);
+								table[j] = k_EMPTY_TABLE_ENTRY;
+								tag = 0xF000;
+								continue;
+							}
 							for (short i=0; i<len; i++) {
 #ifdef CLEAN_INSTEAD_OF_CONVERT
 								if (*rowData == 0x0000)
@@ -643,6 +669,15 @@ void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height,
 
 						break;
 					case k_FEATHERED_RUN_ID :
+						if (rowData >= bufferEnd) {
+							DPRINTF(k_DBG_FIX,
+								("spriteutils_ConvertPixelFormat: row %d feathered run runs past the frame buffer - file %s, %dx%d\n",
+								 j, filename ? filename : "?", width, height));
+							Assert(FALSE);
+							table[j] = k_EMPTY_TABLE_ENTRY;
+							tag = 0xF000;
+							continue;
+						}
 #ifdef CLEAN_INSTEAD_OF_CONVERT
 							if (*rowData == 0x0000)
 								*rowData = 0x0001;
@@ -663,7 +698,21 @@ void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height,
 							("spriteutils_ConvertPixelFormat: unrecognized run tag 0x%x at row %d - file %s, %dx%d\n",
 							 tag, j, filename ? filename : "?", width, height));
 						Assert(FALSE);
-						return; // With this return it does not crash, to land here something must have gone wrong before
+						// Blank this row, so the drawing code skips it instead
+						// of reading the corrupt runs, and go on with the next
+						// row: rows are independent (each has its own entry in
+						// the table). A stock example is GU059.SPR (#454).
+						table[j] = k_EMPTY_TABLE_ENTRY;
+						tag = 0xF000;    // ends this row's loop
+						continue;
+				}
+				if (rowData >= bufferEnd) {
+					DPRINTF(k_DBG_FIX,
+						("spriteutils_ConvertPixelFormat: row %d runs past the frame buffer without a terminating tag - file %s, %dx%d\n",
+						 j, filename ? filename : "?", width, height));
+					Assert(FALSE);
+					table[j] = k_EMPTY_TABLE_ENTRY;
+					break;
 				}
 				tag = *rowData++;
 			}
@@ -674,12 +723,13 @@ void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height,
 
 
 
-void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 height)
+void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 height, size_t bufferSize)
 {
 	if (g_is565Format) return;
 
 	Pixel16     *table = frame+1;
 	Pixel16     *dataStart = table + height;
+	Pixel16     * const bufferEnd = frame + (bufferSize / sizeof(Pixel16));
 
 	for(sint32 j=0; j<height; j++) {
 		if (table[j] != k_EMPTY_TABLE_ENTRY) {
@@ -687,6 +737,14 @@ void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 
 			Pixel16     tag;
 
 			rowData = dataStart + table[j];
+
+			// See spriteutils_ConvertPixelFormat: a corrupt row offset can
+			// point outside the allocated buffer.
+			if (rowData < dataStart || rowData >= bufferEnd) {
+				Assert(FALSE);
+				table[j] = k_EMPTY_TABLE_ENTRY;
+				continue;
+			}
 
 			tag = *rowData++;
 
@@ -698,6 +756,12 @@ void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 
 						break;
 					case k_COPY_RUN_ID      : {
 							short len = (tag & 0x00FF);
+							if (rowData + len > bufferEnd) {
+								Assert(FALSE);
+								table[j] = k_EMPTY_TABLE_ENTRY;
+								tag = 0xF000;
+								continue;
+							}
 							for (short i=0; i<len; i++) {
 #ifdef CLEAN_INSTEAD_OF_CONVERT
 								if (*rowData == 0x0000)
@@ -715,6 +779,12 @@ void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 
 
 						break;
 					case k_FEATHERED_RUN_ID :
+						if (rowData >= bufferEnd) {
+							Assert(FALSE);
+							table[j] = k_EMPTY_TABLE_ENTRY;
+							tag = 0xF000;
+							continue;
+						}
 #ifdef CLEAN_INSTEAD_OF_CONVERT
 							if (*rowData == 0x0000)
 								*rowData = 0x0001;
@@ -727,6 +797,11 @@ void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 
 						break;
 					default:
 						Assert(FALSE);
+				}
+				if (rowData >= bufferEnd) {
+					Assert(FALSE);
+					table[j] = k_EMPTY_TABLE_ENTRY;
+					break;
 				}
 				tag = *rowData++;
 			}

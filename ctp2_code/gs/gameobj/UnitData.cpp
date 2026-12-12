@@ -411,6 +411,12 @@ void UnitData::SetPos(const MapPoint &p, bool &left_map)
 		ClearFlag(k_UDF_IS_ENTRENCHED);
 	}
 
+	// Reaching this (the real, full position-setter) at all means this
+	// unit just went through an actual move/registration, regardless of
+	// why k_UDF_IS_BEACH_ASSAULTING might have been set - see its own
+	// comment (UnitData.h) and ArmyData::FinishUnloadOrder's setter.
+	ClearFlag(k_UDF_IS_BEACH_ASSAULTING);
+
 	RemoveUnitVision();
 
 	UndoVision();
@@ -1058,8 +1064,14 @@ bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &cou
 
 	Cell *cell = g_theWorld->GetCell(unload_pos);
 
+	// Also used below to decide whether a debarking passenger's position
+	// can be committed to unload_pos yet - see the comment at
+	// SetPosAndNothingElse further down.
+	bool const stillForeignOccupied =
+	    cell->UnitArmy() && cell->UnitArmy()->GetOwner() != m_owner;
+
 	sint32 max_debark;
-	if(cell->UnitArmy() && cell->UnitArmy()->GetOwner() != m_owner)
+	if(stillForeignOccupied)
 	{
 		// Get the max number of units we can unload
 		max_debark = k_MAX_ARMY_SIZE;
@@ -1103,7 +1115,23 @@ bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &cou
 			// in the QuadTree while riding), which can corrupt the tree
 			// exactly like the already-fixed leaked-rebase-entry bug -
 			// see quadtree_leaked_rebase_entry memory.
-			passenger .SetPosAndNothingElse(unload_pos);
+			// But committing to unload_pos at all is itself wrong while the
+			// tile is still foreign-occupied (stillForeignOccupied, computed
+			// above): combat hasn't been won yet, so this would make the
+			// passenger believe it already occupies ground it doesn't -
+			// breaking ArmyData::ExecuteMoveOrder's UNIT_ORDER_MOVE_TO
+			// no-op check (m_pos == order->m_point) once FinishUnloadOrder
+			// queues the follow-up move, and any later goal re-evaluation
+			// that treats "already at target" as "nothing left to do".
+			// Either way the unit never gets a real InsertUnit and ends up
+			// a permanent, unregistered ghost even after it wins the fight.
+			// Leaving it at this transport's own position instead keeps the
+			// normal attack pipeline's invariant intact (position differs
+			// from target until a move genuinely succeeds), so the queued
+			// move actually dispatches through ArmyMoveEvent's usual
+			// attack/combat handling instead of silently completing as a
+			// no-op. See foreign_tile_sharing_root_cause memory.
+			passenger .SetPosAndNothingElse(stillForeignOccupied ? m_pos : unload_pos);
 			passenger .UnsetIsInTransport();
 
 			// Used to call g_theWorld->InsertUnit(m_pos, passenger) here
@@ -2722,16 +2750,17 @@ void UnitData::DoVision(UnitDynamicArray *revealedUnits)
 			}
 		}
 
-		if(!(m_visibility & (1 << inst.GetOwner()))) {
+		uint32 const instOwnerMask = player_Mask(inst.GetOwner());
+		if(instOwnerMask && !(m_visibility & instOwnerMask)) {
 			double hisr = terrainutil_GetVisionRange(inst.GetType(),inst.RetPos());
 			if(hisr > 0) {
 				sint32 hisrsq = sint32((hisr+0.5) * (hisr+0.5));
 				if(ls <= hisrsq) {
 					if(myrec->GetVisionClass() &
 					   g_theTerrainImprovementDB->Get(inst.GetType())->GetCanSee()) {
-						m_visibility |= (1 << inst.GetOwner());
+						m_visibility |= instOwnerMask;
 						m_ever_visible |= m_visibility;
-						m_temp_visibility |= (1 << inst.GetOwner());
+						m_temp_visibility |= instOwnerMask;
 					}
 				}
 			}
@@ -2833,12 +2862,13 @@ void UnitData::UndoVision()
 	g_theInstallationTree->SearchRect(
 		instArray, topleft,
 		static_cast<sint16>(maxVisionRange) * 2 + 1,
-		static_cast<sint16>(maxVisionRange) * 2 + 1,
-		~(1 << m_owner));
+		static_cast<sint16>(maxVisionRange) * 2 + 1);
 
 	en = instArray.Num();
 	for(i = 0; i < en; i++) {
-		if(!instArray[i].GetVisibility() & (1 << m_owner))
+		if(instArray[i].GetOwner() == m_owner)
+			continue;
+		if(!(instArray[i].GetVisibility() & player_Mask(m_owner)))
 			continue;
 
 		Installation inst = instArray[i];
@@ -3197,8 +3227,8 @@ void UnitData::EndTurn()
 		if (rec->GetNumSettleImprovement())
 		{ //Added to allow units settle improvements
 			for(sint32 j = 0; j < rec->GetNumSettleImprovement(); j++) {
-				const TerrainImprovementRecord *trec = g_theTerrainImprovementDB->Get(j);
 				sint32 newimp = rec->GetSettleImprovementIndex(j);
+				const TerrainImprovementRecord *trec = g_theTerrainImprovementDB->Get(newimp);
 				if(terrainutil_CanPlayerSpecialBuildAt(trec, m_owner, m_pos)) {
 					g_player[m_owner]->CreateSpecialImprovement(newimp, m_pos, 0);
 					Unit me(m_id);
@@ -3209,6 +3239,7 @@ void UnitData::EndTurn()
 					//so->AddUnit(m_id);
 					//so->TileImp????????????
 					//g_slicEngine->Execute(so);  //this needed for handling?
+					return; // the unit is gone: one improvement, and no more use of its data
 				}
 			}
 		}
@@ -4411,7 +4442,8 @@ ORDER_RESULT UnitData::StealTechnology(Unit c, sint32 whichAdvance)
 ORDER_RESULT UnitData::InciteRevolution(Unit c)
 {
 	if (StoppedBySpies(c)) {
-		return SpecialCityAttackResult(ORDER_RESULT_FAILED, SPECATTACK_INCITEREVOLUTION, c);
+		// StoppedBySpies has killed this unit and sent the failure messages.
+		return ORDER_RESULT_FAILED;
 	}
 
 	const UnitRecord::InciteRevolutionData *data;
@@ -4470,7 +4502,8 @@ ORDER_RESULT UnitData::AssassinateRuler(Unit c)
 	SlicObject	*so ;
 
 	if(StoppedBySpies(c)) {
-		return SpecialCityAttackResult(ORDER_RESULT_FAILED, SPECATTACK_BOMBCABINET, c);
+		// StoppedBySpies has killed this unit and sent the failure messages.
+		return ORDER_RESULT_FAILED;
 	}
 
 	double chance, eliteChance, deathChance;
@@ -5373,7 +5406,10 @@ void UnitData::UnsetIsInTransport()
 
 void UnitData::SetIsProfessional(bool on)
 {
-	SetFlag(k_UDF_IS_PROFESSIONAL);
+	if (on)
+		SetFlag(k_UDF_IS_PROFESSIONAL);
+	else
+		ClearFlag(k_UDF_IS_PROFESSIONAL);
 	ENQUEUE();
 }
 

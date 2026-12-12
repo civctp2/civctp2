@@ -174,6 +174,7 @@
       <HeaderFileName />
     </Midl>
     <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\..\os\include;..\..\ctp\ctp2_utils;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;_CRT_SECURE_NO_DEPRECATE;_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -211,6 +212,7 @@
       </HeaderFileName>
     </Midl>
     <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\..\os\include;..\..\ctp\ctp2_utils;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;_CRT_SECURE_NO_DEPRECATE;_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -247,6 +249,7 @@
       </HeaderFileName>
     </Midl>
     <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\..\os\include;..\..\ctp\ctp2_utils;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;_CRT_SECURE_NO_DEPRECATE;_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -283,6 +286,7 @@
       </HeaderFileName>
     </Midl>
     <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\..\os\include;..\..\ctp\ctp2_utils;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;_CRT_SECURE_NO_DEPRECATE;_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -318,6 +322,7 @@
       <HeaderFileName />
     </Midl>
     <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <Optimization>MaxSpeed</Optimization>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <AdditionalIncludeDirectories>..\..\os\include;..\..\os\common;..\..\os\win32;..\..\ctp\ctp2_utils;..\os\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -353,6 +358,7 @@
       </HeaderFileName>
     </Midl>
     <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <Optimization>MaxSpeed</Optimization>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <AdditionalIncludeDirectories>..\..\os\include;..\..\os\common;..\..\os\win32;..\..\ctp\ctp2_utils;..\os\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -388,6 +394,7 @@
       </HeaderFileName>
     </Midl>
     <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <Optimization>MaxSpeed</Optimization>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <AdditionalIncludeDirectories>..\..\os\include;..\..\os\common;..\..\os\win32;..\..\ctp\ctp2_utils;..\os\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -423,6 +430,7 @@
       </HeaderFileName>
     </Midl>
     <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <Optimization>MaxSpeed</Optimization>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <AdditionalIncludeDirectories>..\..\os\include;..\..\os\common;..\..\os\win32;..\..\ctp\ctp2_utils;..\os\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -468,25 +476,25 @@
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="ctpdb.l">
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|x64'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|x64'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM64'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM64'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">$(CDKDIR)\flex -i -o$(ProjectDir)lex.yy.c %(FullPath)
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">"$(CDKDIR)\flex" -i -o"$(ProjectDir)lex.yy.c" "%(FullPath)"
 </Command>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Final|x64'">$(ProjectDir)lex.yy.c;%(Outputs)</Outputs>
@@ -502,25 +510,25 @@
       <Message Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">%(Filename)%(Extension)</Message>
     </CustomBuild>
     <CustomBuild Include="ctpdb.y">
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|x64'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|x64'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM64'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM64'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">$(CDKDIR)\byacc -d ctpdb.y
+      <Command Condition="'$(Configuration)|$(Platform)'=='Final|ARM'">"$(CDKDIR)\byacc" -d ctpdb.y
 </Command>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Final|Win32'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Final|x64'">$(ProjectDir)y.tab.c;$(ProjectDir)y.tab.h;%(Outputs)</Outputs>

@@ -52,6 +52,9 @@ private:
 	bool m_atMouse;
 	aui_Region *m_siblingArea;
 
+	// The menu bar button that opened this menu, if any (see SetOwner).
+	class ctp2_MenuButton *m_owner;
+
 	void Reformat(ctp2_Menu::Item *item);
 	ctp2_Menu::Item *CreateItem(const MBCHAR *block, const MBCHAR *text, const MBCHAR *shortcut, const MBCHAR *icon, Cookie cookie);
 	void Init(const MBCHAR *block, bool atMouse, CTP2MenuCallback *callback);
@@ -77,6 +80,14 @@ public:
 
 
 	void Close();
+
+	// Is the menu's window on screen?
+	bool IsOpen() const;
+
+	// The button that opens this menu. While the menu is open it holds the
+	// mouse, so the button never sees the mouse leave; closing the menu
+	// returns the button to its normal look.
+	void SetOwner(class ctp2_MenuButton *owner) { m_owner = owner; }
 
 	void Move(sint32 x, sint32 y);
 

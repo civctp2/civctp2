@@ -225,6 +225,7 @@ void Unit::RemoveAllReferences(const CAUSE_REMOVE_ARMY cause, PLAYER_INDEX kille
 	&& !IsTempSlaveUnit() // kept, because there should be no g_theWorld->InsertUnit for the TempSlaveUnit
 	&& !IsBeingTransported()
 	&& !HasLeftMap()
+	&& !IsBeachAssaulting() // disembarked in the data model, deferred insert pending combat - see k_UDF_IS_BEACH_ASSAULTING
 	){
 		r = g_theWorld->RemoveUnitReference(pos, *this);
 		if (!r)
@@ -2130,6 +2131,11 @@ bool Unit::HasLeftMap() const
 	return GetData()->HasLeftMap();
 }
 
+bool Unit::IsBeachAssaulting() const
+{
+	return GetData()->IsBeachAssaulting();
+}
+
 sint32 Unit::FreeSlaves()
 {
 	return AccessData()->FreeSlaves();
@@ -2340,10 +2346,12 @@ void Unit::UpdateZOCForRemoval()
         {
 			updateZoc = false;
 		}
-        else if(units && units->GetOwner() == GetOwner())
+        // Skip stale ids in the cell list, as World::AddOtherArmyZOC does
+        // (civctp2 #480).
+        else if(units && units->Access(0).IsValid() && units->GetOwner() == GetOwner())
         {
 			for(i = 0; i < units->Num(); i++) {
-				if(!units->Access(i).IsNoZoc()) {
+				if(units->Access(i).IsValid() && !units->Access(i).IsNoZoc()) {
 					updateZoc = false;
 					break;
 				}

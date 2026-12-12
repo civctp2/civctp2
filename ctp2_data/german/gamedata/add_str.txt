@@ -89,7 +89,7 @@ str_ldl_CityWinStatisticsTab "Status"
 #str_code_CityWinTotalHappinessFormat "Gesamt: %d"
 
 str_code_QueryRebuildCapitol "Wollen Sie wirklich ein neues Kapitol errichten?"
-str_code_QuerySwitchProduction "Switch production type? (City will lose %d%% stored production)"
+str_code_QuerySwitchProduction "Produktionsart wechseln? (Die Stadt verliert %d%% der angesammelten Produktion)"
 
 # Trade manager strings
 str_ldl_TradeManagerCities "Städte:"
@@ -211,7 +211,7 @@ str_ldl_RestartHotKey "Strg+z"
 
 str_ldl_NewGameHotKey "Strg+x"
 str_ldl_SoundHotKey "Strg+v"
-Str_ldl_MusicHotKey "Strg+m"
+str_ldl_MusicHotKey "Strg+m"
 str_ldl_LanguageHotKey "Ctrl+j"
 str_ldl_GraphicsHotKey "Strg+f"
 str_ldl_GameplayHotKey "Strg+p"
@@ -360,4 +360,3 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Ermöglicht das Zusammenstellen einer neuen
 CONTEXT_TILE_INFO "Karteninfo"
 
 str_ldl_EditQueueReallyDelete "Bauliste %s dauerhaft löschen?"
-

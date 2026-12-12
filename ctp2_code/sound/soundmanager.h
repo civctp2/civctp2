@@ -132,6 +132,7 @@ public:
 
 	const BOOL       IsAutoRepeat() const;
 	const BOOL       IsMusicEnabled() const;
+	bool             IsMusicPlaying() const;
 
 	const sint32     GetLastTrack() const;
 	void             SetLastTrack(const sint32 &track);

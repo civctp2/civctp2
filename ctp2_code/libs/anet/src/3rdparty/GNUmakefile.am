@@ -29,7 +29,8 @@ d3des/unpacked: d3des.zip d3des.const.patch
 	patch -p0 < $(word 2,$^)
 	touch $@
 
-md5/unpacked: md5.zip
+md5/unpacked: md5.zip md5.const.patch
 	$(UNZIP) -o -a $<
+	patch -p0 < $(word 2,$^)
 	touch $@
 

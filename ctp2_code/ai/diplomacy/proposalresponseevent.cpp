@@ -43,6 +43,7 @@
 #include "GameEventManager.h"
 #include "AICause.h"
 #include "Diplomat.h"
+#include "excesscitygift.h"     // excesscitygift_PlayerOverCityLimit
 #include "mapanalysis.h"
 #include "AgreementMatrix.h"
 #include "player.h"
@@ -670,7 +671,22 @@ STDEHANDLER(PeaceTreaty_ProposalResponseEvent)
 //		receiver_diplomat.GetRejectPriority( sender, sender_proposal.detail.first_type);
 
 	if (accept_priority <= 0)
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_NO_PRIORITY];
 		return GEV_HD_Continue;
+	}
+
+	// Outmatched in a war (the sender has at least 1.5 times its power, see
+	// Player::GetRelativeStrength): take peace even from an enemy it dislikes
+	// or distrusts, or that attacked it lately.
+	if (AgreementMatrix::s_agreements.HasAgreement(sender, receiver, PROPOSAL_TREATY_DECLARE_WAR) &&
+		g_player[receiver]->GetRelativeStrength(sender) <= DIPLOMATIC_STRENGTH_WEAK &&
+		!receiver_diplomat.DesireWarWith(sender))
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_ACCEPT_OUTMATCHED];
+		receiver_diplomat.ConsiderResponse(sender, RESPONSE_ACCEPT, accept_priority);
+		return GEV_HD_Continue;
+	}
 
 	if ((!receiver_diplomat.GetPersonality()->GetConquestAgressive() ||
 		 receiver_diplomat.GetPersonality()->GetDiscoveryDiplomatic()) &&
@@ -678,23 +694,41 @@ STDEHANDLER(PeaceTreaty_ProposalResponseEvent)
 	{
 
 		if (receiver_diplomat.TestEffectiveRegard(sender, COLDWAR_REGARD))
+		{
+			++Diplomat::s_peaceAnswers[Diplomat::PEACE_LOW_REGARD];
 			return GEV_HD_Continue;
+		}
 	}
 
 	else if (!receiver_diplomat.TestEffectiveRegard(sender, NEUTRAL_REGARD))
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_LOW_REGARD];
 		return GEV_HD_Continue;
+	}
 
 	if (receiver_diplomat.GetLastHotwarAttack(sender) < 10)
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_HOT_ATTACK];
 		return GEV_HD_Continue;
+	}
 
 	if (receiver_diplomat.GetLastColdwarAttack(sender) < 5)
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_COLD_ATTACK];
 		return GEV_HD_Continue;
+	}
 
 	if (receiver_diplomat.GetTrust(sender) < COLDWAR_REGARD)
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_LOW_TRUST];
 		return GEV_HD_Continue;
+	}
 
 	if (receiver_diplomat.DesireWarWith(sender))
+	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_DESIRE_WAR];
 		return GEV_HD_Continue;
+	}
 
 
 	if (receiver_diplomat.GetBorderIncursionBy(sender) &&
@@ -702,11 +736,13 @@ STDEHANDLER(PeaceTreaty_ProposalResponseEvent)
 	{
 		DiplomacyArg arg;
 		receiver_diplomat.ConsiderCounterResponse(sender, PROPOSAL_OFFER_WITHDRAW_TROOPS, arg, accept_priority, DIPLOMATIC_TONE_INDIGNANT);
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_INCURSION];
 
 		return GEV_HD_Continue;
 	}
 	else
 	{
+		++Diplomat::s_peaceAnswers[Diplomat::PEACE_ACCEPT];
 		receiver_diplomat.ConsiderResponse(sender, RESPONSE_ACCEPT, accept_priority);
 	}
 
@@ -739,7 +775,11 @@ STDEHANDLER(AcceptAlliance_ProposalResponseEvent)
 	if (accept_priority <= 0)
 		return GEV_HD_Continue;
 
-	if (!receiver_diplomat.TestEffectiveRegard(sender, ALLIED_REGARD))
+	if (!receiver_diplomat.TestEffectiveRegard(sender,
+	        !receiver_diplomat.SharesPowerThreat(sender) ? ALLIED_REGARD
+	        : receiver_diplomat.GetPowerThreat() >= 0.5 ? NEUTRAL_REGARD // shared runaway leader: allies of need,
+	        : receiver_diplomat.GetPowerThreat() >= 0.3 ? FRIEND_REGARD  // not of love
+	        : ALLIED_REGARD))
 		return GEV_HD_Continue;
 
 	if (receiver_diplomat.GetLastHotwarAttack(sender) < 25)
@@ -751,7 +791,13 @@ STDEHANDLER(AcceptAlliance_ProposalResponseEvent)
 	if (receiver_diplomat.GetBorderIncursionBy(sender))
 		return GEV_HD_Continue;
 
-	if (receiver_diplomat.GetTrust(sender) < FRIEND_REGARD)
+	// Facing a shared runaway leader (Diplomat::UpdatePowerBalance) a
+	// friendly enough partner is trusted sooner.
+	ai::Regard const min_trust =
+		(receiver_diplomat.SharesPowerThreat(sender) && receiver_diplomat.GetPowerThreat() >= 0.3)
+		? NEUTRAL_REGARD : FRIEND_REGARD;
+
+	if (receiver_diplomat.GetTrust(sender) < min_trust)
 		return GEV_HD_Continue;
 
 	if (!receiver_diplomat.CanFormAlliance(sender))
@@ -828,6 +874,16 @@ STDEHANDLER(AcceptGifts_ProposalResponseEvent)
 		receiver_diplomat.GetAcceptPriority( sender, sender_proposal.detail.first_type);
 
 	if (!ProposalAnalysis::IsSimpleGift( sender_proposal ))
+		return GEV_HD_Continue;
+
+	// A free city with no counter-request would otherwise be auto-accepted
+	// no matter how many cities the receiver already has; don't let an AI
+	// already over its own city limit happily take on even more.
+	if
+	  (
+	       sender_proposal.detail.first_type == PROPOSAL_OFFER_GIVE_CITY
+	    && excesscitygift_PlayerOverCityLimit(receiver)
+	  )
 		return GEV_HD_Continue;
 
 	receiver_diplomat.ConsiderResponse(sender, RESPONSE_ACCEPT, accept_priority);

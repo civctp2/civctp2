@@ -329,6 +329,8 @@ str_ldl_Music_Off				"Musica: no"
 str_ldl_Music_On				"Musica: sì"
 str_ldl_Show_City_Inflence_Off			"Nasconde influenza città"
 str_ldl_Show_City_Inflence_On			"Mostra influenza città"
+str_ldl_ShowMapEdge_Off			"Bordo mappa: no"
+str_ldl_ShowMapEdge_On			"Bordo mappa: sì"
 str_ldl_Auto_Tab_Select_Off			"Scelta automatica scheda: no"
 str_ldl_Auto_Tab_Select_On			"Scelta automatica scheda: sì"
 
@@ -378,8 +380,8 @@ str_ldl_Veter					"Veterano"
 str_ldl_Activ					"Difesa attiva" 
 str_ldl_Space					"Visuale spaziale sì/no"
 str_ldl_Tile					"Casella"
-str_ldl_Zoomin					"Zoom avanti"
-str_ldl_Zoomout					"Zoom indietro"
+str_ldl_ZoomIn					"Zoom avanti"
+str_ldl_ZoomOut					"Zoom indietro"
 str_ldl_Year					"Anno/turno"
 str_ldl_Public					"Conto Lavori pubblici"
 str_ldl_Savings					"Oro nei risparmi"
@@ -664,9 +666,9 @@ str_ldl_Cities					"Città"
 str_ldl_CITIES_COLON				"CITTÀ"
 str_ldl_City					"Città"
 str_ldl_City_Bonus_COLON			"Difesa città:"
-str_ldl_City_Air_Attack_Bonus_COLON		"City Air Attack:"
-str_ldl_City_Land_Attack_Bonus_COLON		"City Land Attack:"
-str_ldl_City_Sea_Attack_Bonus_COLON		"City Sea Attack:"
+str_ldl_City_Air_Attack_Bonus_COLON		"Attacco Aereo della Città:"
+str_ldl_City_Land_Attack_Bonus_COLON		"Attacco Terrestre della Città:"
+str_ldl_City_Sea_Attack_Bonus_COLON		"Attacco Navale della Città:"
 str_ldl_City_Builder				"Costruttore città"
 str_ldl_CITY_ESPIONAGE				"SPIONAGGIO CITTÀ"
 str_ldl_CITY_GOLD				"ORO CITTÀ"
@@ -1063,7 +1065,6 @@ str_ldl_SAVE_AS_TEMPLATE			"SALVA COME MODELLO"
 str_ldl_Save_COLON				"Salva:"
 str_ldl_SAVE_GAME				"SALVA PARTITA"
 str_ldl_SAVE_MAP				"SALVA MAPPA"
-str_ldl_SAVE_SCENARIO				"SALVA SCENARIO"
 str_ldl_Saved_Games				"Partite salvate"
 str_ldl_Saved_Maps				"Mappe salvate"
 str_ldl_Saved_Profiles_COLON			"Profili salvati:"
@@ -2423,8 +2424,8 @@ str_ldl_TradeSellingToCity			"A questa città"
 str_ldl_CaravansAvailable			"Carovane disponibili:"
 str_ldl_CaravansInUse				"Carovane attive:"
 str_ldl_TotalTradeProfit			"Profitto totale:"
-str_ldl_TotalPiracyLoss				"Expected Piracy Loss:"
-str_ldl_TotalTransitProfit			"Total Transit Profit:"
+str_ldl_TotalPiracyLoss				"Perdita di Pirateria Prevista:"
+str_ldl_TotalTransitProfit			"Profitto di Transito Totale:"
 str_ldl_TotalTradeRoutes			"Totale rotte:"
 
 str_ldl_TradeTitle				"G E S T I O N E  C O M M E R C I A L E"
@@ -2792,6 +2793,7 @@ str_ldl_DipDetails_Priveledged			"*Informazioni confidenziali*"
 str_ldl_DipDetails_EmpireSize			"Dimensioni impero: {player[0].cities}"
 str_ldl_DipDetails_Population			"Popolazione: %i"
 str_ldl_DipDetails_Pollution			"Inquinamento: %i"
+str_ldl_DipAgreementTurnsLeft			"(%i turni rimanenti)"
 str_ldl_DipDetails_Capital			"Capitale: {player[0].capital}"
 str_ldl_DipDetails_LargestCity			"Maggiore città: {player[0].largestcity}"
 str_ldl_DipDetails_GovType			"Tipo di governo: {player[0].govttype}"
@@ -3084,6 +3086,12 @@ str_profile_UseAttackMessages                   "<OBS>"
 str_profile_MoveHoldTime                        "<OBS>"
 str_profile_BattleSpeed                         "Velocità battaglia in visuale comb."
 str_profile_ScrollDelay                         "Ritardo scorrimento mouse"
+str_profile_EdgeScroll                          "Scorri mappa ai bordi dello schermo"
+str_profile_WASDScroll                          "Tasti W/A/S/D scorrono la mappa"  # Replaces their keymap functions without Shift
+str_profile_DragScroll                          "Trascina con tasto centrale scorre mappa"
+str_profile_WheelZoom                           "Rotella mouse zooma la mappa"
+str_profile_RightClickMove                      "Clic destro muove l'armata selezionata"
+str_profile_MapFullResolution                   "Disegna mappa a piena risoluzione schermo"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "Attivazione automatica pannello di controllo"
 str_profile_AutoRenameCities                    "Consent rinomina automatica durante creazione città"
 str_profile_AutoOpenCityWindow                  "Gestione produzione durante creazione città"
@@ -3106,20 +3114,20 @@ str_profile_CivFlags                            "Show Civilization Unit flags"
 str_profile_NoAIProductionDeficit               "AI No Production Deficit"
 str_profile_NoAIGoldDeficit                     "No negative Gold for AI Cities"                # AI cities don't go negative in gold
 str_profile_AICityDefenderBonus                 "AI City Defense bonus"                         # AI population adds to city defenses
-str_profile_BarbarianCities                     "Entrenched Barbarians settle cities"           # Entrenched barbarians create a city
-str_profile_SectarianHappiness                  "Conflicting citystyle unhappiness"             # Conflicting religious, citystyles and city govts cause unhappiness
-str_profile_RevoltCasualties                    "Revolting Cities lose Population"              # Revolting city loses 1/3 of population
-str_profile_RevoltInsurgents                    "Revolting cities create barbarians"            # Revolting city creates barbarians
-str_profile_BarbarianCamps                      "Entrenched Barbarians create Tile Imps"        # Entrenched barbarians create an imp
-str_profile_BarbarianSpawnsBarbarian            "Entrenched Barbarians spawn Barbarians"        # Entrenched barbs create more barbs
+str_profile_BarbarianCities                     "I Barbari asserragliati fondano città"           # Entrenched barbarians create a city
+str_profile_SectarianHappiness                  "Infelicità per stili cittadini in conflitto"             # Conflicting religious, citystyles and city govts cause unhappiness
+str_profile_RevoltCasualties                    "Le città in rivolta perdono popolazione"              # Revolting city loses 1/3 of population
+str_profile_RevoltInsurgents                    "Le città in rivolta creano barbari"            # Revolting city creates barbarians
+str_profile_BarbarianCamps                      "I Barbari asserragliati creano miglioramenti"        # Entrenched barbarians create an imp
+str_profile_BarbarianSpawnsBarbarian            "I Barbari asserragliati generano altri Barbari"        # Entrenched barbs create more barbs
 str_profile_AINoSinking                         "AI ships don't sink"                           # AI ships don't sink
 str_profile_AINoCityLimit                       "AI No City LImit"                              # AI not affected by city limit
-str_profile_GoldPerUnitSupport                  "1 Gold Per Unit Cost"                          # All pay thins int times unit support calculation
-str_profile_GoldPerCity                         "2 Gold Per City x City Limit"                  # Everyone pays gold amount per city
+str_profile_GoldPerUnitSupport                  "1 Oro per il mantenimento di ogni unità"                          # All pay thins int times unit support calculation
+str_profile_GoldPerCity                         "2 Oro per Città x Limite Città"                  # Everyone pays gold amount per city
 str_profile_AINoShieldHunger                    "AI doesn't pay Shield Hunger"                  # AI doesn't pay shield hunger (gets lots of units)
 str_profile_AINoGoldHunger                      "AI doesn't pay Unit Gold"                      # AI doesnt pay unit gold hunger
-str_profile_AIFreeUpgrade                       "AI Free Upgrades"                              # AI doesn't pay goldfor upgrades
-str_profile_AIMilitiaUnit                       "AI Free Militia Unit"                          # If city is empty at turn start AI gets cheapest unit
+str_profile_AIFreeUpgrade                       "L'IA non paga i potenziamenti"                              # AI doesn't pay goldfor upgrades
+str_profile_AIMilitiaUnit                       "Milizia gratuita per l'IA"                          # If city is empty at turn start AI gets cheapest unit
 str_profile_OneCityChallenge                    "One City Challenge"                            # One city challenge
 str_profile_CityCaptureOptions                  "City Capture Options"                          # Captured city options
 str_profile_DebugCityAstar                      "Debug road build path"
@@ -3158,6 +3166,8 @@ str_ldl_Windowed_Mode_Off			"Play in Fullscreen Mode"
 str_ldl_Windowed_Mode_On			"Play in Windowed Mode"
 str_ldl_Run_In_Background_Off		"Game stops in background"
 str_ldl_Run_In_Background_On		"Game runs in background"
+str_ldl_Play_Intro_Movie_Off		"Video introduttivo: no"
+str_ldl_Play_Intro_Movie_On		"Video introduttivo: sì"
 
 str_tbl_ldl_AlienLife_Off				"Win without the Gaia Controller"
 str_tbl_ldl_AlienLife_On				"Win with the Gaia Controller"

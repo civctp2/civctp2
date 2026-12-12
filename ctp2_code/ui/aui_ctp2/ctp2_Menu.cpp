@@ -1,5 +1,6 @@
 #include "c3.h"
 #include "ctp2_Menu.h"
+#include "ctp2_MenuButton.h"
 #include "aui_ldl.h"
 #include "ctp2_Window.h"
 #include "ctp2_listbox.h"
@@ -64,6 +65,7 @@ protected:
 
 ctp2_Menu::~ctp2_Menu()
 {
+	m_owner = NULL;   // the button may be going away too
 	Close();
 
 	if(m_window) {
@@ -94,6 +96,7 @@ ctp2_Menu::SetCallback(CTP2MenuCallback *callback)
 
 void ctp2_Menu::Init(const MBCHAR *block, bool atMouse, CTP2MenuCallback *callback)
 {
+	m_owner = NULL;
 	m_window = NULL;
 	m_list = NULL;
 	m_items = new PointerList<Item>;
@@ -363,6 +366,11 @@ void ctp2_Menu::Open()
 	m_window->ResetCurrentMouseState();
 }
 
+bool ctp2_Menu::IsOpen() const
+{
+	return m_window && g_c3ui && g_c3ui->GetWindow(m_window->Id()) != NULL;
+}
+
 void ctp2_Menu::Close()
 {
 	if(!m_window) {
@@ -370,6 +378,11 @@ void ctp2_Menu::Close()
 	}
 
 	g_c3ui->RemoveWindow(m_window->Id());
+
+	if (m_owner)
+	{
+		m_owner->Release();
+	}
 }
 
 void ctp2_Menu::Move(sint32 x, sint32 y)
@@ -469,6 +482,20 @@ void ctp2_Menu::WeaklyModalCancel(aui_MouseEvent *event, ctp2_Window *window, Co
 			   (event->position.y <= menu->m_siblingArea->Y() + menu->m_siblingArea->Height())) {
 				passEventOn = true;
 			}
+		}
+
+		// A click outside the dropdown (including on another menu bar
+		// button) reaches here before the button's own press handler, so
+		// this - not just the same-button-again path in ButtonCallback -
+		// is where an open menu usually closes. Release the owning button
+		// here too, same as Close() does, but without Close()'s immediate
+		// RemoveWindow: the window's own MouseLGrabOutside already queued
+		// that, deferred past this click's dispatch so a click on another
+		// menu button can still reach it afterwards; removing it here as
+		// well, synchronously, would pre-empt that and swallow the click.
+		if(menu->m_owner) {
+			menu->m_owner->Release();
+			menu->m_owner = NULL;
 		}
 
 		if(menu->m_callback) {

@@ -851,6 +851,7 @@ public:
 	void   BuildWonder(Unit city, sint32 wonder);
 	void   AddWonder(sint32 wonder, Unit &city);
 	void   RemoveWonder(sint32 wonder, bool destroyed);
+	void   GiveActualBuildingEverywhereWonders(Unit &city);
 	bool   HasWonder(sint32 wonder) const;
 	uint64 GetBuiltWonders();
 	uint64 GetWonderBuildings();
@@ -890,6 +891,7 @@ public:
 
 	ATTITUDE_TYPE GetAttitude(PLAYER_INDEX player) const ;
 	void SetAttitude(PLAYER_INDEX player, ATTITUDE_TYPE attitude) ;
+	double GetDiplomaticPower() const;
 	DIPLOMATIC_STRENGTH GetRelativeStrength(PLAYER_INDEX him) const;
 
 	sint32 GetKnowledgeStrength() const;

@@ -109,6 +109,16 @@ void MusicTrackListCallback( aui_Control *control, uint32 action, uint32 data, C
 
 	s_trackNum = item->GetTrackNum();
 
+	// Play the chosen track straight away, instead of only after the music
+	// screen is accepted.
+	if (g_soundManager)
+	{
+		g_soundManager->SetMusicStyle(MUSICSTYLE_USER);
+		g_soundManager->SetLastTrack(0);
+		g_soundManager->SetUserTrack(s_trackNum);
+		g_soundManager->StartMusic();
+		g_musicTrackChosen = TRUE;
+	}
 }
 
 

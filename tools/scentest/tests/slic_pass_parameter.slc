@@ -1,0 +1,50 @@
+// A script function passes its own parameters on to another script function.
+// Before the fix the called function read the parameter through its own
+// argument list, found the parameter again and recursed until the game
+// crashed.
+
+int_t TOTAL;
+int_t OWNER;
+
+void_f AddInner(int_t round, int_t p)
+{
+	TOTAL = TOTAL + round * 10 + p;
+}
+
+void_f AddOuter(int_t r, int_t q)
+{
+	AddInner(r, q);
+}
+
+void_f NoteOwner(unit_t u)
+{
+	OWNER = u.owner;
+}
+
+void_f PassUnit(unit_t settler)
+{
+	NoteOwner(settler);
+}
+
+void_f TestSetup()
+{
+	TOTAL = 0;
+	OWNER = -1;
+}
+
+void_f TestTurn(int_t round)
+{
+	int_t p;
+	unit_t settler;
+
+	for (p = 1; p < 3; p = p + 1) {
+		AddOuter(round, p);
+	}
+	if (round == 2) {
+		TestCheck(TOTAL == 66, "an int parameter passed on twice: total %d (66 expected)", TOTAL);
+		GetUnitByIndex(1, 0, settler);
+		PassUnit(settler);
+		TestCheck(OWNER == 1, "a unit parameter passed on: owner %d (1 expected)", OWNER);
+		TestFinish();
+	}
+}

@@ -867,7 +867,7 @@ void TiledMap::DrawPath(Path *path)
 
 		RECT rect = {x-2, y-2, x+2, y+2};
 
-		primitives_PaintRect16(g_background->TheSurface(), &rect, 0xFFFF);
+		primitives_PaintRect16(GetMixSurface(), &rect, 0xFFFF);
 
 		AddDirtyRectToMix(rect);
 	}
@@ -1357,7 +1357,7 @@ sint32 TiledMap::DrawBlendedOverlay(aui_Surface *surface, Pixel16 *data, sint32 
 	Pixel16 * table         = data;
 	Pixel16 * dataStart     = table + (end - start + 1);
 
-	for (sint32 j=start; j<end; j++)
+	for (sint32 j=start; j<=end; j++)
     {
 		if ((sint16)table[j-start] == -1) continue;
 
@@ -1540,7 +1540,7 @@ sint32 TiledMap::DrawBlendedOverlayIntoMix(Pixel16 *data, sint32 x, sint32 y, Pi
 	Pixel16 * table         = data;
 	Pixel16 * dataStart     = table + (end - start + 1);
 
-	for (sint32 j = start; j < end; j++)
+	for (sint32 j = start; j <= end; j++)
     {
 		if ((sint16)table[j-start] == -1) continue;
 
@@ -1685,7 +1685,7 @@ sint32 TiledMap::DrawDitheredOverlayIntoMix(Pixel16 *data, sint32 x, sint32 y, B
 	Pixel16 * table         = data;
 	Pixel16 * dataStart     = table + (end - start + 1);
 
-	for (sint32 j = start; j < end; j++)
+	for (sint32 j = start; j <= end; j++)
     {
 		if ((sint16)table[j-start] == -1) continue;
 
@@ -1859,7 +1859,7 @@ sint32 TiledMap::DrawDitheredOverlay(aui_Surface *surface, Pixel16 *data, sint32
 	Pixel16 * table         = data;
 	Pixel16 * dataStart     = table + (end - start + 1);
 
-	for (sint32 j = start; j < end; j++)
+	for (sint32 j = start; j <= end; j++)
     {
 		if ((sint16)table[j-start] == -1) continue;
 

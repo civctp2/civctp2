@@ -108,7 +108,17 @@ TradeRouteData::TradeRouteData
 			 sPos.x, sPos.y, dPos.x, dPos.y));
 
 	m_valid = GeneratePath(); // determins cost of trade-units
-	m_transportCost = tradeutil_GetTradeDistance(m_sourceCity, m_destinationCity); // overwrite transport cost from GeneratePath with that from tradeutil_GetTradeDistance to conform with all other cost estimations before creation, namely in governor.cpp (AI) and trademanager (human), which use tradeutil_GetTradeDistance due to significant speed-up
+#if !defined(USE_PRECISETRADEROUTECALC)
+	// Overwrite the transport cost GeneratePath just computed with the cheap estimate
+	// tradeutil_GetTradeDistance actually used to decide whether to create this route
+	// (governor.cpp's AI candidate scanning / trademanager's human equivalent both use
+	// the cheap estimate when this isn't defined) - so GetCost() keeps reporting the
+	// same cost basis the route was selected/compared on, not a different (precise) one.
+	m_transportCost = tradeutil_GetTradeDistance(m_sourceCity, m_destinationCity, m_payingFor);
+#endif // not USE_PRECISETRADEROUTECALC - GeneratePath's own precise, m_payingFor-pathed
+       // cost (not necessarily the source's own - see TradeOfferData.cpp's deal routes)
+       // already matches what tradeutil_GetTradeDistance(..., m_payingFor) would now
+       // compute, so recomputing it here would just be a second, identical A* search
 
 	AddSeenByBit(owner); // route seen by owner in any case, currently paying_for == owner see https://github.com/civctp2/civctp2/blob/67954be9d07cfe5944dec129d0a5f21114a9682b/ctp2_code/gs/gameobj/Player.cpp#L3071
 	AddSeenByBit(m_destinationCity->GetOwner()); // route seen by receiver in any case, currently paying_for != m_destinationCity->GetOwner() see https://github.com/civctp2/civctp2/blob/67954be9d07cfe5944dec129d0a5f21114a9682b/ctp2_code/gs/gameobj/Player.cpp#L3071
@@ -683,12 +693,44 @@ sint32 TradeRouteData::GetValue() const
 	return tradeutil_GetTradeValue(m_owner, m_destinationCity, m_sourceResource);
 }
 
+// Index of the tile on the route's path, counted from the source; the path's
+// length if the tile is not on the path.
+sint32 TradeRouteData::GetPathIndex(const MapPoint &pos) const
+{
+	for (sint32 i = 0; i < m_path.Num(); i++)
+	{
+		if (m_path[i] == pos)
+			return i;
+	}
+
+	return m_path.Num();
+}
+
 void TradeRouteData::SetPiratingArmy(Army &a)
 {
-	if(m_isActive)
-		m_piratingArmy = a;
-	else
+	if(!m_isActive)
+	{
 		m_piratingArmy = 0; // deactivated route cannot be pirated
+		return;
+	}
+
+	// Several armies may pirate the route in the same turn. The route keeps
+	// one pirate, who collects the booty at the start of its turn; if each
+	// pirate order replaced the pirate, pirates that order again each turn
+	// took the route from each other and nobody got the booty, nor was the
+	// route's owner told (GitHub #117). The pirate closest to the route's
+	// source along the route keeps it.
+	if (a.IsValid() && m_piratingArmy.IsValid() && m_piratingArmy.m_id != a.m_id)
+	{
+		MapPoint piratePos;
+		MapPoint newPos;
+		m_piratingArmy.GetPos(piratePos);
+		a.GetPos(newPos);
+		if (GetPathIndex(piratePos) <= GetPathIndex(newPos))
+			return;
+	}
+
+	m_piratingArmy = a;
 }
 
 Army TradeRouteData::GetPiratingArmy()

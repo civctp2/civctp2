@@ -1064,14 +1064,22 @@ Unit Player::InsertUnitReference(const Unit &u,  const CAUSE_NEW_ARMY cause,
 	// ORIGINAL (Vandals) owner's list. CityData::CleanupUprising also calls
 	// this on the NEW civilisation's Player when a slave revolt actually
 	// forms a new civ, and that player's m_all_units has never seen this
-	// unit before. Comparing against the unit's current owner tells apart
-	// "this is the same list it was already inserted into" (skip, avoid a
-	// duplicate) from "this is a different player's list" (insert for real -
-	// otherwise the unit ends up in no player's m_all_units at all once
-	// UnitData::ResetUnitOwner() removes it from the old owner's list, while
-	// still being reachable via its Army/City, leaving stale vision-added
-	// state that nothing ever cleans up).
-	if(cause != CAUSE_NEW_ARMY_UPRISING || u.GetOwner() != m_owner)
+	// unit before - inserting unconditionally would double it up in the
+	// original owner's own list (it's the exact same Player object when
+	// si == m_owner can't happen here, but CleanupUprising's sa[i] loop
+	// calls this before sa[i].ResetUnitOwner() runs, so u.GetOwner() still
+	// reads the pre-transfer owner at that point).
+	//
+	// A second caller reaches the same ambiguity the other way around:
+	// UnitData::ResetUnitOwner() (CleanupUprising's *leftover*-unit loop,
+	// for units standing on the tile that aren't part of the slave army)
+	// sets m_owner = new_owner before calling this - so by the time this
+	// runs, u.GetOwner() already equals new_owner, same as this player's
+	// own m_owner, every time, no matter whether the unit was actually
+	// ever inserted here. Comparing owners can't tell the two callers'
+	// "already inserted"/"not yet inserted" cases apart - test the actual
+	// list instead:
+	if(!m_all_units->IsPresent(u))
 	    m_all_units->Insert(u);
 
 	if(cause != CAUSE_NEW_ARMY_NETWORK) {
@@ -1506,6 +1514,12 @@ bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 {
 	m_all_cities->Insert(u);
 
+	// Covers every way a city can join this player - settling, conquest,
+	// and diplomacy all route through here - so an ActualBuildingEverywhere
+	// wonder built before this city existed under this owner still reaches
+	// it. See GiveActualBuildingEverywhereWonders's own comment.
+	GiveActualBuildingEverywhereWonders(u);
+
 	u.CalcHappiness(true);
 
 	MapPoint pos;
@@ -1587,6 +1601,20 @@ bool Player::RemoveCityReferenceFromPlayer(const Unit &killme,  CAUSE_REMOVE_CIT
 
 	if(g_isCheatModeOn && m_all_cities->Num() < 1)
 	{
+		m_first_city = TRUE;
+	}
+
+	// A captured city of 1 pop loses its last pop and is destroyed right
+	// away (CAPTURE_KILL_POP_CHANCE). If it was the first city of a
+	// civilisation without cities (it has not settled yet), the civilisation
+	// has still not had a city of its own: it stays in the game with its
+	// settlers and units instead of being out like one that lost its cities.
+	if (m_all_cities->Num() < 1
+	 &&  m_maxCityCount <= 1
+	 &&  cause == CAUSE_REMOVE_CITY_NO_PEOPLE
+	 &&  killme.IsValid()
+	 &&  killme.CD()->CapturedThisTurn()
+	){
 		m_first_city = TRUE;
 	}
 
@@ -3273,8 +3301,29 @@ void Player::KillATrader()
 		return;
 
 	Assert(m_traderUnits->Num() > 0);
-	if(m_traderUnits->Num() > 0) {
-	    m_traderUnits->Access(0).Kill(CAUSE_REMOVE_ARMY_TRADE, -1); // remove one caravan (trade unit)
+
+	// Remove the trader unit with the fewest transport points among those
+	// the routes left do not need. The first unit could be a Freight
+	// Transport (3 points) while the cancelled route freed only one point:
+	// the routes left then used more points than the player had, and later
+	// cancelled routes found no trader unit to remove (GitHub #453). If
+	// every unit is needed, none is lost.
+	sint32 const unused = m_tradeTransportPoints - m_usedTradeTransportPoints;
+	sint32 best = -1;
+	sint32 bestPoints = 0;
+	for (sint32 i = 0; i < m_traderUnits->Num(); i++)
+	{
+		sint32 const points = static_cast<sint32>(m_traderUnits->Access(i).GetDBRec()->GetMaxMovePoints());
+		if (points <= unused && (best < 0 || points < bestPoints))
+		{
+			best = i;
+			bestPoints = points;
+		}
+	}
+
+	if (best >= 0)
+	{
+		m_traderUnits->Access(best).Kill(CAUSE_REMOVE_ARMY_TRADE, -1); // remove one caravan (trade unit)
 	}
 }
 
@@ -5906,6 +5955,27 @@ void Player::AddWonder(sint32 wonder, Unit &city)
 	//end EMOD
 }
 
+// AddWonder's own ActualBuildingEverywhere loop only reaches cities this
+// player already owns at the moment the wonder completes - a city founded,
+// conquered, or acquired by diplomacy afterwards never gets the building.
+// Called from AddCityReferenceToPlayer, the single choke point all of those
+// paths route a new city through, so it only needs to run once per city,
+// not once per wonder-completion path.
+void Player::GiveActualBuildingEverywhereWonders(Unit &city)
+{
+	for(sint32 w = 0; w < 64; w++) {
+		if(!(m_builtWonders & ((uint64)1 << w)))
+			continue;
+
+		sint32 buildingIndex;
+		if(wonderutil_Get(w, m_owner)->GetActualBuildingEverywhereIndex(buildingIndex) &&
+		   !city.GetData()->GetCityData()->HasBuilding(buildingIndex))
+		{
+			city.GetData()->GetCityData()->AddImprovement(buildingIndex);
+		}
+	}
+}
+
 void Player::RemoveWonder(sint32 which, bool destroyed)
 {
 	m_builtWonders &= ~((uint64)1 << which);
@@ -7355,6 +7425,32 @@ void Player::SetAttitude(PLAYER_INDEX player, ATTITUDE_TYPE attitude)
 #endif
 }
 
+//----------------------------------------------------------------------------
+//
+// Name       : Player::GetDiplomaticPower
+//
+// Description: The player's power as diplomacy sees it: what its units,
+//              buildings and wonders cost, its production and its gold
+//              income, as recorded at the start of its last turn.
+//
+// Remark(s)  : GetRelativeStrength compares two players with it, and the AI
+//              uses it for the balance of power (Diplomat::UpdatePowerBalance).
+//
+//----------------------------------------------------------------------------
+double Player::GetDiplomaticPower() const
+{
+	if (!m_strengths) return 0.0;
+
+	const sint32 turn = -1;
+	double power = 0.0;
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_UNITS,      turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_GOLD,       turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_BUILDINGS,  turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_WONDERS,    turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_PRODUCTION, turn);
+	return power;
+}
+
 DIPLOMATIC_STRENGTH Player::GetRelativeStrength(PLAYER_INDEX him) const
 {
 	if(!g_player[him])
@@ -7362,20 +7458,8 @@ DIPLOMATIC_STRENGTH Player::GetRelativeStrength(PLAYER_INDEX him) const
 		return DIPLOMATIC_STRENGTH_VERY_STRONG;
 	}
 
-	double my_str =0.0;
-	const sint32 turn   = -1;
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_UNITS,      turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_GOLD,       turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_BUILDINGS,  turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_WONDERS,    turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_PRODUCTION, turn);
-
-	double his_str = 0.0;
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_UNITS,      turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_GOLD,       turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_BUILDINGS,  turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_WONDERS,    turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_PRODUCTION, turn);
+	double const my_str  = GetDiplomaticPower();
+	double const his_str = g_player[him]->GetDiplomaticPower();
 
 	if ((2.0 * my_str) < his_str)
 	{
@@ -9716,22 +9800,34 @@ MapPoint Player::CalcEmpireCenter() const
 		}
 	}
 
-	sint32 cityNum = 1;
-
 	MapPoint empireCenter = m_all_cities->Get(0)->GetPos();
 
+	// A running, unweighted average of the cities' positions, moving
+	// 1/cityNum of the way toward each next city in turn - straight-line,
+	// not an actual pathable route: every caller of GetEmpireCenter()
+	// (GetNearestForeigner, Goal.cpp, GaiaController) only ever compares
+	// against it with MapPoint::GetSquaredDistance, so the extra precision
+	// of a real, terrain-aware path (the previous implementation ran a
+	// CityAstar search per city) bought nothing here.
 	for(sint32 i = 1; i < m_all_cities->Num(); ++i)
 	{
-		cityNum++;
+		sint32 const cityNum = i + 1;
+		MapPoint const dest  = m_all_cities->Get(i)->GetPos();
 
-		float costs = 0.0f;
-		Path path;
-
-		if(g_city_astar.FindSimpleDistancePath(empireCenter, m_all_cities->Get(i)->GetPos(), m_owner, path, costs))
+		MapPointData diff = empireCenter.NormalizedSubtract(dest);
+		diff.x = static_cast<sint16>(diff.x / cityNum);
+		diff.y = static_cast<sint16>(diff.y / cityNum);
+		if ((diff.x + diff.y) & 1)
 		{
-			path.RestoreIndexAndCurrentPos(path.Num() / cityNum);
-			path.GetCurrentPoint(empireCenter);
+			// OrthogonalPoint coordinates need an even x + y (see
+			// OrthogonalPoint::IsValid) - empireCenter's own x + y already
+			// is, so nudge the step to keep the sum even after adding it.
+			++diff.x;
 		}
+
+		OrthogonalPoint movedCenter(empireCenter);
+		movedCenter.Move(diff);
+		empireCenter = movedCenter.GetRC();
 	}
 
 	return empireCenter;

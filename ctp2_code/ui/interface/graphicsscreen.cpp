@@ -52,6 +52,7 @@ static aui_Switch	*s_walk						= NULL,
 
 					*s_cityInfluence			= NULL,
 					*s_grid						= NULL,
+					*s_showMapEdge				= NULL,
 
 					*s_civflags					= NULL,
 					*s_smooth					= NULL,
@@ -59,6 +60,7 @@ static aui_Switch	*s_walk						= NULL,
 					*s_goodAnims				= NULL,
 					*s_runInBackground			= NULL,
 					*s_cityProd					= NULL,
+					*s_playIntroMovie			= NULL,
 #if defined(__AUI_USE_SDL__)
 					*s_windowedMode				= NULL,
 #endif
@@ -67,6 +69,7 @@ static aui_Switch	*s_walk						= NULL,
 static BOOL			s_gridToggled				= FALSE;
 static BOOL			s_cityInfluenceToggled		= FALSE;
 static BOOL			s_politicalBordersToggled	= FALSE;
+static BOOL			s_showMapEdgeToggled		= FALSE;
 static BOOL			s_armyNamesToggled			= FALSE;
 static BOOL			s_civflagsToggled			= FALSE;
 static BOOL			s_smoothToggled				= FALSE;
@@ -86,6 +89,7 @@ enum
 
 	GS_CITYINFLUENCE,
 	GS_GRID,
+	GS_SHOWMAPEDGE,
 	GS_ARMYNAMES,
 	GS_CIVFLAGS,
 	GS_SMOOTH,
@@ -93,6 +97,7 @@ enum
 	GS_CITYPROD,
 	GS_WINDOWEDMODE,
 	GS_RUNINBACKGROUNT,
+	GS_PLAYINTROMOVIE,
 
 	GS_TOTAL
 };
@@ -110,6 +115,7 @@ static uint32 check[] =
 
 	GS_CITYINFLUENCE,
 	GS_GRID,
+	GS_SHOWMAPEDGE,
 
 	GS_ARMYNAMES,
 	GS_CIVFLAGS,
@@ -118,6 +124,7 @@ static uint32 check[] =
 	GS_CITYPROD,
 	GS_WINDOWEDMODE,
 	GS_RUNINBACKGROUNT,
+	GS_PLAYINTROMOVIE,
 
 	GS_TOTAL
 };
@@ -184,9 +191,11 @@ void graphicsscreen_initializeValues()
 	s_smooth          ->SetState(g_theProfileDB->IsSmoothBorders());
 	s_goodAnims       ->SetState(g_theProfileDB->IsGoodAnim());
 	s_cityInfluence   ->SetState(g_theProfileDB->IsShowCityInfluence());
+	s_showMapEdge     ->SetState(g_theProfileDB->IsShowMapEdge());
 	s_runInBackground ->SetState(g_theProfileDB->IsRunInBackground());
 	s_grid            ->SetState(g_isGridOn);
 	s_cityProd        ->SetState(g_theProfileDB->IsShowCityProduction());
+	s_playIntroMovie  ->SetState(g_theProfileDB->IsPlayIntroMovie());
 #if defined(__AUI_USE_SDL__)
 	s_windowedMode    ->SetState(g_theProfileDB->IsWindowedMode());
 #endif
@@ -229,6 +238,7 @@ AUI_ERRCODE graphicsscreen_Initialize( void )
 	s_gridToggled = FALSE;
 	s_cityInfluenceToggled = FALSE;
 	s_politicalBordersToggled = FALSE;
+	s_showMapEdgeToggled = FALSE;
 
 	if ( s_graphicsWindow ) return AUI_ERRCODE_OK;
 
@@ -255,6 +265,7 @@ AUI_ERRCODE graphicsscreen_Initialize( void )
 	s_tradeRoutes      = spNew_aui_Switch  (&errcode, windowBlock, "TradeRoutesButton",      graphicsscreen_checkPress, &check[GS_TRADEROUTES]);
 	s_cityInfluence    = spNew_aui_Switch  (&errcode, windowBlock, "CityInflenceButton",     graphicsscreen_checkPress, &check[GS_CITYINFLUENCE]);
 	s_grid             = spNew_aui_Switch  (&errcode, windowBlock, "GridButton",             graphicsscreen_checkPress, &check[GS_GRID]);
+	s_showMapEdge      = spNew_aui_Switch  (&errcode, windowBlock, "ShowMapEdgeButton",      graphicsscreen_checkPress, &check[GS_SHOWMAPEDGE]);
 	s_armyNames        = spNew_aui_Switch  (&errcode, windowBlock, "ArmyNamesButton",        graphicsscreen_checkPress, &check[GS_ARMYNAMES]);
 	s_civflags         = spNew_aui_Switch  (&errcode, windowBlock, "CivFlagButton",          graphicsscreen_checkPress, &check[GS_CIVFLAGS]);
 
@@ -264,6 +275,7 @@ AUI_ERRCODE graphicsscreen_Initialize( void )
 	s_goodAnims        = spNew_aui_Switch  (&errcode, windowBlock, "GoodsButton",            graphicsscreen_checkPress, &check[GS_GOODANIMS]);
 	s_runInBackground  = spNew_aui_Switch  (&errcode, windowBlock, "RunInBackgroundButton",  graphicsscreen_checkPress, &check[GS_RUNINBACKGROUNT]);
 	s_cityProd         = spNew_aui_Switch  (&errcode, windowBlock, "ShowCityProdButton",     graphicsscreen_checkPress, &check[GS_CITYPROD]);
+	s_playIntroMovie   = spNew_aui_Switch  (&errcode, windowBlock, "PlayIntroMovieButton",   graphicsscreen_checkPress, &check[GS_PLAYINTROMOVIE]);
 #if defined(__AUI_USE_SDL__)
 	s_windowedMode     = spNew_aui_Switch  (&errcode, windowBlock, "WindowedModeButton",     graphicsscreen_checkPress, &check[GS_WINDOWEDMODE]);
 #endif
@@ -300,6 +312,7 @@ void graphicsscreen_Cleanup()
 	mycleanup(s_wonder);
 	mycleanup(s_cityInfluence);
 	mycleanup(s_grid);
+	mycleanup(s_showMapEdge);
 	mycleanup(s_politicalBorders);
 	mycleanup(s_tradeRoutes);
 	mycleanup(s_resScreenButton);
@@ -314,6 +327,7 @@ void graphicsscreen_Cleanup()
 	mycleanup(s_goodAnims);
 	mycleanup(s_runInBackground);
 	mycleanup(s_cityProd);
+	mycleanup(s_playIntroMovie);
 #if defined(__AUI_USE_SDL__)
 	mycleanup(s_windowedMode);
 #endif
@@ -338,7 +352,7 @@ void graphicsscreen_exitPress(aui_Control *control, uint32 action, uint32 data, 
 				g_tiledMap->InvalidateMap();
 			}
 		}
-		if (s_cityInfluenceToggled || s_politicalBordersToggled) {
+		if (s_cityInfluenceToggled || s_politicalBordersToggled || s_showMapEdgeToggled) {
 			if (g_tiledMap) {
 				g_tiledMap->Refresh();
 				g_tiledMap->InvalidateMap();
@@ -401,6 +415,10 @@ void graphicsscreen_checkPress(aui_Control *control, uint32 action, uint32 data,
 		g_isGridOn = !state;
 		s_gridToggled = TRUE;
 		break;
+	case GS_SHOWMAPEDGE:
+		func = &ProfileDB::SetShowMapEdge;
+		s_showMapEdgeToggled = TRUE;
+		break;
 	case GS_ARMYNAMES:
 		func = &ProfileDB::SetShowArmyNames;
 		break;
@@ -419,6 +437,10 @@ void graphicsscreen_checkPress(aui_Control *control, uint32 action, uint32 data,
 		break;
 	case GS_CITYPROD:
 		func = &ProfileDB::SetShowCityProduction;
+		break;
+	case GS_PLAYINTROMOVIE:
+		// Saved when the window closes; read at the next start
+		func = &ProfileDB::SetPlayIntroMovie;
 		break;
 #if defined(__AUI_USE_SDL__)
 	case GS_WINDOWEDMODE:

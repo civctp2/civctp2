@@ -251,6 +251,7 @@
 #include "StrategyRecord.h"
 #include "StrDB.h"
 #include <string>                       // std::string
+#include <vector>                       // std::vector
 #include "thronedb.h"                   // g_theThroneDB
 #include "TerrainImprovementRecord.h"
 #include "TerrainRecord.h"
@@ -379,6 +380,8 @@ extern MBCHAR g_diplomacy_threat_filename[_MAX_PATH];
 ProjectFile *g_GreatLibPF = NULL;
 ProjectFile *g_ImageMapPF = NULL;
 ProjectFile *g_SoundPF = NULL;
+/// Image packs replaced by InitializeImageMaps, kept mapped for cached images
+static std::vector<ProjectFile *> s_RetiredImageMaps;
 
 sint32 g_logCrashes = 1;
 
@@ -591,7 +594,11 @@ void CivApp::InitializeAppUI(void)
 	NETFunc::s_GameType	= GAMEID;				// CTP2 game id for Anet
 	NETFunc::s_DllPath	= "dll" FILE_SEP "net";	// Anet DLLs are in dll\net (relative to executable)
 
-	if (g_useIntroMovie && !g_no_shell)
+	// The intro plays unless the command line says nointromovie or the
+	// PlayIntroMovie profile option (Graphics options screen) is off. The
+	// profile is loaded in CivPaths_InitCivPaths, before this is called.
+	if (g_useIntroMovie && !g_no_shell
+	    && (!g_theProfileDB || g_theProfileDB->IsPlayIntroMovie()))
 	{
 		intromoviewin_Initialize();
 		intromoviewin_DisplayIntroMovie();
@@ -1260,6 +1267,9 @@ sint32 CivApp::InitializeApp(HINSTANCE hInstance, int iCmdShow)
 #if defined(_DEBUG) || defined(DEBUG)
 	flags |= SDL_INIT_NOPARACHUTE;
 #endif// _DEBUG || DEBUG
+	// SDL keeps the desktop from blanking or idling by default, so an open
+	// game left alone counted as someone at the desk. Play is input anyway.
+	SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
 	int rc = SDL_Init(flags);
 	if (rc != 0)
 	{
@@ -1445,6 +1455,11 @@ void CivApp::CleanupAppUI(void)
 
 	allocated::clear(g_GreatLibPF);
 	allocated::clear(g_ImageMapPF);
+	for (size_t i = 0; i < s_RetiredImageMaps.size(); ++i)
+	{
+		delete s_RetiredImageMaps[i];
+	}
+	s_RetiredImageMaps.clear();
 	allocated::clear(g_SoundPF);
 }
 
@@ -2321,7 +2336,8 @@ void CivApp::ProcessGraphicsCallback(void)
 
 	s_inCallback = true;
 
-	g_tiledMap->RestoreMixFromMap(g_background->TheSurface());
+	g_tiledMap->CheckMapScale();
+	g_tiledMap->RestoreMixFromMap(g_tiledMap->GetMixSurface());
 	g_background->Draw();
 	g_c3ui->Process();
 
@@ -2372,7 +2388,8 @@ sint32 CivApp::ProcessUI(const uint32 target_milliseconds, uint32 &used_millisec
 			else
 			{
 				if(g_tiledMap) {
-					g_tiledMap->RestoreMixFromMap(g_background->TheSurface());
+					g_tiledMap->CheckMapScale();
+					g_tiledMap->RestoreMixFromMap(g_tiledMap->GetMixSurface());
 				}
 				if(g_background)
 					g_background->Draw();
@@ -3001,17 +3018,33 @@ void InitializeSoundPF()
 
 void InitializeImageMaps()
 {
-	delete g_ImageMapPF;
-	g_ImageMapPF = new ProjectFile();
+	ProjectFile * imageMaps = new ProjectFile();
 
 	if (g_c3ui->PixelFormat() == AUI_SURFACE_PIXELFORMAT_555)
 	{
-		AddSearchPacks(g_ImageMapPF, C3DIR_PATTERNS, "pat555.zfs");
-		AddSearchPacks(g_ImageMapPF, C3DIR_PICTURES, "pic555.zfs");
+		AddSearchPacks(imageMaps, C3DIR_PATTERNS, "pat555.zfs");
+		AddSearchPacks(imageMaps, C3DIR_PICTURES, "pic555.zfs");
 	}
 	else
 	{
-		AddSearchPacks(g_ImageMapPF, C3DIR_PATTERNS, "pat565.zfs");
-		AddSearchPacks(g_ImageMapPF, C3DIR_PICTURES, "pic565.zfs");
+		AddSearchPacks(imageMaps, C3DIR_PATTERNS, "pat565.zfs");
+		AddSearchPacks(imageMaps, C3DIR_PICTURES, "pic565.zfs");
 	}
+
+	// Images and patterns loaded from the packs point into their file mappings
+	// (TargaImageFormat::LoadRIM), and the resource cache keeps them across
+	// windows. So the old mappings must stay valid: keep the old packs when
+	// nothing changed (no scenario packs), else keep them alive until exit.
+	// Unmapping them crashed scenario loads in the progress window's border.
+	if (g_ImageMapPF && g_ImageMapPF->SamePaths(*imageMaps))
+	{
+		delete imageMaps;
+		return;
+	}
+
+	if (g_ImageMapPF)
+	{
+		s_RetiredImageMaps.push_back(g_ImageMapPF);
+	}
+	g_ImageMapPF = imageMaps;
 }

@@ -528,6 +528,7 @@ public:
 
 	void ExitWormhole(MapPoint &pos);
 	bool HasLeftMap() const;
+	bool IsBeachAssaulting() const;
 
 	sint32 FreeSlaves();
 
