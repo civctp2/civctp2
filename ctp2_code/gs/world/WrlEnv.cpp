@@ -719,6 +719,17 @@ void World::SyncInstallationOwners(const MapPoint &point, sint32 toOwner)
 	{
 		for(sint32 i = 0; i < instArray.Num(); i++)
 		{
+			// Forts grant their own border and are deliberately never handed
+			// over with the land around them: they keep their owner until they
+			// are destroyed. Everything else on the tile follows the land.
+			sint32 intRadius, squaredRadius;
+			TerrainImprovementRecord const *rec = instArray[i].GetDBRec();
+			if(rec->GetIntBorderRadius(intRadius) &&
+			   rec->GetSquaredBorderRadius(squaredRadius))
+			{
+				continue;
+			}
+
 			instArray[i].ChangeOwner(toOwner);
 		}
 	}

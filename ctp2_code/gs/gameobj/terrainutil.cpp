@@ -1487,15 +1487,11 @@ void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intR
 		{
 			cell->SetOwner(PLAYER_UNASSIGNED);
 
-			// Unlike every other tile-ownership change (e.g.
-			// CityData::ResetCityOwner just above in the caller chain),
-			// this one never told any installation sitting on the tile -
-			// a Fort/Airfield/detector here kept reporting its vision to
-			// the former owner indefinitely once its covering territory
-			// receded to unassigned (city capture's wider border-radius
-			// release, or CutImprovements destroying a border-radius-
-			// granting improvement).
-			g_theWorld->SyncInstallationOwners(it.Pos(), PLAYER_UNASSIGNED);
+			// Installations deliberately keep their owner here: released land
+			// has no new owner to hand them to, and an ownerless detector is
+			// blind and can never be claimed by anyone. When a border reaches
+			// this tile again, SyncInstallationOwners() hands the installation
+			// over to the new owner at that point.
 		}
 
 		g_network.Block(owner);
