@@ -144,6 +144,7 @@
 #include "c3.h"
 #include "ArmyData.h"
 
+#include "agent.h"
 #include "Agreement.h"
 #include "AgreementMatrix.h"
 #include "AgreementPool.h"
@@ -1073,6 +1074,29 @@ bool ArmyData::CanEntrench() const
 	return true;
 }
 
+// Returns true if this army has cargo and every cargo unit can entrench.
+// A loaded transport's own hull is what sits in m_array, but it's the
+// cargo that actually fights/garrisons (see Compute_Squad_Class's
+// CharacterizeCargo switch) - so an OnlyFortifiable goal should judge a
+// loaded transport by its cargo, not by the hull's own CanEntrench.
+bool ArmyData::CargoCanEntrench() const
+{
+	for(sint32 i = 0; i < m_nElements; i++)
+	{
+		UnitDynamicArray const * cargo = m_array[i].AccessData()->GetCargoList();
+
+		if (cargo)
+		{
+			for(sint32 j = 0; j < cargo->Num(); j++)
+			{
+				if (!cargo->Access(j)->CanEntrench())
+					return false;
+			}
+		}
+	}
+	return true;
+}
+
 // Entrench (fortify) this army
 void ArmyData::Entrench()
 {
@@ -1312,6 +1336,23 @@ void ArmyData::GroupUnit(Unit unit)
 	if(m_nElements == 0)
 	{
 		m_pos = upos;
+	}
+
+	// TEMP DIAGNOSTIC (2026-12-01) - a GOAL_SEIGE force in front of
+	// Semarang (player 10, turn 757+) has several same-tile, movement-
+	// type-compatible stragglers that Goal::GroupTroops() should merge
+	// on sight, but that stay separate, unmerged, same army ids, across
+	// many real turns. Group_With()'s GEV_GroupUnitOrder only transfers
+	// the unit if upos == m_pos still holds by the time THIS handler
+	// runs - silently no-ops otherwise, with Get_Group_Order_Pending()
+	// then blocking a retry of this exact pairing until next turn. Log
+	// every miss to find out whether the unit or the absorbing army (or
+	// both) moved in between, instead of guessing.
+	if(upos != m_pos)
+	{
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("ArmyData::GroupUnit: SKIPPED army 0x%lx (at %d,%d) grouping unit 0x%lx (at %d,%d) - position mismatch\n",
+		     m_id, m_pos.x, m_pos.y, unit.m_id, upos.x, upos.y));
 	}
 
 	if(upos == m_pos)
@@ -7220,8 +7261,20 @@ bool ArmyData::IsOccupiedByForeigner(const MapPoint &pos)
 {
 	Cell * cell = g_theWorld->GetCell(pos);
 
-	return (cell->GetNumUnits() > 0)
-	    && (cell->UnitArmy()->GetOwner() != m_owner);
+	// UnitArmy() is the raw m_unit_army pointer - NULL for an empty cell, so
+	// GetNumUnits() must gate the UnitArmy() access, not the other way round.
+	if (cell->GetNumUnits() <= 0)
+		return false;
+
+	// GetOwner() returns PLAYER_UNASSIGNED rather than crashing when the
+	// cell's first unit is a stale handle to a unit killed earlier this same
+	// event-processing step (see CellUnitList::GetOwner). That sentinel must
+	// not count as "foreign" here - callers like ArmyMoveEvent index and call
+	// .Flag() on the defender list right after this check with no IsValid()
+	// guard of their own, and would crash on the same stale handle.
+	PLAYER_INDEX owner = cell->UnitArmy()->GetOwner();
+
+	return (owner != PLAYER_UNASSIGNED) && (owner != m_owner);
 }
 
 //----------------------------------------------------------------------------
@@ -8377,20 +8430,37 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 				{
 					ClearOrders();
 					m_addOrdersAI = false;
-					Scheduler::s_needAnotherCycle = true;
+
+					// Used to just set Scheduler::s_needAnotherCycle,
+					// restarting this whole player's entire match-list
+					// pass from the top. Queuing this instead gives just
+					// the one goal that owns this army (if any, re-
+					// derived fresh when the event actually fires, not
+					// captured here) another look - see
+					// scheduler_process_cycles_replacement_idea memory.
+					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ReconsiderGoal,
+					                       GEA_Army, Army(m_id),
+					                       GEA_End);
 				}
 			}
 
-			if(m_array[i].HasLeftMap())
+			// Was: HasLeftMap() alone - that flag (k_UDF_HAS_LEFT_MAP) is
+			// shared between two unrelated leftover mechanics from this
+			// game's predecessor: the Wormhole (set/cleared together with
+			// k_UDF_IN_WORMHOLE in UnitData::SetPos/ExitWormhole) and
+			// Space Launch (LaunchUnitEvent, unitevent.cpp - its own
+			// k_UDF_IN_SPACE sub-flag, ArmyData::Reenter() clears both
+			// together on success). MoveUnits wasn't written expecting an
+			// ordinary move to land a unit on a wormhole tile, but this
+			// check couldn't tell a real wormhole exit apart from a Space
+			// Launch leaving the shared flag behind for an unrelated
+			// reason - confirmed via playtest log: one unit's Space
+			// Launch/reentry sequence left HasLeftMap() misread as
+			// "wormhole" on every later move, 71 times, with no actual
+			// wormhole involved. Check the wormhole-specific sub-flag
+			// directly instead, so Space Launch can't trigger this.
+			if(m_array[i].Flag(k_UDF_IN_WORMHOLE))
 			{
-				// HasLeftMap() only comes from wormhole entry
-				// (UnitData::SetPos, k_UDF_HAS_LEFT_MAP), a leftover
-				// mechanic from this game's predecessor - MoveUnits wasn't
-				// written expecting an ordinary move to land a unit on a
-				// wormhole tile. The transition itself is already fully
-				// handled by SetPos by this point; log which unit/army and
-				// where, to see whether this is routine wormhole traffic
-				// before deciding whether the assert still makes sense.
 				DPRINTF(k_DBG_GAMESTATE,
 				    ("ArmyData::MoveUnits: unit 0x%lx (army 0x%lx, owner %d) left the map via wormhole at (%d,%d), moving from (%d,%d)\n",
 				     m_array[i].m_id, m_id, m_owner, pos.x, pos.y, oldPos.x, oldPos.y));
@@ -8462,6 +8532,23 @@ void ArmyData::CheckEnteredCell(const MapPoint &to)
 	{
 		Unit c = g_theWorld->GetCity(to);
 		PLAYER_INDEX city_owner = c.GetOwner();
+
+		// TEMP DIAGNOSTIC (2026-12-02) - Navajoa investigation: a 12-unit
+		// army (owner 1) has been sitting directly on a barbarian-owned
+		// city's own tile for several turns without ever capturing it,
+		// despite every capture precondition checking out live (IsEnemy,
+		// owner-field consistency, per-unit and per-army CantCaptureCity
+		// flags all clear). The original arrival's own log is long since
+		// rotated out, so there's no record of which branch this ever
+		// took for that specific army. Log every arrival at a
+		// foreign-owned city from here on, so the next one (a
+		// reinforcement finally squeezing in, or a fresh siege
+		// elsewhere) leaves a trace of what actually happened, instead
+		// of only ever seeing the stuck end state.
+		DPRINTF(k_DBG_GAMESTATE,
+		    ("CAPTURECHECKDIAG army 0x%lx (owner %d) arriving at (%d,%d), city 0x%lx owner %d, isEnemy %d\n",
+		     a.m_id, a->GetOwner(), to.x, to.y, c.m_id, city_owner, a->IsEnemy(city_owner)));
+
 		if(city_owner != a->GetOwner())
 		{
 			if(!a->IsEnemy(city_owner))
@@ -8540,6 +8627,11 @@ void ArmyData::CheckEnteredCell(const MapPoint &to)
 						{
 							a[k].SetMovementPoints(0.0);
 						}
+
+						// See CAPTURECHECKDIAG's own comment above.
+						DPRINTF(k_DBG_GAMESTATE,
+						    ("CAPTURECHECKDIAG queuing GEV_CaptureCity for city 0x%lx, new owner %d (capturing unit 0x%lx, type %d)\n",
+						     c.m_id, a->GetOwner(), a[i].m_id, a[i].GetType()));
 
 						g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
 											   GEV_CaptureCity,
@@ -9058,9 +9150,51 @@ bool ArmyData::ExecuteUnloadOrder(Order *order)
 		// a hint on it so that once its Agent is actually constructed, it
 		// gets committed to the same goal instead of being freely
 		// re-matched to whatever goal scores highest for it next cycle.
-		if(m_agent != NULL)
+		//
+		// Resolve the goal RIGHT NOW, rather than storing m_agent itself
+		// for the new Agent to query later - this same transport is
+		// commonly rolled back from its own goal (e.g. "transporter not
+		// needed anymore") in the very same pass, right after delivering,
+		// which clears ITS Get_Goal() to NULL before the debarked unit's
+		// Agent is even constructed. Storing the Agent pointer instead of
+		// the Goal meant the hint silently no-op'd once consumed - the
+		// debarked unit was never actually committed to the goal that
+		// just delivered it, and fell back to being freely re-matched
+		// to whatever other goal the same scheduler pass happened to
+		// process next. Confirmed live: a settler delivered to a
+		// GOAL_SETTLE_LAND target landed exactly on-target, then got
+		// swept into a different, distant GOAL_SETTLE_LAND instead of
+		// settling where it already stood.
+		if(m_agent != NULL && m_agent->Get_Goal() != NULL)
 		{
-			debark.AccessData()->SetTransferGoalFrom(m_agent);
+			Goal_ptr const transferGoal = m_agent->Get_Goal();
+			debark.AccessData()->SetTransferGoalFrom(transferGoal);
+
+			// Roll this transport out of the goal right now, rather than
+			// leaving it to whatever later pass normally notices an
+			// emptied transport is no longer needed (Rollback_Emptied_
+			// Transporters(), via Pretest_Bid failing once GetCargoNum()
+			// is 0). That later pass is what left the "Transporter not
+			// needed anymore" trace in every previously-working playtest
+			// log, always BEFORE the debarked unit's own Agent got
+			// constructed below - this transport's own cargo is already
+			// empty right here, so there's nothing left to wait for.
+			// Skipping this when the unload is reached via a path that
+			// runs before that later pass (e.g. the same-turn adjacent-
+			// tile unload fallback, ArmyMoveEvent's own insufficient-
+			// points branch in armyevent.cpp) leaves this transport still
+			// formally committed to the goal below - so when the debarked
+			// unit's own Commit_Agent() runs moments from now, the goal
+			// still looks fully satisfied (this transport's own strength
+			// still counted) and silently declines to also commit the
+			// new unit, leaving it goal-less and free to be swept into
+			// whatever other goal's matching pass runs next. Confirmed
+			// via playtest log: Goal::Add_Match's own "agent already in
+			// m_matches" assert fired for the debarked settler right
+			// after Scheduler::Add_New_Agent wrongly concluded it was
+			// still free (Has_Any_Goal() false) and matched it against
+			// every goal, including the one it was already hinted into.
+			transferGoal->Rollback_Agent(m_agent);
 		}
 
 		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
@@ -9158,6 +9292,23 @@ void ArmyData::CompleteUnload(const MapPoint &pos)
 		for (sint32 i = landing.Num() - 1; i >= 0 && landing.IsValid(); --i)
 			ReturnUnlandedPassenger(landing[i]);
 		return;
+	}
+
+	if (g_theWorld->HasCity(pos))
+	{
+		Unit c = g_theWorld->GetCity(pos);
+		PLAYER_INDEX city_owner = c.GetOwner();
+		if (city_owner != m_owner && landing->IsEnemy(city_owner) && !landing->CanAtLeastOneCaptureCity())
+		{
+			// None of the landing units can capture a city - letting them
+			// land on one they can never take (e.g. an all-civilian landing
+			// party) would leave them sitting there forever, the city still
+			// foreign-owned. Bounce them back before they ever land, same
+			// as the still-occupied/blocked case above.
+			for (sint32 i = landing.Num() - 1; i >= 0 && landing.IsValid(); --i)
+				ReturnUnlandedPassenger(landing[i]);
+			return;
+		}
 	}
 
 	Unit transport = landing[0].GetData()->GetUnloadingTransport();
@@ -9623,11 +9774,36 @@ bool ArmyData::ExecuteTeleportOrder(Order *order)
 	{
 		DPRINTF(k_DBG_GAMESTATE,
 		    ("ArmyData::ExecuteTeleportOrder: army 0x%lx (player %d) teleport to (%d,%d) blocked - already occupied by foreign player %d\n",
-		     m_id, m_owner, destination.x, destination.y,
-		     g_theWorld->GetCell(destination)->UnitArmy()->GetOwner()));
-		bool teleportTargetOccupiedByForeigner = false;
-		Assert(teleportTargetOccupiedByForeigner);
-		return true;
+		     m_id, m_owner, order->m_point.x, order->m_point.y,
+		     g_theWorld->GetCell(order->m_point)->UnitArmy()->GetOwner()));
+
+		// The destination is usually a nearest-friendly-city pick that was
+		// computed earlier (e.g. ArmyData::Expel's NearestFriendlyCityWith
+		// Room call) and can go stale by the time this order actually
+		// executes, if the owner loses that same tile to whoever's now
+		// blocking it in the meantime (confirmed: an expelled spy's own
+		// return city got captured by the very civ that expelled it, one
+		// turn after the destination was picked). Look for a still-valid
+		// destination fresh, right now, instead of just giving up - same
+		// search ArmyData::Expel itself uses.
+		MapPoint newPos;
+		if
+		(
+		    m_nElements > 0
+		&&  m_array[0].NearestFriendlyCityWithRoom(newPos, m_nElements, Army(m_id))
+		&& !IsOccupiedByForeigner(newPos)
+		){
+			DPRINTF(k_DBG_GAMESTATE,
+			    ("ArmyData::ExecuteTeleportOrder: army 0x%lx (player %d) retrying teleport at a freshly found destination (%d,%d) instead\n",
+			     m_id, m_owner, newPos.x, newPos.y));
+			order->m_point = newPos;
+		}
+		else
+		{
+			bool teleportTargetOccupiedByForeigner = false;
+			Assert(teleportTargetOccupiedByForeigner);
+			return true;
+		}
 	}
 
 	UpdateZOCForRemoval();

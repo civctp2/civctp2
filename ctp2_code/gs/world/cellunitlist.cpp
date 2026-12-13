@@ -190,7 +190,14 @@ bool CellUnitList::HasWormholeProbe() const
 PLAYER_INDEX CellUnitList::GetOwner() const
 {
     Assert (m_nElements > 0);
-    return (m_nElements > 0) ? m_array[0].GetOwner() : PLAYER_UNASSIGNED;
+    // m_array[0] can briefly be a stale handle to a unit killed earlier this
+    // same event-processing step, before the cell's own registration has
+    // caught up (confirmed via a live crash: ArmyData::IsOccupiedByForeigner
+    // read this during ArmyMoveEvent, right after an ObjPool deletion of the
+    // exact same id, and Unit::GetOwner() dereferenced the now-missing
+    // object). ArmyData::CheckSpecialUnitMove's own defender->Access(0)
+    // check right next to this one already guards the same race.
+    return (m_nElements > 0 && m_array[0].IsValid()) ? m_array[0].GetOwner() : PLAYER_UNASSIGNED;
 }
 
 void CellUnitList::GetPos(MapPoint &pos) const

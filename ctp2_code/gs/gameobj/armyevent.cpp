@@ -899,12 +899,54 @@ STDEHANDLER(ArmyMoveEvent)
 	}
 	else
 	{
-		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
-							   GEV_CantMoveYet,
-							   GEA_Army, army,
-							   GEA_Direction, dir,
-							   GEA_MapPoint, newPos,
-							   GEA_End);
+		// Not enough move points this turn - but if this step was never
+		// going to succeed regardless of points (the carrier itself can't
+		// enter newPos at all, e.g. a sea transport delivering cargo onto
+		// a land tile - the AI's own goal dispatch deliberately builds a
+		// path ending on exactly such a tile, relying on this kind of
+		// failure to redirect into an unload instead of actually moving
+		// there), waiting for GEV_CantMoveYet to let points refresh next
+		// turn doesn't help - the step is just as illegal then.
+		// GEV_CantMoveYet's only handler (SelItemCantMoveYetEvent) merely
+		// advances the UI selection, so nothing else ever revisits this
+		// order; the redirect-to-unload below in this same function only
+		// fires once points are sufficient to actually ATTEMPT the
+		// (always-illegal) step - one full turn later than it could have.
+		// Mirror that same fallback here, keyed off the same CanMoveIntoCell
+		// check, independent of points. Confirmed via playtest log: a
+		// transport that spent its last move point reaching the sea tile
+		// adjacent to its land target sat there with cargo still aboard
+		// for a full extra turn before the normal path (a fresh, failed
+		// move attempt next turn once points refreshed) finally unloaded
+		// it. See transport_adjacent_unload_one_turn_late memory.
+		bool zocViolation;
+		bool alliedCity;
+		bool const ignoreZoc = (order == UNIT_ORDER_FINISH_ATTACK || order == UNIT_ORDER_VICTORY_MOVE);
+
+		if
+		  (
+		       !armyData->CanMoveIntoCell(newPos, zocViolation, ignoreZoc, alliedCity)
+		    && !zocViolation
+		    && !alliedCity
+		    &&  g_player[army.GetOwner()]->IsRobot()
+		    &&  armyData->CanAtLeastOneCargoUnloadAt(newPos, false)
+		  )
+		{
+			g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
+								   GEV_UnloadOrder,
+								   GEA_Army, army,
+								   GEA_MapPoint, newPos,
+								   GEA_End);
+		}
+		else
+		{
+			g_gevManager->AddEvent(GEV_INSERT_AfterCurrent,
+								   GEV_CantMoveYet,
+								   GEA_Army, army,
+								   GEA_Direction, dir,
+								   GEA_MapPoint, newPos,
+								   GEA_End);
+		}
 	}
 
 	return GEV_HD_Continue;
@@ -1021,7 +1063,22 @@ STDEHANDLER(BattleEvent)
 	CellUnitList defender;
 	g_theWorld->GetArmy(pos, defender);
 
-	bool const  i_died = !army.AccessData()->Fight(defender);
+	// GEV_Battle is queued with GEV_INSERT_AfterCurrent (ArmyData::Battle,
+	// called from MoveIntoForeigner) - two separate attackers converging
+	// on the same defending stack in the same turn each queue their own
+	// event independently. If the first one's battle fully wipes the
+	// defender out before the second one's event fires, this handler
+	// re-derives an empty defender here and would otherwise call
+	// Fight() with nothing to fight - harmless (Fight() already
+	// early-returns false for an empty defender) but trips its own
+	// Assert(defender.Num() > 0), which exists for Fight()'s OTHER
+	// caller (CityData.cpp's uprising handling) where an empty defender
+	// really would mean something's wrong. Confirmed via two playtests'
+	// logs (civ3log363.txt, civ3log300.txt) - a real, legitimate race,
+	// not a bug - so skip the call entirely here instead, same outcome
+	// (no fight happened, no move cost deducted) without the assert.
+	// See armydata_fight_empty_defender_race memory.
+	bool const  i_died = defender.Num() < 1 || !army.AccessData()->Fight(defender);
 	if (!i_died)
 	{
 		for (sint32 k = 0; k < army.Num(); k++) {

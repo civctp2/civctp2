@@ -364,6 +364,8 @@ str_ldl_Music_Off "音楽のOFF"
 str_ldl_Music_On "音楽のON"
 str_ldl_Show_City_Inflence_Off "都市の影響範囲の非表示"
 str_ldl_Show_City_Inflence_On "都市の影響範囲の表示"
+str_ldl_ShowMapEdge_Off "マップ端の非表示"
+str_ldl_ShowMapEdge_On "マップ端の表示"
 str_ldl_Auto_Tab_Select_Off "自動タブ選択の不使用"
 str_ldl_Auto_Tab_Select_On "自動タブ選択の使用"
 

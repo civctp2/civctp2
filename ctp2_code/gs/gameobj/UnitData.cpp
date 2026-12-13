@@ -1075,8 +1075,14 @@ bool UnitData::UnloadCargo(const MapPoint &unload_pos, Army &debark, sint32 &cou
 
 	Cell *cell = g_theWorld->GetCell(unload_pos);
 
+	// Also used below to decide whether a debarking passenger's position
+	// can be committed to unload_pos yet - see the comment at
+	// SetPosAndNothingElse further down.
+	bool const stillForeignOccupied =
+	    cell->UnitArmy() && cell->UnitArmy()->GetOwner() != m_owner;
+
 	sint32 max_debark;
-	if(cell->UnitArmy() && cell->UnitArmy()->GetOwner() != m_owner)
+	if(stillForeignOccupied)
 	{
 		// Get the max number of units we can unload
 		max_debark = k_MAX_ARMY_SIZE;
@@ -2619,6 +2625,18 @@ void UnitData::DoVision(UnitDynamicArray *revealedUnits)
 	const UnitRecord *myrec = GetDBRec();
 
 	for(i = n-1; i >= 0; i--) {
+		// g_theUnitTree is a separate structure from the ObjPool - a unit
+		// killed earlier this same event-processing step can still have a
+		// QuadTree entry here even though its UnitData has already been
+		// freed (same root cause class as CellUnitList::GetOwner's stale
+		// defender: RemoveAllReferences only calls World::RemoveUnitReference,
+		// which cleans both the tree and the cell list together, under
+		// certain conditions - skip anything the pool no longer backs rather
+		// than null-deref AccessData()'s result.
+		if (!array[i].IsValid()) {
+			continue;
+		}
+
 		UnitData* him = array[i].AccessData();
 
 		double hisr = him->GetVisionRange() + 0.5;
@@ -5395,7 +5413,10 @@ void UnitData::UnsetIsInTransport()
 
 void UnitData::SetIsProfessional(bool on)
 {
-	SetFlag(k_UDF_IS_PROFESSIONAL);
+	if (on)
+		SetFlag(k_UDF_IS_PROFESSIONAL);
+	else
+		ClearFlag(k_UDF_IS_PROFESSIONAL);
 	ENQUEUE();
 }
 

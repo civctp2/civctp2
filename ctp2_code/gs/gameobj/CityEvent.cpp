@@ -106,6 +106,14 @@ STDEHANDLER(CaptureCityEvent)
 	MapPoint        pos;
 	city.GetPos(pos);
 
+	// See armyevent.cpp's own CAPTURECHECKDIAG comment - confirms the
+	// GEV_CaptureCity event queued there actually arrives here and
+	// reaches ResetCityOwner, rather than being silently dropped
+	// somewhere in between.
+	DPRINTF(k_DBG_GAMESTATE,
+	    ("CAPTURECHECKDIAG CaptureCityEvent: city 0x%lx at (%d,%d), originalOwner %d, newOwner %d, cause %d\n",
+	     city.m_id, pos.x, pos.y, originalOwner, newOwner, cause));
+
 	//EMOD capitol stuff is in army event shouldn't it go here?
 	if (city.CD()->IsCapitol()) {
 		sint32 sep = (g_player[originalOwner]->m_all_cities->Num()) / 2;

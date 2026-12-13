@@ -9,6 +9,7 @@
 # - Added Smooth Borders Option 3-27-2007
 # - Added Good Animations option (10-Apr-2009 Maq)
 # - Added Show City Production option (25-Jun-2009 Maq)
+# - Added Show Map Edge option (30-Nov-2026)
 #
 #######################################
 
@@ -38,7 +39,7 @@ GraphicsWindow {
 	string	xanchor	"center"
 	string	yanchor	"center"
 	int	widthpix	700
-	int	heightpix	420
+	int	heightpix	450
 	int	xpix	0
 	int	ypix	0
 	Name:CTP_GREY_TITLE_FONT {
@@ -119,6 +120,14 @@ GraphicsWindow {
 			string	string1	"str_ldl_Windowed_Mode_On"
 		}
 	}
+	ShowMapEdgeButton:GRAPHICS_CHECKBOX {
+		int	xpix	30
+		int	ypix	340
+		stringtable {
+			string	string0	"str_ldl_ShowMapEdge_Off"
+			string	string1	"str_ldl_ShowMapEdge_On"
+		}
+	}
 
 	# Second Column of Switches
 	##############################################
@@ -189,7 +198,7 @@ GraphicsWindow {
 		string	imagebltflag	"chromakey"
 #		int xpix	279
 		string	xanchor	"center"
-		int	ypix	350
+		int	ypix	380
 		string	text	"str_ldl_RES_CHANGE_BUTTON"
 	}
 

@@ -173,6 +173,15 @@ private:
 #define k_UDF_MAD_LAUNCHED                           0x10000000
 #define k_UDF_TELEPORT_DEATH                         0x20000000
 #define k_UDF_BEACH_ASSAULT_LEGAL                    0x40000000
+// Last free bit in this 32-bit field - see unit_removeallreferences_assert
+// memory before adding another; this field would need widening or an old
+// bit retired first. k_UDF_IS_BEACH_ASSAULTING used to live here, guarding
+// a disembarked-but-not-yet-registered unit against Unit::RemoveAllReferences
+// the same way IsBeingTransported() does - freed when the manual deferred-
+// insert mechanism it guarded (ArmyData::FinishUnloadOrder's old
+// stillForeignOccupied branch) was replaced by routing disembark combat
+// through the normal Battle()/GEV_Battle pipeline, which already inserts
+// winners correctly without any such flag.
 #define k_UDF_USED_EXPEL_THIS_TURN                   0x80000000u
 
 // Both flags use up the unit's special action. Only a non-expulsion special action blocks a regular attack.

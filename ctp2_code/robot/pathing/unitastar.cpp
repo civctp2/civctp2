@@ -248,7 +248,14 @@ bool UnitAstar::CheckUnits(
 		if(m_is_robot || dest_army->IsVisible(m_owner))
 		{
 			PLAYER_INDEX dest_owner = dest_army->GetOwner();
-			if (dest_owner != m_owner)
+			// GetOwner() returns PLAYER_UNASSIGNED rather than crashing when
+			// the cell's first unit is a stale handle to a unit killed
+			// earlier this same event-processing step (see
+			// CellUnitList::GetOwner). That sentinel isn't a real foreign
+			// owner - treating it as one here fed PLAYER_UNASSIGNED into
+			// Diplomat::HasWarOrDesiresPreemptivelyWith()/Player::HasWarWith(),
+			// tripping that function's own Assert(0 <= otherPlayer).
+			if (dest_owner != m_owner && dest_owner != PLAYER_UNASSIGNED)
 			{
 				if (m_is_zero_attack)
 				{

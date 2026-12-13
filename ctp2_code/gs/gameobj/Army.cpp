@@ -275,6 +275,11 @@ bool Army::CanEntrench()
 	return AccessData()->CanEntrench();
 }
 
+bool Army::CargoCanEntrench()
+{
+	return AccessData()->CargoCanEntrench();
+}
+
 bool Army::CanPatrol() const
 {
 	return GetData()->CanPatrol();

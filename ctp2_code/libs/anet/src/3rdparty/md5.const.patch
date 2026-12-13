@@ -1,0 +1,61 @@
+--- md5/md5.h	1993-05-13 11:15:28.000000000 +0200
++++ ../../../anet-1.0/src/3rdparty/md5/md5.h	2026-11-29 01:39:43.410282435 +0100
+@@ -30,7 +30,6 @@
+   unsigned char buffer[64];                         /* input buffer */
+ } MD5_CTX;
+ 
+-void MD5Init PROTO_LIST ((MD5_CTX *));
+-void MD5Update PROTO_LIST
+-  ((MD5_CTX *, unsigned char *, unsigned int));
+-void MD5Final PROTO_LIST ((unsigned char [16], MD5_CTX *));
++void MD5Init (MD5_CTX *);
++void MD5Update (MD5_CTX *, const unsigned char *, unsigned int);
++void MD5Final (unsigned char [16], MD5_CTX *);
+--- md5/md5c.c	1993-05-13 11:19:06.000000000 +0200
++++ ../../../anet-1.0/src/3rdparty/md5/md5c.c	2026-11-29 01:39:43.414282476 +0100
+@@ -45,13 +45,11 @@
+ #define S43 15
+ #define S44 21
+ 
+-static void MD5Transform PROTO_LIST ((UINT4 [4], unsigned char [64]));
+-static void Encode PROTO_LIST
+-  ((unsigned char *, UINT4 *, unsigned int));
+-static void Decode PROTO_LIST
+-  ((UINT4 *, unsigned char *, unsigned int));
+-static void MD5_memcpy PROTO_LIST ((POINTER, POINTER, unsigned int));
+-static void MD5_memset PROTO_LIST ((POINTER, int, unsigned int));
++static void MD5Transform (UINT4 [4], const unsigned char [64]);
++static void Encode (unsigned char *, UINT4 *, unsigned int);
++static void Decode (UINT4 *, const unsigned char *, unsigned int);
++static void MD5_memcpy (POINTER, POINTER, unsigned int);
++static void MD5_memset (POINTER, int, unsigned int);
+ 
+ static unsigned char PADDING[64] = {
+   0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+@@ -114,7 +112,7 @@
+  */
+ void MD5Update (context, input, inputLen)
+ MD5_CTX *context;                                        /* context */
+-unsigned char *input;                                /* input block */
++const unsigned char *input;                          /* input block */
+ unsigned int inputLen;                     /* length of input block */
+ {
+   unsigned int i, index, partLen;
+@@ -184,7 +182,7 @@
+  */
+ static void MD5Transform (state, block)
+ UINT4 state[4];
+-unsigned char block[64];
++const unsigned char block[64];
+ {
+   UINT4 a = state[0], b = state[1], c = state[2], d = state[3], x[16];
+ 
+@@ -295,7 +293,7 @@
+  */
+ static void Decode (output, input, len)
+ UINT4 *output;
+-unsigned char *input;
++const unsigned char *input;
+ unsigned int len;
+ {
+   unsigned int i, j;

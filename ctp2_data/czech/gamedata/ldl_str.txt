@@ -329,6 +329,8 @@ str_ldl_Music_Off "Hudba Vyp"
 str_ldl_Music_On "Hudba Zap"
 str_ldl_Show_City_Inflence_Off "Skrýt Dosah Mesta"
 str_ldl_Show_City_Inflence_On "Ukázat Dosah Mest"
+str_ldl_ShowMapEdge_Off "Okraj Mapy Vyp"
+str_ldl_ShowMapEdge_On "Okraj Mapy Zap"
 str_ldl_Auto_Tab_Select_Off "Auto Tab Select Off"
 str_ldl_Auto_Tab_Select_On "Auto Tab Select On"
 

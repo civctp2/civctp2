@@ -323,6 +323,33 @@ void Plan::Commit_Agent_Common(Goal_ptr goal_ptr)
 	{
 		goal_ptr->Commit_Agent(m_the_agent);
 	}
+#if defined(_DEBUG) || defined(USE_LOGGING)
+	else if
+	  (
+	       m_matching_value > Goal::BAD_UTILITY
+	   &&  m_the_agent->Has_Any_Goal()
+	   && !m_the_agent->Has_Goal(goal_ptr)                    // already ours from an earlier retry this turn - not a loss
+	   && !m_the_agent->Has_Goal(goal_ptr->GetSubGoal())
+	   &&  m_the_agent->Get_Can_Be_Executed()
+	  )
+	{
+		// goal_ptr wanted this agent (positive value, executable) but lost
+		// it to whatever already holds it - the "which goal claimed the
+		// shared agent first" swing investigation. Recomputing the other
+		// goal's own value for the same agent reuses its existing
+		// Compute_Agent_Matching_Value logging (full bonus breakdown),
+		// so both sides' composed values land next to each other in the
+		// log instead of having to be hunted down separately.
+		Goal_ptr otherGoal  = m_the_agent->Get_Goal();
+		Utility  otherValue = otherGoal->Compute_Agent_Matching_Value(m_the_agent);
+
+		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_the_agent->Get_Player_Number(), goal_ptr->Get_Goal_Type(), m_the_agent->Get_Army().m_id,
+		    ("\t\tCOMMIT LOST: agent %9x (%9x) wanted by %x (%s, value %d) but already held by %x (%s, value %d)\n",
+		     m_the_agent, m_the_agent->Get_Army().m_id,
+		     goal_ptr, g_theGoalDB->Get(goal_ptr->Get_Goal_Type())->GetNameText(), m_matching_value,
+		     otherGoal, g_theGoalDB->Get(otherGoal->Get_Goal_Type())->GetNameText(), otherValue));
+	}
+#endif
 
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	bool debug_plan;
