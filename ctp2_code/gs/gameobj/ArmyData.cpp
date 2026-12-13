@@ -7261,8 +7261,17 @@ bool ArmyData::IsOccupiedByForeigner(const MapPoint &pos)
 {
 	Cell * cell = g_theWorld->GetCell(pos);
 
+	// GetOwner() returns PLAYER_UNASSIGNED rather than crashing when the
+	// cell's first unit is a stale handle to a unit killed earlier this same
+	// event-processing step (see CellUnitList::GetOwner). That sentinel must
+	// not count as "foreign" here - callers like ArmyMoveEvent index and call
+	// .Flag() on the defender list right after this check with no IsValid()
+	// guard of their own, and would crash on the same stale handle.
+	PLAYER_INDEX owner = cell->UnitArmy()->GetOwner();
+
 	return (cell->GetNumUnits() > 0)
-	    && (cell->UnitArmy()->GetOwner() != m_owner);
+	    && (owner != PLAYER_UNASSIGNED)
+	    && (owner != m_owner);
 }
 
 //----------------------------------------------------------------------------
