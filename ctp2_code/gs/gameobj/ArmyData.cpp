@@ -7261,6 +7261,11 @@ bool ArmyData::IsOccupiedByForeigner(const MapPoint &pos)
 {
 	Cell * cell = g_theWorld->GetCell(pos);
 
+	// UnitArmy() is the raw m_unit_army pointer - NULL for an empty cell, so
+	// GetNumUnits() must gate the UnitArmy() access, not the other way round.
+	if (cell->GetNumUnits() <= 0)
+		return false;
+
 	// GetOwner() returns PLAYER_UNASSIGNED rather than crashing when the
 	// cell's first unit is a stale handle to a unit killed earlier this same
 	// event-processing step (see CellUnitList::GetOwner). That sentinel must
@@ -7269,9 +7274,7 @@ bool ArmyData::IsOccupiedByForeigner(const MapPoint &pos)
 	// guard of their own, and would crash on the same stale handle.
 	PLAYER_INDEX owner = cell->UnitArmy()->GetOwner();
 
-	return (cell->GetNumUnits() > 0)
-	    && (owner != PLAYER_UNASSIGNED)
-	    && (owner != m_owner);
+	return (owner != PLAYER_UNASSIGNED) && (owner != m_owner);
 }
 
 //----------------------------------------------------------------------------
