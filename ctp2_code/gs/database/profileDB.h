@@ -308,6 +308,12 @@ private:
 
     sint32 m_showEnemyHealth;  //emod1 - already here but implementing a scenario editor switch
     sint32 m_scrollDelay;
+    sint32 m_mouseScrollIntervalMs;
+    sint32 m_keyboardScrollSteps;
+
+    static const sint32 k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS = 20;
+    static const sint32 k_DEFAULT_KEYBOARD_SCROLL_STEPS = 5;
+    static const sint32 k_MAX_KEYBOARD_SCROLL_STEPS = 8;
 
     sint32 m_autoRenameCities;
     sint32 m_autoOpenCityWindow;
@@ -797,6 +803,16 @@ public:
     BOOL GetShowPoliticalBorders()              { return m_showPoliticalBorders; }
 
     sint32 GetScrollDelay()                     { return m_scrollDelay; }
+    sint32 GetMouseScrollIntervalMs() const
+    {
+        return m_mouseScrollIntervalMs > 0 ? m_mouseScrollIntervalMs : k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS;
+    }
+    sint32 GetKeyboardScrollSteps() const
+    {
+        // Limit each batch so the UI can process key releases promptly.
+        return m_keyboardScrollSteps > 0 && m_keyboardScrollSteps <= k_MAX_KEYBOARD_SCROLL_STEPS
+            ? m_keyboardScrollSteps : k_DEFAULT_KEYBOARD_SCROLL_STEPS;
+    }
     BOOL GetShowEnemyHealth()                   { return m_showEnemyHealth; } //emod3
     BOOL GetDebugAI()                           { return m_debugai; }   //emod3
 

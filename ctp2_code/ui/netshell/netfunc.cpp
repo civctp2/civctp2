@@ -1916,8 +1916,8 @@ NETFunc::STATUS NETFunc::GameSetup::Send(dp_t *p, dpid_t id, dpid_t from) {
 	Message message = Message(Message::GAMESESSION, &m_session, sizeof(dp_session_t));
 	if(NETFunc::Send(p, &message, id, from) != OK)
 		return ERR;
-	message = Message(Message::GAMEPACKET, GetBody(), GetSize());
-	if(NETFunc::Send(p, &message, id, from) != OK)
+	Message packet(Message::GAMEPACKET, GetBody(), GetSize());
+	if(NETFunc::Send(p, &packet, id, from) != OK)
 		return ERR;
 	return OK;
 }

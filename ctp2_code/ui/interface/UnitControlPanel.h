@@ -141,6 +141,7 @@ private:
 
 	std::vector<Unit> m_cellUnitList;
 	std::vector<Army> m_cellArmyList;
+	std::vector<sint32> m_cellUnitTypes;
 
 	class SetSelectionAction;
 	class SelectUnitAction;

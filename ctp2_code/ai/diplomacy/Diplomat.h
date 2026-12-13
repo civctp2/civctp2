@@ -116,6 +116,7 @@ public:
 	static void ExecuteDelayedNegotiations(const sint32 receiverID);
 
 	sint32 GetNextId();
+	static sint32 GetNextIdValue() { return s_nextId; }
 
 	void SetNextId(const sint32 & id);
 
@@ -458,6 +459,8 @@ public:
 	bool HasUnitsInOurTerritory(sint32 foreignerId) const;
 
 private:
+	bool HasPendingNegotiation(const PLAYER_INDEX foreignerId) const;
+
 
 	static sint32 s_nextId;
 	static Diplomat::DiplomatVector s_theDiplomats;

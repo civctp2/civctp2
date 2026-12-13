@@ -1216,7 +1216,8 @@ AUI_ERRCODE aui_Blitter::BevelBlt16(
 	bool        wasDestLocked   = destBuf != NULL;
 	if ( !wasDestLocked)
 	{
-		if ( destSurf->Lock( destRect, (LPVOID *)&destBuf, 0 ) != AUI_ERRCODE_OK )
+		// Pixel addresses below are relative to the surface origin, not the lock rectangle.
+		if ( destSurf->Lock( NULL, (LPVOID *)&destBuf, 0 ) != AUI_ERRCODE_OK )
 		{
 			destBuf = NULL;
 			retcode = AUI_ERRCODE_SURFACELOCKFAILED;

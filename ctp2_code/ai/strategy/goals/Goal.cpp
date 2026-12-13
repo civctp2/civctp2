@@ -4662,6 +4662,15 @@ bool Goal::GotoGoalTaskSolution(Agent_ptr the_army, MapPoint & goal_pos)
 			         targetHasAdjacentFreeLand ? "has adjacent free land" : "has no adjacent free land"));
 		}
 
+		// A coast can become occupied after this transport was assigned.
+		// No legal landing is a failed task, not a pathfinder invariant.
+		if (!found && g_theWorld->IsLand(goal_pos) &&
+		    !g_theWorld->HasAdjacentFreeLand(goal_pos, m_playerId) &&
+		    !the_army->Get_Army().CanAtLeastOneCargoUnloadAt(goal_pos, false, false))
+		{
+			return false;
+		}
+
 		Assert(found); // Problem
 
 #if defined(_DEBUG) || defined(USE_LOGGING)

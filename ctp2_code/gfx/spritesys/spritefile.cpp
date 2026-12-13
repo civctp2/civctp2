@@ -553,7 +553,7 @@ void SpriteFile::ReadFacedSpriteDataBasic(FacedSprite *s)
 
 	for (j=0; j<k_NUM_FACINGS; j++)
 	{
-      	// Read normal size sprites
+		// Read normal size sprites
 		uint32  size            = ssizes[j][0];
 		uint8 * CompressedData  = new uint8[size];
 
@@ -899,14 +899,32 @@ void SpriteFile::ReadSpriteDataGeneral(FacedSpriteWshadow **sprite)
 
 }
 
-void SpriteFile::ReadAnimDataBasic(Anim *a)
+void SpriteFile::ReadUnitMoveDataBasic(UnitSpriteGroup &group, Sprite **sprite, Anim *anim)
+{
+	if (group.UsesMapMovementPose())
+	{
+		// Keep the movement poses available for map drawing.
+		ReadSpriteDataGeneralFull(sprite);
+		group.SetBasicMovementFrame(ReadAnimDataBasic(anim));
+	}
+	else
+	{
+		ReadSpriteDataGeneralBasic(sprite);
+		ReadAnimDataBasic(anim);
+	}
+}
+
+uint16 SpriteFile::ReadAnimDataBasic(Anim *a)
 {
 	ReadAnimDataFull(a);
+	if (a->GetNumFrames() == 0)
+		return 0;
 
+	const uint16 firstFrame = a->GetFirstFrame();
 	a->m_playbackTime = a->GetPlaybackTime() / a->GetNumFrames();
 	a->m_numFrames = 1;
-	uint16 *    u = a->m_frames;
-	u[0] = 0;
+	a->m_frames[0] = 0;
+	return firstFrame;
 }
 
 void SpriteFile::ReadAnimDataFull(Anim *a)
@@ -1462,16 +1480,13 @@ SpriteFile::ReadBasic_v13(UnitSpriteGroup *s)
 		if (data32) {
 			if (i==UNITACTION_MOVE) {
 				sprite = s->GetGroupSprite((GAME_ACTION)i);
-				ReadSpriteDataGeneralBasic(&sprite);
-				s->SetGroupSprite((GAME_ACTION)i, sprite);
-
 				Anim *anim = s->GetGroupAnim((GAME_ACTION)i);
 
 				if (anim == NULL)
 					anim = new Anim;
 
-				ReadAnimDataBasic(anim);
-
+				ReadUnitMoveDataBasic(*s, &sprite, anim);
+				s->SetGroupSprite((GAME_ACTION)i, sprite);
 				s->SetGroupAnim((GAME_ACTION)i, anim);
 			} else
 			if (i==UNITACTION_IDLE) {
@@ -1619,8 +1634,7 @@ SpriteFile::ReadBasic_v20(UnitSpriteGroup *s)
 		if(	anim == NULL)
 			anim = new Anim;
 
-		 ReadSpriteDataGeneralBasic(&sprite);
-		 ReadAnimDataBasic(anim);
+		 ReadUnitMoveDataBasic(*s, &sprite, anim);
 
 	     s->SetGroupSprite((GAME_ACTION)UNITACTION_MOVE,sprite);
 	     s->SetGroupAnim  ((GAME_ACTION)UNITACTION_MOVE,anim);

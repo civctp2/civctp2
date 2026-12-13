@@ -3083,3 +3083,11 @@ messagebox '999RiotCasulaties'{
 
 
 
+
+alertbox 'TradeRouteNoPath' {
+MessageClass(420);
+	Text(ID_TRADE_ROUTE_NO_PATH);
+	Button(ID_BUTTON_CLOSE) {
+		Kill();
+	}
+}

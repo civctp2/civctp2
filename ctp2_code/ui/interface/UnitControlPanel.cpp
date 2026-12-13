@@ -34,11 +34,14 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+
+#include <algorithm>
 #include "UnitControlPanel.h"
 
 #include "ArmyData.h"
 #include "ArmyPool.h"
 #include "aui_ldl.h"
+#include "aui_mouse.h"
 #include "c3ui.h"
 #include "Cell.h"
 #include "controlpanelwindow.h"
@@ -111,7 +114,8 @@ m_transportSelectionIcon(static_cast<ctp2_Static *>(aui_Ldl::GetObject(ldlBlock,
 m_transportSelectionIconArmySymbol(static_cast<ctp2_Static *>(aui_Ldl::GetObject(ldlBlock,
 		"UnitTab.TabPanel.UnitSelectionDisplay.TransportSelect.Background.Icon.ArmySymbol"))),
 m_cellUnitList(),
-m_cellArmyList()
+m_cellArmyList(),
+m_cellUnitTypes()
 {
 	Assert(m_unitDisplayGroup);
 	Assert(m_unitListLabel);
@@ -423,7 +427,10 @@ void UnitControlPanel::UpdateMultipleSelectionDisplay()
 	{
 		for (sint32 i = 0; i < newUnitList.Num(); ++i)
 		{
-			if (newUnitList[i].m_id != m_cellUnitList[i].m_id || newArmyList[i].m_id != m_cellArmyList[i].m_id)
+			// Upgrades change the unit type while keeping the unit and army IDs.
+			if (newUnitList[i].m_id != m_cellUnitList[i].m_id
+			    || newArmyList[i].m_id != m_cellArmyList[i].m_id
+			    || newUnitList[i].GetType() != m_cellUnitTypes[i])
 			{
 				changed = true;
 				break;
@@ -487,8 +494,10 @@ void UnitControlPanel::UpdateMultipleSelectionDisplay()
 
 	m_cellArmyList.swap(newArmyList);
 	m_cellUnitList.clear();
+	m_cellUnitTypes.clear();
 	for (sint32 newUnitIndex = 0; newUnitIndex < newUnitList.Num(); ++newUnitIndex) {
 		m_cellUnitList.push_back(newUnitList[newUnitIndex]);
+		m_cellUnitTypes.push_back(newUnitList[newUnitIndex].GetType());
 	}
 }
 
@@ -603,7 +612,7 @@ void UnitControlPanel::UpdateTransportSelectionDisplay()
 				button->Show();
 				if (index >= cargoList->Num())
 				{
-					if (m_transportSelectionCargo[index] != 0)
+					if (m_transportSelectionCargo[index] != 0 || !button->IsDisabled())
 					{
 						button->SetImage(NULL, 0);
 						button->SetImage(NULL, 1);
@@ -649,7 +658,7 @@ void UnitControlPanel::UpdateOrderButtons()
 	Army army = GetSelectedArmy();
 	if ((m_lastSelectionUnit == m_armySelectionUnit) && (army.m_id == m_lastSelectedArmy.m_id)
 		&& ((army.IsValid() && army.Num() == m_lastSelectedArmyCount)
-			|| (!army.IsValid() && !m_lastSelectedArmy.IsValid())))
+			|| (!army.IsValid() && m_lastSelectedArmyCount == 0)))
 	{
 		return;
 	}
@@ -678,6 +687,7 @@ void UnitControlPanel::UpdateOrderButtons()
 		if (armyData)
 		{
 			bool isShowOrderIntersection = !g_theProfileDB->GetValueByName("ShowOrderUnion");
+			const bool hasSelectedUnit = m_armySelectionUnit >= 0;
 			for (sint32 index = 0; index < g_theOrderDB->NumRecords(); index++)
 			{
 				const OrderRecord * orderRecord = g_theOrderDB->Get(index);
@@ -685,10 +695,16 @@ void UnitControlPanel::UpdateOrderButtons()
 					continue;
 				}
 
-				bool isSelectedCapable = (m_armySelectionUnit >= 0)
+				const char *eventName = orderRecord->GetEventName();
+				const bool isUpgradeOrder = eventName && stricmp(eventName, "UpgradeOrder") == 0;
+				bool isSelectedCapable = hasSelectedUnit
 						&& armyData->TestOrderUnit(orderRecord, m_armySelectionUnit);
-				bool isArmyCapable = isSelectedCapable || (isShowOrderIntersection
-						? armyData->TestOrderAll(orderRecord) : armyData->TestOrderAny(orderRecord));
+				bool isArmyCapable = isSelectedCapable;
+				if (!isArmyCapable && (!isUpgradeOrder || !hasSelectedUnit))
+				{
+					isArmyCapable = isShowOrderIntersection
+						? armyData->TestOrderAll(orderRecord) : armyData->TestOrderAny(orderRecord);
+				}
 
 				if (isArmyCapable)
 				{
@@ -701,13 +717,14 @@ void UnitControlPanel::UpdateOrderButtons()
 					sint8  numUpgrade    = 0;
 					sint8  numUpgradeAll = 0;
 
-					if (stricmp(orderRecord->GetEventName(), "UpgradeOrder") == 0
-					    && armyData->UpgradeTypeAndCosts(full, costs, fullCosts, numUpgrade, numUpgradeAll))
+					if (isUpgradeOrder
+					    && armyData->UpgradeTypeAndCosts(full, costs, fullCosts, numUpgrade, numUpgradeAll, m_armySelectionUnit))
 					{
+						const sint32 totalUnits = hasSelectedUnit ? 1 : army.Num();
 						char buffer[1024];
 						sprintf(buffer, "%s, %d/%d/%d, %s%d/%d",
 								g_theStringDB->GetNameStr(orderRecord->GetStatusText()), numUpgrade, numUpgradeAll,
-								army->Num(), g_theStringDB->GetNameStr("str_ldl_Gold_COLON_"), costs, fullCosts);
+								totalUnits, g_theStringDB->GetNameStr("str_ldl_Gold_COLON_"), costs, fullCosts);
 						m_orderButton[orderButtonIndex]->SetStatusTextCopy(buffer);
 
 						aui_TipWindow * tipWindow = (aui_TipWindow *)m_orderButton[orderButtonIndex]->GetTipWindow();
@@ -715,7 +732,7 @@ void UnitControlPanel::UpdateOrderButtons()
 						{
 							sprintf(buffer, "%s, %d/%d/%d, %s%d/%d",
 									g_theStringDB->GetNameStr(orderRecord->GetLocalizedName()), numUpgrade,
-									numUpgradeAll, army->Num(), g_theStringDB->GetNameStr("str_ldl_Gold_COLON_"),
+									numUpgradeAll, totalUnits, g_theStringDB->GetNameStr("str_ldl_Gold_COLON_"),
 									costs, fullCosts);
 							tipWindow->SetTipText(buffer);
 						}
@@ -807,7 +824,22 @@ Army UnitControlPanel::GetSelectedArmy()
 
 void UnitControlPanel::GiveOrder(OrderRecord * order)
 {
-	g_controlPanel->BeginOrderDelivery(order);
+	const char *eventName = order ? order->GetEventName() : NULL;
+	if (!eventName || m_armySelectionUnit < 0 || stricmp(eventName, "UpgradeOrder") != 0)
+	{
+		g_controlPanel->BeginOrderDelivery(order);
+		return;
+	}
+
+	Army army = g_controlPanel->UnitPanelGetCurrent();
+	if (!army.IsValid() || !army->TestOrderUnit(order, m_armySelectionUnit))
+		return;
+
+	aui_Mouse *mouse = g_c3ui->TheMouse();
+	const bool sameType = mouse && (mouse->GetFlags() & (k_MOUSE_EVENT_FLAG_LSHIFT | k_MOUSE_EVENT_FLAG_RSHIFT));
+	const Unit unit = army[m_armySelectionUnit];
+	g_controlPanel->ClearTargetingMode();
+	army->PerformUpgradeOrder(unit, sameType);
 }
 
 void UnitControlPanel::UnitDisplayGroupCallback(aui_Region * region, void * userData)
@@ -872,8 +904,9 @@ AUI_ERRCODE UnitControlPanel::HealthBarActionCallback(ctp2_Static * control, aui
 		return AUI_ERRCODE_OK;
 	}
 
-	double healthPercent = (unit->CalculateTotalHP() > 0)
-			? static_cast<double>(unit.GetHP()) / static_cast<double>(unit->CalculateTotalHP()) : 1.0;
+	const sint32 maxHealth = unit->CalculateTotalHP();
+	const double healthPercent = maxHealth > 0
+		? std::max(0.0, std::min(1.0, unit.GetHP() / maxHealth)) : 1.0;
 
 	Pixel16 color = RGB(255, 0, 0);
 	if (healthPercent > 0.666) {
@@ -999,13 +1032,17 @@ AUI_ERRCODE UnitControlPanel::FuelBarDrawCallback(ctp2_Static * control, aui_Sur
 		bool isLocked = false;
 		if (!buffer)
 		{
-			surface->Lock(&rect, (LPVOID*) &buffer, 0);
+			// Drawing primitives use coordinates relative to the whole surface.
+			AUI_ERRCODE err = surface->Lock(NULL, (LPVOID*) &buffer, 0);
+			if (err != AUI_ERRCODE_OK)
+				return err;
 			isLocked = true;
 		}
 
 		const sint32 levelWidth = 5;
 		RECT levelRect = { rect.left + 8, rect.top + 8, rect.left + 6 + levelWidth, rect.top + 9 };
 		primitives_ClippedPaintRect16(*surface, levelRect, color);
+		levelRect = { levelRect.right + 2, levelRect.top - 1, levelRect.right + levelWidth, levelRect.bottom };
 		if (fuelPercent > 0.2)
 		{
 			primitives_ClippedPaintRect16(*surface, levelRect, color);

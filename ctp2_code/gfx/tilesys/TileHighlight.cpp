@@ -166,6 +166,34 @@ bool IsKnownEntryCost
 		   a_Army.GetMovementTypeAir();
 }
 
+// The city segment represents an action from the approach tile, not entry
+// into the city. Keep its colour consistent with both the route and the
+// movement still available to a unit capable of the selected action.
+COLOR GetSpecialMoveColor(const Army &army, const OrderRecord *order,
+                          const MapPoint &target, double approachCost,
+                          bool approachReady, bool approachReachable)
+{
+	if (!order || !order->GetTargetPretestEnemyCity())
+		return k_TURN_COLOR_SPECIAL;
+
+	const ORDER_TEST test = army->TestOrderHere(order, target);
+	if (!approachReachable || (test != ORDER_TEST_OK && test != ORDER_TEST_NO_MOVEMENT))
+		return k_TURN_COLOR_STOP;
+	if (!approachReady || test == ORDER_TEST_NO_MOVEMENT)
+		return k_TURN_COLOR_WAIT;
+	if (approachCost == 0.0)
+		return k_TURN_COLOR_SPECIAL; // Preserve the first-action exception.
+
+	for (sint32 i = 0; i < army.Num(); ++i)
+	{
+		const double movement = army[i].GetMovementPoints();
+		if (army[i].UnitValidForOrder(order) && army[i].CanPerformSpecialAction() &&
+		    movement - approachCost >= g_theConstDB->Get(0)->GetSpecialActionMoveCost())
+			return k_TURN_COLOR_SPECIAL;
+	}
+	return k_TURN_COLOR_WAIT;
+}
+
 } // namespace
 
 
@@ -213,6 +241,15 @@ bool TiledMap::CanDrawSpecialMove(SELECT_TYPE sType, Army &sel_army, const MapPo
 		}
 		else
 		{
+			// Ordinary movement can unload cargo on shore. Other explicit
+			// actions must keep their own approach instead of showing an unload.
+			if (g_controlPanel->GetTargetingMode() == CP_TARGETING_MODE_ORDER_PENDING)
+			{
+				const OrderRecord *rec = g_controlPanel->GetCurrentOrder();
+				if (rec && !rec->GetTargetPretestMovePosition() &&
+				    !rec->GetUnitPretest_CanTransport())
+					return false;
+			}
 			return sel_army.CanAtLeastOneCargoUnloadAt(dest_pos, true);
 		}
 	case SELECT_TYPE_LOCAL_ARMY_UNLOADING:
@@ -242,18 +279,59 @@ void TiledMap::DrawLegalMove
 	aui_Surface *	pSurface
 )
 {
-	if (!(g_selected_item->GetIsPathing() &&	// path available?
-	      ReadyToDraw()
-	     )
-	   )
-	{
+	if (!ReadyToDraw())
 		return;
-	}
+
 	// check that an army is selected
 	PLAYER_INDEX	pIndex;
 	ID				id;
 	SELECT_TYPE		sType;
 	g_selected_item->GetTopCurItem(pIndex, id, sType);
+
+	const OrderRecord *order = g_controlPanel ? g_controlPanel->GetCurrentOrder() : NULL;
+	const bool unload = g_controlPanel && g_controlPanel->IsUnloadTargeting();
+	if (sType == SELECT_TYPE_LOCAL_ARMY && order &&
+	    g_controlPanel->GetTargetingMode() == CP_TARGETING_MODE_ORDER_PENDING &&
+	    (unload || strcmp(order->GetEventName(), "ExpelOrder") == 0))
+	{
+		Army army(id);
+		MapPoint target;
+		if (army.IsValid() && GetMouseTilePos(target) && (unload || army->RetPos().IsNextTo(target)))
+		{
+			MapPoint start = army->RetPos();
+			if (start != target && TileIsVisible(start.x, start.y) && TileIsVisible(target.x, target.y))
+			{
+				sint32 x1, y1, x2, y2;
+				maputils_MapXY2PixelXY(start.x, start.y, &x1, &y1);
+				maputils_MapXY2PixelXY(target.x, target.y, &x2, &y2);
+				const sint32 xoffset = static_cast<sint32>(k_TILE_PIXEL_WIDTH * m_scale / 2);
+				const sint32 yoffset = static_cast<sint32>(k_TILE_PIXEL_HEIGHT * m_scale);
+				const ORDER_TEST test = unload
+				                      ? (g_controlPanel->CanUnloadAt(army, target) ? ORDER_TEST_OK : ORDER_TEST_INVALID_TARGET)
+				                      : army->TestOrderHere(order, target);
+				const COLOR color = test == ORDER_TEST_OK ? k_TURN_COLOR_GO
+				                  : test == ORDER_TEST_NO_MOVEMENT ? k_TURN_COLOR_WAIT
+				                  : k_TURN_COLOR_STOP;
+				primitives_ClippedLine16(*pSurface, x1 + xoffset, y1 + yoffset,
+				                        x2 + xoffset, y2 + yoffset,
+				                        g_colorSet->GetColor(color), LF_ANTI_ALIASED);
+				// Unload previews can span more than the two endpoint tiles.
+				// Restore the whole line, including its antialiased edge.
+				RECT lineRect;
+				lineRect.left = std::min(x1, x2) + xoffset - 1;
+				lineRect.top = std::min(y1, y2) + yoffset - 1;
+				lineRect.right = std::max(x1, x2) + xoffset + 2;
+				lineRect.bottom = std::max(y1, y2) + yoffset + 2;
+				AddDirtyRectToMix(lineRect);
+			}
+			return;
+		}
+		if (unload)
+			return;
+	}
+
+	if (!g_selected_item->GetIsPathing())
+		return;
 
 	// Probably there is a more elegant way to do it for the city pathing
 	// but since it is a debug tool I leave it like this.
@@ -350,6 +428,10 @@ void TiledMap::DrawLegalMove
 	bool			draw_one_special	= true;
 	sint32			line_segment_count	= 0;
 	sint32			special_line_segment= -1;
+	COLOR specialLineColor = k_TURN_COLOR_SPECIAL;
+	double approachCost = 0.0;
+	bool approachReady = true;
+	bool approachKnown = true;
 
 	COLOR			actual_line_color	= k_TURN_COLOR_GO;
 	COLOR			lineColor			=
@@ -421,15 +503,19 @@ void TiledMap::DrawLegalMove
 		goodPath.Next(currPos);
 
 		line_segment_count++;
+		const bool readyBeforeStep = approachReady;
+		const bool knownBeforeStep = approachKnown;
+		const double entryCost = GetEntryCost(sel_army, currPos);
 
 		if (!IsKnownEntryCost(sel_army, currPos))
 		{
 			lineColor = k_TURN_COLOR_STOP;
+			approachKnown = false;
 		}
 
 		if (currMovementPoints > 0)
 		{
-			currMovementPoints	   -= GetEntryCost(sel_army, currPos);
+			currMovementPoints	   -= entryCost;
 			if (isFirstMove)
 			{
 				currMovementPoints  = std::max<double>(currMovementPoints, 0.0);
@@ -439,6 +525,7 @@ void TiledMap::DrawLegalMove
 
 		if (currMovementPoints < 0)
 		{
+			approachReady = false;
 			if (lineColor != k_TURN_COLOR_STOP)
 			{
 				lineColor = k_TURN_COLOR_WAIT;
@@ -471,11 +558,19 @@ void TiledMap::DrawLegalMove
 				) {
 					if (draw_one_special && CanDrawSpecialMove(sType, sel_army, currPos)) {
 						draw_one_special = false;
-						lineColor = k_TURN_COLOR_SPECIAL;
+						specialLineColor = GetSpecialMoveColor(sel_army, rec, currPos,
+						                                      approachCost, readyBeforeStep, knownBeforeStep);
+						lineColor = specialLineColor;
 						special_line_segment = line_segment_count;
 					}
 				}
 			}
+
+			// Share the cursor's capability check without inspecting a city garrison.
+			if (sType == SELECT_TYPE_LOCAL_ARMY &&
+			    (!rec || rec->GetTargetPretestMovePosition()) &&
+			    g_controlPanel->GetMoveCursor(sel_army, currPos) == CURSORINDEX_NOMOVE)
+				lineColor = k_TURN_COLOR_STOP;
 
 			const Pixel16 pixelColor = g_colorSet->GetColor(lineColor);
 			if (num_tiles_to_half < line_segment_count)
@@ -512,6 +607,7 @@ void TiledMap::DrawLegalMove
 		{
 			break;
 		}
+		approachCost += entryCost;
 	} // while goodPath
 	// draw red (bad) part
 	prevPos			= currPos;
@@ -543,7 +639,9 @@ void TiledMap::DrawLegalMove
 			   )
 			{
 				draw_one_special		= false;
-				actual_line_color		= k_TURN_COLOR_SPECIAL;
+				specialLineColor = GetSpecialMoveColor(sel_army, rec, currPos, approachCost,
+				                                      approachReady, approachKnown && (prevPos == sel_army->RetPos() || prevPos == goodPath.GetEnd()));
+				actual_line_color = specialLineColor;
 				special_line_segment	= line_segment_count;
 			}
 			else
@@ -608,7 +706,9 @@ void TiledMap::DrawLegalMove
 				   )
 				{
 					draw_one_special		= FALSE;
-					actual_line_color		= k_TURN_COLOR_SPECIAL;
+					specialLineColor = GetSpecialMoveColor(sel_army, rec, currPos, approachCost,
+					                                      approachReady, approachKnown && (prevPos == sel_army->RetPos() || prevPos == goodPath.GetEnd()));
+					actual_line_color = specialLineColor;
 					special_line_segment	= line_segment_count;
 				}
 				else
@@ -753,7 +853,7 @@ void TiledMap::DrawLegalMove
 				{
 					special_box_done = true;
 					sprintf(turnNumber, "*");
-					actual_line_color = k_TURN_COLOR_SPECIAL;
+					actual_line_color = specialLineColor;
 				}
 				else
 				{
@@ -809,7 +909,7 @@ void TiledMap::DrawLegalMove
 			if(dist > max_rge){
 				MBCHAR turnNumber[80];
 				sprintf(turnNumber, "*");
-				actual_line_color	= k_TURN_COLOR_SPECIAL;
+				actual_line_color	= specialLineColor;
 				special_box_done	= true;
 
 				RECT turnRect = {x - boxEdgeSize, y - boxEdgeSize, x + boxEdgeSize - 1, y + boxEdgeSize - 1};
@@ -830,6 +930,10 @@ void TiledMap::DrawLegalMove
 
 void TiledMap::DrawUnfinishedMove(aui_Surface * surface)
 {
+	if (!ReadyToDraw()) {
+		return;
+	}
+
 	PLAYER_INDEX playerIndex;
 	ID           id;
 	SELECT_TYPE  selectType;

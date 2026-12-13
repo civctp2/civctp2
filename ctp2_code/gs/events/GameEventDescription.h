@@ -342,10 +342,12 @@ GameEventDescription g_eventDescriptions[] =
 	EVENT(SettleInCity,               "Adds a pops to a city with a settler", "%a&i")
 	EVENT(CheckOrders,                "Added by the MoveUnit event to execute the next moves", "%a%l%l")
 	EVENT(AiBeginTurn,                "Begin a player's turn main Ai", "%P")
-	EVENT(UpgradeOrder,               "Adds an upgrade order to this army", "%a")
+	EVENT(UpgradeOrder,               "Adds an upgrade order to this army", "%a&i")
 	EVENT(UpgradeUnit,                "This unit upgrades", "%u")
 	EVENT(RollOverProduction,         "Set a city's stored production to surplus production", "%c%i")
 	EVENT(AiBeginMapAnalysis,         "Begin a player's turn Ai map analysis", "%P")
+
+	EVENT(CompleteUnload,             "Place the surviving passengers after a landing", "%a%l")
 
 	EVENT(MAX,                        "This is not a real event, it marks the end of the list", "")
 };

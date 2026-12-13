@@ -202,6 +202,8 @@ ProfileDB::ProfileDB()
     m_battleSpeed                       (SLIDER_MIDDLE),
     m_showEnemyHealth                   (TRUE),
     m_scrollDelay                       (0),
+    m_mouseScrollIntervalMs             (k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS),
+    m_keyboardScrollSteps              (k_DEFAULT_KEYBOARD_SCROLL_STEPS),
     m_autoRenameCities                  (FALSE),
     m_autoOpenCityWindow                (TRUE),
     m_endTurnSound                      (TRUE),
@@ -413,6 +415,8 @@ ProfileDB::ProfileDB()
 	Var("BattleSpeed"                , PV_NUM   , &m_battleSpeed                , NULL);
 
 	Var("ScrollDelay"                , PV_NUM   , &m_scrollDelay                , NULL);
+	Var("MouseScrollIntervalMs"      , PV_NUM   , &m_mouseScrollIntervalMs      , NULL, false);
+	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL, false);
 
 	Var("AutoSwitchTabs"             , PV_BOOL  , &m_autoSwitchTabs             , NULL);
 	Var("AutoRenameCities"           , PV_BOOL  , &m_autoRenameCities           , NULL, false);

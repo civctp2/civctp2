@@ -728,10 +728,11 @@ bool terrainutil_CanPlayerBuild(const TerrainImprovementRecord *rec, sint32 pl, 
 					if(!rec->GetTerraformTerrainIndex(toterrain))
 						return false;
 
-					const TerrainRecord::TransformData *tfrom = terrainutil_GetTransformData(toterrain, true);
-					const TerrainRecord::TransformData *tto = terrainutil_GetTransformData(toterrain, false);
+					if(i == toterrain) continue;
+					const TerrainRecord::TransformData *tfrom = terrainutil_GetTransformData(i, false);
+					const TerrainRecord::TransformData *tto = terrainutil_GetTransformData(toterrain, true);
 
-					if(g_player[pl]->m_materialPool->GetMaterials() >= tfrom->GetMaterials() + tto->GetMaterials()) {
+					if(tfrom && tto && g_player[pl]->m_materialPool->GetMaterials() >= tfrom->GetMaterials() + tto->GetMaterials()) {
 						return true;
 					}
 				}

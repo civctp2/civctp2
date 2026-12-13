@@ -365,3 +365,5 @@ CONTEXT_TILE_INFO "Info carte"
 
 str_ldl_EditQueueReallyDelete "Permanently delete Queue %s?"
 
+
+TRADE_ROUTE_NO_PATH "Aucune route commerciale n'a pu être trouvée entre ces villes. Explorez un chemin les reliant, puis réessayez."

@@ -1499,14 +1499,48 @@ Unit Player::CreateCity(
 		g_slicEngine->Execute(so);
 	}
 
+	// The event can run immediately and needs this city in the owner's list.
+	g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_OpenInitialCityInterface,
+	                       GEA_City, u,
+	                       GEA_End);
+
 	return u;
+}
+
+void Player::CalcAllHappiness()
+{
+	// Refresh city totals without advancing timers or rolling for riots.
+	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+	{
+		Unit city = m_all_cities->Access(i);
+		if (city.IsValid() && city.IsCity())
+			city.CalcHappiness(false);
+	}
 }
 
 bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 {
+	sint32 fullHappinessTurns = 0;
+	if(wonderutil_GetTemporaryFullHappiness(m_builtWonders) > 0)
+	{
+		// Only existing cities can supply the empire's remaining celebration.
+		for(sint32 i = 0; i < m_all_cities->Num(); ++i)
+		{
+			Happy *happy = m_all_cities->Access(i).CD()->GetHappy();
+			fullHappinessTurns = std::max(fullHappinessTurns, happy->GetFullHappinessTurns());
+		}
+	}
+
 	m_all_cities->Insert(u);
 
 	u.CalcHappiness(true);
+	if(fullHappinessTurns > 0)
+	{
+		// Joining the empire must not consume a turn or restart the effect.
+		u.SetFullHappinessTurns(fullHappinessTurns);
+		u.CalcHappiness(false);
+	}
+	CalcAllHappiness();
 
 	MapPoint pos;
 	u.GetPos(pos);
@@ -1584,6 +1618,7 @@ bool Player::RemoveCityReferenceFromPlayer(const Unit &killme,  CAUSE_REMOVE_CIT
 	}
 
 	m_all_cities->DelIndex(killme_index);
+	CalcAllHappiness();
 
 	if(g_isCheatModeOn && m_all_cities->Num() < 1)
 	{
@@ -1874,47 +1909,7 @@ void Player::BeginTurnProduction()
 		m_readiness->KillUnitsOverBudget(m_government_type, *m_all_armies, int(mil_total) + m_productionFromFranchises);
 	}
 
-	double p;
-	sint32 roundedCost = 0;
-	if (mil_total < 1)
-	{
-		p = 0;
-	}
-	else
-	{
-		roundedCost = (sint32)(m_readiness->GetCost() + 0.0000001) - m_productionFromFranchises;
-		p = double(roundedCost)/double(mil_total);
-	}
-
-	DPRINTF(k_DBG_GAMESTATE, ("cost: %d, mil_total: %d, franchises: %d, total prod: %d\n",
-							  roundedCost, mil_total,
-							  m_productionFromFranchises,
-							  m_total_production));
-
-	m_readiness->SetPecentLastTurn(p);
-
-	Assert (p <= 1.000001);
-
-	sint32 mil_paid, mat_paid;
-	sint32 mil_paid_total=0;
-	sint32 r;
-
-	if (0 < n)
-	{
-		for (i=0; i<(n-1); i++)
-		{
-			m_all_cities->Access(i).PayFederalProduction (p, mil_paid, m_materialsTax, mat_paid);
-			mil_paid_total += mil_paid;
-			m_materialPool->AddMaterials(mat_paid);
-		}
-
-		r = roundedCost - mil_paid_total;
-
-		m_all_cities->Access(i).PayFederalProductionAbs (r,
-														 m_materialsTax,
-														 mat_paid);
-		m_materialPool->AddMaterials(mat_paid);
-	}
+	ProcessFederalProduction(mil_total, false);
 
 	if(materialsFromFranchise > 0) {
 		m_materialPool->AddMaterials(materialsFromFranchise);
@@ -1923,6 +1918,58 @@ void Player::BeginTurnProduction()
 	// End EMOD
 
 	m_productionFromFranchises = 0;
+}
+
+sint32 Player::GetProjectedCityPublicWorks()
+{
+	sint32 totalProduction = 0;
+	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+		totalProduction += m_all_cities->Access(i).GetNetCityProduction();
+
+	return ProcessFederalProduction(totalProduction, true);
+}
+
+sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOnly)
+{
+	// Franchise surplus goes to public works; it must not also increase city production.
+	const sint32 militaryCost = totalProduction > 0
+		? std::max<sint32>(0, static_cast<sint32>(m_readiness->GetCost() + 0.0000001) - m_productionFromFranchises)
+		: 0;
+	double militaryRate = totalProduction > 0
+		? static_cast<double>(militaryCost) / totalProduction
+		: 0.0;
+
+	if (!projectedOnly)
+	{
+		DPRINTF(k_DBG_GAMESTATE, ("cost: %d, mil_total: %d, franchises: %d, total prod: %d\n",
+			militaryCost, totalProduction, m_productionFromFranchises, m_total_production));
+		m_readiness->SetPecentLastTurn(militaryRate);
+		Assert(militaryRate <= 1.000001);
+	}
+
+	sint32 remainingCost = militaryCost;
+	sint32 projectedPublicWorks = 0;
+	const sint32 cityCount = m_all_cities->Num();
+	for (sint32 i = 0; i < cityCount; ++i)
+	{
+		Unit city = m_all_cities->Access(i);
+		sint32 publicWorks = 0;
+		if (i + 1 == cityCount)
+		{
+			city.PayFederalProductionAbs(remainingCost, m_materialsTax, publicWorks, projectedOnly);
+		}
+		else
+		{
+			sint32 militaryPaid = 0;
+			city.PayFederalProduction(militaryRate, militaryPaid, m_materialsTax, publicWorks, projectedOnly);
+			remainingCost -= militaryPaid;
+		}
+		if (projectedOnly)
+			projectedPublicWorks += publicWorks;
+		else
+			m_materialPool->AddMaterials(publicWorks);
+	}
+	return projectedPublicWorks;
 }
 
 void Player::BeginTurnImprovements()  //this might only be for tileimps under construction
@@ -3090,6 +3137,16 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 
 	TradeRoute newRoute = g_theTradePool->Create(sourceCity, destCity, m_owner, sourceType, sourceResource, paying_for, gold_in_return); // creates route and determins actual transport cost
 
+	if (!newRoute.IsValid())
+	{
+		SlicObject *so = new SlicObject("TradeRouteNoPath");
+		so->AddRecipient(m_owner);
+		so->AddCity(sourceCity);
+		so->AddCity(destCity);
+		g_slicEngine->Execute(so);
+		return TradeRoute();
+	}
+
 	if (newRoute.IsValid())
 	    newRoute= g_player[paying_for]->PayForTrade(newRoute); // kills route if not enough caravans, reduces available trade units
 
@@ -3177,6 +3234,10 @@ void Player::AddUsedTransportPoints(sint32 delta)
 	if(m_tradeTransportPoints - m_usedTradeTransportPoints <= 0 &&
 	   !wonderutil_GetFreeTradeRoutes(m_builtWonders)) {
 		g_theTradeBids->CancelBidsFrom(m_owner);
+	}
+	if(g_network.IsHost()) {
+		g_network.Enqueue(new NetInfo(NET_INFO_CODE_PLAYER_TRADE_DATA,
+									  m_owner, m_usedTradeTransportPoints, m_tradeTransportPoints));
 	}
 	TradeManager::Notify();
 }
@@ -3656,6 +3717,9 @@ void Player::AddScience(const sint32 delta)
 	bool    gotRandomAdvance    = (wonderAdvanceChance > 0) &&
 	                              (g_rand->Next(100) < wonderAdvanceChance);
 
+	const sint32 advance = m_advances->GetResearching();
+	if (advance < 0 || advance >= g_theAdvanceDB->NumRecords() || m_advances->HasAdvance(advance)) return;
+
 	DPRINTF(k_DBG_GAMESTATE, ("Advance cost: %d, have: %d\n", m_advances->GetCost(), m_science->GetLevel()));
 
 	sint32 const remainsAfterCost   = m_science->GetLevel() - m_advances->GetCost();
@@ -3773,13 +3837,69 @@ void Player::ObsoleteNotices(AdvanceType advance)
 	g_slicEngine->Execute(so);
 }
 
+void Player::ChooseResearchAfterAdvance(AdvanceType advance)
+{
+	if (m_advances->HasAllAdvances())
+	{
+		ResumeAfterResearchChoice();
+		return;
+	}
+
+	// If a research goal is set.
+	if(m_researchGoal >= 0)
+	{
+		StartResearchingAdvanceForGoal(m_researchGoal);
+	}
+	else
+	{
+		for(sint32 i = 0; i < g_theAdvanceDB->NumRecords(); i++)
+		{
+			if(m_advances->CanResearch(i)) {
+				m_advances->SetResearching(i);
+				break;
+			}
+		}
+	}
+
+	if(g_network.IsHost() && !g_network.IsLocalPlayer(m_owner))
+	{
+		g_network.QueuePacketToAll(new NetResearch(m_advances));
+		g_network.QueuePacket(g_network.IndexToId(m_owner),
+			  new NetInfo(NET_INFO_CODE_CHOOSE_RESEARCH, advance));
+	}
+	if(!g_network.IsActive() || (g_network.IsHost() && g_network.IsLocalPlayer(m_owner)))
+	{
+		BuildResearchDialog(advance);
+	}
+}
+
+void Player::PauseForResearchChoice()
+{
+	if (!g_network.IsActive() && !m_researchEventsPaused && !IsRobot() && !m_disableChooseResearch
+	 && !m_advances->HasAllAdvances() && g_selected_item
+	 && m_owner == g_selected_item->GetCurPlayer())
+	{
+		m_researchEventsPaused = true;
+		g_gevManager->Pause();
+	}
+}
+
+void Player::ResumeAfterResearchChoice()
+{
+	if (m_researchEventsPaused)
+	{
+		m_researchEventsPaused = false;
+		g_gevManager->Resume();
+	}
+}
+
 void Player::BuildResearchDialog(AdvanceType advance)
 {
 	SlicContext sc;
 	const MBCHAR *dstring;
 	MBCHAR text[1024];
 
-	if(IsRobot())
+	if(IsRobot() || m_advances->HasAllAdvances())
 		return;
 
 	if (g_network.IsActive() && !(g_network.IsLocalPlayer(m_owner)))
@@ -3810,24 +3930,18 @@ void Player::BuildResearchDialog(AdvanceType advance)
 
 		stringutils_Interpret(messageStr, sc, text);
 
-		if((g_turn->IsHotSeat() || g_turn->IsEmail())
-				// ... and replaced it with this, which makes much more sense,
-				// but doesn't work because BlankScreen() is called too late
-				//&& (g_slicEngine->ShouldScreenBeBlank())
-				// So, I've left it without a further condition,
-				// which means the window (probably) won't appear in PBEM/hotseat
-				// games when the advance currently
-				// being researched is obtained via other means (e.g. ruins).
-				// I have been unable to test this as yet.
-				// 2005/01/02
-				// (FIXME)
-				) {
+		if ((g_turn->IsHotSeat() || g_turn->IsEmail())
+		 && (g_slicEngine->ShouldScreenBeBlank()
+		     || m_owner != g_selected_item->GetVisiblePlayer()))
+		{
 			g_slicEngine->AddResearchOnUnblank(m_owner, text);
 		} else {
+			PauseForResearchChoice();
 			g_director->AddInvokeResearchAdvance(text);
 		}
 	} else {
-		g_director->AddInvokeResearchAdvance(NULL);
+		PauseForResearchChoice();
+		g_director->AddInvokeResearchAdvance("");
 	}
 }
 
@@ -3872,6 +3986,7 @@ void Player::SetResearching(AdvanceType advance)
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_RESEARCH, m_owner, advance));
 		g_network.Unblock(m_owner);
 	}
+	ResumeAfterResearchChoice();
 }
 
 void Player::AddUnitVision(const MapPoint &pnt, double range)
@@ -5208,7 +5323,8 @@ void Player::AddMessage(Message &msg)
 #endif
 		){
 			if(msg.UseDirector()
-			&&(!g_currentMessageWindow
+			&&(msg.AccessData()->GetEndTurnWarningSegment()
+			|| !g_currentMessageWindow
 			|| !g_currentMessageWindow->GetMessage()
 			|| !g_theMessagePool->IsValid(*g_currentMessageWindow->GetMessage()))
 			){
@@ -6634,6 +6750,16 @@ bool Player::ActuallySetGovernment(sint32 type)
 
 	// recalc the military support costs under the new government
 	m_readiness->RecalcCost();
+
+	if (n > 0)
+	{
+		// Update the government-dependent penalties without advancing defeat history.
+		m_global_happiness->CalcPeaceMovement(this, *m_all_armies, *m_all_cities, false);
+		for (i = 0; i < n; ++i)
+		{
+			m_all_cities->Access(i).GetCityData()->RefreshGovernmentHappiness();
+		}
+	}
 
 	g_slicEngine->RunGovernmentChangedTriggers(m_owner);
 
@@ -8131,32 +8257,7 @@ void Player::SetHasAdvance(AdvanceType advance, const bool init)
 		if(advance == m_advances->GetResearching())
 		{
 			m_advances->ResetCanResearch(advance);
-			// If a research goal is set.
-			if(m_researchGoal >= 0)
-			{
-				StartResearchingAdvanceForGoal(m_researchGoal);
-			}
-			else
-			{
-				for(sint32 i = 0; i < g_theAdvanceDB->NumRecords(); i++)
-				{
-					if(m_advances->CanResearch(i)) {
-						m_advances->SetResearching(i);
-						break;
-					}
-				}
-			}
-
-			if(g_network.IsHost() && !g_network.IsLocalPlayer(m_owner))
-			{
-				g_network.QueuePacketToAll(new NetResearch(m_advances));
-				g_network.QueuePacket(g_network.IndexToId(m_owner),
-									  new NetInfo(NET_INFO_CODE_CHOOSE_RESEARCH, advance));
-			}
-			if(!g_network.IsActive() || (g_network.IsHost() && g_network.IsLocalPlayer(m_owner)))
-			{
-				BuildResearchDialog(advance);
-			}
+			ChooseResearchAfterAdvance(advance);
 		}
 		else
 		{
@@ -9105,6 +9206,7 @@ bool Player::RecursivelyStartResearching(sint32 advance)
 void Player::SetPlayerType(PLAYER_TYPE pt)
 {
 	m_playerType = pt;
+	if (IsRobot()) ResumeAfterResearchChoice();
 	if(g_network.IsHost())
 	{
 		if(IsRobot())

@@ -168,7 +168,7 @@ bool CellUnitList::GetMovementTypeLand() const
 {
     for (int i = 0; i < m_nElements; ++i)
 	{
-        if (!m_array[i].GetMovementTypeAir())
+        if (!m_array[i].GetMovementTypeLand())
 		{
             return false;
         }
@@ -275,19 +275,27 @@ bool CellUnitList::IsAtLeastOneMoveMountain() const
     return false;
 }
 
-bool CellUnitList::IsEnemy(PLAYER_INDEX owner) const
+static bool AreEnemies(PLAYER_INDEX myOwner, PLAYER_INDEX owner)
 {
-	sint32 myOwner = GetOwner();
 	if(g_network.IsActive() && g_network.TeamsEnabled() &&
 	   g_player[myOwner] && g_player[owner] &&
 	   g_player[myOwner]->m_networkGroup == g_player[owner]->m_networkGroup) {
 		return false;
 	}
 
-	uint32 a = ~(g_player[m_array[0].GetOwner()]->GetMaskAlliance());
-	uint32 b = (0x00000001 << owner);
+	return (g_player[myOwner]->GetMaskAlliance() & (1u << owner)) == 0;
+}
 
-	return (a & b) != 0;
+bool CellUnitList::MayEnterForeignCity(PLAYER_INDEX armyOwner, PLAYER_INDEX cityOwner)
+{
+	return AreEnemies(armyOwner, cityOwner) &&
+	       !g_player[armyOwner]->WillViolateCeaseFire(cityOwner) &&
+	       !g_player[armyOwner]->WillViolatePact(cityOwner);
+}
+
+bool CellUnitList::IsEnemy(PLAYER_INDEX owner) const
+{
+	return AreEnemies(GetOwner(), owner);
 }
 
 bool CellUnitList::IsEnemy( Unit defender) const
@@ -706,9 +714,7 @@ bool CellUnitList::CanMoveIntoCell(const MapPoint &pos,
 				return false;
 			}
 
-			if (!IsEnemy(cityOwner) ||
-			   g_player[myOwner]->WillViolateCeaseFire(cityOwner) ||
-			   g_player[myOwner]->WillViolatePact(cityOwner)) {
+			if (!MayEnterForeignCity(myOwner, cityOwner)) {
 				alliedCity = true;
 				return false;
 			}

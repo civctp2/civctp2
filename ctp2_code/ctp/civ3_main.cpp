@@ -530,28 +530,22 @@ void ui_HandleMouseWheel(sint16 delta)
 	if (!g_civApp)  return;
 	if (0 == delta) return; // no rotation
 
-	aui_ListBox * box = aui_ListBox::GetMouseFocusListBox();
+	const sint32 scroll = (delta < 0) ? 1 : -1;
+	if (!g_ui || g_ui->HandleMouseWheel(scroll) != g_background || !g_background)
+		return;
 
-	if(box)
-	{
-		// Scroll list box
-		box->ForceScroll(0, (delta < 0) ? 1 : -1);
-	}
-	else
-	{
-		// Scroll main map (when available)
-		bool isMapScrolled =
-		    g_civApp->IsGameLoaded() &&
-		    g_tiledMap &&
-		    g_tiledMap->ScrollMap(0, 2 * ((delta < 0) ? 1 : -1));
+	// Only the uncovered map receives an event not consumed by an AUI control.
+	bool isMapScrolled =
+	    g_civApp->IsGameLoaded() &&
+	    g_tiledMap &&
+	    g_tiledMap->ScrollMap(0, 2 * scroll);
 
-		if(isMapScrolled)
-		{
-			g_tiledMap->RetargetTileSurface(NULL);
-			g_tiledMap->Refresh();
-			g_tiledMap->InvalidateMap();
-			g_tiledMap->ValidateMix();
-		}
+	if (isMapScrolled)
+	{
+		g_tiledMap->RetargetTileSurface(NULL);
+		g_tiledMap->Refresh();
+		g_tiledMap->InvalidateMap();
+		g_tiledMap->ValidateMix();
 	}
 }
 
@@ -615,13 +609,10 @@ bool ui_CheckForScroll(void)
 	static sint32   smoothY                     = 0;
 	static bool     scrolled_last_time          = false;
 	static uint32   scroll_start;
+	static sint32   keyboardScrollSteps         = 0;
 
 //	const int       k_MAX_SMOOTH_SCROLL         = 64;
 	const int       k_TICKS_PER_ACCELERATION    = 50;
-	/* Limit the number of scroll actions per second. */
-	const int       k_NUMBER_OF_SCROLL_ACTIONS  = 20;
-	const int       k_TICKS_PER_SCROLL          = 1000 / k_NUMBER_OF_SCROLL_ACTIONS;
-
 	sint32	deltaX = 0,
 			deltaY = 0;
 
@@ -675,10 +666,12 @@ bool ui_CheckForScroll(void)
 			if (deltaX)
 				deltaY = 0;
 
-			if(scrolled_last_time) {
+			if (keyboardScrollSteps >= g_theProfileDB->GetKeyboardScrollSteps()) {
+				keyboardScrollSteps = 0;
 				scrolled_last_time = false;
 				return false;
 			}
+			++keyboardScrollSteps;
 			scrolled_last_time = true;
 
 			g_tiledMap->SetScrolling(true);
@@ -686,9 +679,11 @@ bool ui_CheckForScroll(void)
 
 			return true;
 		}
+		keyboardScrollSteps = 0;
 	}
 	else
 	{
+		keyboardScrollSteps = 0;
 		if (x<4)
 		{
 			deltaX = -1;
@@ -775,7 +770,8 @@ bool ui_CheckForScroll(void)
 		if (g_smoothScroll) // This is some unfinished work, but would be nice to get it working
 			g_tiledMap->ScrollMapSmooth(smoothX, smoothY);
 		else {
-			if ((s_scrollcurtick - s_lastscrolltick) > k_TICKS_PER_SCROLL) {
+			const uint32 scrollIntervalMs = static_cast<uint32>(g_theProfileDB->GetMouseScrollIntervalMs());
+			if ((s_scrollcurtick - s_lastscrolltick) > scrollIntervalMs) {
 				s_lastscrolltick = GetTickCount();
 				g_tiledMap->ScrollMap(deltaX, deltaY);
 			}
@@ -1845,7 +1841,8 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 
 #elif defined(__AUI_USE_DIRECTX__)
 
-		while(PeekMessage(&msg, gHwnd, 0, 0, PM_REMOVE) && !g_letUIProcess)
+		// Language switching also uses service windows owned by this UI thread.
+		while(PeekMessage(&msg, NULL, 0, 0, PM_REMOVE) && !g_letUIProcess)
 		{
 			if(WM_QUIT == msg.message)
 			{
@@ -2170,6 +2167,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 			if (dir < 0) dir = -1;
 			ui_HandleMouseWheel(dir);
 		}
+		break;
 
 	case WM_VSCROLL:
 		{

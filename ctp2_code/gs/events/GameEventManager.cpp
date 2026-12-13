@@ -940,15 +940,17 @@ void GameEventManager::NotifyResync()
 
 void GameEventManager::EndTurnRequest()
 {
-	if (g_selected_item->GetCurPlayer() == g_selected_item->GetVisiblePlayer())
+	const PLAYER_INDEX currentPlayer = g_selected_item->GetCurPlayer();
+	if (currentPlayer == g_selected_item->GetVisiblePlayer())
 	{
-		if (m_lastTurnProcessed != g_player[g_selected_item->GetCurPlayer()]->m_current_round)
+		Player *player = g_player[currentPlayer];
+		if (m_lastTurnPlayer != currentPlayer || m_lastTurnProcessed != player->m_current_round)
 		{
-			m_lastTurnProcessed = g_player[g_selected_item->GetCurPlayer()]->m_current_round;
+			m_lastTurnPlayer = currentPlayer;
+			m_lastTurnProcessed = player->m_current_round;
 
 			Pause();
 
-			Player *player = g_player[g_selected_item->GetCurPlayer()];
 			player->m_endingTurn = TRUE;
 			for (sint32 i = 0; i < player->m_all_armies->Num(); i++) {
 				AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
