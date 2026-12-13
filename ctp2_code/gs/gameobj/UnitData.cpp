@@ -2625,6 +2625,18 @@ void UnitData::DoVision(UnitDynamicArray *revealedUnits)
 	const UnitRecord *myrec = GetDBRec();
 
 	for(i = n-1; i >= 0; i--) {
+		// g_theUnitTree is a separate structure from the ObjPool - a unit
+		// killed earlier this same event-processing step can still have a
+		// QuadTree entry here even though its UnitData has already been
+		// freed (same root cause class as CellUnitList::GetOwner's stale
+		// defender: RemoveAllReferences only calls World::RemoveUnitReference,
+		// which cleans both the tree and the cell list together, under
+		// certain conditions - skip anything the pool no longer backs rather
+		// than null-deref AccessData()'s result.
+		if (!array[i].IsValid()) {
+			continue;
+		}
+
 		UnitData* him = array[i].AccessData();
 
 		double hisr = him->GetVisionRange() + 0.5;
