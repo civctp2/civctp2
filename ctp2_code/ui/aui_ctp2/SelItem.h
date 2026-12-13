@@ -160,7 +160,7 @@ public:
 
 	void KeyboardSelectFirstUnit();
 	void SelectFirstUnit(bool setSelect = true);
-	void NextUnmovedUnit(bool isFirst = false, bool manualNextUnit = false);
+	void NextUnmovedUnit(bool isFirst = false, bool manualNextUnit = false, bool executeOrders = true);
 	double UnitsDoneRatio();
 	double UnitsBusyRatio();
 	void MaybeAutoEndTurn(bool isFirst = false);

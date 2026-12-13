@@ -2,7 +2,8 @@
 #include "ActorPath.h"
 
 #include "maputils.h"           // maputils_MapXY2PixelXY
-#include "spriteutils.h"        // spriteutils_DeltaToFacing
+#include "spriteutils.h"
+#include "World.h"
 
 ActorPath::ActorPath(uint16 numPoints)
 {
@@ -84,6 +85,13 @@ void ActorPath::CalcPosition(sint32 start, sint32 end, sint32 current, POINT *po
 
 sint32 ActorPath::CalcFacing(sint32 start, sint32 end, sint32 current) const
 {
+	// Facing follows the world step even when the view is away from the seam.
+	if (g_theWorld)
+	{
+		const POINT &from = m_pos[POINTSPOSTYPE_STARTPOS];
+		const POINT &to = m_pos[POINTSPOSTYPE_ENDPOS];
+		return spriteutils_MapToFacing(MapPoint(from.x, from.y), MapPoint(to.x, to.y));
+	}
 	sint32 const x = m_points[POINTSPOSTYPE_ENDPOS].x - m_points[POINTSPOSTYPE_STARTPOS].x;
 	sint32 const y = m_points[POINTSPOSTYPE_ENDPOS].y - m_points[POINTSPOSTYPE_STARTPOS].y;
 

@@ -209,6 +209,8 @@ ProfileDB::ProfileDB()
     m_wheelZoom                         (FALSE),
     m_rightClickMove                    (FALSE),
     m_mapFullResolution                 (FALSE),
+    m_mouseScrollIntervalMs             (k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS),
+    m_keyboardScrollSteps              (k_DEFAULT_KEYBOARD_SCROLL_STEPS),
     m_autoRenameCities                  (FALSE),
     m_autoOpenCityWindow                (TRUE),
     m_endTurnSound                      (TRUE),
@@ -427,6 +429,8 @@ ProfileDB::ProfileDB()
 	Var("WheelZoom"                  , PV_BOOL  , &m_wheelZoom                  , NULL);
 	Var("RightClickMove"             , PV_BOOL  , &m_rightClickMove             , NULL);
 	Var("MapFullResolution"          , PV_BOOL  , &m_mapFullResolution          , NULL);
+	Var("MouseScrollIntervalMs"      , PV_NUM   , &m_mouseScrollIntervalMs      , NULL, false);
+	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL, false);
 
 	Var("AutoSwitchTabs"             , PV_BOOL  , &m_autoSwitchTabs             , NULL);
 	Var("AutoRenameCities"           , PV_BOOL  , &m_autoRenameCities           , NULL, false);

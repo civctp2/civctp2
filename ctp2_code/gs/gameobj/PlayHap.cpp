@@ -84,11 +84,14 @@ PlayerHappiness::PlayerHappiness()
 }
 
 void PlayerHappiness::CalcPeaceMovement(Player *p,
-    DynamicArray<Army> &all_armies, UnitDynamicArray &all_cities)
+    DynamicArray<Army> &all_armies, UnitDynamicArray &all_cities, bool advanceTurn)
 
 {
-    m_raw_overseas_defeat =  ((1.0 - p->GetOverseasDefeatDecay()) * m_raw_overseas_defeat + p->GetOverseasDefeatCoef() * p->GetUnitsLostOverseas());
-    m_raw_home_defeat = ((1.0 - p->GetHomeDefeatDecay()) * m_raw_home_defeat + p->GetHomeDefeatCoef() * p->GetUnitsLostHome());
+    if (advanceTurn)
+    {
+        m_raw_overseas_defeat = (1.0 - p->GetOverseasDefeatDecay()) * m_raw_overseas_defeat + p->GetOverseasDefeatCoef() * p->GetUnitsLostOverseas();
+        m_raw_home_defeat = (1.0 - p->GetHomeDefeatDecay()) * m_raw_home_defeat + p->GetHomeDefeatCoef() * p->GetUnitsLostHome();
+    }
 
     m_overseas_defeat = m_raw_overseas_defeat;
     m_home_defeat = m_raw_home_defeat;

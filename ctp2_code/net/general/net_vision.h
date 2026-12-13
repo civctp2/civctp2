@@ -27,7 +27,7 @@ private:
 class NetUnseenCell : public Packetizer
 {
 public:
-	NetUnseenCell(UnseenCell *ucell, uint8 owner);
+	NetUnseenCell(UnseenCell *ucell, uint8 owner, bool refresh = false);
 	NetUnseenCell() {}
 
 	void Packetize(uint8 *buf, uint16 &size);
@@ -35,6 +35,7 @@ public:
 private:
 	UnseenCell *m_ucell;
 	uint8 m_owner;
+	bool m_refresh;
 };
 
 #endif

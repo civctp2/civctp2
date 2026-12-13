@@ -34,6 +34,7 @@
 #include "Events.h"
 #include "SelItem.h"
 #include "controlpanelwindow.h"
+#include "armymanagerwindow.h"
 #include "ctp2_Static.h"
 
 STDEHANDLER(SelItemArmyMovedEvent)
@@ -81,6 +82,10 @@ STDEHANDLER(SelItemCreateCityEvent)
 
 STDEHANDLER(SelItemEntrenchUnitEvent)
 {
+	// Grouping into an entrenched army also queues EntrenchUnit.
+	if (ArmyManagerWindow::IsShown())
+		return GEV_HD_Continue;
+
 	Unit u;
 	if(!args->GetUnit(0, u)) return GEV_HD_Continue;
 

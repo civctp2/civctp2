@@ -79,6 +79,8 @@ GENDER spnewgametribescreen_getGender(void);
 void spnewgametribescreen_setTribeIndex( sint32, MBCHAR *lname = NULL );
 void spnewgametribescreen_getLeaderName( MBCHAR *lname );
 
+sint32 spnewgametribescreen_getScroll();
+void spnewgametribescreen_setScroll(sint32 value);
 void spnewgametribescreen_clearTribes();
 void spnewgametribescreen_addTribeNoDuplicate(sint32 tribe);
 void spnewgametribescreen_addTribe(sint32 tribe);

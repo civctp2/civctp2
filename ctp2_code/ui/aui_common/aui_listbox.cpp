@@ -56,7 +56,6 @@
 #endif
 
 aui_DragDropWindow *aui_ListBox::m_dragDropWindow = NULL;
-aui_ListBox *aui_ListBox::ms_mouseFocusListBox = NULL;
 
 aui_ListBox::aui_ListBox(
 	AUI_ERRCODE *retval,
@@ -165,6 +164,7 @@ AUI_ERRCODE aui_ListBox::InitCommon( void )
 	m_sortColumn = -1;
 	m_sortAscending = TRUE;
 	m_ignoreOutsideDrops = false;
+	m_ignoreEmptyLeftClicks = false;
 	m_keyboardActionControl = NULL;
 
 	m_buildingTheList = FALSE;
@@ -1243,7 +1243,7 @@ AUI_ERRCODE aui_ListBox::DragSelect(sint32 relativeY)
 	}
 	else
 	{
-		if (!m_forceSelect && !m_multiSelect && m_visualSelectedList->L() )
+		if (!m_multiSelect && m_visualSelectedList->L() )
 			m_visualSelectedList->RemoveHead();
 
 		if ( m_selectStatus == AUI_LISTBOX_SELECTSTATUS_SELECTING )
@@ -1454,14 +1454,6 @@ void aui_ListBox::PostChildrenCallback( aui_MouseEvent *mouseData )
 	}
 }
 
-void aui_ListBox::ForceScroll(sint32 deltaX, sint32 deltaY)
-{
-	m_scrollDx = 0;
-	m_scrollDy = (deltaY == 0) ? 0 : ((deltaY < 0) ? -1 : 1);
-
-	ScrollList();
-}
-
 void aui_ListBox::MouseMoveInside( aui_MouseEvent *mouseData )
 {
 	if (IsDisabled()) return;
@@ -1471,7 +1463,6 @@ void aui_ListBox::MouseMoveInside( aui_MouseEvent *mouseData )
 	else if ( !IsActive() )
 		MouseMoveOver( mouseData );
 
-	aui_ListBox::SetMouseFocusListBox(this);
 }
 
 void aui_ListBox::MouseMoveAway( aui_MouseEvent *mouseData )
@@ -1480,7 +1471,6 @@ void aui_ListBox::MouseMoveAway( aui_MouseEvent *mouseData )
 
 	aui_Control::MouseMoveAway(mouseData);
 
-	aui_ListBox::SetMouseFocusListBox(NULL);
 }
 
 void aui_ListBox::MouseMoveOver( aui_MouseEvent *mouseData )
@@ -1510,7 +1500,6 @@ void aui_ListBox::MouseMoveOver( aui_MouseEvent *mouseData )
 		MouseMoveOutside( mouseData );
 	}
 
-	aui_ListBox::SetMouseFocusListBox(this);
 }
 
 void aui_ListBox::MouseLGrabInside( aui_MouseEvent *mouseData )
@@ -1521,18 +1510,24 @@ void aui_ListBox::MouseLGrabInside( aui_MouseEvent *mouseData )
 	{
 		SetWhichSeesMouse( this );
 
+		sint32 relativeY = CalculateRelativeY(mouseData->position.y);
+
+		sint32 maxY = m_itemsPerHeight;
+		if ( maxY > static_cast<sint32>(m_numRows) ) maxY = static_cast<sint32>(m_numRows);
+		maxY *= m_maxItemHeight;
+
+		if (m_ignoreEmptyLeftClicks && relativeY >= maxY)
+		{
+			m_mouseCode = AUI_ERRCODE_HANDLEDEXCLUSIVE;
+			return;
+		}
+
 		PlaySound( AUI_SOUNDBASE_SOUND_ENGAGE );
 
 		HideTipWindow();
 
 		SetMouseOwnership();
 		SetKeyboardFocus();
-
-		sint32 relativeY = CalculateRelativeY(mouseData->position.y);
-
-		sint32 maxY = m_itemsPerHeight;
-		if ( maxY > static_cast<sint32>(m_numRows) ) maxY = static_cast<sint32>(m_numRows);
-		maxY *= m_maxItemHeight;
 
 		if (relativeY < maxY )
 		{
@@ -1850,7 +1845,6 @@ void aui_ListBox::MouseLDragAway( aui_MouseEvent *mouseData )
 			m_mouseCode = AUI_ERRCODE_HANDLED;
 	}
 
-	aui_ListBox::SetMouseFocusListBox(NULL);
 }
 
 void aui_ListBox::MouseRDragOver( aui_MouseEvent *mouseData )
@@ -1859,7 +1853,6 @@ void aui_ListBox::MouseRDragOver( aui_MouseEvent *mouseData )
 
 	aui_Control::MouseRDragOver(mouseData);
 
-	aui_ListBox::SetMouseFocusListBox(this);
 }
 
 void aui_ListBox::MouseLDragOver( aui_MouseEvent *mouseData )
@@ -1871,7 +1864,6 @@ void aui_ListBox::MouseLDragOver( aui_MouseEvent *mouseData )
 	if ( GetMouseOwnership() == this )
 		DragSelect(CalculateRelativeY(mouseData->position.y));
 
-	aui_ListBox::SetMouseFocusListBox(this);
 }
 
 void aui_ListBox::MouseRDragAway( aui_MouseEvent *mouseData )
@@ -1880,7 +1872,6 @@ void aui_ListBox::MouseRDragAway( aui_MouseEvent *mouseData )
 
 	aui_Control::MouseRDragAway(mouseData);
 
-	aui_ListBox::SetMouseFocusListBox(NULL);
 }
 
 void aui_ListBox::MouseLDragInside( aui_MouseEvent *mouseData )

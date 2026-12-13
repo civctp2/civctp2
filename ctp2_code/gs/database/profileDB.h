@@ -315,6 +315,12 @@ private:
     sint32 m_wheelZoom;
     sint32 m_rightClickMove;
     sint32 m_mapFullResolution;
+    sint32 m_mouseScrollIntervalMs;
+    sint32 m_keyboardScrollSteps;
+
+    static const sint32 k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS = 20;
+    static const sint32 k_DEFAULT_KEYBOARD_SCROLL_STEPS = 5;
+    static const sint32 k_MAX_KEYBOARD_SCROLL_STEPS = 8;
 
     sint32 m_autoRenameCities;
     sint32 m_autoOpenCityWindow;
@@ -816,6 +822,16 @@ public:
     BOOL   IsWheelZoom() const                  { return m_wheelZoom; }
     BOOL   IsRightClickMove() const             { return m_rightClickMove; }
     BOOL   IsMapFullResolution() const          { return m_mapFullResolution; }
+    sint32 GetMouseScrollIntervalMs() const
+    {
+        return m_mouseScrollIntervalMs > 0 ? m_mouseScrollIntervalMs : k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS;
+    }
+    sint32 GetKeyboardScrollSteps() const
+    {
+        // Limit each batch so the UI can process key releases promptly.
+        return m_keyboardScrollSteps > 0 && m_keyboardScrollSteps <= k_MAX_KEYBOARD_SCROLL_STEPS
+            ? m_keyboardScrollSteps : k_DEFAULT_KEYBOARD_SCROLL_STEPS;
+    }
     BOOL GetShowEnemyHealth()                   { return m_showEnemyHealth; } //emod3
     BOOL GetDebugAI()                           { return m_debugai; }   //emod3
 

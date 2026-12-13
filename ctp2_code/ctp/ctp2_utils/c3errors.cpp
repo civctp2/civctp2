@@ -37,77 +37,64 @@
 #include "c3.h"
 #include "c3errors.h"
 
+#include <cstdio>
+#include <string>
+
 #include "aui_ui.h"
 #include "StrDB.h"      // g_theStringDB
 
 extern aui_UI *g_ui;
 
-void c3errors_FatalDialog(const char* module, const char* fmt, ...)
+static std::string FormatFatalMessage(const char *format, va_list args)
 {
-	va_list		list;
-	char str[_MAX_PATH];
+	va_list measure;
+	va_copy(measure, args);
+	int length = std::vsnprintf(nullptr, 0, format, measure);
+	va_end(measure);
+	if (length < 0)
+		return format;
 
-	va_start(list, fmt);
-	vsprintf(str, fmt, list);
-	va_end(list);
+	std::string message(static_cast<size_t>(length) + 1, '\0');
+	std::vsnprintf(&message[0], message.size(), format, args);
+	message.resize(length);
+	return message;
+}
 
-	c3errors_ErrorDialog(module, str);
-	va_end(list);
-
-	Assert(FALSE);
-
+static void ShowFatalDialog(const char *title, const std::string &message)
+{
+	DPRINTF(k_DBG_FIX, ("Fatal error: %s, %s\n", title, message.c_str()));
+	MessageBox(NULL, message.c_str(), title, MB_OK | MB_ICONEXCLAMATION);
 	Report("Fatal error.  Aborting.\n");
-
-#ifdef WIN32
-#ifndef _DEBUG
-#ifndef _BFR_
-	sint32 *s = 0;
-	*s = 0;
-#endif
-#endif
-#endif
-
 	exit(-1);
+}
+
+void c3errors_FatalDialog(const char *module, const char *fmt, ...)
+{
+	va_list args;
+	va_start(args, fmt);
+	std::string message = FormatFatalMessage(fmt, args);
+	va_end(args);
+
+	std::string title = std::string(module ? module : "CTP 2") + " Error";
+	ShowFatalDialog(title.c_str(), message);
 }
 
 void c3errors_FatalDialogFromDB(const char *module, const char *err, ...)
 {
-	MBCHAR *    dbTitle;
+	MBCHAR *dbTitle;
 	if (!g_theStringDB->GetText(module, &dbTitle))
 		c3errors_FatalDialog("string db", "%s missing from string db", module);
 
-	MBCHAR *    dbError;
+	MBCHAR *dbError;
 	if (!g_theStringDB->GetText(err, &dbError))
-		c3errors_FatalDialog("string db", "%s missing from string db", err) ;
+		c3errors_FatalDialog("string db", "%s missing from string db", err);
 
-	va_list		list;
-	MBCHAR	    str[_MAX_PATH];
+	va_list args;
+	va_start(args, err);
+	std::string message = FormatFatalMessage(dbError, args);
+	va_end(args);
 
-	// TODO: I've changed the second argument in the following from dbError (which made no sense)
-	//   into err.  I think that this is what was originally intended, but since the feature this
-	//   code implements is never actually used anywhere, I expect it makes little difference.
-	//   nevertheless, that this works should be checked at some point.  The same applies to the
-	//   next function (c3errors_ErrorDialogFromDB) - JJB
-	va_start(list, err) ;
-	vsprintf(str, dbError, list) ;
-	va_end(list) ;
-
-	MessageBox(NULL, str, dbTitle, MB_OK | MB_ICONEXCLAMATION);
-
-	Assert(FALSE);
-
-	Report("Fatal error.  Aborting.\n");
-
-#if defined(WIN32)
-#ifndef _DEBUG
-#ifndef _BFR_
-	sint32 *s = 0;
-	*s = 0;
-#endif
-#endif
-#endif
-
-	exit(-1) ;
+	ShowFatalDialog(dbTitle, message);
 }
 
 void c3errors_ErrorDialogFromDB(const char *module, const char *err, ...)

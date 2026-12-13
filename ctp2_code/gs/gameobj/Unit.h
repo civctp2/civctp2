@@ -342,10 +342,12 @@ public:
 	void PayFederalProduction (double percent_military,
 	                           sint32 &mil_paid,
 	                           double percent_terrain,
-	                           sint32 &mat_paid);
+	                           sint32 &mat_paid,
+	                           bool projectedOnly = false);
 	void PayFederalProductionAbs (sint32 mil_paid,
 	                              double percent_mat,
-	                              sint32 &mat_paid);
+	                              sint32 &mat_paid,
+	                              bool projectedOnly = false);
 
 	void SetMaterialContribution(bool on);
 	bool GetMaterialContribution() const;
@@ -528,7 +530,6 @@ public:
 
 	void ExitWormhole(MapPoint &pos);
 	bool HasLeftMap() const;
-	bool IsBeachAssaulting() const;
 
 	sint32 FreeSlaves();
 

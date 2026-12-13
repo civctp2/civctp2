@@ -17,7 +17,7 @@ void sci_advancescreen_Cleanup(void);
 void sci_advancescreen_cancelPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
 void sci_advancescreen_backPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
 
-sint32 sci_advancescreen_loadList( void );
+sint32 sci_advancescreen_loadList(bool preserveSelection = false);
 sint32 sci_advancescreen_updateData( const MBCHAR *messageText = NULL, BOOL defaultMessage = TRUE );
 sint32 sci_advancescreen_setStatsInfo(const sint32 index, const sint32 owner);
 sint32 sci_advancescreen_isOnScreen();

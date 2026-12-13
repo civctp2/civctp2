@@ -482,8 +482,7 @@ AUI_ERRCODE aui_TextField::DrawThis( aui_Surface *surface, sint32 x, sint32 y )
 
 		FillRect( m_memdc, &srcRect, (HBRUSH)(COLOR_WINDOW + 1) );
 
-		InvalidateRect( m_hwnd, NULL, FALSE );
-		SendMessage( m_hwnd, WM_PAINT, (WPARAM)m_memdc, 0 );
+		SendMessage( m_hwnd, WM_PRINTCLIENT, (WPARAM)m_memdc, PRF_CLIENT );
 
 		static POINT point = { 0, 0 };
 		if ( GetKeyboardFocus() == this && GetCaretPos( &point ) )
@@ -859,6 +858,15 @@ void aui_TextField::GetSelection(size_t *start, size_t *end)
 #endif
 }
 
+size_t aui_TextField::GetTextLength()
+{
+#ifdef __AUI_USE_DIRECTX__
+	return GetWindowTextLength(m_hwnd);
+#else
+	return strlen(m_Text);
+#endif
+}
+
 void aui_TextField::SelectAll(void)
 {
 	SetSelection(0, GetTextLength());
@@ -875,6 +883,8 @@ LRESULT CALLBACK TextFieldWindowProc( HWND hwnd, UINT message, WPARAM wParam, LP
 		if ( aui_TextField::IsFileName( hwnd ) ) {
 
 			switch (ch) {
+			case VK_RETURN: // HitEnter handles this key on WM_KEYDOWN.
+				return 0;
 			case '\\':
 			case '*':
 			case '"':

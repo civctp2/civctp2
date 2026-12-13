@@ -630,10 +630,13 @@ static void ui_LogWheelIgnored(const char *why)
 			if (!window->IsHidden() && window->IsInside(x, y)) top = window;
 		}
 	}
-	DPRINTF(k_DBG_UI, ("wheel ignored: %s; mouse %d,%d; top window %p id %u at %d,%d %dx%d%s; list focus %p\n",
+	// aui_ListBox no longer tracks a sticky mouse-focus list box (removed
+	// along with master's position-based HandleMouseWheel rewrite), so
+	// this diagnostic no longer reports it.
+	DPRINTF(k_DBG_UI, ("wheel ignored: %s; mouse %d,%d; top window %p id %u at %d,%d %dx%d%s\n",
 	        why, x, y, (void *)top, top ? top->Id() : 0,
 	        top ? top->X() : 0, top ? top->Y() : 0, top ? top->Width() : 0, top ? top->Height() : 0,
-	        top && top == g_background ? " (map)" : "", (void *)aui_ListBox::GetMouseFocusListBox()));
+	        top && top == g_background ? " (map)" : ""));
 }
 
 // A wheel-zoom notch's own ZoomIn()/ZoomOut() is cheap, but the redraw
@@ -683,29 +686,21 @@ void ui_HandleMouseWheel(sint16 delta)
 	if (!g_civApp)  return;
 	if (0 == delta) return; // no rotation
 
-	// The list box focus can go stale: a list the mouse left quickly, or
-	// whose window closed under it, never hears the mouse go, and every
-	// wheel turn over the map then scrolled that list instead. So the map
-	// comes first when the mouse is over it.
-	bool overMap = g_c3ui && g_c3ui->TheMouse()
-	            && ui_IsMouseOverMap(g_c3ui->TheMouse()->X(), g_c3ui->TheMouse()->Y());
-	aui_ListBox * box = overMap ? NULL : aui_ListBox::GetMouseFocusListBox();
+	const sint32 scroll = (delta < 0) ? 1 : -1;
+	// aui_UI::HandleMouseWheel re-derives the target from the mouse's
+	// current position on every call (no sticky "mouse focus" state), so it
+	// never has the stale-list-box-focus problem the old box/overMap check
+	// below used to work around - confirmed via reading its own comment
+	// ("Never fall through to a sibling, a covered window or a stale
+	// focus."). Only the uncovered map (g_background) reaches here.
+	if (!g_ui || g_ui->HandleMouseWheel(scroll) != g_background || !g_background)
+		return;
 
-	if(box)
-	{
-		// Scroll list box
-		box->ForceScroll(0, (delta < 0) ? 1 : -1);
-	}
-	else if (g_theProfileDB->IsWheelZoom())
+	if (g_theProfileDB->IsWheelZoom())
 	{
 		// Zoom main map, keeping the tile under the mouse in place
 		if (!g_civApp->IsGameLoaded() || !g_tiledMap)
 			return;
-		if (!overMap)
-		{
-			ui_LogWheelIgnored("not over the map");
-			return;
-		}
 
 		if (!s_zoomRedrawPending)
 			s_zoomHasBeforePos = g_tiledMap->GetMouseTilePos(s_zoomBeforePos);
@@ -723,13 +718,13 @@ void ui_HandleMouseWheel(sint16 delta)
 	}
 	else
 	{
-		// Scroll main map (when available)
+		// Only the uncovered map receives an event not consumed by an AUI control.
 		bool isMapScrolled =
 		    g_civApp->IsGameLoaded() &&
 		    g_tiledMap &&
-		    g_tiledMap->ScrollMap(0, 2 * ((delta < 0) ? 1 : -1));
+		    g_tiledMap->ScrollMap(0, 2 * scroll);
 
-		if(isMapScrolled)
+		if (isMapScrolled)
 		{
 			g_tiledMap->RetargetTileSurface(NULL);
 			g_tiledMap->Refresh();
@@ -799,13 +794,10 @@ bool ui_CheckForScroll(void)
 	static sint32   smoothY                     = 0;
 	static bool     scrolled_last_time          = false;
 	static uint32   scroll_start;
+	static sint32   keyboardScrollSteps         = 0;
 
 //	const int       k_MAX_SMOOTH_SCROLL         = 64;
 	const int       k_TICKS_PER_ACCELERATION    = 50;
-	/* Limit the number of scroll actions per second. */
-	const int       k_NUMBER_OF_SCROLL_ACTIONS  = 20;
-	const int       k_TICKS_PER_SCROLL          = 1000 / k_NUMBER_OF_SCROLL_ACTIONS;
-
 	sint32	deltaX = 0,
 			deltaY = 0;
 
@@ -873,10 +865,12 @@ bool ui_CheckForScroll(void)
 				deltaY = 0;
 #endif
 
-			if(scrolled_last_time) {
+			if (keyboardScrollSteps >= g_theProfileDB->GetKeyboardScrollSteps()) {
+				keyboardScrollSteps = 0;
 				scrolled_last_time = false;
 				return false;
 			}
+			++keyboardScrollSteps;
 			scrolled_last_time = true;
 
 			g_tiledMap->SetScrolling(true);
@@ -884,9 +878,11 @@ bool ui_CheckForScroll(void)
 
 			return true;
 		}
+		keyboardScrollSteps = 0;
 	}
 	else if (g_theProfileDB->IsEdgeScroll())
 	{
+		keyboardScrollSteps = 0;
 		if (x<4)
 		{
 			deltaX = -1;
@@ -973,7 +969,8 @@ bool ui_CheckForScroll(void)
 		if (g_smoothScroll) // This is some unfinished work, but would be nice to get it working
 			g_tiledMap->ScrollMapSmooth(smoothX, smoothY);
 		else {
-			if ((s_scrollcurtick - s_lastscrolltick) > k_TICKS_PER_SCROLL) {
+			const uint32 scrollIntervalMs = static_cast<uint32>(g_theProfileDB->GetMouseScrollIntervalMs());
+			if ((s_scrollcurtick - s_lastscrolltick) > scrollIntervalMs) {
 				s_lastscrolltick = GetTickCount();
 				g_tiledMap->ScrollMap(deltaX, deltaY);
 			}
@@ -2183,7 +2180,8 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 
 #elif defined(__AUI_USE_DIRECTX__)
 
-		while(PeekMessage(&msg, gHwnd, 0, 0, PM_REMOVE) && !g_letUIProcess)
+		// Language switching also uses service windows owned by this UI thread.
+		while(PeekMessage(&msg, NULL, 0, 0, PM_REMOVE) && !g_letUIProcess)
 		{
 			if(WM_QUIT == msg.message)
 			{
@@ -2517,6 +2515,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 			if (dir < 0) dir = -1;
 			ui_HandleMouseWheel(dir);
 		}
+		break;
 
 	case WM_VSCROLL:
 		{

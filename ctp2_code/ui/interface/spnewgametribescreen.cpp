@@ -416,6 +416,16 @@ void spnewgametribescreen_femalePress(aui_Control *control, uint32 action, uint3
 	}
 }
 
+sint32 spnewgametribescreen_getScroll()
+{
+	return s_CivListBox ? s_CivListBox->GetVerticalRanger()->GetValueY() : 0;
+}
+
+void spnewgametribescreen_setScroll(sint32 value)
+{
+	if (s_CivListBox) s_CivListBox->GetVerticalRanger()->SetValue(0, value);
+}
+
 void spnewgametribescreen_clearTribes()
 {
 	s_CivListBox->Clear();
