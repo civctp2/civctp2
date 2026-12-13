@@ -245,6 +245,8 @@ AUI_ERRCODE aui_Control::InitCommon(
 	m_lastRepeatTime = 0,
 	m_ActionFunc = ActionFunc,
 	m_cookie = cookie;
+	m_actionKey = 0;
+	m_keyboardAction = 0;
 	m_focusIndex = -1;
 
 	memset( &m_keyboardEvent, 0, sizeof( m_keyboardEvent ) );
