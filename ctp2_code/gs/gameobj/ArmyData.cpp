@@ -7857,7 +7857,10 @@ bool ArmyData::ExecuteMoveOrder(Order *order)
 		                 ((order->m_path == NULL || order->m_path->IsEndDir()) && !(order->m_argument & k_AUTO_EXPLORE_HOLDING));
 
 		if(!needsPlan && (order->m_argument & k_AUTO_EXPLORE_HOLDING))
+		{
+			SetTurnOver();
 			return false;
+		}
 
 		if(!needsPlan && order->m_path)
 		{
@@ -7881,7 +7884,10 @@ bool ArmyData::ExecuteMoveOrder(Order *order)
 				return true;
 			}
 			if((order->m_argument & k_AUTO_EXPLORE_HOLDING) || order->m_path == NULL || order->m_path->IsEndDir() || order->m_point == m_pos)
+			{
+				SetTurnOver();
 				return false;
+			}
 		}
 	}
 
@@ -8900,6 +8906,7 @@ bool ArmyData::MoveIntoCell(const MapPoint &pos, UNIT_ORDER_TYPE order, WORLD_DI
 			else
 			{
 				head->m_argument |= k_AUTO_EXPLORE_HOLDING;
+				SetTurnOver();
 			}
 			return false;
 		}
