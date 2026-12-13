@@ -37,6 +37,7 @@
 #include "Events.h"
 #include "GameEventUser.h"
 #include "Unit.h"
+#include "UnitDynArr.h"
 #include "SelItem.h"
 #include "c3_utilitydialogbox.h"
 #include "controlpanelwindow.h"
@@ -154,13 +155,20 @@ STDEHANDLER(InterfaceBeginTurnRecenter)
 		Army a;
 		Unit c;
 		MapPoint pos(-1,-1);
-		if(g_selected_item->GetSelectedArmy(a))
+		if(g_selected_item->GetSelectedArmy(a) && a.IsValid())
 		{
 			pos = a->RetPos();
 		}
-		else if(g_selected_item->GetSelectedCity(c))
+		else if(g_selected_item->GetSelectedCity(c) && c.IsValid())
 		{
 			pos = c.RetPos();
+		}
+		else if (pl >= 0 && pl < k_MAX_PLAYERS && g_player[pl])
+		{
+			if (g_player[pl]->m_all_units->Num() > 0)
+				pos = g_player[pl]->m_all_units->Access(0).RetPos();
+			else if (g_player[pl]->m_all_cities->Num() > 0)
+				pos = g_player[pl]->m_all_cities->Access(0).RetPos();
 		}
 
 		if(g_selected_item->IsAutoCenterOn()

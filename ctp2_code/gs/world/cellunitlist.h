@@ -141,6 +141,7 @@ public:
 	bool IsAtLeastOneMoveAir() const;
 	bool IsAtLeastOneMoveSpace() const;
 	bool IsAtLeastOneMoveMountain() const;
+	static bool MayEnterForeignCity(PLAYER_INDEX armyOwner, PLAYER_INDEX cityOwner);
 	bool IsEnemy(PLAYER_INDEX player) const;
 	bool IsEnemy(Unit defender) const;
 	bool IsEnemy(CellUnitList &defender) const;

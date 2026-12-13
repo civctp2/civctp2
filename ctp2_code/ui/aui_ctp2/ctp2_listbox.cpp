@@ -142,11 +142,6 @@ ctp2_ListBox::ctp2_ListBox(
 
 ctp2_ListBox::~ctp2_ListBox()
 {
-	if (this == ms_mouseFocusListBox)
-	{
-		ms_mouseFocusListBox = NULL;
-	}
-
 	ListPos position = m_pane->ChildList()->GetHeadPosition();
 	for ( size_t i = m_pane->ChildList()->L(); i; i-- )
 	{

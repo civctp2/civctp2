@@ -87,7 +87,8 @@ void aui_BitmapFont::AttributesToDescriptor(
 	const MBCHAR * ttffile,
 	sint32 pointSize,
 	sint32 bold,
-	sint32 italic )
+	sint32 italic,
+	uint32 codePage )
 {
 	sprintf(
 		out,
@@ -96,6 +97,8 @@ void aui_BitmapFont::AttributesToDescriptor(
 		pointSize,
 		bold,
 		italic );
+	if (codePage)
+		sprintf(out + strlen(out), "|%u", codePage);
 }
 
 
@@ -104,17 +107,31 @@ void aui_BitmapFont::DescriptorToAttributes(
 	MBCHAR ttffile[ MAX_PATH + 1 ],
 	sint32 *pointSize,
 	sint32 *bold,
-	sint32 *italic )
+	sint32 *italic,
+	uint32 *codePage )
 {
+	uint32 parsedCodePage = 0;
 	sscanf(
 		in,
-		"%[^\t\n|]|%d|%d|%d",
+		"%[^\t\n|]|%d|%d|%d|%u",
 		ttffile,
 		pointSize,
 		bold,
-		italic );
+		italic,
+		&parsedCodePage );
+	if (codePage) *codePage = parsedCodePage;
 }
 
+uint32 aui_BitmapFont::GetSingleByteAnsiCodePage()
+{
+#ifdef WIN32
+	uint32 codePage = GetACP();
+	CPINFO info;
+	if (GetCPInfo(codePage, &info) && info.MaxCharSize == 1)
+		return codePage;
+#endif
+	return 0;
+}
 
 AUI_ERRCODE aui_BitmapFont::InitCommon( const MBCHAR *descriptor )
 {
@@ -126,13 +143,32 @@ AUI_ERRCODE aui_BitmapFont::InitCommon( const MBCHAR *descriptor )
 	m_pointSize = 0;
 	m_bold = 0;
 	m_italic = 0;
+	uint32 codePage = 0;
 
 	DescriptorToAttributes(
 		m_descriptor,
 		m_ttffile,
 		&m_pointSize,
 		&m_bold,
-		&m_italic );
+		&m_italic,
+		&codePage );
+
+	// Descriptors without a code page retain the original byte-to-glyph mapping.
+	for (uint16 i = 0; i < 256; ++i) m_charCodes[i] = i;
+#ifdef WIN32
+	CPINFO info;
+	if (codePage && GetCPInfo(codePage, &info) && info.MaxCharSize == 1)
+	{
+		for (uint16 i = 128; i < 256; ++i)
+		{
+			char byte = static_cast<char>(i);
+			WCHAR character;
+			if (MultiByteToWideChar(codePage, MB_ERR_INVALID_CHARS,
+				&byte, 1, &character, 1) == 1)
+				m_charCodes[i] = static_cast<uint16>(character);
+		}
+	}
+#endif
 
 #if defined(_MBCS)
     Assert(SUPPORT_MBCS);
@@ -355,7 +391,7 @@ AUI_ERRCODE aui_BitmapFont::SetPointSize( sint32 pointSize )
 		error = TT_Load_Glyph(
 			m_ttInstance,
 			ttGlyph,
-			TT_Char_Index( m_ttCharMap, i ),
+			TT_Char_Index( m_ttCharMap, m_charCodes[i] ),
 			TTLOAD_DEFAULT );
 		Assert( error == 0 );
 		if ( error ) return AUI_ERRCODE_HACK;
@@ -499,7 +535,7 @@ aui_BitmapFont::GlyphInfo *aui_BitmapFont::GetGlyphInfo( MBCHAR c )
 		error = TT_Load_Glyph(
 			m_ttInstance,
 			ttGlyph,
-			TT_Char_Index( m_ttCharMap, (uint16)uint8(c) ),
+			TT_Char_Index( m_ttCharMap, m_charCodes[uint8(c)] ),
 			TTLOAD_DEFAULT );
 		Assert( error == 0 );
 		if ( error ) goto Error;

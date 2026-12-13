@@ -60,9 +60,11 @@
 
 extern ScreenManager	*g_screenManager;
 
-UnitSpriteGroup::UnitSpriteGroup(GROUPTYPE type)
+UnitSpriteGroup::UnitSpriteGroup(GROUPTYPE type, bool useMapMovementPose)
 :
     SpriteGroup         (type),
+	m_useMapMovementPose(useMapMovementPose),
+	m_basicMovementFrame(0),
 	m_numFirePointsWork (0)
 {
 	POINT const	thePoint	= {24, 24};
@@ -102,34 +104,45 @@ void UnitSpriteGroup::DeallocateFullLoadAnims(void)
 	}
 }
 
-void UnitSpriteGroup::Draw(UNITACTION action, sint32 frame, sint32 drawX, sint32 drawY, sint32 facing, double scale,
-		uint16 transparency, Pixel16 outlineColor, uint16 flags, bool directionalAttack)
+bool UnitSpriteGroup::ResolveMapFrame(UNITACTION &action, sint32 &frame, sint32 facing) const
 {
-	if (action == UNITACTION_FAKE_DEATH) {
+	// Only movement and idle fallbacks may use the special sailing pose.
+	const bool showTravelPose = m_useMapMovementPose && (action == UNITACTION_MOVE || action == UNITACTION_IDLE);
+	if (action == UNITACTION_FAKE_DEATH)
 		action = UNITACTION_MOVE;
-	}
 
 	Assert(action >= UNITACTION_MOVE && action <= UNITACTION_WORK);
 
-	if (// UNITACTION_IDLE only supports default facing
-		(action == UNITACTION_IDLE && (m_sprites[action] == NULL || !Sprite::IsIdleFacing(facing)))
-		|| (action == UNITACTION_ATTACK && m_sprites[action] == NULL)
-		|| (action == UNITACTION_MOVE && m_sprites[UNITACTION_IDLE] == NULL)
-		)
+	const bool useMovementSprite =
+		   (action == UNITACTION_IDLE && (!m_sprites[action] || !Sprite::IsIdleFacing(facing)))
+		|| (action == UNITACTION_ATTACK && !m_sprites[action])
+		|| (action == UNITACTION_MOVE && !m_sprites[UNITACTION_IDLE]);
+	if (useMovementSprite && m_sprites[UNITACTION_MOVE])
 	{
-		if (m_sprites[UNITACTION_MOVE])
-		{
-			action = UNITACTION_MOVE;
-			frame = 0;
-		}
+		action = UNITACTION_MOVE;
+		frame = 0;
 	}
 
-	if (m_sprites[action])
-	{
-		if ((frame < 0) || (static_cast<size_t>(frame) >= m_sprites[action]->GetNumFrames())) {
-			frame = 0;
-		}
+	const Sprite *sprite = m_sprites[action];
+	if (!sprite || sprite->GetNumFrames() == 0)
+		return false;
 
+	if (showTravelPose && action == UNITACTION_MOVE
+		&& (m_loadType == LOADTYPE_BASIC || frame <= 0 || static_cast<size_t>(frame) >= sprite->GetNumFrames()))
+	{
+		const Anim *anim = m_anims[UNITACTION_MOVE];
+		frame = m_loadType == LOADTYPE_BASIC ? m_basicMovementFrame : (anim ? anim->GetFirstFrame() : 0);
+	}
+	if (frame < 0 || static_cast<size_t>(frame) >= sprite->GetNumFrames())
+		frame = 0;
+	return true;
+}
+
+void UnitSpriteGroup::Draw(UNITACTION action, sint32 frame, sint32 drawX, sint32 drawY, sint32 facing, double scale,
+		uint16 transparency, Pixel16 outlineColor, uint16 flags, bool directionalAttack)
+{
+	if (ResolveMapFrame(action, frame, facing))
+	{
 		m_sprites[action]->SetCurrentFrame(static_cast<uint16>(frame));
 
 		if (directionalAttack) {
@@ -144,25 +157,7 @@ BOOL UnitSpriteGroup::HitTest(POINT mousePt, UNITACTION action, sint32 frame, si
 							double scale, uint16 transparency, Pixel16 outlineColor, uint16 flags,
 							bool directionalAttack)
 {
-	if (action == UNITACTION_FAKE_DEATH) {
-		action = UNITACTION_MOVE;
-	}
-
-	Assert(action >= UNITACTION_MOVE && action <= UNITACTION_WORK);
-
-	if (// UNITACTION_IDLE only supports default facing
-		(action == UNITACTION_IDLE && (m_sprites[action] == NULL || facing != k_DEFAULTSPRITEFACING))
-		|| (action == UNITACTION_MOVE && m_sprites[UNITACTION_IDLE] == NULL)
-	)
-	{
-		if (m_sprites[UNITACTION_MOVE])
-		{
-			action = UNITACTION_MOVE;
-			frame = 0;
-		}
-	}
-
-	if (m_sprites[action])
+	if (ResolveMapFrame(action, frame, facing))
 	{
 		m_sprites[action]->SetCurrentFrame(static_cast<uint16>(frame));
 		return m_sprites[action]->HitTest(mousePt, drawX, drawY, facing, scale, transparency, outlineColor, flags);

@@ -574,8 +574,18 @@ void CityWindow::Project()
 	Project(m_city);
 }
 
+bool CityWindow::ValidateCity()
+{
+	if(m_city.IsValid() && m_city.IsCity() && m_city.GetCityData() &&
+	   g_selected_item && m_city.GetOwner() == g_selected_item->GetVisiblePlayer())
+		return true;
+	Hide();
+	return false;
+}
+
 void CityWindow::Update()
 {
+	if(!ValidateCity()) return;
 	if(m_updating)
 		return;
 
@@ -886,8 +896,9 @@ void CityWindow::UpdateBuildTabs()
 		lb->Clear();
 
 		sint32 i;
+		const uint64 buildings = cityData->GetImprovements() | cityData->GetProvidedBuildings();
 		for(i = 0; i < g_theBuildingDB->NumRecords(); i++) {
-			if(cityData->GetImprovements() & ((uint64)1 << (uint64)i)) {
+			if(buildings & ((uint64)1 << (uint64)i)) {
 				ctp2_ListItem * item = (ctp2_ListItem *) aui_Ldl::BuildHierarchyFromRoot("inv_InventoryListItem");
 				Assert(item);
 				if(item) {
@@ -897,7 +908,7 @@ void CityWindow::UpdateBuildTabs()
 						label->SetText(g_theBuildingDB->Get(i)->GetNameText());
 
 						label = (ctp2_Static *)box->GetChildByIndex(1);
-						sprintf(buf, "%d", buildingutil_Get(i, cityData->GetOwner())->GetUpkeep());
+						sprintf(buf, "%d", cityData->HasBuilding(i) ? buildingutil_Get(i, cityData->GetOwner())->GetUpkeep() : 0);
 						label->SetText(buf);
 					}
 					InventoryItemInfo *info = new InventoryItemInfo(true, i);
@@ -973,9 +984,11 @@ void CityWindow::UpdateBuildTabButtons()
 		m_rushBuyButton->Enable(TRUE);
 	}
 
-	if(cityData->SellingBuilding() >= 0 ||
-	   cityData->GetImprovements() == 0 ||
-	   !m_inventoryList->GetSelectedItem()) {
+	ctp2_ListItem *inventoryItem = (ctp2_ListItem *)m_inventoryList->GetSelectedItem();
+	InventoryItemInfo *inventoryInfo = inventoryItem ? (InventoryItemInfo *)inventoryItem->GetUserDataPtr() : NULL;
+	// Buildings supplied by wonders are shown, but cannot be sold.
+	if (cityData->SellingBuilding() >= 0 || !inventoryInfo ||
+	    !inventoryInfo->m_isBuilding || !cityData->HasBuilding(inventoryInfo->m_type)) {
 		m_sellButton->Enable(FALSE);
 	} else {
 		m_sellButton->Enable(TRUE);
@@ -1041,7 +1054,7 @@ void CityWindow::UpdateCostsGives()
 			InventoryItemInfo *info = (InventoryItemInfo *)item->GetUserDataPtr();
 			Assert(info);
 			if (info) {
-				if(!info->m_isBuilding) {
+				if(!info->m_isBuilding || !cityData->HasBuilding(info->m_type)) {
 					givesValue->SetText("---");
 				} else {
 					MBCHAR buf[20];
@@ -1177,6 +1190,7 @@ void CityWindow::Resource(aui_Control *control, uint32 action, uint32 data, Cook
 
 void CityWindow::WorkerSpinnerCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if(!s_cityWindow || !s_cityWindow->ValidateCity()) return;
 	static bool settingValueAutomatically = false;
 	if(action != AUI_RANGER_ACTION_VALUECHANGE)
 		return;
@@ -1228,6 +1242,7 @@ void CityWindow::WorkerSpinnerCallback(aui_Control *control, uint32 action, uint
 
 void CityWindow::GovernorToggle(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if(!s_cityWindow || !s_cityWindow->ValidateCity()) return;
 	if(action != AUI_BUTTON_ACTION_EXECUTE)
 		return;
 
@@ -1239,6 +1254,7 @@ void CityWindow::GovernorToggle(aui_Control *control, uint32 action, uint32 data
 
 void CityWindow::GovernorPriority(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if(!s_cityWindow || !s_cityWindow->ValidateCity()) return;
 	if(action != AUI_DROPDOWN_ACTION_SELECT)
 		return;
 
@@ -1581,7 +1597,7 @@ void CityWindow::Sell(aui_Control *control, uint32 action, uint32 data, Cookie c
 		ctp2_ListItem *item = (ctp2_ListItem *)lb->GetSelectedItem();
 		if(item) {
 			InventoryItemInfo *info = (InventoryItemInfo *)item->GetUserDataPtr();
-			if(!info->m_isBuilding) {
+			if(!info->m_isBuilding || !s_cityWindow->m_city.GetCityData()->HasBuilding(info->m_type)) {
 				return;
 			}
 
@@ -2332,7 +2348,7 @@ void CityWindow::FillPollutionList()
 	sint32 i;
 	for (i = 0; i < g_theBuildingDB->NumRecords(); i++)
 	{
-		if (cityData->HasBuilding(i))
+		if ((cityData->GetEffectiveBuildings() & (uint64(1) << i)) != 0)
 		{
 			const BuildingRecord* rec = buildingutil_Get(i, cityData->GetOwner());
 
@@ -2412,6 +2428,15 @@ void CityWindow::NotifyUnitChange()
 	if(!g_c3ui->GetWindow(s_cityWindow->m_window->Id())) return;
 
 	s_cityWindow->UpdateUnitButtons();
+}
+
+void CityWindow::NotifyResourceChange(const Unit & city)
+{
+	if(!s_cityWindow || s_cityWindow->m_city != city) return;
+	if(!g_c3ui->GetWindow(s_cityWindow->m_window->Id())) return;
+
+	s_cityWindow->Update();
+	s_cityWindow->UpdateBuildTabs();
 }
 
 void CityWindow::NotifyBuildChange(const Unit & city)

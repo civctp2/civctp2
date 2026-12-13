@@ -386,8 +386,55 @@ AUI_ERRCODE DipWizard::Hide()
 	if(!s_dipWizard->m_window)
 		return AUI_ERRCODE_INVALIDPARAM;
 
+	if (!s_dipWizard->m_window->IsHidden() && GetStage() == DIP_WIZ_STAGE_VIEW_PROPOSAL && g_selected_item)
+	{
+		const sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
+		if (m_viewSender == visiblePlayer)
+			DiplomacyWindow::SelectIntelligencePlayer(m_viewRecipient);
+		else if (m_viewRecipient == visiblePlayer)
+			DiplomacyWindow::SelectIntelligencePlayer(m_viewSender);
+	}
+
 	s_dipWizard->m_window->Hide();
 	return g_c3ui->RemoveWindow(s_dipWizard->m_window->Id());
+}
+
+bool DipWizard::RestorePendingNegotiation()
+{
+	if (!g_network.IsActive() || !g_network.ReadyToStart()) return false;
+	const sint32 visible = g_selected_item->GetVisiblePlayer();
+	if (visible <= 0 || visible >= k_MAX_PLAYERS || !g_player[visible] ||
+	    g_player[visible]->IsRobot() || !g_network.IsLocalPlayer(visible)) return false;
+	if (s_dipWizard && s_dipWizard->m_window && g_c3ui->GetWindow(s_dipWizard->m_window->Id())) return true;
+	for (sint32 sender = 1; sender < k_MAX_PLAYERS; ++sender)
+		for (sint32 receiver = 1; receiver < k_MAX_PLAYERS; ++receiver)
+		{
+			if (sender == receiver || (sender != visible && receiver != visible) ||
+			    !g_player[sender] || !g_player[receiver]) continue;
+			const Diplomat &diplomat = Diplomat::GetDiplomat(sender);
+			const NewProposal &proposal = diplomat.GetMyLastNewProposal(receiver);
+			if (proposal.id < 0 || proposal == Diplomat::s_badNewProposal) continue;
+			const bool receiverHasInitiative = diplomat.GetReceiverHasInitiative(receiver);
+			const Response &response = receiverHasInitiative
+			    ? diplomat.GetResponsePending(receiver)
+			    : Diplomat::GetDiplomat(receiver).GetResponsePending(sender);
+			// Reopen only messages that require another answer. Final replies
+			// remain in the history and must not block the diplomacy manager.
+			const bool needsAnswer = response.type == RESPONSE_COUNTER || response.type == RESPONSE_THREATEN;
+			if (needsAnswer && ((receiver == visible && receiverHasInitiative) ||
+			                    (sender == visible && !receiverHasInitiative)))
+			{
+				SetViewResponse(sender, receiver, false);
+				return true;
+			}
+			if (receiver == visible && receiverHasInitiative &&
+			    Diplomat::GetDiplomat(receiver).GetMyLastResponse(sender) == Diplomat::s_badResponse)
+			{
+				SetViewProposal(sender, receiver);
+				return true;
+			}
+		}
+	return false;
 }
 
 bool DipWizard::CanInitiateRightNow()
@@ -412,9 +459,20 @@ bool DipWizard::CanInitiateRightNow()
 		if(!g_player[p])
 			continue;
 
-		if(diplomat.GetMyLastNewProposal(p) != Diplomat::s_badNewProposal)
-
-			return false;
+		// AI candidates have no id until a proposal is actually sent.
+		const NewProposal &proposal = diplomat.GetMyLastNewProposal(p);
+		if(proposal.id >= 0 && proposal != Diplomat::s_badNewProposal)
+		{
+			// Finished replies remain in history until the next turn; only an
+			// unresolved negotiation must prevent a new proposal. Initiative
+			// selects the active reply when a counterproposal or threat changes sides.
+			const Response &response = diplomat.GetReceiverHasInitiative(p)
+			    ? diplomat.GetMyLastResponse(p)
+			    : Diplomat::GetDiplomat(p).GetMyLastResponse(g_selected_item->GetVisiblePlayer());
+			if (response.senderId != proposal.senderId || response.receiverId != proposal.receiverId ||
+			    (response.type != RESPONSE_ACCEPT && response.type != RESPONSE_REJECT))
+				return false;
+		}
 	}
 
 	return true;
@@ -1675,6 +1733,7 @@ void DipWizard::SendCallback(aui_Control *control, uint32 action, uint32 data, C
 
 		}
 
+		DiplomacyWindow::SelectIntelligencePlayer(prop.receiverId);
 		Diplomat::GetDiplomat(g_selected_item->GetVisiblePlayer()).ExecuteNewProposal(prop);
 	} else {
 

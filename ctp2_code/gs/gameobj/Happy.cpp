@@ -207,7 +207,7 @@ double Happy::CalcSize(CityData &cd, Player *p)
 	return m_size;
 }
 
-double Happy::CalcTooManyCities(Player *p)
+double Happy::CalcTooManyCities(Player *p, bool showWarning)
 {
 	sint32 i;
 	sint32 gov_type = p->GetGovernmentType();
@@ -246,7 +246,7 @@ double Happy::CalcTooManyCities(Player *p)
 	{
 		res = -s * (num_cities - t);
 
-		if (g_slicEngine->GetSegment("28IAMaxCitiesReached")->TestLastShown(p->m_owner, 10)) {
+		if (showWarning && g_slicEngine->GetSegment("28IAMaxCitiesReached")->TestLastShown(p->m_owner, 10)) {
 			SlicObject *so = new SlicObject("28IAMaxCitiesReached");
 			so->AddRecipient(p->m_owner);
 			g_slicEngine->Execute(so);
@@ -628,15 +628,15 @@ void Happy::CalcHappiness(CityData &cd, bool projectedOnly,
 	}
 
 	m_happiness += CalcSize(cd, p);
+	// City ownership can change within a turn; projections need the current count.
+	m_happiness += CalcTooManyCities(p, isFirstPass);
 	if(isFirstPass)
 	{
-		m_happiness += CalcTooManyCities(p);
 		m_happiness += CalcConquestDistress(cd, p);
 		m_happiness += CalcDistanceFromCapitol(cd, p);
 	}
 	else
 	{
-		m_happiness += m_too_many_cities;
 		m_happiness += m_conquest_distress;
 		m_happiness += m_empire_dist;
 	}

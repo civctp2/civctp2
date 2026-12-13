@@ -1357,7 +1357,8 @@ sint32 TiledMap::DrawBlendedOverlay(aui_Surface *surface, Pixel16 *data, sint32 
 	Pixel16 * table         = data;
 	Pixel16 * dataStart     = table + (end - start + 1);
 
-	for (sint32 j=start; j<end; j++)
+	// The RLE end row is inclusive, just as in the unshaded overlay.
+	for (sint32 j = start; j <= end; ++j)
     {
 		if ((sint16)table[j-start] == -1) continue;
 
@@ -1859,7 +1860,8 @@ sint32 TiledMap::DrawDitheredOverlay(aui_Surface *surface, Pixel16 *data, sint32
 	Pixel16 * table         = data;
 	Pixel16 * dataStart     = table + (end - start + 1);
 
-	for (sint32 j = start; j < end; j++)
+	// The RLE end row is inclusive, just as in the unshaded overlay.
+	for (sint32 j = start; j <= end; ++j)
     {
 		if ((sint16)table[j-start] == -1) continue;
 
@@ -3897,7 +3899,8 @@ RECT TiledMap::DrawCityBuildItemTime(aui_Surface & surf, sint32 buildItemTime, c
 	}
 
 	sint32 offsetX = (buildItemTime == 0 || buildItemTime >= THRESHOLD_PROD_TIME) ? 2 : (buildItemTime < 10 ? 3 : 2);
-	sint32 width = (buildItemTime == 0 || buildItemTime >= THRESHOLD_PROD_TIME) ? 15 : (buildItemTime < 10 ? 12 : 17);
+	const sint32 minWidth = (buildItemTime == 0 || buildItemTime >= THRESHOLD_PROD_TIME) ? 15 : (buildItemTime < 10 ? 12 : 17);
+	const sint32 width = std::max(minWidth, m_font->GetStringWidth(buildItemNameString) + 2 * offsetX - 1);
 	RECT builtItemTimeRect = { rect.right, rect.top + 1, rect.right + width, rect.bottom - 1 };
 	primitives_ClippedPaint16(surf, builtItemTimeRect.left, builtItemTimeRect.top,
 			builtItemTimeRect.right - builtItemTimeRect.left, builtItemTimeRect.bottom - builtItemTimeRect.top,
@@ -4080,7 +4083,8 @@ RECT TiledMap::DrawCityIcons(aui_Surface & surf, sint32 owner, bool fog, const R
 		{
 			POINT dimensions = tileSet->GetMapIconDimensions(unhappy);
 
-			Pixel16 color = GetPlayerColor(happinessAttackOwner);
+			Pixel16 color = happinessAttackOwner >= 0
+				? GetPlayerColor(happinessAttackOwner) : GetColor(COLOR_YELLOW);
 			DrawClippedColorizedOverlay(icon, surf, outerRect.right-1, outerRect.bottom - dimensions.y, color, alpha);
 			primitives_ClippedFrame16(surf, outerRect.right - 1, outerRect.bottom - dimensions.y, dimensions.x,
 					dimensions.y, color, alpha);
@@ -4577,7 +4581,8 @@ void TiledMap::DrawChatText()
 	{
 		if(m_font)
 		{
-			sint32 height = m_font->GetMaxHeight();
+			aui_BitmapFont *chatFont = m_chatFont ? m_chatFont : m_font;
+			sint32 height = std::max(m_font->GetMaxHeight(), chatFont->GetMaxHeight());
 			sint32 x = 150;
 			sint32 y = k_NUM_CHAT_LINES * height + 100;
 			RECT rect;
@@ -4619,14 +4624,14 @@ void TiledMap::DrawChatText()
 			PointerList<ChatText>::Walker walk(&g_network.GetChatList()->m_list);
 			for(; walk.IsValid() && c < k_NUM_CHAT_LINES; walk.Next(), c++)
 			{
-				rect.right = rect.left + m_font->GetStringWidth(walk.GetObj()->m_text);
+				rect.right = rect.left + chatFont->GetStringWidth(walk.GetObj()->m_text);
 				m_chatRect.right = std::max(m_chatRect.right, rect.right);
 				rect.top -= height;
 				m_chatRect.top -= height;
 				COLOR      color = g_colorSet->ComputePlayerColor(walk.GetObj()->m_sender);
-				m_font->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(COLOR_BLACK), 0);
+				chatFont->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(COLOR_BLACK), 0);
 				OffsetRect(&rect, -1, -1);
-				m_font->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(color), 0);
+				chatFont->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(color), 0);
 				OffsetRect(&rect, 1, 1);
 				rect.bottom -= height;
 			}

@@ -80,7 +80,8 @@ public:
 
 	void Load(CivArchive & archive);
 
-	void Save(CivArchive & archive) const;
+	void Save(CivArchive & archive, const Response *otherResponse = NULL) const;
+	void RestoreSavedNegotiations();
 
 	void BeginTurn();
 
@@ -208,6 +209,8 @@ public:
     bool m_hasInitiative;
 
 private:
+	bool GetPendingNegotiation(const Response &otherResponse, NegotiationEvent &pending) const;
+
 	ai::Regard m_regard[REGARD_EVENT_ALL];
 	ai::Regard m_regardTotal;
 	StringId m_bestRegardExplain;

@@ -1643,7 +1643,17 @@ sint32 tileutils_ParseTileset(MBCHAR *filename)
 					tileutils_BorkifyTile((uint16)(tileNum * 100) + 99, ageChar, (uint16)baseType, 0, 0, 0, 0);
 				}
 
-				if (!token_ParseAnCloseBraceNext(theToken)) return FALSE;
+				// Optional owner of an overhanging hat: the same 1=N, 2=E,
+				// 3=S, 4=W directions as TILESET_MEGATILE_CONFIG; 0 is self.
+				if (theToken->Next() == TOKEN_TILESET_TILE_HAT_OWNER)
+				{
+					if (theToken->Next() != TOKEN_NUMBER) return FALSE;
+					theToken->GetNumber(tmp);
+					if (tmp < 0 || tmp > 4) return FALSE;
+					g_baseTiles[tileNum]->SetHatOwnerDirection(static_cast<uint8>(tmp));
+					theToken->Next();
+				}
+				if (!token_ParseAnCloseBrace(theToken)) return FALSE;
 
 				numBaseTiles++;
 			}
@@ -1911,7 +1921,7 @@ sint32 tileutils_ParseTileset(MBCHAR *filename)
 					uint8   baseType = (uint8)g_baseTiles[i]->GetBaseType();
 					fwrite((void *)&baseType, 1, sizeof(uint8), tfile);
 
-					uint8 flag = 0;
+					uint8 flag = g_baseTiles[i]->GetHatOwnerDirection() << 4;
 					for (j = 0; j < k_TRANSITIONS_PER_TILE; j++)
                     {
 						if (g_baseTiles[i]->GetTransitionFlag((uint16)j))

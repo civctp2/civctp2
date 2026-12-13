@@ -134,6 +134,8 @@ class FeatTracker {
 	static void CleanupEvents();
 
   private:
+	void RefreshPlayerCities(sint32 player);
+
 	PointerList<Feat> *m_activeList;
 	PointerList<Feat> *m_effectList[FEAT_EFFECT_MAX];
 	bool *m_achieved;

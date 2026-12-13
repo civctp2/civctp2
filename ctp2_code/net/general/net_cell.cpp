@@ -44,9 +44,11 @@
 #include "ObjPool.h"
 #include "TerrImprove.h"
 #include "TerrImprovePool.h"
+#include "TerrainImprovementRecord.h"
 #include "tiledmap.h"
 #include "TileInfo.h"
 #include "TradeDynArr.h"
+#include "TradePool.h"
 #include "World.h"
 
 #define SEND_MOVE_COST
@@ -87,6 +89,8 @@ void NetCellData::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 	DPRINTF(k_DBG_NET, ("Handling cell at %d/%d\n", m_x, m_y));
 	m_cell = g_theWorld->AccessCell(mp);
+	const auto oldTerrainType = m_cell->m_terrain_type;
+	const uint32 oldEnv = m_cell->m_env;
 	PULLLONG(m_cell->m_env);
 	PULLBYTE(m_cell->m_terrain_type);
 	sint16 old_move_cost = m_cell->m_move_cost;
@@ -115,9 +119,11 @@ void NetCellData::Unpacketize(uint16 id, uint8* buf, uint16 size)
 	{
 		uint32 id;
 		PULLLONG(id);
-		if (    ((id & k_ID_TYPE_MASK) == k_BIT_GAME_OBJ_TYPE_UNFINISHED_IMPROVEMENT)
-		     && g_theUnfinishedImprovementPool->IsValid(id)
-		   )
+		uint32 const type = id & k_ID_TYPE_MASK;
+		if ((type == k_BIT_GAME_OBJ_TYPE_TRADE_ROUTE && g_theTradePool->IsValid(id)) ||
+		    (type == k_BIT_GAME_OBJ_TYPE_UNFINISHED_IMPROVEMENT && g_theUnfinishedImprovementPool->IsValid(id)) ||
+		    (type == k_BIT_GAME_OBJ_TYPE_BUILT_IMPROVEMENT &&
+		     (id & k_ID_KEY_MASK) < static_cast<uint32>(g_theTerrainImprovementDB->NumRecords())))
 		{
 			m_cell->m_objects->Insert(id);
 		}
@@ -125,8 +131,12 @@ void NetCellData::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 	if (g_tiledMap)
 	{
-		g_tiledMap->PostProcessTile(mp, g_theWorld->GetTileInfo(mp));
-		g_tiledMap->TileChanged(mp);
+		// Object and ownership packets must preserve existing terrain variants.
+		// Resources still refresh; terrain and river edits rebuild the geometry.
+		const bool changesTerrain = oldTerrainType != m_cell->m_terrain_type ||
+		    ((oldEnv ^ m_cell->m_env) & k_MASK_ENV_RIV_CUR) != 0;
+		g_tiledMap->PostProcessTile(mp, g_theWorld->GetTileInfo(mp), changesTerrain);
+		if (changesTerrain) g_tiledMap->TileChanged(mp);
 
 		MapPoint npos;
 		for (int d = 0; d < NOWHERE; ++d)
@@ -134,8 +144,8 @@ void NetCellData::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			if (mp.GetNeighborPosition(static_cast<WORLD_DIRECTION>(d), npos))
 			{
 				g_tiledMap->PostProcessTile
-					(npos, g_theWorld->GetTileInfo(npos));
-				g_tiledMap->TileChanged(npos);
+					(npos, g_theWorld->GetTileInfo(npos), changesTerrain);
+				if (changesTerrain) g_tiledMap->TileChanged(npos);
 				g_tiledMap->RedrawTile(&npos);
 			}
 		}

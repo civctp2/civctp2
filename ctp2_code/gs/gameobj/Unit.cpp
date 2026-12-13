@@ -220,12 +220,13 @@ void Unit::RemoveAllReferences(const CAUSE_REMOVE_ARMY cause, PLAYER_INDEX kille
 	GetPos(pos);
 	PLAYER_INDEX    owner   = GetOwner();
 	sint32          r       = TRUE;
+	Unit cityToUpdate;
 
 	if(!GetDBRec()->GetIsTrader()
 	&& !IsTempSlaveUnit() // kept, because there should be no g_theWorld->InsertUnit for the TempSlaveUnit
 	&& !IsBeingTransported()
+	&& !GetData()->GetUnloadingTransport().m_id
 	&& !HasLeftMap()
-	&& !IsBeachAssaulting() // disembarked in the data model, deferred insert pending combat - see k_UDF_IS_BEACH_ASSAULTING
 	){
 		r = g_theWorld->RemoveUnitReference(pos, *this);
 		if (!r)
@@ -285,6 +286,10 @@ void Unit::RemoveAllReferences(const CAUSE_REMOVE_ARMY cause, PLAYER_INDEX kille
 			}
 		}
 		Assert(r);
+		if(r && !IsCity() && ExertsMartialLaw())
+		{
+			cityToUpdate = g_theWorld->GetCity(pos);
+		}
 	}
 
 	r = g_player[owner]->RemoveUnitReference(*this, cause, killedBy); // executed also for the TempSlaveUnit due to m_all_units->Insert(u); in Player::CreateUnitNoPosition such that m_all_units->Num() > 0 in Player::CheckPlayerDead()
@@ -351,6 +356,12 @@ void Unit::RemoveAllReferences(const CAUSE_REMOVE_ARMY cause, PLAYER_INDEX kille
 	}
 
 	g_theUnitPool->Del(m_id);
+
+	// Losing a garrison changes happiness and crime losses on every peer.
+	if(cityToUpdate.IsValid() && cityToUpdate.GetOwner() == owner)
+	{
+		cityToUpdate.CD()->ProcessAllResources();
+	}
 
 	if(is_renumber_cont)
 	{
@@ -1058,12 +1069,20 @@ sint32 Unit::GetDeathSoundID(void)
 
 sint32 Unit::GetLoadSoundID(void)
 {
-	return GetDBRec()->GetSoundLoadIndex();
+	const UnitRecord *record = GetDBRec();
+	const UnitRecord::CargoData *cargo = record->GetCargoDataPtr();
+	if (cargo && cargo->GetLoadIndex() >= 0)
+		return cargo->GetLoadIndex();
+	return record->GetSoundLoadIndex();
 }
 
 sint32 Unit::GetUnloadSoundID(void)
 {
-	return GetDBRec()->GetSoundUnloadIndex();
+	const UnitRecord *record = GetDBRec();
+	const UnitRecord::CargoData *cargo = record->GetCargoDataPtr();
+	if (cargo && cargo->GetUnloadIndex() >= 0)
+		return cargo->GetUnloadIndex();
+	return record->GetSoundUnloadIndex();
 }
 
 bool Unit::GetSpecialAttackInfo(SPECATTACK attack, sint32 *soundID, sint32 *spriteID) const
@@ -1378,19 +1397,21 @@ sint32 Unit::CollectProduction(sint32 &mil, sint32 &mat)
 void Unit::PayFederalProduction(double percent_military,
                                 sint32 &mil_paid,
                                 double percent_terrain,
-                                sint32 &mat_paid)
+                                sint32 &mat_paid,
+                                bool projectedOnly)
 
 {
 	AccessData()->PayFederalProduction(percent_military, mil_paid,
-	                                   percent_terrain, mat_paid);
+	                                   percent_terrain, mat_paid, projectedOnly);
 }
 
 void Unit::PayFederalProductionAbs(sint32 mil_paid,
                                    double percent_mat,
-                                   sint32 &mat_paid)
+                                   sint32 &mat_paid,
+                                   bool projectedOnly)
 
 {
-	AccessData()->PayFederalProductionAbs (mil_paid, percent_mat, mat_paid);
+	AccessData()->PayFederalProductionAbs (mil_paid, percent_mat, mat_paid, projectedOnly);
 }
 
 void Unit::SetMaterialContribution(bool on)
@@ -2129,11 +2150,6 @@ void Unit::ExitWormhole(MapPoint &pos)
 bool Unit::HasLeftMap() const
 {
 	return GetData()->HasLeftMap();
-}
-
-bool Unit::IsBeachAssaulting() const
-{
-	return GetData()->IsBeachAssaulting();
 }
 
 sint32 Unit::FreeSlaves()

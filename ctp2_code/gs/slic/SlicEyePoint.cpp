@@ -192,8 +192,13 @@ void SlicEyePoint::Callback()
 			if(m_unit.m_id != (0)) {
 				if(g_theUnitPool->IsValid(m_unit) &&
 				   m_unit.GetOwner() == g_selected_item->GetVisiblePlayer()) {
+					const Unit mapUnit = m_unit.IsBeingTransported() ? m_unit.GetTransport() : m_unit;
+					if (!mapUnit.IsValid())
+						break;
+
+					const MapPoint point = mapUnit.HasLeftMap() ? m_point : mapUnit.RetPos();
 					g_selected_item->SetSelectUnit(m_unit);
-					g_director->AddCenterMap(m_point);
+					g_director->AddCenterMap(point.IsValid() ? point : m_point);
 					if(obj)
 						obj->AddUnit(m_unit);
 				}

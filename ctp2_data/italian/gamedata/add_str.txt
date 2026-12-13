@@ -365,3 +365,5 @@ CONTEXT_TILE_INFO "Info mappa"
 
 str_ldl_EditQueueReallyDelete "Vuoi eliminare definitivamente la coda %s?"
 
+
+TRADE_ROUTE_NO_PATH "Non è stato possibile trovare una rotta commerciale tra queste città. Esplora un percorso che le colleghi e riprova."

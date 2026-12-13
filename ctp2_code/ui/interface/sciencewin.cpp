@@ -1325,7 +1325,7 @@ sint32 ScienceWin::UpdateData( SCI_UPDATE update )
 	}
 	m_costBox->SetText( str );
 
-	sciLevel = p->m_advances->GetProjectedScience();
+	sciLevel = p->m_advances->GetProjectedResearchScience();
 	if ( sciLevel < 0 ) {
 		sciLevel = 0;
 	}

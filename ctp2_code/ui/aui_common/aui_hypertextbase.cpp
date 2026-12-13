@@ -125,6 +125,7 @@ AUI_ERRCODE aui_HyperTextBase::InitCommon(
 	m_hyperShadow = FALSE;
 	m_hyperShadowColor = RGB(0,0,0);
 	m_hyperFlags = k_AUI_BITMAPFONT_DRAWFLAG_JUSTLEFT;
+	m_hyperCodePage = 0;
 
 	return AUI_ERRCODE_OK;
 }
@@ -257,6 +258,7 @@ aui_Static *aui_HyperTextBase::CreateHyperStatic(
 	hs->SetTextShadowColor( shadowColor );
 
 	hs->SetTextFont( ttffile );
+	hs->SetTextFontCodePage(m_hyperCodePage);
 	hs->SetTextFontSize( pointSize );
 	hs->SetTextBold( bold );
 	hs->SetTextItalic( italic );

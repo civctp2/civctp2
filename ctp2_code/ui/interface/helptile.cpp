@@ -253,8 +253,13 @@ void helptile_displayData(const MapPoint & pos)
 			|| g_fog_toggle
 			|| g_god
 			|| (g_player[g_selected_item->GetVisiblePlayer()]
-				&& g_player[g_selected_item->GetVisiblePlayer()]->m_hasGlobalRadar)
-			|| !g_tiledMap->GetLocalVision()->GetLastSeen(pos, ucell);
+				&& g_player[g_selected_item->GetVisiblePlayer()]->m_hasGlobalRadar);
+	if (!tileVisible && !g_tiledMap->GetLocalVision()->GetLastSeen(pos, ucell))
+	{
+		if (helptile_isShown())
+			helptile_closeWindow();
+		return;
+	}
 
 	char name[256];
 	strcpy(name, (tileVisible ? g_theWorld->GetTerrainName(pos)
@@ -308,15 +313,10 @@ void helptile_displayData(const MapPoint & pos)
 	sprintf(text, "%d", goldProduced);
 	s_tileGoldValue->SetText(text);
 
-	// Unfortunately this kind of information is not stored in the UnseenCell object.
-	if (g_theWorld->IsGood(pos))
+	sint32 good;
+	if (tileVisible ? g_theWorld->GetGood(pos, good) : ucell.m_unseenCell->GetGood(good))
 	{
-		StringId goodStrID;
-
-		sint32 goods = 0;
-		tile->GetGoodsIndex(goods);
-
-		goodStrID = g_theWorld->GetTerrain(pos)->GetResources(goods)->GetName();
+		StringId goodStrID = g_theResourceDB->Get(good)->GetName();
 		sprintf(text , "%s\n", g_theStringDB->GetNameStr(goodStrID));
 		s_tileGoodValue->SetText(text);
 	}

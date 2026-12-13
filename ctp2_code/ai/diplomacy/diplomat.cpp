@@ -279,6 +279,14 @@ void Diplomat::LoadAll(CivArchive & archive)
 	{
 		s_theDiplomats[i].Load(archive);
 	}
+
+	// Hotseat/PBEM keeps its turn-delayed delivery. LAN resumes an already sent message.
+	if (!g_turn->IsHotSeat() && !g_turn->IsEmail())
+	{
+		for (size_t i = 0; i < s_theDiplomats.size(); ++i)
+			for (size_t other = 0; other < s_theDiplomats[i].m_foreigners.size(); ++other)
+				s_theDiplomats[i].m_foreigners[other].RestoreSavedNegotiations();
+	}
 }
 
 void Diplomat::SaveAll(CivArchive & archive)
@@ -616,7 +624,11 @@ void Diplomat::Save(CivArchive & archive) const
 	archive << static_cast<uint16>(m_foreigners.size());
 	for (uint32 foreigner=0; foreigner < m_foreigners.size(); foreigner++)
 	{
-		m_foreigners[foreigner].Save(archive);
+		const bool savePending = g_network.IsActive() && !g_turn->IsHotSeat() && !g_turn->IsEmail() &&
+			g_player[m_playerId] && g_player[foreigner] && foreigner != m_playerId;
+		const Response *otherResponse = savePending
+			? &GetDiplomat(foreigner).GetMyLastResponse(m_playerId) : NULL;
+		m_foreigners[foreigner].Save(archive, otherResponse);
 
 		archive.Store((uint8 *) &(m_diplomaticStates[foreigner]), sizeof(AiState));
 	}
@@ -904,6 +916,10 @@ void Diplomat::BeginTurn()
 	for ( ForeignerVector::iterator iter = m_foreigners.begin();
 		  iter != m_foreigners.end();
 		  ++iter ) {
+
+		// A turn boundary must not discard an offer or counter-offer awaiting a LAN reply.
+		if (g_network.IsActive() && HasPendingNegotiation(static_cast<PLAYER_INDEX>(iter - m_foreigners.begin())))
+			continue;
 
 		iter->SetMyLastResponse( Diplomat::s_badResponse );
 		iter->SetMyLastNewProposal( Diplomat::s_badNewProposal );
@@ -1427,9 +1443,13 @@ sint32 Diplomat::AddAgreement(const PLAYER_INDEX & foreignerId)
 	negotiation_event.round = static_cast<sint16>(NewTurnCount::GetCurrentRound());
 	AddNewNegotiationEvent(foreignerId, negotiation_event);
 
+	AgreementMatrix previousAgreements;
+	if (g_network.IsHost()) previousAgreements = AgreementMatrix::s_agreements;
 	if (Execute_Agreement( agreement ))
 	{
 		AgreementMatrix::s_agreements.SetAgreement( agreement );
+		// Publish the result to observers too; otherwise they can miss an accepted peace treaty.
+		if (g_network.IsHost()) NetAgreementMatrix::SendChanges(previousAgreements);
 	}
 
 	return agreement.id;
@@ -1830,6 +1850,8 @@ void Diplomat::DeclareWar(const PLAYER_INDEX foreignerId)
 		}
 	}
 
+	AgreementMatrix previousAgreements;
+	if (g_network.IsHost()) previousAgreements = AgreementMatrix::s_agreements;
 	ai::Agreement agreement;
 	agreement.senderId = m_playerId;
 	agreement.receiverId = foreignerId;
@@ -1862,7 +1884,7 @@ void Diplomat::DeclareWar(const PLAYER_INDEX foreignerId)
 
 	if(g_network.IsHost()) {
 		g_network.Block(m_playerId);
-		g_network.QueuePacketToAll(new NetAgreementMatrix());
+		NetAgreementMatrix::SendChanges(previousAgreements);
 		g_network.Unblock(m_playerId);
 	}
 
@@ -5596,12 +5618,41 @@ void Diplomat::HasLaunchedNanoAttack(const bool val)
 	m_launchedNanoAttack = val;
 }
 
+bool Diplomat::HasPendingNegotiation(const PLAYER_INDEX foreignerId) const
+{
+	if (foreignerId < 0 || static_cast<size_t>(foreignerId) >= m_foreigners.size() ||
+	    foreignerId == m_playerId || !g_player[foreignerId])
+		return false;
+
+	for (int direction = 0; direction < 2; ++direction)
+	{
+		const PLAYER_INDEX sender = direction ? foreignerId : m_playerId;
+		const PLAYER_INDEX receiver = direction ? m_playerId : foreignerId;
+		const Diplomat &proposer = GetDiplomat(sender);
+		const NewProposal &proposal = proposer.GetMyLastNewProposal(receiver);
+		if (proposal.id < 0 || proposal.senderId != sender || proposal.receiverId != receiver)
+			continue;
+
+		const bool receiverHasInitiative = proposer.GetReceiverHasInitiative(receiver);
+		const Response &response = receiverHasInitiative
+		    ? proposer.GetMyLastResponse(receiver) : GetDiplomat(receiver).GetMyLastResponse(sender);
+		if ((receiverHasInitiative && response.type == RESPONSE_INVALID) ||
+		    response.type == RESPONSE_COUNTER || response.type == RESPONSE_THREATEN)
+			return true;
+	}
+	return false;
+}
+
 void Diplomat::ClearInitiatives()
 {
 	for (sint32 p = 0; p < k_MAX_PLAYERS; p++)
 	{
 		if(g_player[p])
 		{
+			// Preserve both participants' initiative until the pending reply is resolved.
+			if (g_network.IsActive() && HasPendingNegotiation(p))
+				continue;
+
 			SetReceiverHasInitiative(p, false);
 			Diplomat::GetDiplomat(p).SetReceiverHasInitiative(m_playerId, false);
 			SetMyLastNewProposal(p, Diplomat::s_badNewProposal);

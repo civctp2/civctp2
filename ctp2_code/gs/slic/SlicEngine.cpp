@@ -634,6 +634,8 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_FinishBuilding);
 	m_functionHash->Add(new Slic_Abort);
 	m_functionHash->Add(new Slic_Show);
+	m_functionHash->Add(new Slic_VerticalButtons);
+	m_functionHash->Add(new Slic_UniformButtonWidth);
 	m_functionHash->Add(new Slic_DoAutoUnload);
 	m_functionHash->Add(new Slic_DoLandInOcean);
 	m_functionHash->Add(new Slic_DoOutOfFuel);
@@ -2597,9 +2599,13 @@ void SlicEngine::BlankScreen(bool blank)
 
 void SlicEngine::CheckPendingResearch()
 {
-	if(m_doResearchOnUnblank) {
+	if (m_doResearchOnUnblank && m_researchOwner == g_selected_item->GetVisiblePlayer())
+	{
 		m_doResearchOnUnblank = FALSE;
-		if(m_researchOwner == g_selected_item->GetVisiblePlayer()) {
+		Player *player = g_player[m_researchOwner];
+		if (player && !player->m_advances->HasAllAdvances())
+		{
+			player->PauseForResearchChoice();
 			g_director->AddInvokeResearchAdvance(m_researchText);
 		}
 	}

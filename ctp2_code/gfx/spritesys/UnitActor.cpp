@@ -80,6 +80,7 @@
 #include "citywindow.h"         // s_cityWindow
 #include "gamefile.h"           // g_saveFileVersion
 #include "maputils.h"
+#include "spriteutils.h"
 #include "primitives.h"
 #include "profileDB.h"          // g_theProfileDB
 #include "screenmanager.h"
@@ -238,6 +239,12 @@ void UnitActor::Initialize()
 	m_actionQueue.Allocate(k_MAX_ACTION_QUEUE_SIZE);
 
 	AddIdle();
+}
+
+void UnitActor::FacePath(MapPoint const &startPos, MapPoint const &endPos)
+{
+	if (g_theWorld && startPos != endPos)
+		m_facing = spriteutils_MapToFacing(startPos, endPos);
 }
 
 void UnitActor::PositionActor(const MapPoint & pos)
@@ -652,7 +659,7 @@ void UnitActor::DrawCityWalls(sint32 nudgeX, sint32 nudgeY, bool fogged) const  
 
 	if (styleRec)
 	{
-		const AgeCityStyleRecord * ageStyleRec = styleRec->GetAgeStyle(g_player[unit->GetOwner()]->m_age);
+		const AgeCityStyleRecord * ageStyleRec = unit.CD()->GetAgeCityStyle();
 
 		if (ageStyleRec)
 		{
@@ -727,7 +734,7 @@ void UnitActor::DrawForceField(sint32 nudgeX, sint32 nudgeY, bool fogged) const
 	const CityStyleRecord * styleRec = g_theCityStyleDB->Get(unit.CD()->GetCityStyle());
 	if (styleRec)
 	{
-		const AgeCityStyleRecord * ageStyleRec = styleRec->GetAgeStyle(g_player[unit->GetOwner()]->m_age);
+		const AgeCityStyleRecord * ageStyleRec = unit.CD()->GetAgeCityStyle();
 
 		if (ageStyleRec)
 		{
@@ -930,7 +937,7 @@ bool UnitActor::Draw(bool fogged)
 	}
 
 	if (drawShield) {
-		DrawShield();
+		g_tiledMap->QueueUnitShield(this);
 	}
 
 	return true;
@@ -1323,7 +1330,7 @@ void UnitActor::GetBoundingRect(RECT *rect) const
 	rect->bottom = y + (sint32)((double)GetHeight() * scale);
 }
 
-void UnitActor::Serialize(CivArchive &archive)
+void UnitActor::Serialize(CivArchive &archive, MapPoint const *unitPosition)
 {
 	if (archive.IsStoring())
 	{
@@ -1366,7 +1373,8 @@ void UnitActor::Serialize(CivArchive &archive)
 		}
 		archive << m_unitVisibility;
 
-		m_pos.Serialize(archive);
+		MapPoint savedPosition = unitPosition ? *unitPosition : m_pos;
+		savedPosition.Serialize(archive);
 		m_spriteState->Serialize(archive);
 	}
 	else
