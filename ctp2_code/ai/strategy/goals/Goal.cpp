@@ -1342,7 +1342,6 @@ void Goal::Remove_Match(const Agent_ptr & agent)
 	(
 	    Plan_List::iterator match_iter  = m_matches.begin();
 	                        match_iter != m_matches.end();
-	                      ++match_iter
 	)
 	{
 		if(agent == match_iter->Get_Agent())
@@ -1353,9 +1352,15 @@ void Goal::Remove_Match(const Agent_ptr & agent)
 				Rollback_Agent(agent);
 			}
 
-			m_matches.erase(match_iter);
-
-			return;
+			// Remove every plan for this agent. Duplicate plans are possible
+			// (the debug assertion in Add_Match has been observed to fire),
+			// and leaving one behind would keep a pointer to an agent that
+			// Process_Agent_Changes may delete.
+			match_iter = m_matches.erase(match_iter);
+		}
+		else
+		{
+			++match_iter;
 		}
 	}
 }
@@ -3000,20 +3005,19 @@ GOAL_RESULT Goal::Execute_Task()
 	Agent_List tmpTransporters;
 	for
 	(
-	    Agent_List::reverse_iterator agent_iter  = m_agents.rbegin();
-	                                 agent_iter != m_agents.rend();
-	                               ++agent_iter
+	    Agent_List::iterator agent_iter  = m_agents.begin();
+	                         agent_iter != m_agents.end();
 	)
 	{
-		Agent_ptr    agent_ptr       = (Agent_ptr) *agent_iter;
+		Agent_List::iterator current = agent_iter++;
+		Agent_ptr agent_ptr = (Agent_ptr) *current;
 
 		sint32 transporters = 0;
 		sint32 max = 0;
 		sint32 empty = 0;
 		if(agent_ptr->Get_Army()->GetCargo(transporters, max, empty) && empty > 0)
 		{
-			m_agents.remove(agent_ptr);
-			tmpTransporters.push_back(agent_ptr);
+			tmpTransporters.splice(tmpTransporters.end(), m_agents, current);
 		}
 	}
 
