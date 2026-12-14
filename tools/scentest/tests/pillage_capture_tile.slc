@@ -1,0 +1,113 @@
+// civctp2 #73: "Effect of ChangeOwner in Pillage".
+// A unit with the modder flag CanCaptureTile captures the enemy tile it
+// pillages instead of destroying its improvements (EMOD, see
+// doc/user/playtest/Apolyton_README.txt): the tile becomes its owner's, who
+// pays the former owner gold. ArmyData::Pillage does this with
+// World::ChangeOwner, which also changes every neighbour tile of the former
+// owner, and their neighbours, and so on: the whole connected territory of
+// the enemy, cities included, instead of the one tile.
+//
+// No unit of the game has CanCaptureTile, so the test needs a bench whose
+// warriors have it:
+//     py -3.13 -I tools/scentest/make_bench.py --exe <exe> --units-flag UNIT_WARRIOR:CanCaptureTile
+//
+// Setup: player 1 has a city with a road next to it; a warrior of player 2,
+// at war with player 1, pillages the road. Both players are human
+// (DetachRobot), so that the order is taken and nothing else moves. An order
+// is carried out when it is given in the turn of the army's owner.
+
+int_t CAPTOR;           // the capturing player
+int_t ENEMY;
+city_t OWN_CITY;        // the capturing player's city
+city_t ENEMY_CITY;
+unit_t WARRIOR;
+int_t ORDERED;          // 1: the warrior is there, 2: pillage order given
+location_t CAPTURE_TILE;    // the tile to capture, next to the enemy city
+location_t OTHER_TILE;      // another tile of the enemy, two tiles from its city
+
+void_f TestSetup()
+{
+	unit_t u;
+	location_t loc;
+
+	CAPTOR = 2;
+	ENEMY = 1;
+	DetachRobot(CAPTOR);
+	DetachRobot(ENEMY);
+	AddGold(CAPTOR, 10000);
+	TestCheck(UnitDB(UNIT_WARRIOR).CanCaptureTile,
+	          "setup: warriors have CanCaptureTile (make_bench.py --units-flag UNIT_WARRIOR:CanCaptureTile)");
+
+	GetUnitByIndex(CAPTOR, 0, u);
+	loc = u.location;
+	TestCheck(CreateCity(CAPTOR, loc, 0, OWN_CITY), "setup: player %d's city", CAPTOR);
+	TestCheck(CreateCity(ENEMY, loc, 7, ENEMY_CITY), "setup: player %d's city", ENEMY);
+	Event:ContactMade(CAPTOR, ENEMY);
+	Event:ContactMade(ENEMY, CAPTOR);
+
+	// A tile next to the enemy city, for a road; another tile of the enemy
+	// two tiles from the city
+	CreateUnit(ENEMY, UnitDB(UNIT_WARRIOR), ENEMY_CITY.location, 1, u);
+	CAPTURE_TILE = u.location;
+	KillUnit(u);
+	CreateUnit(ENEMY, UnitDB(UNIT_WARRIOR), ENEMY_CITY.location, 2, u);
+	OTHER_TILE = u.location;
+	KillUnit(u);
+	GrantAdvance(ENEMY, AdvanceDB(ADVANCE_TRADE));
+	AddPW(ENEMY, 10000);
+	Event:CreateImprovement(ENEMY, CAPTURE_TILE, TerrainImprovementDB(TILEIMP_ROAD), 0);
+}
+
+// Game events run after TestSetup: war once both have contact, the road once
+// it is started
+HandleEvent(ContactMade) 'TestPillageCaptureTileWar' post
+{
+	int_t p;
+
+	p = player[0];      // player[0] == x does not compare the player's index
+	if (p == ENEMY) {
+		DeclareWar(CAPTOR, ENEMY);
+	}
+}
+
+HandleEvent(CreateImprovement) 'TestPillageCaptureTileRoad' post
+{
+	FinishImprovements(CAPTURE_TILE);
+}
+
+// The warrior pillages in its owner's turn
+HandleEvent(BeginTurn) 'TestPillageCaptureTile' post
+{
+	int_t p;
+	army_t army;
+
+	p = player[0];
+	if (p == CAPTOR && ORDERED == 1) {
+		ORDERED = 2;
+		TestCheck(AtWarWith(CAPTOR, ENEMY), "setup: player %d is at war with player %d", CAPTOR, ENEMY);
+		TestCheck(TileHasImprovement(CAPTURE_TILE, TerrainImprovementDB(TILEIMP_ROAD)), "setup: the tile has a road");
+		TestCheck(CellOwner(CAPTURE_TILE) == ENEMY && CellOwner(OTHER_TILE) == ENEMY && CellOwner(ENEMY_CITY.location) == ENEMY,
+		          "setup: the tiles are player %d's", ENEMY);
+		GetArmyFromUnit(WARRIOR, army);
+		Event:PillageOrder(army);
+	}
+}
+
+void_f TestTurn(int_t round)
+{
+	TestLog("owners: tile %d, other tile %d, enemy city %d, own city %d",
+	        CellOwner(CAPTURE_TILE), CellOwner(OTHER_TILE), CellOwner(ENEMY_CITY.location), CellOwner(OWN_CITY.location));
+	if (round == 1) {
+		TestCheck(CreateUnit(CAPTOR, UnitDB(UNIT_WARRIOR), CAPTURE_TILE, 0, WARRIOR), "setup: player %d's warrior on the tile", CAPTOR);
+		ORDERED = 1;
+	}
+	if (round == 2) {
+		TestCheck(ORDERED == 2, "setup: the warrior got the pillage order");
+		TestCheck(CellOwner(CAPTURE_TILE) == CAPTOR, "setup: player %d captured the tile (owner %d)", CAPTOR, CellOwner(CAPTURE_TILE));
+		TestCheck(CellOwner(ENEMY_CITY.location) == ENEMY,
+		          "the enemy city's tile is still player %d's (owner %d)", ENEMY, CellOwner(ENEMY_CITY.location));
+		TestCheck(CellOwner(OTHER_TILE) == ENEMY,
+		          "the other tile two tiles from the enemy city is still player %d's (owner %d)", ENEMY, CellOwner(OTHER_TILE));
+		TestFinish();
+	}
+}

@@ -63,10 +63,14 @@ static bool BltChangesSecondary(sint32 x, sint32 y, aui_Surface *src, const RECT
 	return changed;
 }
 
+// Runs on SDL's timer thread. It only counts the frame: changing the cursor
+// here raced with the main thread changing it (for example the busy cursor
+// shown during AI turns), and both could free the same SDL cursor, crashing
+// in USER32. ProcessAnimation plays the frame on the main thread.
 uint32 HandleMouseAnimation(uint32 interval, void *param)
 {
 	aui_SDLMouse *mouse = (aui_SDLMouse*) param;
-	mouse->HandleAnim();
+	mouse->AnimationFrameDue();
 
 	return interval;
 }
@@ -83,6 +87,8 @@ aui_SDLMouse::aui_SDLMouse(
     m_animationTimer     (0),
     m_lastFrameTick      (0)
 {
+	SDL_AtomicSet(&m_animFramesDue, 0);
+
 	Assert(AUI_SUCCESS(*retval));
 	if (!AUI_SUCCESS(*retval)) return;
 
@@ -256,6 +262,31 @@ sint32 aui_SDLMouse::ManipulateInputs(aui_MouseEvent *data, BOOL add)
 				numManipulated = 1;
 				index++;
 			}
+			else
+			{
+				// Buffer is full (e.g. a long AI turn kept the main loop
+				// from draining it while the mouse kept moving). A button
+				// transition must never be dropped here - there is no
+				// later chance to recover a lost click - but another
+				// motion sample is harmless to lose, since only the
+				// latest position matters. Tell them apart by comparing
+				// against the most recently buffered sample.
+				aui_MouseEvent *last = m_inputs + index - 1;
+				if (last->lbutton == data->lbutton
+				&&  last->rbutton == data->rbutton
+				&&  last->mbutton == data->mbutton
+				&&  last->tbutton == data->tbutton
+				&&  last->ubutton == data->ubutton)
+				{
+					memcpy(last, data, sizeof(aui_MouseEvent));
+				}
+				else
+				{
+					memmove(m_inputs, m_inputs + 1, (k_MOUSE_MAXINPUT - 1) * sizeof(aui_MouseEvent));
+					memcpy(m_inputs + k_MOUSE_MAXINPUT - 1, data, sizeof(aui_MouseEvent));
+				}
+				numManipulated = 1;
+			}
 		}
 	}
 	else
@@ -302,10 +333,20 @@ void aui_SDLMouse::SetAnimIndexes(sint32 firstIndex, sint32 lastIndex)
 		SDL_RemoveTimer(m_animationTimer);
 		m_animationTimer = 0;
 	}
+	SDL_AtomicSet(&m_animFramesDue, 0);
 	aui_Mouse::SetAnimIndexes(firstIndex, lastIndex);
 	if (firstIndex != lastIndex)
 	{
 		m_animationTimer = SDL_AddTimer(m_animDelay, HandleMouseAnimation, this);
+	}
+}
+
+void aui_SDLMouse::ProcessAnimation()
+{
+	// Several frames may be due after a long frame; one step is enough.
+	if (SDL_AtomicSet(&m_animFramesDue, 0) > 0 && m_animationTimer)
+	{
+		HandleAnim();
 	}
 }
 

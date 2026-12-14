@@ -60,6 +60,7 @@
 #include "tiledmap.h"
 
 #include "AICause.h"
+#include <vector>
 #include <algorithm>                    // std::fill
 #include <vector>
 #include "ArmyData.h"

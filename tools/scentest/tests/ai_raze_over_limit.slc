@@ -1,0 +1,54 @@
+// AI: razes a small city it captures when it is over its city limit
+// (civctp2 #239). With the city capture options rule on, a human chooses to
+// raze, liberate or occupy a captured city; the AI now razes a city of at
+// most 6 citizens, without wonders, when keeping it would put it over its
+// city limit (government limit plus its personality's allowance), and keeps
+// it otherwise (ai_keep_captured_city).
+// Player 1 (AI, Tyranny: limit 10, personality allowance at most 10) gets
+// more than 20 cities, then captures player 2's city of 3 citizens (the
+// CaptureCity event, as a conquest). The city must be gone a round later.
+// scentest-options: aibenchcapture:1
+
+int_t A;
+int_t V;
+city_t TARGET;
+int_t CITIES;
+
+void_f TestSetup()
+{
+	unit_t settler;
+	city_t c;
+	int_t d;
+	int_t gov;
+
+	A = 1;
+	V = 2;
+	GetUnitByIndex(A, 0, settler);
+	for (d = 0; d < 60; d = d + 2) {
+		if (CreateCity(A, settler.location, d, c)) {
+			CITIES = CITIES + 1;
+		}
+	}
+	player[0] = A;
+	CITIES = player[0].cities;
+	gov = player[0].govttype;
+	TestLog("player %d: %d cities, government %d (Tyranny %d)", A, CITIES, gov, GovernmentDB(GOVERNMENT_TYRANNY));
+	TestCheck(CITIES > 20, "setup: player %d has more than 20 cities (%d)", A, CITIES);
+	TestCheck(gov == GovernmentDB(GOVERNMENT_TYRANNY), "setup: player %d is a Tyranny", A);
+
+	TestCheck(CreateCity(V, settler.location, 70, TARGET), "setup: player %d has a city", V);
+	AddPops(TARGET, 2);
+	TestLog("player %d's city has %d citizens", V, TARGET.population);
+}
+
+void_f TestTurn(int_t round)
+{
+	if (round == 1) {
+		Event:CaptureCity(TARGET, A, 0);
+	}
+	if (round == 2) {
+		player[0] = A;
+		TestCheck(!CityIsValid(TARGET), "player %d razed the captured city (%d cities, %d before)", A, player[0].cities, CITIES);
+		TestFinish();
+	}
+}

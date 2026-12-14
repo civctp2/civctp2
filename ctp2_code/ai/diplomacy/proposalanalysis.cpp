@@ -844,7 +844,19 @@ void ProposalAnalysis::AcceptTreatyCondition(const PLAYER_INDEX playerId,
 		bool cannot_form_alliance = !diplomat.CanFormAlliance(foreignerId);
 		bool desire_war = (diplomat.DesireWarWith(foreignerId));
 
+		// Facing a shared runaway leader (Diplomat::UpdatePowerBalance) or
+		// a common enemy, a pact needs no friendship or trust yet, only no
+		// recent fighting between the two.
+		bool const shared_threat =
+			(diplomat.SharesPowerThreat(foreignerId) && diplomat.GetPowerThreat() >= 0.3) ||
+			diplomat.SharesEnemyWith(foreignerId);
+
 		if (has_alliance)
+		{
+			desire_type = PROPOSAL_NONE;
+		}
+
+		else if (shared_threat && !desire_war && !cannot_form_alliance && !recent_attacks && !has_embargo)
 		{
 			desire_type = PROPOSAL_NONE;
 		}
@@ -899,7 +911,12 @@ void ProposalAnalysis::AcceptTreatyCondition(const PLAYER_INDEX playerId,
 	{
 		bool desire_war = (diplomat.DesireWarWith(foreignerId));
 
-		if (!desire_war)
+		// Outmatched (the foreigner has at least 1.5 times its power): a
+		// ceasefire is welcome even while it would like to fight on.
+		bool const outmatched =
+			player_ptr->GetRelativeStrength(foreignerId) <= DIPLOMATIC_STRENGTH_WEAK;
+
+		if (!desire_war || outmatched)
 		{
 			desire_type = PROPOSAL_NONE;
 		}

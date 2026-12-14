@@ -1541,6 +1541,12 @@ bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 
 	m_all_cities->Insert(u);
 
+	// Covers every way a city can join this player - settling, conquest,
+	// and diplomacy all route through here - so an ActualBuildingEverywhere
+	// wonder built before this city existed under this owner still reaches
+	// it. See GiveActualBuildingEverywhereWonders's own comment.
+	GiveActualBuildingEverywhereWonders(u);
+
 	u.CalcHappiness(true);
 	if(fullHappinessTurns > 0)
 	{
@@ -1630,6 +1636,20 @@ bool Player::RemoveCityReferenceFromPlayer(const Unit &killme,  CAUSE_REMOVE_CIT
 
 	if(g_isCheatModeOn && m_all_cities->Num() < 1)
 	{
+		m_first_city = TRUE;
+	}
+
+	// A captured city of 1 pop loses its last pop and is destroyed right
+	// away (CAPTURE_KILL_POP_CHANCE). If it was the first city of a
+	// civilisation without cities (it has not settled yet), the civilisation
+	// has still not had a city of its own: it stays in the game with its
+	// settlers and units instead of being out like one that lost its cities.
+	if (m_all_cities->Num() < 1
+	 &&  m_maxCityCount <= 1
+	 &&  cause == CAUSE_REMOVE_CITY_NO_PEOPLE
+	 &&  killme.IsValid()
+	 &&  killme.CD()->CapturedThisTurn()
+	){
 		m_first_city = TRUE;
 	}
 
@@ -3342,8 +3362,29 @@ void Player::KillATrader()
 		return;
 
 	Assert(m_traderUnits->Num() > 0);
-	if(m_traderUnits->Num() > 0) {
-	    m_traderUnits->Access(0).Kill(CAUSE_REMOVE_ARMY_TRADE, -1); // remove one caravan (trade unit)
+
+	// Remove the trader unit with the fewest transport points among those
+	// the routes left do not need. The first unit could be a Freight
+	// Transport (3 points) while the cancelled route freed only one point:
+	// the routes left then used more points than the player had, and later
+	// cancelled routes found no trader unit to remove (GitHub #453). If
+	// every unit is needed, none is lost.
+	sint32 const unused = m_tradeTransportPoints - m_usedTradeTransportPoints;
+	sint32 best = -1;
+	sint32 bestPoints = 0;
+	for (sint32 i = 0; i < m_traderUnits->Num(); i++)
+	{
+		sint32 const points = static_cast<sint32>(m_traderUnits->Access(i).GetDBRec()->GetMaxMovePoints());
+		if (points <= unused && (best < 0 || points < bestPoints))
+		{
+			best = i;
+			bestPoints = points;
+		}
+	}
+
+	if (best >= 0)
+	{
+		m_traderUnits->Access(best).Kill(CAUSE_REMOVE_ARMY_TRADE, -1); // remove one caravan (trade unit)
 	}
 }
 
@@ -6030,6 +6071,27 @@ void Player::AddWonder(sint32 wonder, Unit &city)
 	//end EMOD
 }
 
+// AddWonder's own ActualBuildingEverywhere loop only reaches cities this
+// player already owns at the moment the wonder completes - a city founded,
+// conquered, or acquired by diplomacy afterwards never gets the building.
+// Called from AddCityReferenceToPlayer, the single choke point all of those
+// paths route a new city through, so it only needs to run once per city,
+// not once per wonder-completion path.
+void Player::GiveActualBuildingEverywhereWonders(Unit &city)
+{
+	for(sint32 w = 0; w < 64; w++) {
+		if(!(m_builtWonders & ((uint64)1 << w)))
+			continue;
+
+		sint32 buildingIndex;
+		if(wonderutil_Get(w, m_owner)->GetActualBuildingEverywhereIndex(buildingIndex) &&
+		   !city.GetData()->GetCityData()->HasBuilding(buildingIndex))
+		{
+			city.GetData()->GetCityData()->AddImprovement(buildingIndex);
+		}
+	}
+}
+
 void Player::RemoveWonder(sint32 which, bool destroyed)
 {
 	m_builtWonders &= ~((uint64)1 << which);
@@ -7489,6 +7551,32 @@ void Player::SetAttitude(PLAYER_INDEX player, ATTITUDE_TYPE attitude)
 #endif
 }
 
+//----------------------------------------------------------------------------
+//
+// Name       : Player::GetDiplomaticPower
+//
+// Description: The player's power as diplomacy sees it: what its units,
+//              buildings and wonders cost, its production and its gold
+//              income, as recorded at the start of its last turn.
+//
+// Remark(s)  : GetRelativeStrength compares two players with it, and the AI
+//              uses it for the balance of power (Diplomat::UpdatePowerBalance).
+//
+//----------------------------------------------------------------------------
+double Player::GetDiplomaticPower() const
+{
+	if (!m_strengths) return 0.0;
+
+	const sint32 turn = -1;
+	double power = 0.0;
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_UNITS,      turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_GOLD,       turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_BUILDINGS,  turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_WONDERS,    turn);
+	power += m_strengths->GetTurnStrength(STRENGTH_CAT_PRODUCTION, turn);
+	return power;
+}
+
 DIPLOMATIC_STRENGTH Player::GetRelativeStrength(PLAYER_INDEX him) const
 {
 	if(!g_player[him])
@@ -7496,20 +7584,8 @@ DIPLOMATIC_STRENGTH Player::GetRelativeStrength(PLAYER_INDEX him) const
 		return DIPLOMATIC_STRENGTH_VERY_STRONG;
 	}
 
-	double my_str =0.0;
-	const sint32 turn   = -1;
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_UNITS,      turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_GOLD,       turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_BUILDINGS,  turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_WONDERS,    turn);
-	my_str += m_strengths->GetTurnStrength(STRENGTH_CAT_PRODUCTION, turn);
-
-	double his_str = 0.0;
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_UNITS,      turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_GOLD,       turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_BUILDINGS,  turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_WONDERS,    turn);
-	his_str += g_player[him]->m_strengths->GetTurnStrength(STRENGTH_CAT_PRODUCTION, turn);
+	double const my_str  = GetDiplomaticPower();
+	double const his_str = g_player[him]->GetDiplomaticPower();
 
 	if ((2.0 * my_str) < his_str)
 	{

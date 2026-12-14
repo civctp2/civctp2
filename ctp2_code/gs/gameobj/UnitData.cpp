@@ -2752,16 +2752,17 @@ void UnitData::DoVision(UnitDynamicArray *revealedUnits)
 			}
 		}
 
-		if(!(m_visibility & (1 << inst.GetOwner()))) {
+		uint32 const instOwnerMask = player_Mask(inst.GetOwner());
+		if(instOwnerMask && !(m_visibility & instOwnerMask)) {
 			double hisr = terrainutil_GetVisionRange(inst.GetType(),inst.RetPos());
 			if(hisr > 0) {
 				sint32 hisrsq = sint32((hisr+0.5) * (hisr+0.5));
 				if(ls <= hisrsq) {
 					if(myrec->GetVisionClass() &
 					   g_theTerrainImprovementDB->Get(inst.GetType())->GetCanSee()) {
-						m_visibility |= (1 << inst.GetOwner());
+						m_visibility |= instOwnerMask;
 						m_ever_visible |= m_visibility;
-						m_temp_visibility |= (1 << inst.GetOwner());
+						m_temp_visibility |= instOwnerMask;
 					}
 				}
 			}
@@ -2877,12 +2878,13 @@ void UnitData::UndoVision()
 	g_theInstallationTree->SearchRect(
 		instArray, topleft,
 		static_cast<sint16>(maxVisionRange) * 2 + 1,
-		static_cast<sint16>(maxVisionRange) * 2 + 1,
-		~(1 << m_owner));
+		static_cast<sint16>(maxVisionRange) * 2 + 1);
 
 	en = instArray.Num();
 	for(i = 0; i < en; i++) {
-		if(!instArray[i].GetVisibility() & (1 << m_owner))
+		if(instArray[i].GetOwner() == m_owner)
+			continue;
+		if(!(instArray[i].GetVisibility() & player_Mask(m_owner)))
 			continue;
 
 		Installation inst = instArray[i];
@@ -3243,8 +3245,8 @@ void UnitData::EndTurn()
 		if (rec->GetNumSettleImprovement())
 		{ //Added to allow units settle improvements
 			for(sint32 j = 0; j < rec->GetNumSettleImprovement(); j++) {
-				const TerrainImprovementRecord *trec = g_theTerrainImprovementDB->Get(j);
 				sint32 newimp = rec->GetSettleImprovementIndex(j);
+				const TerrainImprovementRecord *trec = g_theTerrainImprovementDB->Get(newimp);
 				if(terrainutil_CanPlayerSpecialBuildAt(trec, m_owner, m_pos)) {
 					g_player[m_owner]->CreateSpecialImprovement(newimp, m_pos, 0);
 					Unit me(m_id);
@@ -3255,6 +3257,7 @@ void UnitData::EndTurn()
 					//so->AddUnit(m_id);
 					//so->TileImp????????????
 					//g_slicEngine->Execute(so);  //this needed for handling?
+					return; // the unit is gone: one improvement, and no more use of its data
 				}
 			}
 		}
@@ -4450,7 +4453,8 @@ ORDER_RESULT UnitData::StealTechnology(Unit c, sint32 whichAdvance)
 ORDER_RESULT UnitData::InciteRevolution(Unit c)
 {
 	if (StoppedBySpies(c)) {
-		return SpecialCityAttackResult(ORDER_RESULT_FAILED, SPECATTACK_INCITEREVOLUTION, c);
+		// StoppedBySpies has killed this unit and sent the failure messages.
+		return ORDER_RESULT_FAILED;
 	}
 
 	const UnitRecord::InciteRevolutionData *data;
@@ -4509,7 +4513,8 @@ ORDER_RESULT UnitData::AssassinateRuler(Unit c)
 	SlicObject	*so ;
 
 	if(StoppedBySpies(c)) {
-		return SpecialCityAttackResult(ORDER_RESULT_FAILED, SPECATTACK_BOMBCABINET, c);
+		// StoppedBySpies has killed this unit and sent the failure messages.
+		return ORDER_RESULT_FAILED;
 	}
 
 	double chance, eliteChance, deathChance;

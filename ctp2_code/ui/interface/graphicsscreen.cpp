@@ -60,6 +60,7 @@ static aui_Switch	*s_walk						= NULL,
 					*s_goodAnims				= NULL,
 					*s_runInBackground			= NULL,
 					*s_cityProd					= NULL,
+					*s_playIntroMovie			= NULL,
 #if defined(__AUI_USE_SDL__)
 					*s_windowedMode				= NULL,
 #endif
@@ -96,6 +97,7 @@ enum
 	GS_CITYPROD,
 	GS_WINDOWEDMODE,
 	GS_RUNINBACKGROUNT,
+	GS_PLAYINTROMOVIE,
 
 	GS_TOTAL
 };
@@ -122,6 +124,7 @@ static uint32 check[] =
 	GS_CITYPROD,
 	GS_WINDOWEDMODE,
 	GS_RUNINBACKGROUNT,
+	GS_PLAYINTROMOVIE,
 
 	GS_TOTAL
 };
@@ -192,6 +195,7 @@ void graphicsscreen_initializeValues()
 	s_runInBackground ->SetState(g_theProfileDB->IsRunInBackground());
 	s_grid            ->SetState(g_isGridOn);
 	s_cityProd        ->SetState(g_theProfileDB->IsShowCityProduction());
+	s_playIntroMovie  ->SetState(g_theProfileDB->IsPlayIntroMovie());
 #if defined(__AUI_USE_SDL__)
 	s_windowedMode    ->SetState(g_theProfileDB->IsWindowedMode());
 #endif
@@ -271,6 +275,7 @@ AUI_ERRCODE graphicsscreen_Initialize( void )
 	s_goodAnims        = spNew_aui_Switch  (&errcode, windowBlock, "GoodsButton",            graphicsscreen_checkPress, &check[GS_GOODANIMS]);
 	s_runInBackground  = spNew_aui_Switch  (&errcode, windowBlock, "RunInBackgroundButton",  graphicsscreen_checkPress, &check[GS_RUNINBACKGROUNT]);
 	s_cityProd         = spNew_aui_Switch  (&errcode, windowBlock, "ShowCityProdButton",     graphicsscreen_checkPress, &check[GS_CITYPROD]);
+	s_playIntroMovie   = spNew_aui_Switch  (&errcode, windowBlock, "PlayIntroMovieButton",   graphicsscreen_checkPress, &check[GS_PLAYINTROMOVIE]);
 #if defined(__AUI_USE_SDL__)
 	s_windowedMode     = spNew_aui_Switch  (&errcode, windowBlock, "WindowedModeButton",     graphicsscreen_checkPress, &check[GS_WINDOWEDMODE]);
 #endif
@@ -322,6 +327,7 @@ void graphicsscreen_Cleanup()
 	mycleanup(s_goodAnims);
 	mycleanup(s_runInBackground);
 	mycleanup(s_cityProd);
+	mycleanup(s_playIntroMovie);
 #if defined(__AUI_USE_SDL__)
 	mycleanup(s_windowedMode);
 #endif
@@ -431,6 +437,10 @@ void graphicsscreen_checkPress(aui_Control *control, uint32 action, uint32 data,
 		break;
 	case GS_CITYPROD:
 		func = &ProfileDB::SetShowCityProduction;
+		break;
+	case GS_PLAYINTROMOVIE:
+		// Saved when the window closes; read at the next start
+		func = &ProfileDB::SetPlayIntroMovie;
 		break;
 #if defined(__AUI_USE_SDL__)
 	case GS_WINDOWEDMODE:

@@ -177,7 +177,14 @@ AUI_ERRCODE background_draw_handler(LPVOID bg)
 	if (pos.y < back->Height())
 	{
 		g_screenManager->LockSurface(surface);
-		g_tiledMap->DrawHiliteMouseTile(surface);
+		// The tile under the mouse, only while the mouse is over the map:
+		// over another window (the radar map, the control panel) the map
+		// does not follow it, and the outline would stay on the last tile.
+		aui_Region * const seesMouse = aui_Region::GetWhichSeesMouse();
+		if (!seesMouse || seesMouse == back)
+		{
+			g_tiledMap->DrawHiliteMouseTile(surface);
+		}
 		g_tiledMap->DrawLegalMove(surface);
 		g_screenManager->UnlockSurface();
 	}

@@ -98,6 +98,11 @@ CANT_ATTACK_TEAMMATES                   "{player[0].leader_name} ÊÇÄãµÄ¶ÓÓÑ£¬Äã²
 
 ## Useful diplomacy messages that should be reimplemented ##
 CEASE_FIRE_BROKEN			"¿É³ÜµÄ {player[0].civ_name_plural} Ëº»ÙÁËºÍÆ½ÌõÔ¼£¬º·È»¶ÔÎÒÃÇ·¢¶¯¹¥»÷£¡"
+PEACE_TREATY_BROKEN			"{player[0].civ_name_plural}ÒÑÆÆ»µÓëÎÒÇ©ÊğµÄºÍÆ½ÌõÔ¼¡£"
+TRADE_PACT_BROKEN			"{player[0].civ_name_plural}ÒÑÎ¥·´ÓëÎÒÇ©ÊğµÄÃ³Ò×Ğ­Òé£¬Ğ­ÒéÒò´ËÊ§Ğ§¡£"
+RESEARCH_PACT_BROKEN			"{player[0].civ_name_plural}ÒÑÎ¥·´ÓëÎÒÇ©ÊğµÄ¹²Í¬ÑĞ¾¿Ğ­Òé£¬Ğ­ÒéÒò´ËÊ§Ğ§¡£"
+MILITARY_PACT_BROKEN			"{player[0].civ_name_plural}ÒÑÎ¥·´ÓëÎÒÇ©ÊğµÄ¾üÊÂÍ¬ÃËĞ­Òé£¬Ğ­ÒéÒò´ËÊ§Ğ§¡£"
+ALLIANCE_VIOLATED			"{player[0].civ_name_plural}ÒÑ±³ÆúÎÒÃÇµÄÁªÃË¹ØÏµ£¬ÁªÃËÒò´Ë½â³ı¡£"
 LEAVE_OUR_LANDS_BROKEN			"{player[0].civ_name_plural} ÆÆ»µÁË²»¿É´©Ô½±ß¾³Ğ­Òé¡£"
 REDUCE_POLLUTION_BROKEN			"{player[0].civ_name_plural} Î¥·´ÁË¼õÉÙÎÛÈ¾Ğ­¶¨¡£"
 REDUCE_POLLUTION_BROKEN_BY_YOU		"ÄãÎ¥·´ÁËÓë {player[0].civ_name_plural} µŞ½áµÄ¼õÉÙÎÛÈ¾Ğ­¶¨¡£"
@@ -152,6 +157,7 @@ WAR_OVER 				"{player[0].civ_name_plural}Óë{player[1].civ_name_plural}Õ½Õù½áÊø¡£
 ## Trade Messages ##
 TRADE_PIRATED 				"£¬ÎÒ{city[0].name}ÖÁ{city[1].name}µÄÃ³Ò×Â·ÏßÔâµ½{player[0].civ_name_plural}µÄÇÀ½Ù¡£ and {gold[0].value} gold is lost"
 TRADE_PIRATE_BONUS			"The trade route carrying {good[0].name} from {city[0].name} to {city[1].name} has been pirated by the {player[0].civ_name_plural} and {gold[0].value} food, {gold[1].value} production, and {gold[2].value} gold was lost.."
+TRADE_PIRATING_OWN_IMPORT		"ÎÒÃÇµÄº£µÁÕıÔÚÏ®»÷Ò»Ìõ´Ó{city[0].name}ÔËËÍ{good[0].name}µ½ÎÒÃÇ×Ô¼º³ÇÊĞ{city[1].name}µÄÃ³Ò×Â·Ïß¡£Ö»ÒªËûÃÇÕâÑù×ö£¬{city[1].name}¾ÍÎŞ·¨»ñµÃÕâ´Î½ø¿ÚµÄºÃ´¦¡£"
 TRADE_PIRATE_GOLD			"{gold[0].value} gold was pirated on the trade route carrying {good[0].name} from {city[0].name} to {city[1].name} owned by {player[0].civ_name_plural}."
 TRADE_ROUTES_BROKEN_BY_EMBARGO		"{player[0].sir_cap}£¬{player[1].civ_name_plural}¶ÔÎÒ²ÉÈ¡Ã³Ò×½ûÔË£¬Í¨Íù{player[1].country_name}µÄÃ³Ò×Â·Ïß¹Ø±Õ£¬ÉÌ¶ÓÏ¤ÊıÔâµ½Ã»ÊÕ¡£"
 TRADE_ROUTES_BROKEN_BY_WAR		"±¨¸æÒ»¸ö»µÏûÏ¢£¬{player[0].sir}¡£ÓÉÓÚÎÒ¹úÓë{player[1].country_name}·¢ÉúÁãĞÇ³åÍ»£¬Í¨Íù{player[1].civ_name_singular}µÄÃ³Ò×Â·Ïß¹Ø±Õ£¬ÉÌ¶ÓÏ¤ÊıÔâÃ»ÊÕ¡£"

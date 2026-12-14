@@ -201,6 +201,7 @@ public:
 
 private:
 	bool GeneratePath();
+	sint32 GetPathIndex(const MapPoint &pos) const;
 };
 
 #endif

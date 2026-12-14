@@ -680,6 +680,18 @@ aui_Item *aui_ListBox::GetItemByIndex( sint32 index )
 	return (aui_Item *)m_pane->ChildList()->GetAt( position );
 }
 
+// True if index addresses an existing, enabled item. The mouse handlers use
+// this so that a click that maps to no item (an empty list, the list's rim,
+// a stale scroll position) is ignored instead of dereferencing a NULL item.
+bool aui_ListBox::IsClickableItem( sint32 index )
+{
+	if ( index < 0 || index >= (sint32)m_pane->ChildList()->L() )
+		return false;
+
+	aui_Item *item = GetItemByIndex( index );
+	return item && !item->IsDisabled();
+}
+
 AUI_ERRCODE aui_ListBox::AddHeaderSwitch( aui_Switch *theSwitch )
 {
 	Assert( theSwitch != NULL );
@@ -1200,8 +1212,7 @@ AUI_ERRCODE aui_ListBox::DragSelect(sint32 relativeY)
 		if ( itemIndex >= static_cast<sint32>(m_numRows) ) itemIndex = static_cast<sint32>(m_numRows - 1);
 	}
 
-	aui_Item *item = GetItemByIndex(itemIndex);
-	if (!item || item->IsDisabled()) {
+	if (!IsClickableItem(itemIndex)) {
 		return AUI_ERRCODE_OK;
 	}
 
@@ -1522,8 +1533,7 @@ void aui_ListBox::MouseLGrabInside( aui_MouseEvent *mouseData )
 		{
 			sint32 itemIndex = CalculateItemIndexByRelativeY(relativeY);
 
-			aui_Item *item = GetItemByIndex(itemIndex);
-			if (!item || item->IsDisabled()) {
+			if (!IsClickableItem(itemIndex)) {
 				return;
 			}
 
@@ -1671,8 +1681,7 @@ void aui_ListBox::MouseRGrabInside( aui_MouseEvent *mouseData )
 		{
 			sint32 itemIndex = CalculateItemIndexByRelativeY(relativeY);
 
-			aui_Item *item = GetItemByIndex(itemIndex);
-			if (!item || item->IsDisabled()) {
+			if (!IsClickableItem(itemIndex)) {
 				return;
 			}
 
@@ -1906,8 +1915,7 @@ void aui_ListBox::MouseLDoubleClickInside( aui_MouseEvent *mouseData )
 		{
 			sint32 itemIndex = CalculateItemIndexByRelativeY(relativeY);
 
-			aui_Item *item = GetItemByIndex(itemIndex);
-			if (item && !item->IsDisabled()) {
+			if (IsClickableItem(itemIndex)) {
 				SendSelectCallback(AUI_LISTBOX_ACTION_DOUBLECLICKSELECT, (uint32) itemIndex);
 			}
 		}

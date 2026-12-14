@@ -349,6 +349,9 @@ void Background::MouseMoveAway(aui_MouseEvent *data)
 	g_cursorManager->SetCursor(CURSORINDEX_DEFAULT);
 
 	m_lbutton_isdown = FALSE;
+
+	// The mouse left the map: no outline on the tile it was over.
+	if (g_tiledMap) g_tiledMap->DrawHilite(FALSE);
 }
 
 void Background::MouseNoChange(aui_MouseEvent *data)

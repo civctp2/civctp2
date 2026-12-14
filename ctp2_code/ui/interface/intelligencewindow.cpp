@@ -60,6 +60,7 @@
 #include "MessageBoxDialog.h"
 #include "net_action.h"
 #include "network.h"
+#include "newturncount.h"           // NewTurnCount::GetCurrentRound
 #include "pixelutils.h"
 #include "player.h"
 #include "SelItem.h"
@@ -245,6 +246,136 @@ void IntelligenceWindow::SetRegardTip(MBCHAR *buf, const sint32 player, const si
 	sprintf(buf, "%s%s", regard_str, trust_str);
 }
 
+//----------------------------------------------------------------------------
+//
+// Name       : GetAgreementTargets
+//
+// Description: Lists the agreements between the two players that have an
+//              agreed target value (pollution level, weapon reduction), with
+//              the target and, for those the AI checks after a fixed number
+//              of turns, the turns left. Used as tooltip of the treaty icons,
+//              since these values were shown nowhere (GitHub #231).
+//
+// Parameters : buf      : text buffer to fill
+//              bufSize  : size of buf
+//              player   : the foreign player
+//              visPl    : the visible player
+//
+// Returns    : true if there is at least one such agreement
+//
+//----------------------------------------------------------------------------
+static bool GetAgreementTargets(MBCHAR *buf, size_t bufSize, sint32 player, sint32 visPl)
+{
+	buf[0] = 0;
+	size_t len = 0;
+
+	PLAYER_INDEX const players[2] = { visPl, player };
+	for (sint32 s = 0; s < 2; s++)
+	{
+		PLAYER_INDEX const sender   = players[s];
+		PLAYER_INDEX const receiver = players[1 - s];
+
+		for (sint32 ag = 1; ag < PROPOSAL_MAX; ag++)
+		{
+			PROPOSAL_TYPE const type = static_cast<PROPOSAL_TYPE>(ag);
+			if (!AgreementMatrix::s_agreements.HasAgreement(sender, receiver, type))
+				continue;
+
+			// An agreement is stored under several indices, take every
+			// proposal of it once: from the sender's side under its own type.
+			const ai::Agreement & agreement =
+			    AgreementMatrix::s_agreements.GetAgreement(sender, receiver, type);
+			if (agreement.senderId != sender || agreement.receiverId != receiver)
+				continue;
+
+			DiplomacyArg arg;
+			if (agreement.proposal.first_type == type)
+				arg = agreement.proposal.first_arg;
+			else if (agreement.proposal.second_type == type)
+				arg = agreement.proposal.second_arg;
+			else
+				continue;
+
+			const DiplomacyProposalRecord *rec = diplomacyutil_GetRecord(type);
+			if (!rec)
+				continue;
+
+			sint32 value;
+			bool   isPercent = false;
+			switch (rec->GetArg1())
+			{
+				case k_DiplomacyProposal_Arg1_OwnPollution_Bit:
+				case k_DiplomacyProposal_Arg1_HisPollution_Bit:
+					value = arg.pollution;
+					break;
+				case k_DiplomacyProposal_Arg1_Percent_Bit:
+					value = static_cast<sint32>(arg.percent * 100.0);
+					isPercent = true;
+					break;
+				default:
+					continue;
+			}
+
+			// Name it as seen by the visible player.
+			const DiplomacyProposalRecord *titleRec = rec;
+			sint32 recipIndex;
+			if (receiver == visPl && rec->GetReciprocalIndex(recipIndex))
+			{
+				titleRec = g_theDiplomacyProposalDB->Get(recipIndex);
+			}
+
+			// Turns after which the target is checked, as in
+			// Diplomat::ExecutePersistantAgreements.
+			sint32 checkTurns = -1;
+			if (type == PROPOSAL_REQUEST_REDUCE_POLLUTION
+			||  type == PROPOSAL_OFFER_REDUCE_POLLUTION)
+			{
+				checkTurns = 25;
+			}
+			else if (type == PROPOSAL_REQUEST_HONOR_POLLUTION_AGREEMENT
+			||       type == PROPOSAL_OFFER_HONOR_POLLUTION_AGREEMENT)
+			{
+				checkTurns = 10;
+			}
+
+			const MBCHAR *title = g_theStringDB->GetNameStr(titleRec->GetTitle());
+
+			MBCHAR entry[256];
+			sint32 n = snprintf(entry, sizeof(entry), "%s%s: %d%s",
+			                    (len > 0) ? "; " : "",
+			                    title ? title : "",
+			                    value, isPercent ? "%" : "");
+
+			const MBCHAR *turnsLeftFormat =
+			    g_theStringDB->GetNameStr("str_ldl_DipAgreementTurnsLeft");
+
+			if (checkTurns >= 0 && turnsLeftFormat
+			&&  n > 0 && static_cast<size_t>(n) + 1 < sizeof(entry))
+			{
+				sint32 turnsLeft = checkTurns -
+				    (NewTurnCount::GetCurrentRound() - agreement.start);
+				if (turnsLeft < 0)
+					turnsLeft = 0;
+
+				size_t const used = static_cast<size_t>(n);
+				entry[used]     = ' ';
+				entry[used + 1] = 0;
+				snprintf(entry + used + 1, sizeof(entry) - used - 1,
+				         turnsLeftFormat, turnsLeft);
+			}
+
+			size_t const entryLen = strlen(entry);
+			if (len + entryLen + 1 > bufSize)
+				return len > 0;
+
+			strcpy(buf + len, entry);
+			len += entryLen;
+		}
+	}
+
+	return len > 0;
+}
+
 void IntelligenceWindow::Update(ctp2_ListBox *theList)
 {
 	PLAYER_INDEX    visPl   = g_selected_item->GetVisiblePlayer();
@@ -324,6 +455,11 @@ void IntelligenceWindow::Update(ctp2_ListBox *theList)
 		if (ctp2_Static * treaty = (ctp2_Static *)item->GetChildByIndex(k_INT_TREATIES_COL))
 		{
 			treaty->SetDrawCallbackAndCookie(DrawTreaties, p, true);
+			MBCHAR buf[1024];
+			if (GetAgreementTargets(buf, sizeof(buf), p, visPl) && treaty->GetTipWindow())
+			{
+				((aui_TipWindow *)treaty->GetTipWindow())->SetTipText(buf);
+			}
 			treaty->SetActionFuncAndCookie(SelectItem, item);
 		}
 

@@ -180,7 +180,6 @@ void UnitSpriteGroup::DrawDirect(aui_Surface *surf, UNITACTION action, sint32 fr
 
 	if (// UNITACTION_IDLE only supports default facing
 		(action == UNITACTION_IDLE && (m_sprites[action] == NULL || facing != k_DEFAULTSPRITEFACING))
-		|| (action == UNITACTION_MOVE && (m_sprites[UNITACTION_IDLE] == NULL))
 		)
 	{
 		if (m_sprites[UNITACTION_MOVE])

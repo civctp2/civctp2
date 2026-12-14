@@ -278,6 +278,10 @@ BOOL g_powerPointsMode = FALSE;
 BOOL g_exclusiveMode = FALSE;
 BOOL g_hideTaskBar = FALSE;
 BOOL g_useIntroMovie = TRUE;
+#if defined(_DEBUG) && defined(WIN32)
+static int ctp2redux_CrtReportHook(int reportType, char *message, int *returnValue);
+static int ctp2redux_CrtReportHookW(int reportType, wchar_t *message, int *returnValue);
+#endif
 BOOL g_noAssertDialogs = FALSE;
 BOOL g_runInBackground = FALSE;
 BOOL g_runSpriteEditor = FALSE;
@@ -325,7 +329,7 @@ namespace Os
 			return std::basic_string<TCHAR>();
 
 		ssize_t size = readlink(szLink, szTemp, sizeof(szTemp));
-		if ((size < 0) || (static_cast<size_t>(size) > sizeof(szTemp)))
+		if ((size < 0) || (static_cast<size_t>(size) >= sizeof(szTemp)))
 			return std::basic_string<TCHAR>();
 		szTemp[size] = 0;
 
@@ -604,6 +608,77 @@ static bool ui_CheckForDragScroll(sint32 x, sint32 y)
 }
 #endif
 
+/// Note in the log why a wheel turn over the game did nothing, at most
+/// once a second: the zoom has been seen to stop at the desk and not here.
+static void ui_LogWheelIgnored(const char *why)
+{
+	static uint32 last = 0;
+	uint32 now = GetTickCount();
+	if (last && now - last < 1000) return;
+	last = now;
+
+	sint32 x = g_c3ui && g_c3ui->TheMouse() ? g_c3ui->TheMouse()->X() : -1;
+	sint32 y = g_c3ui && g_c3ui->TheMouse() ? g_c3ui->TheMouse()->Y() : -1;
+	aui_Region *top = NULL;
+	if (g_c3ui)
+	{
+		tech_WLList<aui_Region *> *windows = g_c3ui->ChildList();
+		ListPos position = windows->GetHeadPosition();
+		for (size_t i = windows->L(); i && !top; i--)
+		{
+			aui_Region *window = windows->GetNext(position);
+			if (!window->IsHidden() && window->IsInside(x, y)) top = window;
+		}
+	}
+	// aui_ListBox no longer tracks a sticky mouse-focus list box (removed
+	// along with master's position-based HandleMouseWheel rewrite), so
+	// this diagnostic no longer reports it.
+	DPRINTF(k_DBG_UI, ("wheel ignored: %s; mouse %d,%d; top window %p id %u at %d,%d %dx%d%s\n",
+	        why, x, y, (void *)top, top ? top->Id() : 0,
+	        top ? top->X() : 0, top ? top->Y() : 0, top ? top->Width() : 0, top ? top->Height() : 0,
+	        top && top == g_background ? " (map)" : ""));
+}
+
+// A wheel-zoom notch's own ZoomIn()/ZoomOut() is cheap, but the redraw
+// that must follow a zoom level change - TiledMap::Refresh() - repaints
+// every visible tile from scratch and costs more than a fast wheel spin
+// can keep up with notch-for-notch. So the level change happens on every
+// notch (it must, to end up at the right level), but the redraw is
+// deferred to ui_FlushPendingZoomRedraw(), once per main-loop pass, to
+// collapse a whole burst of notches into a single repaint instead of one
+// per notch.
+static bool     s_zoomRedrawPending = false;
+static bool     s_zoomHasBeforePos  = false;
+static MapPoint s_zoomBeforePos;
+
+/// Apply the redraw deferred by a burst of wheel-zoom notches, if any.
+/// Called once per main-loop pass, after all pending input is drained.
+void ui_FlushPendingZoomRedraw(void)
+{
+	if (!s_zoomRedrawPending) return;
+	s_zoomRedrawPending = false;
+
+	if (!g_tiledMap) return;
+
+	MapPoint after;
+	if (s_zoomHasBeforePos && g_tiledMap->GetMouseTilePos(after))
+	{
+		sint32 beforeX, afterX;
+		maputils_MapX2TileX(s_zoomBeforePos.x, s_zoomBeforePos.y, &beforeX);
+		maputils_MapX2TileX(after.x, after.y, &afterX);
+		sint32 deltaX = beforeX - afterX;
+		sint32 deltaY = s_zoomBeforePos.y - after.y;
+		// Skip the correction across a wrapping map edge
+		if (abs(deltaX) < g_theWorld->GetXWidth() / 2 && abs(deltaY) < g_theWorld->GetYHeight() / 2)
+			g_tiledMap->ScrollMap(deltaX, deltaY);
+	}
+
+	g_tiledMap->RetargetTileSurface(NULL);
+	g_tiledMap->Refresh();
+	g_tiledMap->InvalidateMap();
+	g_tiledMap->ValidateMix();
+}
+
 /// Handle mouse wheel operation
 /// \param delta Amount and direction of mouse wheel rotation
 void ui_HandleMouseWheel(sint16 delta)
@@ -612,38 +687,34 @@ void ui_HandleMouseWheel(sint16 delta)
 	if (0 == delta) return; // no rotation
 
 	const sint32 scroll = (delta < 0) ? 1 : -1;
+	// aui_UI::HandleMouseWheel re-derives the target from the mouse's
+	// current position on every call (no sticky "mouse focus" state), so it
+	// never has the stale-list-box-focus problem the old box/overMap check
+	// below used to work around - confirmed via reading its own comment
+	// ("Never fall through to a sibling, a covered window or a stale
+	// focus."). Only the uncovered map (g_background) reaches here.
 	if (!g_ui || g_ui->HandleMouseWheel(scroll) != g_background || !g_background)
 		return;
 
 	if (g_theProfileDB->IsWheelZoom())
 	{
 		// Zoom main map, keeping the tile under the mouse in place
-		if (!g_civApp->IsGameLoaded() || !g_tiledMap || !g_c3ui->TheMouse()
-		 || !ui_IsMouseOverMap(g_c3ui->TheMouse()->X(), g_c3ui->TheMouse()->Y()))
+		if (!g_civApp->IsGameLoaded() || !g_tiledMap)
 			return;
 
-		MapPoint before;
-		bool hasBefore = g_tiledMap->GetMouseTilePos(before);
+		if (!s_zoomRedrawPending)
+			s_zoomHasBeforePos = g_tiledMap->GetMouseTilePos(s_zoomBeforePos);
+
 		if (!((delta > 0) ? g_tiledMap->ZoomIn() : g_tiledMap->ZoomOut()))
-			return;
-
-		MapPoint after;
-		if (hasBefore && g_tiledMap->GetMouseTilePos(after))
 		{
-			sint32 beforeX, afterX;
-			maputils_MapX2TileX(before.x, before.y, &beforeX);
-			maputils_MapX2TileX(after.x, after.y, &afterX);
-			sint32 deltaX = beforeX - afterX;
-			sint32 deltaY = before.y - after.y;
-			// Skip the correction across a wrapping map edge
-			if (abs(deltaX) < g_theWorld->GetXWidth() / 2 && abs(deltaY) < g_theWorld->GetYHeight() / 2)
-				g_tiledMap->ScrollMap(deltaX, deltaY);
+			ui_LogWheelIgnored((delta > 0) ? "can't zoom in" : "can't zoom out");
+			// Nothing further will change the level, so there is no later
+			// notch left to coalesce into - apply now instead of stalling.
+			ui_FlushPendingZoomRedraw();
+			return;
 		}
 
-		g_tiledMap->RetargetTileSurface(NULL);
-		g_tiledMap->Refresh();
-		g_tiledMap->InvalidateMap();
-		g_tiledMap->ValidateMix();
+		s_zoomRedrawPending = true;
 	}
 	else
 	{
@@ -1280,7 +1351,84 @@ void ParseCommandLine(PSTR szCmdLine)
 		_CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_DEBUG);
 #endif
 	}
+#if defined(_DEBUG) && defined(WIN32)
+	// ctp2-redux: find heap overflows: check the heap every 16 allocations and
+	// write the call stack of the first failing check into the log.
+	_CrtSetReportHook(ctp2redux_CrtReportHook);
+	_CrtSetReportHookW2(_CRT_RPTHOOK_INSTALL, ctp2redux_CrtReportHookW);
+#endif
 }
+
+// ctp2-redux: called when a game starts (data is loaded by then): check the
+// heap every 16 allocations from now on, the report hook logs the stack.
+void ctp2redux_EnableHeapChecks(void)
+{
+#if defined(_DEBUG) && defined(WIN32)
+	_CrtSetDbgFlag(_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG) | _CRTDBG_CHECK_EVERY_16_DF);
+#endif
+}
+
+#if defined(_DEBUG) && defined(WIN32)
+// Wide variant: assert() from C code (e.g. the Anet DLL) reports here.
+// Logs message and stack; known harmless asserts are suppressed.
+static int ctp2redux_CrtReportHookW(int reportType, wchar_t *message, int *returnValue)
+{
+	static bool s_inHook = false;
+	if (!s_inHook && message)
+	{
+		s_inHook = true;
+		char narrow[2048];
+		size_t n = 0;
+		wcstombs_s(&n, narrow, sizeof(narrow), message, _TRUNCATE);
+		c3debug_dprintf("CRT report W (%d): %s", reportType, narrow);
+		c3debug_dprintf("Stack: %s", c3debug_StackTrace());
+		{
+			// "Normal located at 0x... is N bytes long.": dump the block and the
+			// bytes written past its end, they usually tell who wrote them.
+			const char *at = strstr(narrow, "located at 0x");
+			const char *is = at ? strstr(at, " is ") : NULL;
+			if (at && is)
+			{
+				unsigned long long addr = _strtoui64(at + 13, NULL, 16);
+				int len = atoi(is + 4);
+				const unsigned char *b = (const unsigned char *)(uintptr_t)addr;
+				char hex[400]; char asc[140]; int i; int n = len + 24;
+				if (n > 120) n = 120;
+				hex[0] = 0; asc[0] = 0;
+				for (i = 0; i < n; i++)
+				{
+					char t[8]; sprintf(t, "%02x%s", b[i], (i + 1 == len) ? " | " : " "); strcat(hex, t);
+					char c = (b[i] >= 32 && b[i] < 127) ? (char)b[i] : '.'; size_t l = strlen(asc); asc[l] = c; asc[l + 1] = 0;
+					if (i + 1 == len) strcat(asc, "|");
+				}
+				c3debug_dprintf("Damaged block %d bytes + 24 after: %s", len, hex);
+				c3debug_dprintf("As text: %s", asc);
+			}
+		}
+		s_inHook = false;
+		if (reportType == _CRT_ASSERT && strstr(narrow, "d != NULL"))
+		{
+			if (returnValue) *returnValue = 0; // continue, no dialog
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+static int ctp2redux_CrtReportHook(int reportType, char *message, int *returnValue)
+{
+	static bool s_inHook = false;
+	if (!s_inHook && message
+	&&  (reportType == _CRT_ERROR || reportType == _CRT_ASSERT || strstr(message, "HEAP CORRUPTION") || strstr(message, "DAMAGE")))
+	{
+		s_inHook = true;
+		c3debug_dprintf("CRT report (%d): %s", reportType, message);
+		c3debug_dprintf("Stack: %s", c3debug_StackTrace());
+		s_inHook = false;
+	}
+	return FALSE;
+}
+#endif
 
 #if defined(_MSC_VER)
 static LONG _cdecl main_CivExceptionHandler(LPEXCEPTION_POINTERS pException)
@@ -1775,14 +1923,13 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 	}
 #elif defined(LINUX)
 	char result[PATH_MAX];
-	ssize_t count = readlink("/proc/self/exe", result, PATH_MAX);
+	ssize_t count = readlink("/proc/self/exe", result, sizeof(result));
 
-	const char *path = nullptr;
-	if (count != -1) {
-		path = dirname(result);
+	// readlink does not terminate its output; a full buffer may be truncated.
+	if (count >= 0 && static_cast<size_t>(count) < sizeof(result)) {
+		result[count] = '\0';
+		chdir(dirname(result));
 	}
-
-	chdir(path);
 #endif
 
 	appstrings_Initialize();
@@ -1904,6 +2051,10 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 	{
 		uint32 frameStartTick = GetTickCount();
 		g_civApp->Process();
+		if (g_c3ui && g_c3ui->TheMouse())
+		{
+			g_c3ui->TheMouse()->ProcessAnimation();
+		}
 
 #if defined(__AUI_USE_SDL__)
 		static const int FRAMES_PER_SECOND = 60;
@@ -1952,6 +2103,16 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 					break;
 				}
 			}
+
+			// Something was pumped this pass - if it was a wheel notch, its
+			// watch already ran (aui_SDLMouse, SDLMessageHandler), whether
+			// or not the dequeue below ever gets to look at the wheel event
+			// itself this iteration (a burst of some other event type, e.g.
+			// SDL_WINDOWEVENT, can keep winning that below for a while).
+			// Flush unconditionally here instead of depending on reaching
+			// a particular branch below; it is a no-op when nothing is
+			// pending.
+			ui_FlushPendingZoomRedraw();
 
 			// If you want to handle more events then update FilterEvents in aui_sdl.cpp
 			int n = SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_MOUSEMOTION-1);
@@ -2038,6 +2199,12 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 		}
 
 		g_letUIProcess = FALSE;
+
+		// All input that arrived this pass - including any burst of wheel
+		// notches coalesced by ui_HandleMouseWheel - has now been drained;
+		// apply the single deferred zoom redraw, if any, before the next
+		// pass's g_civApp->Process() draws the frame.
+		ui_FlushPendingZoomRedraw();
 	}
 
 #if defined(__AUI_USE_SDL__)

@@ -10,6 +10,7 @@
 # - Added Good Animations option (10-Apr-2009 Maq)
 # - Added Show City Production option (25-Jun-2009 Maq)
 # - Added Show Map Edge option (30-Nov-2026)
+# - Added Play Intro Movie option (overhaul, 2026)
 #
 #######################################
 
@@ -186,6 +187,14 @@ GraphicsWindow {
 		stringtable {
 			string	string0	"str_ldl_Run_In_Background_Off"
 			string	string1	"str_ldl_Run_In_Background_On"
+		}
+	}
+	PlayIntroMovieButton:GRAPHICS_CHECKBOX {
+		int	xpix	350
+		int	ypix	340
+		stringtable {
+			string	string0	"str_ldl_Play_Intro_Movie_Off"
+			string	string1	"str_ldl_Play_Intro_Movie_On"
 		}
 	}
 

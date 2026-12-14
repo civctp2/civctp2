@@ -1,0 +1,137 @@
+// A city of 1 pop is captured: it is destroyed and the game goes on.
+//
+// Capturing a city kills one of its pop (CAPTURE_KILL_POP_CHANCE 1.0 in
+// const.txt), so a city of 1 pop is destroyed when it is captured
+// (CityData::ChangePopulation kills a city without people). Scenario tests
+// saw the game end with exit code -1 (no crash report) when a 1-pop city
+// was captured. That was a city-less attacker (see cityless_capture); for
+// an attacker with cities of its own this test is the control: the
+// capture works as the rules say.
+//
+// Setup: player 1 (at war with player 2) gets a city where its settlers
+// stand, player 2 an empty city of 1 pop with a Marine of player 1 next to
+// it, and a second city of 3 pop. The Marine walks into the 1-pop city: the
+// city must be gone, both players must still be in the game with one city
+// each, and the game must go on.
+// Both players are human (DetachRobot): nothing else moves. Orders are given
+// in player 1's move phase (StartMovePhase), when they are carried out.
+
+int_t P;                // the attacker
+int_t E;                // the defender
+location_t CITY_TILE;   // player 2's 1-pop city
+unit_t WALKER;          // player 1's Marine next to it
+int_t ORDER;            // 1: walk into the city in player 1's next move phase
+int_t STAGE;            // what the next TestTurn does
+int_t LAST_ROUND;       // the last TestTurn's round
+
+int_f OwnerAt(location_t loc)
+{
+	city_t c;
+
+	if (GetCityByLocation(loc, c)) {
+		return c.owner;
+	}
+	return -1;
+}
+
+// 1 if the unit is valid and next to loc on land
+int_f NextTo(unit_t u, location_t loc)
+{
+	int_t d;
+	location_t n;
+	location_t at;
+
+	if (!u.valid) {
+		return 0;
+	}
+	at = u.location;
+	for (d = 0; d < 8; d = d + 1) {
+		GetNeighbor(loc, d, n);
+		if (n.x == at.x && n.y == at.y && !IsWater(n)) {
+			return 1;
+		}
+	}
+	return 0;
+}
+
+HandleEvent(StartMovePhase) 'ScenTestOnePopOrders' post {
+	army_t a;
+	int_t who;
+
+	who = player[0];         // the player whose move phase starts
+	if (who == P && ORDER == 1) {
+		GetArmyFromUnit(WALKER, a);
+		Event:MovePathOrder(a, CITY_TILE);
+	}
+	if (who == P) {
+		ORDER = 0;
+	}
+}
+
+void_f TestSetup()
+{
+	unit_t u;
+	location_t loc;
+	city_t own;
+	city_t c;
+	city_t other;
+
+	P = 1;
+	E = 2;
+	ORDER = 0;
+	STAGE = 1;
+	LAST_ROUND = 0;
+	DetachRobot(P);
+	DetachRobot(E);
+	Event:ContactMade(P, E);
+	Event:ContactMade(E, P);
+	AddGold(P, 1000);
+	AddGold(E, 1000);
+
+	GetUnitByIndex(P, 0, u);
+	loc = u.location;
+	TestCheck(CreateCity(P, loc, 0, own), "setup: player %d has a city", P);
+	if (CreateCity(E, loc, 6, c)) {
+		CITY_TILE = c.location;
+		CreateUnit(P, UnitDB(UNIT_MARINE), CITY_TILE, 1, WALKER);
+	}
+	TestCheck(NextTo(WALKER, CITY_TILE), "setup: a city of player %d at %d,%d with a Marine of player %d next to it",
+	          E, CITY_TILE.x, CITY_TILE.y, P);
+	if (CreateCity(E, loc, 10, other)) {
+		AddPops(other, 2);
+	}
+	TestCheck(PlayerCityCount(E) == 2, "setup: player %d has a second city", E);
+	if (!NextTo(WALKER, CITY_TILE)) {
+		TestFinish();
+	}
+}
+
+void_f TestTurn(int_t round)
+{
+	city_t c;
+
+	TestLog("round %d: stage %d, city owner %d, cities: player %d %d, player %d %d",
+	        round, STAGE, OwnerAt(CITY_TILE), P, PlayerCityCount(P), E, PlayerCityCount(E));
+	TestCheck(round == LAST_ROUND + 1, "TestTurn comes once per round (round %d after %d)", round, LAST_ROUND);
+	LAST_ROUND = round;
+
+	if (STAGE == 1) {
+		DeclareWar(P, E);
+		STAGE = 2;
+	} elseif (STAGE == 2) {
+		TestCheck(AtWarWith(P, E), "setup: players %d and %d are at war", P, E);
+		GetCityByLocation(CITY_TILE, c);
+		TestCheck(OwnerAt(CITY_TILE) == E && c.population == 1 && GetUnitsAtLocation(CITY_TILE) == 0,
+		          "setup: player %d's city is empty and has %d pop", E, c.population);
+		ORDER = 1;
+		STAGE = 3;
+	} elseif (STAGE == 3) {
+		TestCheck(OwnerAt(CITY_TILE) == -1, "the captured 1-pop city is destroyed (owner %d)", OwnerAt(CITY_TILE));
+		TestCheck(IsPlayerAlive(P) && PlayerCityCount(P) == 1, "player %d has its city (%d)", P, PlayerCityCount(P));
+		TestCheck(IsPlayerAlive(E) && PlayerCityCount(E) == 1, "player %d has its other city (%d)", E, PlayerCityCount(E));
+		STAGE = 4;
+	} elseif (STAGE == 4) {
+		TestCheck(1, "the game goes on");
+		TestFinish();
+	}
+}

@@ -5713,6 +5713,13 @@ sint32 Governor::ComputeBestMilitaryReadiness() const
 	sint32 new_level = 0;
 	(void) strategy.GetReadinessLevel(new_level);
 
+	// At peace with everybody: alert instead of war readiness, units cost
+	// less support (ReadyAlertCoef) for slightly fewer hit points.
+	if (new_level > READINESS_LEVEL_ALERT && Diplomat::GetDiplomat(m_playerId).AtWarCount() == 0)
+	{
+		new_level = READINESS_LEVEL_ALERT;
+	}
+
 #if 0
 // Probably intended to test whether the economy is able to support the military budget.
 	Assert(g_player[m_playerId]);
@@ -6234,10 +6241,15 @@ void Governor::ManageGoodsTradeRoutes()
 	new_routes.reverse(); // revert sort order to start with higest m_valuePerCaravan
 
 	//// create new routes
+	// Only the best quarter of the offers (rounded up) is used, so that
+	// caravans are not spent on poor routes but saved for the next turn.
+	// Rounded down, a player with fewer than four offers - typically one
+	// to three goods early in the game - never created any route at all.
+	size_t const route_count = (new_routes.size() + 3) / 4;
 	for
 	(
 		std::list<GoodsRoute>::iterator route_iter = new_routes.begin();
-		(route_iter != std::next(new_routes.begin(), new_routes.size() / 4)) && (unused_freight > 0); // only iterate over first quater (i.e. use quantile as threshold) to not waste cravans on low VPC instead save them for next turn && if unused caravans are still available
+		(route_iter != std::next(new_routes.begin(), route_count)) && (unused_freight > 0); // if unused caravans are still available
 		++route_iter
 	)
 	{

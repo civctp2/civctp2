@@ -782,6 +782,18 @@ SoundManager::IsMusicEnabled() const
 	return m_musicEnabled;
 }
 
+// True if a music track is currently playing. Only known for the SDL
+// (Ogg) music; CD audio reports false, so callers keep their old behaviour.
+bool
+SoundManager::IsMusicPlaying() const
+{
+#if defined(USE_SDL)
+	return m_oggTrack && Mix_PlayingMusic();
+#else
+	return false;
+#endif
+}
+
 void
 SoundManager::SetAutoRepeat(const BOOL &autoRepeat)
 {
@@ -924,14 +936,16 @@ void SoundManager::StartMusic(const sint32 &InTrackNum)
 	
 		m_curTrack = trackNum;
 
+		// Track numbers are the CD's: track 1 was data, the music is TrackNN.ogg
+		// for CD track NN (Track02 to Track11), so no offset
 		if(m_useOggTracks == C3DIR_MUSIC)
 		{
-			sprintf(buf, "Track%02d.ogg", m_curTrack+1);
+			sprintf(buf, "Track%02d.ogg", m_curTrack);
 			g_civPaths->FindFile(C3DIR_MUSIC, buf, s, true);
 		}
 		else if(m_useOggTracks == C3DIR_APPBASE)
 		{
-			sprintf(buf, "music/Track%02d.ogg", m_curTrack+1);
+			sprintf(buf, "music/Track%02d.ogg", m_curTrack);
 			g_civPaths->FindFile(C3DIR_APPBASE, buf, s, true);
 		}
 
@@ -944,7 +958,7 @@ void SoundManager::StartMusic(const sint32 &InTrackNum)
 		if(m_oggTrack)
 			Mix_PlayMusic(m_oggTrack, 1);
 		else
-			printf("Error, music track %s not found\n", s);
+			printf("Error, music track %s not found (%s)\n", s, Mix_GetError());
 		
 	}
 #else
@@ -1039,7 +1053,14 @@ void SoundManager::PickNextTrack(void)
 			break;
 
 		case MUSICSTYLE_RANDOM:
-			m_curTrack = (1 + s_startTrack) + rand() % (m_numTracks - (1 + s_startTrack));
+			// Any music track from the first (s_startTrack + 1) to the last
+			// (m_numTracks), inclusive.
+			// Track count not known yet (or no music tracks): start with the
+			// first music track; StartMusic counts the tracks.
+			if (m_numTracks > s_startTrack)
+				m_curTrack = (1 + s_startTrack) + rand() % (m_numTracks - s_startTrack);
+			else
+				m_curTrack = 1 + s_startTrack;
 			break;
 
 		case MUSICSTYLE_USER:

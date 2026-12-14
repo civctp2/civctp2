@@ -485,8 +485,8 @@ ArmyData::~ArmyData()
 	}
 
 	delete m_attackedByDefenders;
-	delete m_debugString;
-	delete m_name;
+	delete [] m_debugString;
+	delete [] m_name;
 	delete m_tempKillList;
 }
 
@@ -5456,16 +5456,15 @@ ORDER_RESULT ArmyData::Pillage(bool test_ownership)
 		if((m_array[j].GetDBRec()->GetCanCaptureTile())
 		&& (g_player[m_owner]->m_gold->GetLevel() > goldcost))
 		{ // && (terrainutil_CanBeCaptured(m_pos))) {
-			if (cellOwner != m_owner)
+			if (cellOwner >= 0 && cellOwner != m_owner)
 			{
-				// ChangeOwner() checks cell->GetOwner() == fromOwner before
-				// doing anything, including syncing any installation on this
-				// tile to the new owner - a direct SetOwner() here first
-				// would make that check see the new owner already and skip
-				// the whole thing, including the installation sync. Let
-				// ChangeOwner() do the assignment itself.
-				g_theWorld->ChangeOwner(pos, cellOwner, m_owner);
-				g_player[cellOwner]->m_gold->AddGold(goldcost); //may crash because of barbs?
+				// Capture this tile only. World::ChangeOwner() would also
+				// give every connected tile of the former owner to the
+				// capturer, its cities included (GitHub #73).
+				cell->SetOwner(m_owner);
+				g_theWorld->SyncInstallationOwners(pos, m_owner);
+				g_network.Enqueue(cell, pos.x, pos.y);
+				g_player[cellOwner]->m_gold->AddGold(goldcost);
 				g_player[m_owner]->m_gold->SubGold(goldcost);
 				return ORDER_RESULT_SUCCEEDED;
 			}
@@ -6454,6 +6453,40 @@ ORDER_RESULT ArmyData::InterceptTrade()
 				
 				AddSpecialActionUsed(m_array[i]);
 				m_isPirating = true;
+
+				// Pirating also hits routes importing into own cities, which
+				// is easy to miss on the map: tell the player right away
+				// (GitHub #221). Mirrors the route filter of
+				// UnitData::InterceptTrade.
+				if (!g_player[m_owner]->IsRobot())
+				{
+					Cell *cell = g_theWorld->GetCell(m_pos);
+					for (sint32 j = 0; cell && j < cell->GetNumTradeRoutes(); j++)
+					{
+						TradeRoute route = cell->GetTradeRoute(j);
+						if (!g_theTradePool->IsValid(route) || !route.IsActive())
+							continue;
+
+						if (route.GetOwner() == m_owner)
+							continue;
+
+						Unit fromCity = route.GetSource();
+						Unit toCity   = route.GetDestination();
+						if (!fromCity.IsValid() || !toCity.IsValid() || toCity.GetOwner() != m_owner)
+							continue;
+
+						ROUTE_TYPE type;
+						sint32 good;
+						route.GetSourceResource(type, good);
+
+						SlicObject * so = new SlicObject("045bTradePiratingOwnImport");
+						so->AddRecipient(m_owner);
+						so->AddGood(good);
+						so->AddCity(fromCity);
+						so->AddCity(toCity);
+						g_slicEngine->Execute(so);
+					}
+				}
 			}
 
 			return res;

@@ -108,6 +108,7 @@
 #include "EndGameObjectRecord.h"
 #include "RegardEvent.h"
 #include "reactevent.h"
+#include "excesscitygift.h"
 #include "ProposalResponseEvent.h"
 #include "CounterResponseEvent.h"
 #include "ThreatResponseEvent.h"
@@ -141,6 +142,7 @@
 #include "radarmap.h"                       // g_radarMap
 #include "MoveFlags.h"
 #include <list>
+#include <limits>
 #include "Events.h"
 #include "GameEventUser.h"
 #include "settlemap.h"
@@ -991,6 +993,7 @@ void CtpAi::InitializeEvents()
 	ResponseEventCallbacks::AddCallbacks();
 	StrategicStateEventCallbacks::AddCallbacks();
 	DiplomaticStateEventCallbacks::AddCallbacks();
+	ExcessCityGiftCallbacks::AddCallbacks();
 
 	ArmyData::AssociateEventsWithOrdersDB();
 
@@ -1403,6 +1406,7 @@ void CtpAi::BeginTurn(const PLAYER_INDEX player)
 
 		strategy.GetPublicWorksPercent(pw_percent);
 		strategy.GetSciencePercent(sci_percent);
+		sci_percent = SciencePercentForTreasury(player_ptr, sci_percent);
 
 		player_ptr->SetMaterialsTax(pw_percent/100.0);
 		player_ptr->SetTaxes(sci_percent/100.0);
@@ -1698,6 +1702,15 @@ void CtpAi::RecomputeCityGarrison(const Unit & city, const Army & excludeArmy)
 		if (army->GetCargo(transports, max, empty))
 			continue;
 
+		// Only units that can actually sit still and fortify count toward
+		// the city's garrison - otherwise a settler/worker idling in the
+		// city (e.g. waiting to settle in another city once the map is
+		// full) gets tallied as a defender, which can make the governor
+		// think the garrison quota is already met. Mirrors the
+		// OnlyFortifiable check goals like GOAL_GARRISON already use.
+		if (!army->CanEntrench())
+			continue;
+
 		sint8 defense_count;
 		sint8 tmp_count;
 		float tmp;
@@ -1895,6 +1908,7 @@ void CtpAi::NetworkClientBeginTurn(PLAYER_INDEX player)
 
 			strategy.GetPublicWorksPercent(pw_percent);
 			strategy.GetSciencePercent(sci_percent);
+			sci_percent = SciencePercentForTreasury(player_ptr, sci_percent);
 
 			player_ptr->SetMaterialsTax(pw_percent/100.0);
 			player_ptr->SetTaxes(sci_percent/100.0);
@@ -2231,6 +2245,11 @@ void CtpAi::ComputeCityGarrisons(const PLAYER_INDEX playerId )
 		if (army->GetCargo(transports, max, empty))
 			continue;
 
+		// See RecomputeCityGarrison: only count units that can actually
+		// fortify in place toward the city's garrison.
+		if (!army->CanEntrench())
+			continue;
+
 		sint8 defense_count;
 		sint8 tmp_count;
 		float tmp;
@@ -2400,7 +2419,7 @@ bool CtpAi::GetNearestRefuel(const Army & army, const MapPoint & start_pos, MapP
 	return true;
 }
 
-void CtpAi::RefuelAirplane(const Army & army)
+bool CtpAi::RefuelAirplane(const Army & army)
 {
 	sint32 num_tiles_to_half;
 	sint32 num_tiles_to_empty;
@@ -2408,17 +2427,17 @@ void CtpAi::RefuelAirplane(const Army & army)
 
 	MapPoint pos;
 	if (num_tiles_to_half > 0 && army->GetNextPathPoint(pos))
-		return;
+		return false;
 
 	MapPoint start_pos = army->RetPos();
 	Unit city = g_theWorld->GetCity(start_pos);
 	if (city.IsValid())
-		return;
+		return false;
 
 	MapPoint refueling_pos;
 	sint32 refueling_distance;
 	if (!CtpAi::GetNearestRefuel(army, start_pos, refueling_pos, refueling_distance))
-		return;
+		return false;
 
 	// GetNearestRefuel also considers aircraft carriers, not just cities
 	// (already excluded above) - a plane already parked on a carrier gets
@@ -2428,7 +2447,7 @@ void CtpAi::RefuelAirplane(const Army & army)
 	// request (NO_REFUEL_PATH, confirmed via this exact case in a
 	// playtest log). Nothing to path to when already at the destination.
 	if (refueling_pos == start_pos)
-		return;
+		return false;
 
 	float const trans_max_r = 0.8f;
 	Path new_path;
@@ -2466,7 +2485,7 @@ void CtpAi::RefuelAirplane(const Army & army)
 
 		bool NO_REFUEL_PATH = false;
 		Assert(NO_REFUEL_PATH);
-		return;
+		return false;
 	}
 
 	Path *tmpPath = new Path(new_path);
@@ -2480,6 +2499,7 @@ void CtpAi::RefuelAirplane(const Army & army)
 		GEA_End);
 
 	g_graphicsOptions->AddTextToArmy(army, "Refuel", 255);
+	return true;
 }
 
 void CtpAi::ExecuteOpportunityActions(const PLAYER_INDEX player)
@@ -2497,6 +2517,19 @@ void CtpAi::ExecuteOpportunityActions(const PLAYER_INDEX player)
 		if ( !army.IsValid() )
 			continue;
 
+		// An idle plane out in the field flies back to refuel before it
+		// looks for something to bombard: a bombard order used to keep it
+		// from the refuel order below, and it ran out of fuel (civctp2 #180).
+		bool const has_fuel = (army->GetMinFuel() != 0x7fffffff);
+		if (has_fuel
+		&&  army->NumOrders() == 0
+		&& !g_theWorld->GetCity(army->RetPos()).IsValid()
+		){
+			// The move order is an event, it is not in the army's orders yet.
+			if (CtpAi::RefuelAirplane(army))
+				continue;
+		}
+
 		// First get max bombard range
 		sint32 min_rge = 0;
 		sint32 max_rge = 0;
@@ -2511,6 +2544,11 @@ void CtpAi::ExecuteOpportunityActions(const PLAYER_INDEX player)
 		if(army->NumOrders() == 0)
 		{
 			ExpellAdjacentUnits(army);
+		}
+
+		if(army->NumOrders() == 0)
+		{
+			StrikeAdjacentWeakEnemy(army);
 		}
 
 		// If we don't have anything to do then we may refuel, otherwise we do something and crash
@@ -2577,6 +2615,25 @@ const sint32 CtpAi::GetGoalSeigeIndex()
 const sint32 CtpAi::GetEndgameWorldUnionIndex()
 {
 	return sm_endgameWorldUnionIndex;
+}
+
+// The strategy's science percent, or as much science as the government
+// allows while the treasury holds more than 25 turns of expenses (and at
+// least 500 gold): gold that only piles up is better spent on research.
+sint32 CtpAi::SciencePercentForTreasury(Player * player_ptr, sint32 sci_percent)
+{
+	sint32 income, cleric, crime, maintenance, wages, science, old_savings, savings;
+	player_ptr->m_gold->GetGoldLevels(&income, &cleric, &crime, &maintenance,
+	                                  &wages, &science, &old_savings, &savings);
+
+	sint32 const gold     = player_ptr->m_gold->GetLevel();
+	sint32 const expenses = maintenance + wages;
+	if (gold >= 500 && gold > 25 * expenses)
+	{
+		return 100;
+	}
+
+	return sci_percent;
 }
 
 void CtpAi::SetResearch(const PLAYER_INDEX player)
@@ -2685,8 +2742,12 @@ void CtpAi::SpendGoldToRushBuy(const PLAYER_INDEX player)
 		GetGoldLevels(&income, &lost_to_cleric, &lost_to_crime, &maintenance,
 					  &wages, &science, &old_savings, &current_savings);
 
-	sint32 reserve = sint32((lost_to_cleric + lost_to_crime + maintenance + wages +
-		science) * reserve_percent /* * 0.01*/); // It is percent, not a fraction, however it is now treated as fraction.
+	// The reserve covers the expenses paid from the treasury. The science
+	// share of the commerce is not one of them; counted in, it made the
+	// reserve larger than the treasury of a civilisation researching at the
+	// maximum, which then never rush bought and piled up gold.
+	sint32 reserve = sint32((lost_to_cleric + lost_to_crime + maintenance + wages)
+		* reserve_percent /* * 0.01*/); // It is percent, not a fraction, however it is now treated as fraction.
 
 	current_savings -= reserve;
 
@@ -2725,41 +2786,41 @@ void CtpAi::SpendGoldToRushBuy(const PLAYER_INDEX player)
 		}
 	}
 
+	// Undefended cities first, then small ones, then the others; each group
+	// by turns left. Before, the other cities were left out altogether while
+	// there was an undefended or small city, so a civilisation with a few
+	// new cities never rush bought in its big ones and its gold piled up.
+	sint32 const k_group = 100000;
 	for(i = 0; i < num_cities; i++)
 	{
 		city = player_ptr->m_all_cities->Access(i);
 		Assert( city.IsValid() );
 		Assert( city->GetCityData() != NULL );
 
-		if(hasSmallCities)
-		{
-			sint32 citySize;
-			city->GetPop(citySize);
+		sint32 citySize;
+		city->GetPop(citySize);
 
-			if
-			  (
-			       citySize > unitutil_GetSmallCityMaxSize()
-			    && g_theWorld->GetCell(city->GetPos())->GetNumUnits() > 0
-			  )
-			{
-				continue;
-			}
+		sint32 group = 2;
+		if (hasDefenselessCities && g_theWorld->GetCell(city->GetPos())->GetNumUnits() <= 0)
+		{
+			group = 0;
 		}
-
-		if
-		  (
-		       hasDefenselessCities
-		    && g_theWorld->GetCell(city->GetPos())->GetNumUnits() > 0
-		  )
+		else if (hasSmallCities && citySize <= unitutil_GetSmallCityMaxSize())
 		{
-			continue;
+			group = 1;
 		}
 
 		rush_buy.first = city.CD()->HowMuchLonger();
 		if(rush_buy.first > 1)
 		{
-			rush_buy.first +=
-				(sint32) ceil(1.0 - MapAnalysis::GetMapAnalysis().GetThreatRank(city.CD()) * threat_bonus);
+			// The threat adjustment can exceed two turns. Clamp the complete sum,
+			// rather than reserving a fixed amount of headroom in the turn count.
+			double priority = static_cast<double>(rush_buy.first) +
+				ceil(1.0 - MapAnalysis::GetMapAnalysis().GetThreatRank(city.CD()) * threat_bonus) +
+				static_cast<double>(group) * k_group;
+			rush_buy.first = static_cast<sint32>(std::max<double>(
+				std::numeric_limits<sint32>::min(), std::min<double>(
+				std::numeric_limits<sint32>::max(), priority)));
 			rush_buy.second = city.m_id;
 
 			rush_buy_list.push_back(rush_buy);
@@ -2931,6 +2992,70 @@ void CtpAi::BombardNearbyEnemies(const Army & army, const sint32 & max_rge)
 					}
 				}
 			}
+		}
+	}
+}
+
+// An army in one of our cities attacks an enemy army on an adjacent tile
+// that it clearly outmatches, as long as the city keeps other defenders.
+// The goals never do it: the units in a city belong to its garrison
+// (GOAL_GARRISON outranks GOAL_ATTACK), so a lone pirate or raider next to
+// a well defended city was left alone (scenario test ai_attack_pirate).
+void CtpAi::StrikeAdjacentWeakEnemy(const Army & army)
+{
+	PLAYER_INDEX const playerId = army->GetOwner();
+	Player * player_ptr = g_player[playerId];
+	if (player_ptr == NULL)
+		return;
+
+	MapPoint const pos = army->RetPos();
+	if (g_theWorld->GetCity(pos).m_id == 0)
+		return;
+
+	// Somebody stays in the city
+	if (g_theWorld->GetCell(pos)->GetNumUnits() <= army->Num())
+		return;
+
+	if (army->HasCargo())
+		return;
+
+	float attack, defense, ranged, land_bombard, water_bombard, air_bombard, value;
+	sint8 defenders, ranged_units;
+	army->ComputeStrength(attack, defense, ranged, defenders, ranged_units,
+	                      land_bombard, water_bombard, air_bombard, value, false);
+	if (attack <= 0.0f)
+		return;
+
+	MapPoint adj;
+	for (sint8 dir = 0; dir < (sint8) NOWHERE; dir++)
+	{
+		if (!pos.GetNeighborPosition((WORLD_DIRECTION)dir, adj))
+			continue;
+
+		Cell * cell = g_theWorld->GetCell(adj);
+		if (cell->GetNumUnits() <= 0 || g_theWorld->GetCity(adj).m_id != 0)
+			continue;
+
+		CellUnitList * enemy = cell->UnitArmy();
+		PLAYER_INDEX const enemyId = enemy->GetOwner();
+		if (enemyId == playerId
+		|| !enemy->IsVisible(playerId)
+		|| !player_ptr->HasWarWith(enemyId))
+			continue;
+
+		float e_attack, e_defense, e_ranged, e_land, e_water, e_air, e_value;
+		sint8 e_defenders, e_ranged_units;
+		enemy->ComputeStrength(e_attack, e_defense, e_ranged, e_defenders, e_ranged_units,
+		                       e_land, e_water, e_air, e_value, false);
+
+		if (attack >= 3.0f * e_defense)
+		{
+			g_gevManager->AddEvent(GEV_INSERT_Tail,
+			                       GEV_MoveToOrder,
+			                       GEA_Army, army.m_id,
+			                       GEA_Direction, dir,
+			                       GEA_End);
+			return;
 		}
 	}
 }

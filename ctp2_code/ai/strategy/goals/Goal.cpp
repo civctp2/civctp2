@@ -1174,6 +1174,25 @@ bool Goal::Add_Match(const Agent_ptr & agent, const bool update_match_value, con
 	                        ++plan_test_iter
 	   )
 	{
+		// TEMP DIAGNOSTIC (2026-12-05) - a fresh Windows playtest hit this
+		// 141 times, always for a just-constructed Agent (per the
+		// Agent::Agent "created" trace right before it in the log) whose
+		// address never appeared anywhere earlier in the whole log, so
+		// simple pointer-reuse-from-a-dead-Agent doesn't explain it on its
+		// own. Dump what's actually sitting in m_matches at the colliding
+		// slot so the next log can show whether it's a real duplicate
+		// Plan for this agent, a stale/corrupted node, or something else -
+		// see transfergoalfrom_stale_agent_pointer memory.
+		if (plan_test_iter->Get_Agent() == agent)
+		{
+			DPRINTF(k_DBG_SCHEDULER,
+			    ("DUPEMATCHDIAG goal %x (%s) target %s: Add_Match called for agent %x army 0x%lx player %d, already present in m_matches (size %zu), agent dead %d, agent has goal %d\n",
+			     this, g_theGoalDB->Get(m_goal_type)->GetNameText(), GetTargetName(),
+			     agent, agent->Get_Army().m_id, m_playerId,
+			     m_matches.size(),
+			     agent->Get_Is_Dead(),
+			     agent->Has_Any_Goal()));
+		}
 		Assert(plan_test_iter->Get_Agent() != agent);
 	}
 #endif
@@ -1411,12 +1430,22 @@ void Goal::Remove_Matches()
 
 void Goal::Remove_Match(const Agent_ptr & agent)
 {
-	for
-	(
-	    Plan_List::iterator match_iter  = m_matches.begin();
-	                        match_iter != m_matches.end();
-	                      ++match_iter
-	)
+	// Was "erase the first match, then return" - left any OTHER duplicate
+	// Plan for this same agent still sitting in m_matches. Confirmed root
+	// cause of the Add_Match duplicate-guard assert (Goal.cpp's own
+	// DUPEMATCHDIAG, see transfergoalfrom_stale_agent_pointer memory): once
+	// an agent somehow gets 2+ Plan entries in one goal's m_matches, this
+	// function's caller (Process_Agent_Changes, right before `delete
+	// theAgent`) only ever purged the first one - the Agent object was then
+	// deleted while a stale second Plan still pointed at it. The freed
+	// address gets reused by a later, unrelated Agent, which then
+	// "collides" with that dangling Plan the instant it's added anywhere.
+	// Removing every match for this agent (not just the first) closes that
+	// resurrection path, and also explains why long-lived siege goals'
+	// m_matches kept growing unbounded (100+ entries) - stale duplicates
+	// were never fully cleaned up, only ever added to.
+	Plan_List::iterator match_iter = m_matches.begin();
+	while(match_iter != m_matches.end())
 	{
 		if(agent == match_iter->Get_Agent())
 		{
@@ -1426,9 +1455,11 @@ void Goal::Remove_Match(const Agent_ptr & agent)
 				Rollback_Agent(agent);
 			}
 
-			m_matches.erase(match_iter);
-
-			return;
+			match_iter = m_matches.erase(match_iter);
+		}
+		else
+		{
+			++match_iter;
 		}
 	}
 }
@@ -2461,8 +2492,8 @@ Utility Goal::Compute_Agent_Matching_Value(const Agent_ptr agent_ptr) const
 	{
 		PLAYER_INDEX pos_owner = g_theWorld->GetCell(curr_pos)->GetOwner();
 
-		bool incursion_permissin = Diplomat::GetDiplomat(m_playerId).IncursionPermission(pos_owner);
-		if (pos_owner >= 0 && !(incursion_permissin))
+		// Unowned tiles (owner -1) have no permission to ask about: 1 << -1 is undefined
+		if (pos_owner >= 0 && !Diplomat::GetDiplomat(m_playerId).IncursionPermission(pos_owner))
 		{
 			bonus += g_theGoalDB->Get(m_goal_type)->GetTreaspassingArmyBonus();
 		}
@@ -3517,6 +3548,24 @@ bool Goal::IsInvalidByDiplomacy() const
 				return true;
 			}
 
+			// Founding a city on another civilisation's territory while
+			// we've agreed to withdraw our troops from it (or they
+			// demanded it of us) is a far bigger violation than merely
+			// passing through, which ArmyData::DoLeaveOurLandsCheck
+			// already guards at move time; don't let a Good/Neutral AI
+			// even plan it. An Evil AI disregards this, same as it
+			// already disregards IncursionPermission below.
+			if
+			  (
+			       (goal_record->GetTargetTypeSettleLand() || goal_record->GetTargetTypeSettleSea())
+			    && (diplomat.GetPersonality()->GetAlignmentGood() || diplomat.GetPersonality()->GetAlignmentNeutral())
+			    && (AgreementMatrix::s_agreements.HasAgreement(target_owner, m_playerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS)
+			     || AgreementMatrix::s_agreements.HasAgreement(m_playerId, target_owner, PROPOSAL_OFFER_WITHDRAW_TROOPS))
+			  )
+			{
+				return true;
+			}
+
 			/* disabling, see https://github.com/civctp2/civctp2/pull/217#issuecomment-565860162
 			bool iscivilian = false;
 			if(
@@ -3930,8 +3979,14 @@ bool Goal::IsCurrentlyUnavailable() const
 		&& army.GetOwner() != m_playerId)
 			return false;
 
-		if(Is_Satisfied() && ArmiesAtGoal())
-			return true;
+		// Don't report a satisfied-and-held chokepoint as unavailable:
+		// IsCurrentlyUnavailable() feeds IsTotallyComplete(), which makes
+		// Execute_Task() return GOAL_COMPLETE and release the agents
+		// holding the position - tearing down the very garrison that just
+		// got established there. A chokepoint is a position to be held,
+		// like GOAL_DEFEND/GOAL_GARRISON; Is_Satisfied() alone (checked
+		// separately in Commit_Agent) already stops recruiting more units
+		// once enough are committed, without disbanding the ones in place.
 	}
 
 	if(order_record->GetUnitPretest_CanInciteRevolution())
@@ -4101,7 +4156,47 @@ bool Goal::Pretest_Bid(const Agent_ptr agent_ptr, const MapPoint & target_pos) c
 		    (MapPoint::GetSquaredDistance(army->RetPos(), target_pos))
 		    ));
 
-		if (num_tiles_to_empty < distance_to_target + distance_to_refuel)
+		// A plane burns the fuel for all its movement points in every turn
+		// that it ends away from a city, airfield or carrier, also for the
+		// points it does not use - an attack ends its turn, and so does
+		// waiting. Only the last leg, back to the refuelling place, can end
+		// early on landing. Counting just the tiles (distance to the target
+		// plus distance back) sent planes on trips they could not finish:
+		// they crashed on the way back (civctp2 #180). Single use units
+		// (missiles) do not come back, the old count is fine for them.
+		bool single_use = true;
+		for (sint32 i = 0; i < army->Num(); ++i)
+		{
+			if (!army->Get(i).GetDBRec()->GetSingleUse())
+			{
+				single_use = false;
+				break;
+			}
+		}
+
+		sint32 fuel_needed = distance_to_target + distance_to_refuel;
+		if (!single_use)
+		{
+			double cur_move = 0.0;
+			double max_move = 0.0;
+			army->CurMinMovementPoints(cur_move);
+			army->MinMovementPoints(max_move);
+
+			double const tile_cost  = g_theConstDB->Get(0)->GetMoveAirCost();
+			sint32 const tiles_now  = static_cast<sint32>(cur_move / tile_cost);
+			sint32 const tiles_turn = std::max<sint32>(1, static_cast<sint32>(max_move / tile_cost));
+
+			sint32 burnt = tiles_now; // the rest of this turn is used up in any case
+			if (distance_to_target > tiles_now)
+			{
+				sint32 const later = distance_to_target - tiles_now;
+				burnt += ((later + tiles_turn - 1) / tiles_turn) * tiles_turn;
+			}
+
+			fuel_needed = burnt + std::max<sint32>(distance_to_refuel, 0);
+		}
+
+		if (num_tiles_to_empty < fuel_needed)
 			return false;
 	}
 
@@ -6689,6 +6784,35 @@ bool Goal::FindTransporters(const Agent_ptr & agent_ptr, std::list< std::pair<Ut
 	)
 	{
 		Agent_ptr    possible_transport  = (Agent_ptr) *agent_iter;
+
+		// Same contradiction GetRallyAgent() already guards against
+		// (see its own comment, Goal.cpp): Commit_Agent only lets a
+		// garrison-needed agent join this goal when it doesn't need to
+		// move (dest_pos == curr_pos), so this should be unreachable -
+		// yet GotoTransportTaskSolution's SUB_TASK_TRANSPORT_TO_BOARD
+		// branch calls FollowPathToTask(the_transport, ...) further down
+		// this same call chain (LoadTransporters -> GotoTransportTaskSolution
+		// -> FollowPathToTask), which correctly refuses to move a
+		// garrison-needed army (Assert(false)) once it's too late to
+		// just skip the candidate instead. Hit 21x in a 2026-12-04
+		// playtest, via this exact path - AI_DPRINTF's own player/goal
+		// filter meant none of those hits left a readable trace, unlike
+		// the rally-anchor sibling case. Skip it here instead of relying
+		// on that downstream refusal, same as GetRallyAgent().
+		if(possible_transport->IsNeededForGarrison())
+		{
+			if(possible_transport->Get_Pos() != targetPos)
+			{
+				DPRINTF(k_DBG_SCHEDULER,
+				    ("GOAL %x (%s): FindTransporters: skipping garrison-needed army 0x%lx at (x=%d,y=%d) - this goal's target (x=%d,y=%d)\n",
+				     this, g_theGoalDB->Get(m_goal_type)->GetNameText(),
+				     possible_transport->Get_Army().m_id,
+				     possible_transport->Get_Pos().x, possible_transport->Get_Pos().y,
+				     targetPos.x, targetPos.y));
+			}
+			Assert(possible_transport->Get_Pos() == targetPos);
+			continue;
+		}
 
 		sint32          transports          = 0;
 		sint32          max_slots           = 0;

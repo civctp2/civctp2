@@ -22,7 +22,8 @@ WONDER_CENTRAL_MATTER_DECOMPILER {
    Movie MOVIE_WONDER_GLOBAL_NANO_CLEANER
    EnableAdvance ADVANCE_ECOTOPIA
    ProductionCost 20000
-   BuildingEverywhere IMPROVE_MATTER_DECOMPILER
+   #BuildingEverywhere IMPROVE_MATTER_DECOMPILER #only the effect, no building (#236)
+   ActualBuildingEverywhere IMPROVE_MATTER_DECOMPILER
 }
 
 ############################################################
