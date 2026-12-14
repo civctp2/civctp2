@@ -661,13 +661,14 @@ sint32 ResourceMap::CalculateWrap(
 
 	sint32 k = maputils_TileX2MapX(j,i);
 
-	MapPoint tempPos (k, i);
+	MapPoint tempPos (k, i, g_tiledMap->GetViewPlane());
 	MapPoint	pos = tempPos;
 
 	TileInfo *tileInfo = g_tiledMap->GetTileInfo(pos);
 	if (tileInfo == NULL) return -1;
 
-	BaseTile *baseTile = g_tiledMap->GetTileSet()->GetBaseTile(tileInfo->GetDisplayTileNum());
+	TileSet *ts = g_tiledMap->GetTileSetForPlane(pos.z);
+	BaseTile *baseTile = ts->GetBaseTile(tileInfo->GetDisplayTileNum());
 	if (baseTile == NULL) return -1;
 
 	sint16	river = tileInfo->GetRiverPiece();
@@ -679,7 +680,7 @@ sint32 ResourceMap::CalculateWrap(
 		g_tiledMap->DrawTerrainHats(NULL, pos, x, y, false);
 
 		if (river != -1)
-			g_tiledMap->DrawOverlay(NULL, g_tiledMap->GetTileSet()->GetRiverData(river), x, y);
+			g_tiledMap->DrawOverlay(NULL, ts->GetRiverData(river), x, y);
 
 		g_tiledMap->DrawImprovementsLayer(NULL, pos, x, y);
 
@@ -691,7 +692,7 @@ sint32 ResourceMap::CalculateWrap(
 		g_tiledMap->DrawTerrainHats(NULL, pos, x, y, true);
 
 		if ( river != -1 )
-			g_tiledMap->DrawScaledOverlay(NULL, g_tiledMap->GetTileSet()->GetRiverData(river), x, y,
+			g_tiledMap->DrawScaledOverlay(NULL, ts->GetRiverData(river), x, y,
 											g_tiledMap->GetZoomTilePixelWidth(),
 											g_tiledMap->GetZoomTileGridHeight());
 
