@@ -112,7 +112,7 @@ void HappyTracker::Serialize(CivArchive &archive)
 	        }
 		    m_happinessAmounts[HAPPY_REASON_FEATS] = 0.0;
         }
-        else if (g_saveFileVersion <= 66)
+        else
         {
             archive.Load((uint8*) m_happinessAmounts,
                          sizeof(double) * HAPPY_REASON_MAX_VERSION_66
