@@ -5027,6 +5027,20 @@ ORDER_RESULT ArmyData::Launch(Order *order)
 			m_array[i].SetMovementPoints((fromPortal && inFriendlyCity) ? movePoints[i] : 0.0);
 		}
 
+		if (g_selected_item && m_owner == g_selected_item->GetVisiblePlayer())
+		{
+			if (g_tiledMap)
+			{
+				g_tiledMap->SetViewPlane(order->m_point.z);
+			}
+			g_selected_item->RefreshPlaneSelection(Army(m_id));
+			if (g_director)
+			{
+				g_director->AddCopyVision();
+				g_director->AddCenterMap(order->m_point);
+			}
+		}
+
 		DPRINTF(k_DBG_GAMESTATE, ("Plane crossing done: army 0x%lx now at (%d,%d,%d)\n",
 		        (uint32)m_id, m_pos.x, m_pos.y, m_pos.z));
 		return ORDER_RESULT_SUCCEEDED;
