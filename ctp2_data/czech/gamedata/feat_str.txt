@@ -2,7 +2,7 @@
 #
 # Project      : Call To Power 2
 # File type    : String text file
-# Description  : Contains feat messages (English)
+# Description  : Contains feat messages (Czech)
 # Id           : $Id:$
 #
 #----------------------------------------------------------------------------
@@ -43,38 +43,38 @@
 
 ## FEATS OF WONDER STRINGS
 
-FEAT_ACCOMPISHED_TITLE		"FEAT OF WONDER"
+FEAT_ACCOMPISHED_TITLE		"VİJIMEÈNİ ÈIN"
 
 ## ADVANCE-RELATED FEATS
-FEAT_GOT_CONCRETE		"Congratulations!  You are the first nation to discover Concrete!  Concrete's ease of use and lower cost make it an ideal building material.  For the next {FeatDB(Value[0]).Duration} turns, you will get a +{FeatDB(Value[0]).EffectIncreaseProduction}% increase to your production output!"  
-FEAT_GOT_GUNPOWDER		"Congratulations!  You are the first to discover Gunpowder.  This is a significant advance in the realm of weaponry, and other nations will be hard-pressed to defend against you.  For the next {FeatDB(Value[0]).Duration} turns, the city walls of other nations' cities will be less effective in defending against your units."
-FEAT_GOT_MASS_PRODUCTION	"Congratulations!  You are the first nation to discover Mass Production.  Your manufacturing operations now can take advantage of assembly lines, conveyor belts and specialized labor forces.  For the next {FeatDB(Value[0]).Duration} turns, you will get a +{FeatDB(Value[0]).EffectIncreaseProduction}% increase to your production output!"
-FEAT_GOT_COMPUTER		"Congratulations!  You are the first nation to discover the Computer advance.  Your research facilities can now crunch bigger numbers, perform more experiments and work more efficiently.  For the next {FeatDB(Value[0]).Duration} turns, you will get a +{FeatDB(Value[0]).EffectIncreaseScience}% increase to your science output!"  
-FEAT_GOT_ROBOTICS		"Congratulations!  You are the first nation to discover Robotics.  Owing to the increase in efficiency and productivity that non-human workers bring, for the next {FeatDB(Value[0]).Duration} turns you will get a +{FeatDB(Value[0]).EffectIncreaseProduction}% increase to your production output!"  
-FEAT_GOT_LIFE_EXTENSION		"Congratulations!  You are the first nation to discover Life Extension.  Now your people can achieve virtual immortality by exchanging their aged, decrepit bodies for newer, healthier ones!  For the next {FeatDB(Value[0]).Duration} turns, your nation will receive a +{FeatDB(Value[0]).EffectIncreaseHappiness} happiness bonus."  
-FEAT_GOT_METALLURGY	"We have unravelled the secrets of Metallurgy! Unfortunately, older gunpowder weapons have been distributed to less advanced civilizations"
+FEAT_GOT_CONCRETE		"Gratulujeme! Jsi první národ, kterı objevil beton! Díky snadnému pouití a nízké cenì je beton ideálním stavebním materiálem. Po dalších {FeatDB(Value[0]).Duration} kol získáš nárùst produkce o +{FeatDB(Value[0]).EffectIncreaseProduction}%!"  
+FEAT_GOT_GUNPOWDER		"Gratulujeme! Jsi první, kdo objevil støelnı prach. Jde o vıznamnı pokrok ve zbrojní technice a ostatní národy se budou jen tìko bránit tvım útokùm. Po dalších {FeatDB(Value[0]).Duration} kol budou hradby mìst ostatních národù ménì úèinné v obranì proti tvım jednotkám."
+FEAT_GOT_MASS_PRODUCTION	"Gratulujeme! Jsi první národ, kterı objevil hromadnou vırobu. Tvùj prùmysl nyní mùe vyuívat montání linky, dopravníkové pásy a specializovanou pracovní sílu. Po dalších {FeatDB(Value[0]).Duration} kol získáš nárùst produkce o +{FeatDB(Value[0]).EffectIncreaseProduction}%!"
+FEAT_GOT_COMPUTER		"Gratulujeme! Jsi první národ, kterı objevil poèítaèe. Tvá vızkumná støediska nyní dokáí zpracovávat vìtší èísla, provádìt více experimentù a pracovat efektivnìji. Po dalších {FeatDB(Value[0]).Duration} kol získáš nárùst vìdeckého vıstupu o +{FeatDB(Value[0]).EffectIncreaseScience}%!"  
+FEAT_GOT_ROBOTICS		"Gratulujeme! Jsi první národ, kterı objevil robotiku. Díky zvıšené efektivitì a produktivitì, kterou pøinášejí nelidští pracovníci, získáš po dalších {FeatDB(Value[0]).Duration} kol nárùst produkce o +{FeatDB(Value[0]).EffectIncreaseProduction}%!"  
+FEAT_GOT_LIFE_EXTENSION		"Gratulujeme! Jsi první národ, kterı objevil prodlouení ivota. Tvùj lid nyní mùe dosáhnout virtuální nesmrtelnosti vımìnou svıch zestárlıch, sešlıch tìl za novìjší a zdravìjší! Po dalších {FeatDB(Value[0]).Duration} kol získá tvùj národ bonus ke spokojenosti ve vıši +{FeatDB(Value[0]).EffectIncreaseHappiness}."  
+FEAT_GOT_METALLURGY	"Odhalili jsme tajemství metalurgie! Starší støelné zbranì však byly bohuel rozšíøeny i mezi ménì vyspìlé civilizace"
 
 ## CONSTRUCTION-RELATED FEATS
 
-FEAT_BUILT_THEATERS		"You have built many Theaters across your empire, and the plays and dramas of your people are gaining worldwide recognition.  For the next {FeatDB(Value[0]).Duration} turns, your nation will receive a +{FeatDB(Value[0]).EffectIncreaseHappiness} happiness bonus to reflect their pride in their cultural legacy."
-FEAT_BUILT_BROKERAGES		"You have built many Brokerages, solidifying your position as a worldwide economic force.  Traders, merchants and bankers the world over regard your nation with esteem and admiration.  Your nation will receive a +{FeatDB(Value[0]).EffectIncreaseCommerce} Gold bonus for the next {FeatDB(Value[0]).Duration} turns."
-FEAT_BUILT_INTERNET		"You have built Computer Centers in several of your cities, linking military facilities, universities and private research centers in a high-speed, nationwide network of supercomputers.  For the next {FeatDB(Value[0]).Duration} turns, your science output will increase by +{FeatDB(Value[0]).EffectIncreaseScience}."
-FEAT_BUILT_SYNDICATE		"You have built several Television Improvements, creating the first network television syndicate.  People now rely on television as their prime source of information and entertainment.  Your nation will receive a +{FeatDB(Value[0]).EffectIncreaseHappiness} happiness bonus for the next {FeatDB(Value[0]).Duration} turns."  
-FEAT_BUILT_ORBITAL_LABS		"You have created a network of Orbital Laboratories, and created a world-class scientific research collective.  Because of your wise stewardship of your nation's science programs, your nation will receive a +{FeatDB(Value[0]).EffectIncreaseScience} science bonus for the next {FeatDB(Value[0]).Duration} turns."  
+FEAT_BUILT_THEATERS		"Postavil jsi mnoho divadel po celé své øíši a hry a dramata tvého lidu získávají celosvìtové uznání. Po dalších {FeatDB(Value[0]).Duration} kol získá tvùj národ bonus ke spokojenosti ve vıši +{FeatDB(Value[0]).EffectIncreaseHappiness}, kterı odráí jejich hrdost na kulturní dìdictví."
+FEAT_BUILT_BROKERAGES		"Postavil jsi mnoho makléøskıch domù a upevnil tak své postavení celosvìtové hospodáøské síly. Obchodníci, kupci a bankéøi z celého svìta si tvùj národ váí a obdivují ho. Tvùj národ získá bonus +{FeatDB(Value[0]).EffectIncreaseCommerce} zlata po dalších {FeatDB(Value[0]).Duration} kol."
+FEAT_BUILT_INTERNET		"Postavil jsi poèítaèová centra v nìkolika svıch mìstech a propojil vojenská zaøízení, univerzity a soukromá vızkumná centra do vysokorychlostní celostátní sítì superpoèítaèù. Po dalších {FeatDB(Value[0]).Duration} kol se tvùj vìdeckı vıstup zvıší o +{FeatDB(Value[0]).EffectIncreaseScience}."
+FEAT_BUILT_SYNDICATE		"Postavil jsi nìkolik televizních vylepšení a vytvoøil tak první celostátní televizní syndikát. Lidé nyní spoléhají na televizi jako na svùj hlavní zdroj informací a zábavy. Tvùj národ získá bonus ke spokojenosti ve vıši +{FeatDB(Value[0]).EffectIncreaseHappiness} po dalších {FeatDB(Value[0]).Duration} kol."  
+FEAT_BUILT_ORBITAL_LABS		"Vytvoøil jsi sí orbitálních laboratoøí a vybudoval tak svìtovì uznávané vìdecké vızkumné centrum. Díky moudré správì vìdeckıch programù svého národa získá tvùj národ bonus k vìdì ve vıši +{FeatDB(Value[0]).EffectIncreaseScience} po dalších {FeatDB(Value[0]).Duration} kol."  
 
 ## ACTION-RELATED FEATS
-FEAT_SAILED_AROUND_THE_WORLD	"You have succeeding in sailing around the world!  Your well-travelled navy know the seas well and have accurately charted many waterways.  As a result, all of your naval units get a +{FeatDB(Value[0]).EffectBoatMovement/100} movement for the next {FeatDB(Value[0]).Duration} turns."  
-FEAT_CONQUERED_BY_FORCE		"You are a conquerer!  Through military prowess, grit and determination you have conquered a mighty nation!"  
-FEAT_RECAPTURED_CITY		"You have recaptured a city once part of your empire!  By reclaiming what once was yours, you have lifted the spirits of your people and given them hope in the face of foreign aggression.  There will be a +{FeatDB(Value[0]).EffectIncreaseHappiness} Happiness increase throughout your empire for the next {FeatDB(Value[0]).Duration} turns. "  
+FEAT_SAILED_AROUND_THE_WORLD	"Podaøilo se ti obeplout svìt! Tvé zkušené loïstvo dobøe zná moøe a pøesnì zmapovalo mnoho vodních cest. Díky tomu všechny tvé námoøní jednotky získají bonus +{FeatDB(Value[0]).EffectBoatMovement/100} k pohybu po dalších {FeatDB(Value[0]).Duration} kol."  
+FEAT_CONQUERED_BY_FORCE		"Jsi dobyvatel! Díky vojenské zdatnosti, odhodlání a vytrvalosti jsi dobyl mocnı národ!"  
+FEAT_RECAPTURED_CITY		"Znovu jsi dobyl mìsto, které kdysi bylo souèástí tvé øíše! Tím, e sis vzal zpìt to, co bylo kdysi tvé, jsi pozvedl ducha svého lidu a dal mu nadìji tváøí v tváø cizí agresi. Po dalších {FeatDB(Value[0]).Duration} kol dojde v celé tvé øíši k nárùstu spokojenosti o +{FeatDB(Value[0]).EffectIncreaseHappiness}. "  
 
 #RELIGION FEATS
-FEAT_GOT_JUDAISM	"Moses had lead God's chosen people on a exodus to find a holy land!"  
-FEAT_GOT_CHRISTIANITY	"Disciples of a martyr called Jesus Christ have begun preaching a gospel!"  
-FEAT_GOT_ISLAM		"Muhammed has begun teaching the word of Allah!"  
-FEAT_GOT_HINDU		"Hinduism has grown rapidly among your people and is reaching the far corners of the planet!"  
-FEAT_GOT_BUDDHA		"The wisdom of Buddha has spread throughout beyond your empire!"
-FEAT_GOT_EGYPT		"You are seen as a living god!  This is part of the Apolyton Edition example of how religion can be added to the game. No bonuses will be given by the wonder, but the wonder will add a religious shrine to each of your cities and display the religion icon. With Theology you will be able to build clerics of that religion and spread it to other cities."  
-FEAT_GOT_ZOROASTER	"Zoroaster is preaching in our lands! This is part ofthe Apolyton Edition example of how religion can be added to the game. No bonuses will be given by the wonder, but the wonder will add a religious shrine to each of your cities and display the religion icon. With Theology you will be able to build clerics of that religion and spread it to other cities."  
-FEAT_GOT_EGYPT2		"The first civilization that builds the Pharoah shrine wonder will be seen as a living god!  This is part ofthe Apolyton Edition sample of how religion can be added to the game. No bonuses will be given to wonder. But thewonder will add a religious shrine to each of your cities and display the religion icon. With Theology you will be able to build clerics of that religion and spread it to other cities."  
-FEAT_GOT_ZOROASTER2	"The first civilization that builds the Zoroaster shrine wonder will be seen as a living god!  This is part ofthe Apolyton Edition sample of how religion can be added to the game. No bonuses will be given to wonder. But thewonder will add a religious shrine to each of your cities and display the religion icon. With Theology you will be able to build clerics of that religion and spread it to other cities."  
+FEAT_GOT_JUDAISM	"Mojíš vedl Boí vyvolenı lid na exodu za hledáním svaté zemì!"  
+FEAT_GOT_CHRISTIANITY	"Uèedníci muèedníka jménem Jeíš Kristus zaèali kázat evangelium!"  
+FEAT_GOT_ISLAM		"Mohamed zaèal uèit slovu Alláha!"  
+FEAT_GOT_HINDU		"Hinduismus se rychle rozšíøil mezi tvım lidem a dosahuje nejvzdálenìjších koutù planety!"  
+FEAT_GOT_BUDDHA		"Buddhova moudrost se rozšíøila daleko za hranice tvé øíše!"
+FEAT_GOT_EGYPT		"Jsi vnímán jako ivoucí bùh! Toto je souèástí pøíkladu Apolyton Edition, jak lze do hry pøidat náboenství. Div neposkytuje ádné bonusy, ale pøidá náboenskou svatyni do kadého tvého mìsta a zobrazí ikonu náboenství. S teologií budeš moci stavìt duchovní tohoto náboenství a šíøit ho do dalších mìst."  
+FEAT_GOT_ZOROASTER	"Zarathuštra káe v našich zemích! Toto je souèástí pøíkladu Apolyton Edition, jak lze do hry pøidat náboenství. Div neposkytuje ádné bonusy, ale pøidá náboenskou svatyni do kadého tvého mìsta a zobrazí ikonu náboenství. S teologií budeš moci stavìt duchovní tohoto náboenství a šíøit ho do dalších mìst."  
+FEAT_GOT_EGYPT2		"První civilizace, která postaví div faraonské svatynì, bude vnímána jako ivoucí bùh! Toto je souèástí pøíkladu Apolyton Edition, jak lze do hry pøidat náboenství. Div neposkytuje ádné bonusy, ale pøidá náboenskou svatyni do kadého tvého mìsta a zobrazí ikonu náboenství. S teologií budeš moci stavìt duchovní tohoto náboenství a šíøit ho do dalších mìst."  
+FEAT_GOT_ZOROASTER2	"První civilizace, která postaví div Zarathuštøiny svatynì, bude vnímána jako ivoucí bùh! Toto je souèástí pøíkladu Apolyton Edition, jak lze do hry pøidat náboenství. Div neposkytuje ádné bonusy, ale pøidá náboenskou svatyni do kadého tvého mìsta a zobrazí ikonu náboenství. S teologií budeš moci stavìt duchovní tohoto náboenství a šíøit ho do dalších mìst."  
 

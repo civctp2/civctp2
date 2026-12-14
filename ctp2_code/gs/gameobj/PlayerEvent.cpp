@@ -68,6 +68,7 @@
 #include "sciencewin.h"
 #include "network.h"
 #include "net_info.h"
+#include "net_strengths.h"
 #include "unitutil.h"
 #include "TerrImprove.h"
 #include "ArmyData.h"
@@ -337,7 +338,15 @@ STDEHANDLER(FinishBeginTurnEvent)
 	DPRINTF(k_DBG_GAMESTATE, ("Gold: %d\n", p->m_gold->GetLevel()));
 	DPRINTF(k_DBG_GAMESTATE, ("Public Works: %d\n", p->m_materialPool->GetMaterials()));
 
-	p->m_strengths->Calculate();
+	if (g_network.IsHost())
+	{
+		p->m_strengths->Calculate(Strengths::GetHistoryRound());
+		g_network.QueuePacketToAll(new NetStrengths(p->m_owner));
+	}
+	else if (!g_network.IsActive())
+	{
+		p->m_strengths->Calculate();
+	}
 
 	if ( p->m_owner == g_selected_item->GetVisiblePlayer() )
 	{

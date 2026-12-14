@@ -300,6 +300,8 @@ public:
 // Changing the order below this line should not break anything.
 //----------------------------------------------------------------------------
 
+	bool m_researchEventsPaused; // Transient UI wait, not part of saved player data.
+
 	DynamicArray<Army>               *m_all_armies;               // Serialized
 	UnitDynamicArray                 *m_all_cities;               // Serialized
 
@@ -717,6 +719,7 @@ public:
 	void Serialize(CivArchive &archive) ;
 
 	void BeginTurnProduction();
+	sint32 GetProjectedCityPublicWorks();
 
 	void AddGold (const sint32 d);
 	void SubGold (const sint32 d);
@@ -732,6 +735,9 @@ public:
 	void GovernmentDiscoveryNotices(AdvanceType advance) ;
 	void ObsoleteNotices(AdvanceType advance);
 	void BuildResearchDialog(AdvanceType adv);
+	void ChooseResearchAfterAdvance(AdvanceType adv);
+	void PauseForResearchChoice();
+	void ResumeAfterResearchChoice();
 	void SetResearching(AdvanceType advance);
 	sint32 GetCurrentScienceCost();
 	sint32 GetCurrentScienceLevel();
@@ -851,6 +857,7 @@ public:
 	void   BuildWonder(Unit city, sint32 wonder);
 	void   AddWonder(sint32 wonder, Unit &city);
 	void   RemoveWonder(sint32 wonder, bool destroyed);
+	void   GiveActualBuildingEverywhereWonders(Unit &city);
 	bool   HasWonder(sint32 wonder) const;
 	uint64 GetBuiltWonders();
 	uint64 GetWonderBuildings();
@@ -890,6 +897,7 @@ public:
 
 	ATTITUDE_TYPE GetAttitude(PLAYER_INDEX player) const ;
 	void SetAttitude(PLAYER_INDEX player, ATTITUDE_TYPE attitude) ;
+	double GetDiplomaticPower() const;
 	DIPLOMATIC_STRENGTH GetRelativeStrength(PLAYER_INDEX him) const;
 
 	sint32 GetKnowledgeStrength() const;
@@ -1026,6 +1034,8 @@ public:
 	void   PreResourceCalculation(CityData* city = NULL);
 
 private:
+	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly);
+
 	/// @ToDo: This is a copy from governor, merge both.
 	struct CityDist
 	{

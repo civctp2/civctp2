@@ -148,6 +148,31 @@ static const MBCHAR                 *s_cityStatsBlock  = "CityStatisticsWindow";
 
 static sint32 s_isBuilding = 1;
 
+// Happiness reasons (War Discontent, distance to the capital, pollution,
+// etc.) and their total are fractions of a point; truncating them toward
+// zero could list a reason as 0 while the total silently moved by a whole
+// point (civctp2 #389). Round to one decimal everywhere they're shown.
+static double cw_RoundHappiness(double amount)
+{
+	double const tenths = floor(fabs(amount) * 10.0 + 0.5);
+	return (amount < 0.0 ? -tenths : tenths) / 10.0;
+}
+
+static void cw_FormatHappiness(double amount, bool withSign, char *text, size_t size)
+{
+	double const    shown   = cw_RoundHappiness(amount);
+	char const *    sign    = (withSign && shown > 0.0) ? "+" : (withSign ? " " : "");
+
+	if (shown == floor(shown))
+	{
+		snprintf(text, size, "%s%d", sign, static_cast<sint32>(shown));
+	}
+	else
+	{
+		snprintf(text, size, "%s%.1f", sign, shown);
+	}
+}
+
 CityWindow::CityWindow(AUI_ERRCODE *err)
 :
     m_window                (NULL),
@@ -574,8 +599,18 @@ void CityWindow::Project()
 	Project(m_city);
 }
 
+bool CityWindow::ValidateCity()
+{
+	if(m_city.IsValid() && m_city.IsCity() && m_city.GetCityData() &&
+	   g_selected_item && m_city.GetOwner() == g_selected_item->GetVisiblePlayer())
+		return true;
+	Hide();
+	return false;
+}
+
 void CityWindow::Update()
 {
+	if(!ValidateCity()) return;
 	if(m_updating)
 		return;
 
@@ -743,7 +778,7 @@ void CityWindow::Update()
 	}
 
 	if(m_happinessValue) {
-		sprintf(buf, "%d", static_cast<sint32>(cityData->GetHappiness()));
+		cw_FormatHappiness(cityData->GetHappiness(), false, buf, sizeof(buf));
 		m_happinessValue->SetText(buf);
 	}
 
@@ -886,8 +921,9 @@ void CityWindow::UpdateBuildTabs()
 		lb->Clear();
 
 		sint32 i;
+		const uint64 buildings = cityData->GetImprovements() | cityData->GetProvidedBuildings();
 		for(i = 0; i < g_theBuildingDB->NumRecords(); i++) {
-			if(cityData->GetImprovements() & ((uint64)1 << (uint64)i)) {
+			if(buildings & ((uint64)1 << (uint64)i)) {
 				ctp2_ListItem * item = (ctp2_ListItem *) aui_Ldl::BuildHierarchyFromRoot("inv_InventoryListItem");
 				Assert(item);
 				if(item) {
@@ -897,7 +933,7 @@ void CityWindow::UpdateBuildTabs()
 						label->SetText(g_theBuildingDB->Get(i)->GetNameText());
 
 						label = (ctp2_Static *)box->GetChildByIndex(1);
-						sprintf(buf, "%d", buildingutil_Get(i, cityData->GetOwner())->GetUpkeep());
+						sprintf(buf, "%d", cityData->HasBuilding(i) ? buildingutil_Get(i, cityData->GetOwner())->GetUpkeep() : 0);
 						label->SetText(buf);
 					}
 					InventoryItemInfo *info = new InventoryItemInfo(true, i);
@@ -973,9 +1009,11 @@ void CityWindow::UpdateBuildTabButtons()
 		m_rushBuyButton->Enable(TRUE);
 	}
 
-	if(cityData->SellingBuilding() >= 0 ||
-	   cityData->GetImprovements() == 0 ||
-	   !m_inventoryList->GetSelectedItem()) {
+	ctp2_ListItem *inventoryItem = (ctp2_ListItem *)m_inventoryList->GetSelectedItem();
+	InventoryItemInfo *inventoryInfo = inventoryItem ? (InventoryItemInfo *)inventoryItem->GetUserDataPtr() : NULL;
+	// Buildings supplied by wonders are shown, but cannot be sold.
+	if (cityData->SellingBuilding() >= 0 || !inventoryInfo ||
+	    !inventoryInfo->m_isBuilding || !cityData->HasBuilding(inventoryInfo->m_type)) {
 		m_sellButton->Enable(FALSE);
 	} else {
 		m_sellButton->Enable(TRUE);
@@ -1041,7 +1079,7 @@ void CityWindow::UpdateCostsGives()
 			InventoryItemInfo *info = (InventoryItemInfo *)item->GetUserDataPtr();
 			Assert(info);
 			if (info) {
-				if(!info->m_isBuilding) {
+				if(!info->m_isBuilding || !cityData->HasBuilding(info->m_type)) {
 					givesValue->SetText("---");
 				} else {
 					MBCHAR buf[20];
@@ -1177,6 +1215,7 @@ void CityWindow::Resource(aui_Control *control, uint32 action, uint32 data, Cook
 
 void CityWindow::WorkerSpinnerCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if(!s_cityWindow || !s_cityWindow->ValidateCity()) return;
 	static bool settingValueAutomatically = false;
 	if(action != AUI_RANGER_ACTION_VALUECHANGE)
 		return;
@@ -1228,6 +1267,7 @@ void CityWindow::WorkerSpinnerCallback(aui_Control *control, uint32 action, uint
 
 void CityWindow::GovernorToggle(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if(!s_cityWindow || !s_cityWindow->ValidateCity()) return;
 	if(action != AUI_BUTTON_ACTION_EXECUTE)
 		return;
 
@@ -1239,6 +1279,7 @@ void CityWindow::GovernorToggle(aui_Control *control, uint32 action, uint32 data
 
 void CityWindow::GovernorPriority(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if(!s_cityWindow || !s_cityWindow->ValidateCity()) return;
 	if(action != AUI_DROPDOWN_ACTION_SELECT)
 		return;
 
@@ -1581,7 +1622,7 @@ void CityWindow::Sell(aui_Control *control, uint32 action, uint32 data, Cookie c
 		ctp2_ListItem *item = (ctp2_ListItem *)lb->GetSelectedItem();
 		if(item) {
 			InventoryItemInfo *info = (InventoryItemInfo *)item->GetUserDataPtr();
-			if(!info->m_isBuilding) {
+			if(!info->m_isBuilding || !s_cityWindow->m_city.GetCityData()->HasBuilding(info->m_type)) {
 				return;
 			}
 
@@ -2088,7 +2129,8 @@ int cw_compareHappyValues(const void *item1, const void *item2)
 	const cw_HappyData *h1 = (const cw_HappyData *)item1;
 	const cw_HappyData *h2 = (const cw_HappyData *)item2;
 
-	return static_cast<int>(h1->amount - h2->amount);
+	// The amounts are fractions: a difference below 1 is not equal
+	return (h1->amount < h2->amount) ? -1 : ((h1->amount > h2->amount) ? 1 : 0);
 }
 
 void CityWindow::FillHappinessList()
@@ -2125,7 +2167,7 @@ void CityWindow::FillHappinessList()
 		StringId    name;
 		ht->GetHappiness((HAPPY_REASON)i, amount, name);
 
-		if (amount < 0.1 && amount > -0.1)
+		if (cw_RoundHappiness(amount) == 0.0)
 			continue;
 
 		happies[numHappies].reason = (HAPPY_REASON)i;
@@ -2161,7 +2203,7 @@ void CityWindow::FillHappinessList()
 		}
 
 		char buf[20];
-		sprintf(buf, "%c%d", char(happies[i].amount > 0 ? '+' : ' '), (sint32)happies[i].amount);
+		cw_FormatHappiness(happies[i].amount, true, buf, sizeof(buf));
 		ctp2_Static *numeric = (ctp2_Static *)box->GetChildByIndex(3);
 		if (numeric)
 		{
@@ -2332,7 +2374,7 @@ void CityWindow::FillPollutionList()
 	sint32 i;
 	for (i = 0; i < g_theBuildingDB->NumRecords(); i++)
 	{
-		if (cityData->HasBuilding(i))
+		if ((cityData->GetEffectiveBuildings() & (uint64(1) << i)) != 0)
 		{
 			const BuildingRecord* rec = buildingutil_Get(i, cityData->GetOwner());
 
@@ -2412,6 +2454,15 @@ void CityWindow::NotifyUnitChange()
 	if(!g_c3ui->GetWindow(s_cityWindow->m_window->Id())) return;
 
 	s_cityWindow->UpdateUnitButtons();
+}
+
+void CityWindow::NotifyResourceChange(const Unit & city)
+{
+	if(!s_cityWindow || s_cityWindow->m_city != city) return;
+	if(!g_c3ui->GetWindow(s_cityWindow->m_window->Id())) return;
+
+	s_cityWindow->Update();
+	s_cityWindow->UpdateBuildTabs();
 }
 
 void CityWindow::NotifyBuildChange(const Unit & city)

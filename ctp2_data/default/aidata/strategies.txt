@@ -430,6 +430,8 @@ STRATEGY_DEFAULT {
         HasBuildingsThenStop BUILDING_BUILD_LIST_DIRTY_CITIES
         MinPollution 300
         AllCities
+        MinNumUnits 2
+        MinTransporters 2
         Advice BUILD_GROWTH_ADVICE
     }
 
@@ -438,6 +440,8 @@ STRATEGY_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_CITIES_AT_MAX_SIZE
         HasBuildingsThenStop BUILDING_BUILD_LIST_MAXIUM_SIZED_CITIES
         Advice BUILD_GROWTH_ADVICE
+        MinNumUnits 2
+        MinTransporters 2
         BeforeMaxCitySize 2
     }
 
@@ -446,7 +450,9 @@ STRATEGY_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_OVERCROWDED_CITIES
         HasBuildingsThenStop BUILDING_BUILD_LIST_OVERCROWDED_CITIES
         Advice BUILD_GROWTH_ADVICE
-        MinOvercrowding 5
+        MinNumUnits 2
+        MinTransporters 2
+        MinOvercrowding 7
     }
 
     BuildListSequenceElement {
@@ -1691,6 +1697,8 @@ STRATEGY_SCIENTIST_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_CITIES_AT_MAX_SIZE
         HasBuildingsThenStop BUILDING_BUILD_LIST_MAXIUM_SIZED_CITIES
         Advice BUILD_GROWTH_ADVICE
+        MinNumUnits 2
+        MinTransporters 2
         BeforeMaxCitySize 2
     }
 
@@ -1699,7 +1707,9 @@ STRATEGY_SCIENTIST_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_OVERCROWDED_CITIES
         HasBuildingsThenStop BUILDING_BUILD_LIST_OVERCROWDED_CITIES
         Advice BUILD_GROWTH_ADVICE
-        MinOvercrowding 5
+        MinNumUnits 2
+        MinTransporters 2
+        MinOvercrowding 7
     }
 
     BuildListSequenceElement {
@@ -1707,6 +1717,8 @@ STRATEGY_SCIENTIST_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_DIRTY_CITIES
         HasBuildingsThenStop BUILDING_BUILD_LIST_DIRTY_CITIES
         MinPollution 200
+        MinNumUnits 2
+        MinTransporters 2
         AllCities
         Advice BUILD_GROWTH_ADVICE
     }
@@ -2285,6 +2297,8 @@ STRATEGY_MILITARIST_DEFAULT {
         Priority 12000
         BuildListSequence BUILD_LIST_SEQUENCE_CITIES_AT_MAX_SIZE
         HasBuildingsThenStop BUILDING_BUILD_LIST_MAXIUM_SIZED_CITIES
+        MinNumUnits 2
+        MinTransporters 2
         Advice BUILD_GROWTH_ADVICE
         BeforeMaxCitySize 2
     }
@@ -2293,8 +2307,10 @@ STRATEGY_MILITARIST_DEFAULT {
         Priority 11900
         BuildListSequence BUILD_LIST_SEQUENCE_OVERCROWDED_CITIES
         HasBuildingsThenStop BUILDING_BUILD_LIST_OVERCROWDED_CITIES
+        MinNumUnits 2
+        MinTransporters 2
         Advice BUILD_GROWTH_ADVICE
-        MinOvercrowding 5
+        MinOvercrowding 7
     }
 
     BuildListSequenceElement {
@@ -2302,6 +2318,8 @@ STRATEGY_MILITARIST_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_DIRTY_CITIES
         HasBuildingsThenStop BUILDING_BUILD_LIST_DIRTY_CITIES
         MinPollution 500
+        MinNumUnits 2
+        MinTransporters 2
         AllCities
         Advice BUILD_GROWTH_ADVICE
     }
@@ -2886,6 +2904,8 @@ STRATEGY_ECONOMIC_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_CITIES_AT_MAX_SIZE
         HasBuildingsThenStop BUILDING_BUILD_LIST_MAXIUM_SIZED_CITIES
         Advice BUILD_GROWTH_ADVICE
+        MinNumUnits 2
+        MinTransporters 2
         BeforeMaxCitySize 2
     }
 
@@ -2894,7 +2914,9 @@ STRATEGY_ECONOMIC_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_OVERCROWDED_CITIES
         HasBuildingsThenStop BUILDING_BUILD_LIST_OVERCROWDED_CITIES
         Advice BUILD_GROWTH_ADVICE
-        MinOvercrowding 5
+        MinNumUnits 2
+        MinTransporters 2
+        MinOvercrowding 7
     }
 
     BuildListSequenceElement {
@@ -2903,6 +2925,8 @@ STRATEGY_ECONOMIC_DEFAULT {
         HasBuildingsThenStop BUILDING_BUILD_LIST_DIRTY_CITIES
         MinPollution 400
         AllCities
+        MinNumUnits 2
+        MinTransporters 2
         Advice BUILD_GROWTH_ADVICE
     }
 
@@ -3473,6 +3497,8 @@ STRATEGY_ECOTOPIAN_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_CITIES_AT_MAX_SIZE
         HasBuildingsThenStop BUILDING_BUILD_LIST_MAXIUM_SIZED_CITIES
         Advice BUILD_GROWTH_ADVICE
+        MinNumUnits 2
+        MinTransporters 2
         BeforeMaxCitySize 2
     }
 
@@ -3481,7 +3507,9 @@ STRATEGY_ECOTOPIAN_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_OVERCROWDED_CITIES
         HasBuildingsThenStop BUILDING_BUILD_LIST_OVERCROWDED_CITIES
         Advice BUILD_GROWTH_ADVICE
-        MinOvercrowding 5
+        MinNumUnits 2
+        MinTransporters 2
+        MinOvercrowding 7
     }
 
     BuildListSequenceElement {
@@ -3490,6 +3518,8 @@ STRATEGY_ECOTOPIAN_DEFAULT {
         HasBuildingsThenStop BUILDING_BUILD_LIST_DIRTY_CITIES
         MinPollution 100
         AllCities
+        MinNumUnits 2
+        MinTransporters 2
         Advice BUILD_GROWTH_ADVICE
     }
 
@@ -4064,6 +4094,8 @@ STRATEGY_DIPLOMATIC_DEFAULT {
         Priority 12000
         BuildListSequence BUILD_LIST_SEQUENCE_CITIES_AT_MAX_SIZE
         HasBuildingsThenStop BUILDING_BUILD_LIST_MAXIUM_SIZED_CITIES
+        MinNumUnits 2
+        MinTransporters 2
         Advice BUILD_GROWTH_ADVICE
         BeforeMaxCitySize 2
     }
@@ -4073,7 +4105,9 @@ STRATEGY_DIPLOMATIC_DEFAULT {
         BuildListSequence BUILD_LIST_SEQUENCE_OVERCROWDED_CITIES
         HasBuildingsThenStop BUILDING_BUILD_LIST_OVERCROWDED_CITIES
         Advice BUILD_GROWTH_ADVICE
-        MinOvercrowding 5
+        MinNumUnits 2
+        MinTransporters 2
+        MinOvercrowding 7
     }
 
     BuildListSequenceElement {
@@ -4082,6 +4116,8 @@ STRATEGY_DIPLOMATIC_DEFAULT {
         HasBuildingsThenStop BUILDING_BUILD_LIST_DIRTY_CITIES
         MinPollution 300
         AllCities
+        MinNumUnits 2
+        MinTransporters 2
         Advice BUILD_GROWTH_ADVICE
     }
 

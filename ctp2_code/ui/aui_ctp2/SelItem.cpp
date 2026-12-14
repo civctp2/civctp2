@@ -317,6 +317,8 @@ void SelectedItem::Init()
 	m_ignoreCitySelect          = false;  // completely unused now #01
 	m_isDragging                = false;
 	m_gotClick                  = false;
+	m_rightDrag                 = RIGHT_DRAG_NONE;
+	m_rightDragReleasedFrames   = 0;
 
 	SetupClickFunctions();
 
@@ -478,7 +480,7 @@ void SelectedItem::NextItem()
 	}
 }
 
-void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit)
+void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool executeOrders)
 {
 	PLAYER_INDEX player = GetVisiblePlayer();
 	Player *p = g_player[player];
@@ -620,7 +622,8 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit)
 						g_director->AddCenterMap(pos);
 					}
 				}
-				if(selectArmy.NumOrders() > 0)
+				// Loading selects an army without advancing its saved orders.
+				if(executeOrders && selectArmy.NumOrders() > 0)
 				{
 //					g_director->IncrementPendingGameActions();
 					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
@@ -945,11 +948,6 @@ void SelectedItem::RemovePlayer(PLAYER_INDEX p)
 	Assert(PLAYER_INDEX_0 <= p);
 	Assert(p < k_MAX_PLAYERS);
 
-	if(m_current_player == p)
-	{
-		NextPlayer();
-	}
-
 	for(sint32 i=0; i<k_MAX_PLAYERS; i++)
 	{
 		if(m_next_player[i] == p )
@@ -961,6 +959,15 @@ void SelectedItem::RemovePlayer(PLAYER_INDEX p)
 				g_keypress_stop_player = m_next_player[i];
 			}
 			m_next_player[p] = PLAYER_INDEX_INVALID;
+
+			if(m_current_player == p)
+			{
+				// A player out of the game in its own turn (its turn is ending):
+				// the player before it becomes the current one, so that the next
+				// NextPlayer() goes on with the player after it. Going to that
+				// player right away made it lose its turn.
+				SetCurPlayer(PLAYER_INDEX(i));
+			}
 			break;
 		}
 	}
@@ -1269,6 +1276,7 @@ void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
 void SelectedItem::SetSelectGood(const MapPoint &pos)
 {
 	PLAYER_INDEX o = GetVisiblePlayer();
+	if (o < 0 || o >= k_MAX_PLAYERS || !g_player[o] || !g_player[o]->IsExplored(pos)) return;
 
 	Assert(g_theWorld->IsGood(pos));
 
@@ -1704,11 +1712,11 @@ void SelectedItem::AddWaypoint(const MapPoint &pos)
 	m_waypoints.Insert(pos);
 }
 
-void SelectedItem::SetDrawablePathDest(MapPoint &dest)
+void SelectedItem::SetDrawablePathDest(MapPoint &dest, bool force)
 {
 	if (!g_theUnitAstar) return;
 
-	if(!ShouldDrawPath())
+	if(!force && !ShouldDrawPath())
 	{
 		m_cur_mouse_tile = dest;
 		m_is_pathing = false;
@@ -2986,6 +2994,9 @@ void SelectedItem::ArmyMovedCallback(Army &a)
 bool SelectedItem::ShouldDrawPath()
 {
 	Assert(g_controlPanel != NULL);
+	if(m_rightDrag == RIGHT_DRAG_ACTIVE)
+		return true;
+
 	if(( g_theProfileDB->IsUseCTP2Mode()
 	&&   g_controlPanel->GetTargetingMode() != CP_TARGETING_MODE_ORDER_PENDING)
 	&& (!IsLocalCity()

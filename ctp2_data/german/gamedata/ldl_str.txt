@@ -329,6 +329,8 @@ str_ldl_Music_Off				"Musik aus"
 str_ldl_Music_On				"Musik ein"
 str_ldl_Show_City_Inflence_Off			"Stadteinfluss ausblenden"
 str_ldl_Show_City_Inflence_On			"Stadteinfluss einblenden"
+str_ldl_ShowMapEdge_Off			"Kartenrand aus"
+str_ldl_ShowMapEdge_On			"Kartenrand ein"
 str_ldl_Auto_Tab_Select_Off			"AutoRegister aus"
 str_ldl_Auto_Tab_Select_On			"AutoRegister ein"
 
@@ -664,9 +666,9 @@ str_ldl_Cities					"Städte"
 str_ldl_CITIES_COLON				"Städte:"
 str_ldl_City					"Stadt"
 str_ldl_City_Bonus_COLON			"Stadtbonus:"
-str_ldl_City_Air_Attack_Bonus_COLON		"City Air Attack:"
-str_ldl_City_Land_Attack_Bonus_COLON		"City Land Attack:"
-str_ldl_City_Sea_Attack_Bonus_COLON		"City Sea Attack:"
+str_ldl_City_Air_Attack_Bonus_COLON		"Stadt-Luftangriff:"
+str_ldl_City_Land_Attack_Bonus_COLON		"Stadt-Landangriff:"
+str_ldl_City_Sea_Attack_Bonus_COLON		"Stadt-Seeangriff:"
 str_ldl_City_Builder				"Stadterbauer"
 str_ldl_CITY_ESPIONAGE				"Stadtspionage"
 str_ldl_CITY_GOLD				"Gold"
@@ -1063,7 +1065,6 @@ str_ldl_SAVE_AS_TEMPLATE			"Als Vorlage speichern"
 str_ldl_Save_COLON				"Speich.:"
 str_ldl_SAVE_GAME				"Spiel speichern"
 str_ldl_SAVE_MAP				"Karte speichern"
-str_ldl_SAVE_SCENARIO				"Szenario speichern"
 str_ldl_Saved_Games				"Gespeicherte Spiele"
 str_ldl_Saved_Maps				"Gespeicherte Karten"
 str_ldl_Saved_Profiles_COLON			"Gespeicherte Profile:"
@@ -2423,8 +2424,8 @@ str_ldl_TradeSellingToCity			"Empfänger"
 str_ldl_CaravansAvailable			"Karawanen:"
 str_ldl_CaravansInUse				"Im Einsatz:"
 str_ldl_TotalTradeProfit			"Einnahmen:"
-str_ldl_TotalPiracyLoss				"Expected Piracy Loss:"
-str_ldl_TotalTransitProfit			"Total Transit Profit:"
+str_ldl_TotalPiracyLoss				"Erwarteter Verlust durch Piraterie:"
+str_ldl_TotalTransitProfit			"Gesamter Transitgewinn:"
 str_ldl_TotalTradeRoutes			"Handelswege:"
 
 str_ldl_TradeTitle				"H A N D E L S M A N A G E R"
@@ -2792,6 +2793,7 @@ str_ldl_DipDetails_Priveledged			"*Geheiminformationen*"
 str_ldl_DipDetails_EmpireSize			"Nationsgröße: {player[0].cities}"
 str_ldl_DipDetails_Population			"Bevölkerung: %i"
 str_ldl_DipDetails_Pollution			"Verschmutzung: %i"
+str_ldl_DipAgreementTurnsLeft			"(noch %i Runden)"
 str_ldl_DipDetails_Capital			"Hauptstadt: {player[0].capital}"
 str_ldl_DipDetails_LargestCity			"Größte Stadt: {player[0].largestcity}"
 str_ldl_DipDetails_GovType			"Regierungsform: {player[0].govttype}"
@@ -3084,6 +3086,12 @@ str_profile_UseAttackMessages                   "<OBS>"
 str_profile_MoveHoldTime                        "<OBS>"
 str_profile_BattleSpeed                         "Kampfgeschw. in Kampfansicht"
 str_profile_ScrollDelay                         "Maus-Verzögerung (0,10 Sek.)"
+str_profile_EdgeScroll                          "Bildschirmrand scrollt Karte"
+str_profile_WASDScroll                          "W/A/S/D-Tasten scrollen Karte"  # Replaces their keymap functions without Shift
+str_profile_DragScroll                          "Mittlere Maustaste zieht Karte"
+str_profile_WheelZoom                           "Mausrad zoomt Karte"
+str_profile_RightClickMove                      "Rechtsklick bewegt ausgewählte Armee"
+str_profile_MapFullResolution                   "Karte in voller Bildschirmauflösung zeichnen"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "Autom. Umschaltung Bedienfeldregister"
 str_profile_AutoRenameCities                    "Stadtbenennung bei Ansiedelung ein"
 str_profile_AutoOpenCityWindow                  "Baumanager bei Stadtgründung ein"
@@ -3106,20 +3114,20 @@ str_profile_CivFlags                            "Zivilisationseinheitenflaggen e
 str_profile_NoAIProductionDeficit               "KI hat kein Produktionsdefizit"
 str_profile_NoAIGoldDeficit                     "KI-Städte machen keine Schulden"               # AI cities don't go negative in gold
 str_profile_AICityDefenderBonus                 "KI Stadt-Verteigingungsbonus"                  # AI population adds to city defenses
-str_profile_BarbarianCities                     "Entrenched Barbarians settle cities"           # Entrenched barbarians create a city
-str_profile_SectarianHappiness                  "Conflicting citystyle unhappiness"             # Conflicting religious, citystyles and city govts cause unhappiness
-str_profile_RevoltCasualties                    "Revolting Cities lose Population"              # Revolting city loses 1/3 of population
-str_profile_RevoltInsurgents                    "Revolting cities create barbarians"            # Revolting city creates barbarians
-str_profile_BarbarianCamps                      "Entrenched Barbarians create Tile Imps"        # Entrenched barbarians create an imp
-str_profile_BarbarianSpawnsBarbarian            "Entrenched Barbarians spawn Barbarians"        # Entrenched barbs create more barbs
+str_profile_BarbarianCities                     "Verschanzte Barbaren gründen Städte"           # Entrenched barbarians create a city
+str_profile_SectarianHappiness                  "Unzufriedenheit durch fremden Stadtstil"             # Conflicting religious, citystyles and city govts cause unhappiness
+str_profile_RevoltCasualties                    "Revoltierende Städte verlieren Bevölkerung"              # Revolting city loses 1/3 of population
+str_profile_RevoltInsurgents                    "Revoltierende Städte bringen Barbaren hervor"            # Revolting city creates barbarians
+str_profile_BarbarianCamps                      "Verschanzte Barbaren bauen Geländeausbauten"        # Entrenched barbarians create an imp
+str_profile_BarbarianSpawnsBarbarian            "Verschanzte Barbaren bringen Barbaren hervor"        # Entrenched barbs create more barbs
 str_profile_AINoSinking                         "KI Schiffen sinken nicht"                      # AI ships don't sink
 str_profile_AINoCityLimit                       "KI ohne Stadtlimit"                            # AI not affected by city limit
-str_profile_GoldPerUnitSupport                  "1 Gold Per Unit Cost"                          # All pay thins int times unit support calculation
-str_profile_GoldPerCity                         "2 Gold Per City x City Limit"                  # Everyone pays gold amount per city
+str_profile_GoldPerUnitSupport                  "1 Gold Unterhalt pro Einheit"                          # All pay thins int times unit support calculation
+str_profile_GoldPerCity                         "2 Gold pro Stadt x Städtelimit"                  # Everyone pays gold amount per city
 str_profile_AINoShieldHunger                    "AI doesn't pay Shield Hunger"                  # AI doesn't pay shield hunger (gets lots of units)
 str_profile_AINoGoldHunger                      "AI doesn't pay Unit Gold"                      # AI doesnt pay unit gold hunger
-str_profile_AIFreeUpgrade                       "AI Free Upgrades"                              # AI doesn't pay goldfor upgrades
-str_profile_AIMilitiaUnit                       "AI Free Militia Unit"                          # If city is empty at turn start AI gets cheapest unit
+str_profile_AIFreeUpgrade                       "KI: kostenlose Aufwertungen"                              # AI doesn't pay goldfor upgrades
+str_profile_AIMilitiaUnit                       "KI: kostenlose Miliz"                          # If city is empty at turn start AI gets cheapest unit
 str_profile_OneCityChallenge                    "Eine-Stadt-Herausforderung"                    # One city challenge
 str_profile_CityCaptureOptions                  "Stadteroberungsoptionen"                       # Captured city options
 str_profile_DebugCityAstar                      "Straßenbaupfad debuggen"
@@ -3158,6 +3166,8 @@ str_ldl_Windowed_Mode_Off			"Spiele im Vollbildmodus"
 str_ldl_Windowed_Mode_On			"Spiele im Festermodus"
 str_ldl_Run_In_Background_Off		"Spiel stoppt im Hintergrund"
 str_ldl_Run_In_Background_On		"Spiel läuft im Hintergrund"
+str_ldl_Play_Intro_Movie_Off		"Introfilm aus"
+str_ldl_Play_Intro_Movie_On		"Introfilm ein"
 
 str_tbl_ldl_AlienLife_Off				"Siegt ohne Gaia-Controller"
 str_tbl_ldl_AlienLife_On				"Siegt mit dem Gaia-Controller"

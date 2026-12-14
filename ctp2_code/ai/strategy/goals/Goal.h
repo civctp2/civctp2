@@ -111,6 +111,7 @@ public:
 
     void Rollback_Agent(Agent_ptr agent_ptr);
     void Rollback_Emptied_Transporters();
+    void Remove_Dead_Agents();
 
     bool Is_Execute_Incrementally() const;
 
@@ -153,6 +154,14 @@ public:
     Utility Get_Matching_Value() const;
     void    Set_Matching_Value(Utility combinedUtility);
     Utility Mark_For_Garrison(Plan_List & matches);
+    // Dumps projected/needed/current-attacking strength plus the target's
+    // own pos/enemy-grid/allied-grid strength - factored out of
+    // Mark_For_Garrison so the same breakdown can be logged from any other
+    // call site (e.g. right where Needs_Transporter() is actually checked)
+    // instead of only at Mark_For_Garrison's own projected_strength walk,
+    // which skips every Get_Needs_Cargo() match and so never reflects
+    // transport capacity/need at all.
+    void Log_Strength_Debug_Info(const Squad_Strength & projected_strength) const;
     const char* GetTargetName() const { return GetTargetName(Get_Target_Pos()); }
     static const char* GetTargetName(const MapPoint & pos);
 
@@ -195,6 +204,90 @@ public:
 
     void Set_Sub_Task(const SUB_TASK_TYPE & sub_task);
 
+    // True when at least one non-dead committed agent still has
+    // Get_Can_Be_Executed() set - i.e. there is genuinely still
+    // something this goal could move or group this pass, as opposed to
+    // merely still being mid-rally (Get_Sub_Task() == SUB_TASK_RALLY)
+    // with nobody actually able to act (e.g. every committed agent
+    // garrison-needed). Set_Can_Be_Executed(false) is only ever cleared
+    // again by Scheduler::Reset_Agent_Execution, once per outer
+    // GEV_ProcessMatches cycle - so within one cycle's chain, the set of
+    // agents this can see true for only shrinks, never grows, which is
+    // what makes retrying a still-rallying goal without advancing the
+    // scheduler's own iterator safe to terminate.
+    bool Has_Executable_Agent() const;
+
+    // True once RallyTroops() has made at least one genuine attempt
+    // for the goal's *current* set of committed agents (GetRallyAgent()
+    // found someone to work with - not just "the function was called").
+    // Reset to false by Rollback_All_Agents(), so a full wipe-and-
+    // recommit always starts this honestly at false again. Replaces the
+    // old per-agent Num() > 1 || HasCargo() test (Compute_Matching_Value's
+    // BAD_UTILITY exemption, Commited_Agents_Need_Orders) - that tested a
+    // static property of the army that can already be true the moment
+    // it's first committed, with no connection to whether *this* goal's
+    // own rallying ever did anything.
+    bool Get_Rally_Attempted() const { return m_rally_attempted; }
+
+    // True when at least one non-dead committed agent (other than the
+    // current rally anchor, GetRallyAgent() - its own job is to wait or
+    // go straight to the goal, never to move toward the rally point
+    // itself, so it's excluded the same way RallyTroops' own loop
+    // excludes it) is not yet at its own Agent::Get_Target_Pos() and
+    // still has movement points left - i.e. there is genuinely still
+    // something this goal could move this pass. Get_Target_Pos() is
+    // per-agent (set by PerformOrderHere/WaitHere/etc. to the real,
+    // reachable endpoint of whatever order was last given - not a
+    // single goal-level rally point, since the rally point itself can
+    // shift mid-pass as overflow agents split off toward their own new
+    // target) rather than Get_Can_Be_Executed() - that flag only means
+    // "already given a decision this pass", which doesn't reset at
+    // sub-task boundaries and isn't meant to answer this question (see
+    // scheduler_process_cycles_replacement_idea memory).
+    bool Has_Agent_Still_Rallying() const;
+
+    // Same idea as Has_Agent_Still_Rallying(), for the transport/cargo
+    // rendezvous - true when at least one non-dead committed agent with
+    // a non-empty army is not yet at its own Agent::Get_Target_Pos() and
+    // still has movement points left. Unlike rallying there's no anchor
+    // to exclude: both the transport and its cargo are genuine
+    // participants converging on their own target. Per-agent
+    // Get_Target_Pos() rather than a single goal-level rendezvous point
+    // also correctly handles a cargo unit that can't yet occupy a water
+    // rendezvous tile until the transport is actually there - its
+    // Get_Target_Pos() tracks the real reachable endpoint of its last
+    // order (e.g. the coast), not the final boarding tile, so it reads
+    // as "arrived" once it's as close as it can currently get, instead
+    // of looping forever waiting for an unreachable exact match. The
+    // Num() == 0 check covers a just-boarded cargo agent whose own army
+    // emptied out but may not show Get_Is_Dead() yet this same instant.
+    bool Has_Agent_Still_Boarding() const;
+
+    // True once, for the one Execute_Task() call in which LoadTransporters()
+    // boarded the last unit onto a transport that is now completely full.
+    // Reset to false at the top of every Execute_Task() call, so it only
+    // ever reflects what happened during the single most recent call, not
+    // some earlier one. Has_Agent_Still_Boarding() alone can't drive the
+    // retry this needs - it goes false the instant the transport reaches
+    // its own rendezvous tile, which is exactly the moment this flag needs
+    // to force one more look: the normal per-agent loop hasn't necessarily
+    // had its own chance yet to dispatch the now-full transport toward the
+    // goal this same pass. See transport_departure_one_turn_late memory.
+    bool Get_Transport_Just_Filled() const { return m_transport_just_filled; }
+
+    // Same idiom as Get_Transport_Just_Filled() - true once, for the one
+    // Execute_Task() call in which RallyTroops() gave a non-anchor agent
+    // a fresh move order straight into the rally point. Reset to false
+    // at the top of every Execute_Task() call. Has_Agent_Still_Rallying()
+    // alone can't drive the retry this needs - it goes false the moment
+    // this agent is given a successful order (Get_Can_Be_Executed()
+    // cleared), even though the order hasn't actually executed yet; by
+    // the time it does (moments later, same turn), nothing is watching
+    // this goal any more. Forcing one more retry lets GroupTroops() (at
+    // RallyTroops()'s own top) see the now-arrived agent and merge it
+    // with whoever else is waiting at the rally point, same turn instead
+    // of next. See rally_unnecessary_delay memory.
+    bool Get_Group_Retry_Needed() const { return m_group_retry_needed; }
 
     const Unit & Get_Target_City() const;
 
@@ -245,6 +338,14 @@ private:
 
     bool RallyComplete() const;
 
+    // True if agent_ptr is already at or next to its own target and
+    // carries enough of the goal's strength on its own (more than 2/3 of
+    // a full stack, or more than the goal's currently tracked unit count)
+    // that it doesn't need to wait for the rest of the goal's agents to
+    // group up with it first. Shared by Execute_Task()'s
+    // hastogowithoutgrouping check and RallyTroops()'s own abort check.
+    bool CanGoWithoutGrouping(const Agent_ptr & agent_ptr) const;
+
     MapPoint MoveToTarget(Agent_ptr rallyAgent);
     MapPoint MoveOutOfCity(Agent_ptr rallyAgent);
     MapPoint MoveTransportOutOfCity(Agent_ptr transport, Agent_ptr cargo);
@@ -252,6 +353,18 @@ private:
     Agent_ptr GetRallyAgent() const;
     MapPoint GetFreeNeighborPos(MapPoint pos) const;
     bool RallyTroops();
+
+    // What RallyTroops() does whenever GotoGoalTaskSolution() fails for
+    // one of its agents - lose that agent from this attempt (adjusting
+    // strength to match) and decide whether the rally can still
+    // genuinely succeed without it. Shared by both of RallyTroops()'s
+    // own GotoGoalTaskSolution call sites so a failure can never again
+    // be silently discarded by one of them while the other handles it
+    // properly - see gototaskgoal_endless_dialog_loop/transporter-load
+    // memory. Returns false if the whole rally must now fail
+    // (RallyTroops() itself should return false then); true to keep
+    // going (continue the per-agent loop).
+    bool Handle_Rally_Agent_Move_Failure(const Agent_ptr & agent_ptr, Squad_Strength & strength);
     void GroupTroops();
     uint32 GetMovementType() const;
 
@@ -286,6 +399,9 @@ private:
     GOAL_TYPE                         m_goal_type;
     sint8                             m_playerId;
     bool                              m_needs_sorting;
+    bool                              m_rally_attempted;
+    bool                              m_transport_just_filled;
+    bool                              m_group_retry_needed;
 
 #if 0
 public:

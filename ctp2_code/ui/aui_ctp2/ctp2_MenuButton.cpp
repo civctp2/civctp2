@@ -31,6 +31,12 @@ ctp2_MenuButton::ctp2_MenuButton(AUI_ERRCODE *retval,
 	Assert( AUI_SUCCESS(*retval) );
 }
 
+void ctp2_MenuButton::Release()
+{
+	GetAttributes().Reset(ControlAttribute::Down | ControlAttribute::Active);
+	ShouldDraw(TRUE);
+}
+
 ctp2_MenuButton::~ctp2_MenuButton()
 {
 	delete m_menu;

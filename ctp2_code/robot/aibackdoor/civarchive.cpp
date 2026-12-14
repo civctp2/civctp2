@@ -94,13 +94,13 @@ CivArchive::CivArchive(size_t ulSize)
 
 CivArchive::~CivArchive()
 {
-	delete m_pbBaseMemory;
+	delete [] m_pbBaseMemory;
 	m_pbBaseMemory = NULL;
 }
 
 void CivArchive::SetSize(size_t ulSize)
 {
-	delete m_pbBaseMemory ;
+	delete [] m_pbBaseMemory ;
 	m_pbBaseMemory = NULL;
 
 	Assert(0<ulSize);
@@ -142,7 +142,7 @@ void CivArchive::DoubleExpand(size_t ulAmount)
 	memcpy(pbData, m_pbBaseMemory, m_ulLength);
 	m_pbInsert = pbData + (m_pbInsert - m_pbBaseMemory);
 	m_ulAllocated = ulSize;
-	delete m_pbBaseMemory;
+	delete [] m_pbBaseMemory;
 	m_pbBaseMemory = pbData;
 }
 
@@ -153,6 +153,7 @@ TypeCheck(TYPE_CHECK_ARRAY);
 #endif // ARCHIVE_TYPE_CHECK
 
 	Assert(m_bIsStoring);
+	if (ulLen == 0) return; // Empty arrays may have a null data pointer.
 
 	if ((m_ulLength + ulLen) >= m_ulAllocated)
 		DoubleExpand(ulLen);
@@ -179,6 +180,7 @@ void CivArchive::Load(uint8 *pbData, size_t ulLen)
 		exit(0);
 	}
 #endif
+	if (ulLen == 0) return;
 	Assert(pbData);
 	memcpy(pbData, m_pbInsert, ulLen) ;
 	m_pbInsert += ulLen ;

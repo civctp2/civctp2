@@ -2377,7 +2377,7 @@ AUSTRALIAN_CITY_49		"Jayapura"
 AUSTRALIAN_CITY_50		"Derby"
 
 
-MEXICO				"Mejicanos"
+MEXICAN				"Mejicanos"
 
 MEXICAN_LEADERM_NAME		"Zapata"
 MEXICAN_LEADERF_NAME		"Juana Inés de la Cruz"

@@ -1,0 +1,160 @@
+// Player 1, the former human player, loses its last city: it is out of the
+// game, and the AI benchmark goes on with the other players.
+//
+// In a normal game this is the human player's defeat (the defeat movie and
+// window). In the AI benchmark and the scenario tests nobody watches player
+// 1: the game must neither crash nor stop, the other players play on, and
+// the benchmark log says that player 1 is out.
+//
+// Setup: player 1 gets an empty city of 3 pop where its settlers stand; its
+// units are removed, so the city is all it has. Player 2 (at war with it)
+// gets a city and a Marine next to player 1's city. In player 2's move
+// phase the Marine walks into the city: the city must become player 2's,
+// player 1 must be out of the game, and the game must go on for two more
+// rounds.
+// Both players are human (DetachRobot): nothing else moves. Orders are given
+// in player 2's move phase (StartMovePhase), when they are carried out.
+
+int_t P;                // the attacker
+int_t E;                // the defender: player 1
+location_t CITY_TILE;   // player 1's city
+unit_t WALKER;          // player 2's Marine next to it
+int_t ORDER;            // 1: walk into the city in player 2's next move phase
+int_t STAGE;            // what the next TestTurn does
+int_t LAST_ROUND;       // the last TestTurn's round
+
+int_f OwnerAt(location_t loc)
+{
+	city_t c;
+
+	if (GetCityByLocation(loc, c)) {
+		return c.owner;
+	}
+	return -1;
+}
+
+// 1 if the unit is valid and next to loc on land
+int_f NextTo(unit_t u, location_t loc)
+{
+	int_t d;
+	location_t n;
+	location_t at;
+
+	if (!u.valid) {
+		return 0;
+	}
+	at = u.location;
+	for (d = 0; d < 8; d = d + 1) {
+		GetNeighbor(loc, d, n);
+		if (n.x == at.x && n.y == at.y && !IsWater(n)) {
+			return 1;
+		}
+	}
+	return 0;
+}
+
+// Removes all units of the player; returns how many are left
+int_f KillAllUnits(int_t who)
+{
+	int_t i;
+	int_t n;
+	unit_t u;
+
+	player[0] = who;
+	n = player[0].units;
+	for (i = n - 1; i >= 0; i = i - 1) {
+		GetUnitByIndex(who, i, u);
+		if (u.valid) {
+			KillUnit(u);
+		}
+	}
+	player[0] = who;
+	return player[0].units;
+}
+
+HandleEvent(StartMovePhase) 'ScenTestPlayer1Orders' post {
+	army_t a;
+	int_t who;
+
+	who = player[0];         // the player whose move phase starts
+	if (who == P && ORDER == 1) {
+		GetArmyFromUnit(WALKER, a);
+		Event:MovePathOrder(a, CITY_TILE);
+	}
+	if (who == P) {
+		ORDER = 0;
+	}
+}
+
+void_f TestSetup()
+{
+	unit_t u;
+	location_t loc;
+	city_t c;
+	city_t own;
+
+	P = 2;
+	E = 1;
+	ORDER = 0;
+	STAGE = 1;
+	LAST_ROUND = 0;
+	DetachRobot(P);
+	DetachRobot(E);
+	Event:ContactMade(P, E);
+	Event:ContactMade(E, P);
+	AddGold(P, 1000);
+	AddGold(E, 1000);
+
+	GetUnitByIndex(E, 0, u);
+	loc = u.location;
+	if (CreateCity(E, loc, 0, c)) {
+		AddPops(c, 2);
+		CITY_TILE = c.location;
+		CreateUnit(P, UnitDB(UNIT_MARINE), CITY_TILE, 1, WALKER);
+	}
+	TestCheck(NextTo(WALKER, CITY_TILE), "setup: a city of player %d at %d,%d with a Marine of player %d next to it",
+	          E, CITY_TILE.x, CITY_TILE.y, P);
+	TestCheck(KillAllUnits(E) == 0, "setup: player %d has no units", E);
+	TestCheck(PlayerCityCount(E) == 1, "setup: player %d has one city", E);
+	GetUnitByIndex(P, 0, u);
+	loc = u.location;
+	TestCheck(CreateCity(P, loc, 0, own), "setup: player %d has a city", P);
+	if (!NextTo(WALKER, CITY_TILE)) {
+		TestFinish();
+	}
+}
+
+void_f TestTurn(int_t round)
+{
+	city_t c;
+
+	TestLog("round %d: stage %d, city owner %d, player %d alive %d, cities %d",
+	        round, STAGE, OwnerAt(CITY_TILE), E, IsPlayerAlive(E), PlayerCityCount(E));
+	TestCheck(round == LAST_ROUND + 1, "TestTurn comes once per round (round %d after %d)", round, LAST_ROUND);
+	LAST_ROUND = round;
+
+	if (STAGE == 1) {
+		DeclareWar(P, E);
+		STAGE = 2;
+	} elseif (STAGE == 2) {
+		TestCheck(AtWarWith(P, E), "setup: players %d and %d are at war", P, E);
+		GetCityByLocation(CITY_TILE, c);
+		TestCheck(OwnerAt(CITY_TILE) == E && c.population >= 3 && GetUnitsAtLocation(CITY_TILE) == 0,
+		          "setup: player %d's only city is empty and has %d pop", E, c.population);
+		ORDER = 1;
+		STAGE = 3;
+	} elseif (STAGE == 3) {
+		TestCheck(OwnerAt(CITY_TILE) == P, "the Marine captures player %d's last city (owner %d)", E, OwnerAt(CITY_TILE));
+		TestCheck(!IsPlayerAlive(E), "player %d is out of the game", E);
+		// SLIC functions given a player out of the game: AtWarWith crashed the game
+		TestCheck(!AtWarWith(E, P) && !AtWarWith(P, E), "a player out of the game is at war with nobody (AtWarWith)");
+		STAGE = 4;
+	} elseif (STAGE == 4) {
+		TestCheck(IsPlayerAlive(P) && PlayerCityCount(P) == 2,
+		          "the game goes on: player %d has %d cities", P, PlayerCityCount(P));
+		STAGE = 5;
+	} elseif (STAGE == 5) {
+		TestCheck(1, "the game goes on another round");
+		TestFinish();
+	}
+}

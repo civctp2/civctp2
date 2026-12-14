@@ -128,6 +128,7 @@ IntelligenceListItem:CTP2_LIST_ITEM {
 	}
 	Treaties:INTEL_COLUMN {
 		int widthpix 110 #212
+		string tipwindow "--"
 	}
 	
 }

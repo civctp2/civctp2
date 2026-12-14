@@ -314,6 +314,7 @@ typedef struct {
 /* Bits of commInitReq_t.flags */
 #define comm_INIT_FLAGS_RESUME		0x01		/* modem connection already estab. */
 #define comm_INIT_FLAGS_TEST		0x02		/* perform loopback test on init if not resuming */
+#define comm_INIT_FLAGS_LAN		0x08		/* use the LAN transport */
 #define comm_INIT_FLAGS_CONN_ADDR	0x04		/* dialing_method is a pointer to a NULL terminated list of addresses */
 												/* kludge ... this is used by DPIO */
 

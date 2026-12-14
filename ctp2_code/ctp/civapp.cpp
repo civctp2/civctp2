@@ -95,6 +95,8 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "TerrImproveData.h"
+#include "TerrImprove.h"
 #include "civapp.h"
 
 #include "AdvanceBranchRecord.h"
@@ -251,6 +253,7 @@
 #include "StrategyRecord.h"
 #include "StrDB.h"
 #include <string>                       // std::string
+#include <vector>                       // std::vector
 #include "thronedb.h"                   // g_theThroneDB
 #include "TerrainImprovementRecord.h"
 #include "TerrainRecord.h"
@@ -379,6 +382,8 @@ extern MBCHAR g_diplomacy_threat_filename[_MAX_PATH];
 ProjectFile *g_GreatLibPF = NULL;
 ProjectFile *g_ImageMapPF = NULL;
 ProjectFile *g_SoundPF = NULL;
+/// Image packs replaced by InitializeImageMaps, kept mapped for cached images
+static std::vector<ProjectFile *> s_RetiredImageMaps;
 
 sint32 g_logCrashes = 1;
 
@@ -591,7 +596,11 @@ void CivApp::InitializeAppUI(void)
 	NETFunc::s_GameType	= GAMEID;				// CTP2 game id for Anet
 	NETFunc::s_DllPath	= "dll" FILE_SEP "net";	// Anet DLLs are in dll\net (relative to executable)
 
-	if (g_useIntroMovie && !g_no_shell)
+	// The intro plays unless the command line says nointromovie or the
+	// PlayIntroMovie profile option (Graphics options screen) is off. The
+	// profile is loaded in CivPaths_InitCivPaths, before this is called.
+	if (g_useIntroMovie && !g_no_shell
+	    && (!g_theProfileDB || g_theProfileDB->IsPlayIntroMovie()))
 	{
 		intromoviewin_Initialize();
 		intromoviewin_DisplayIntroMovie();
@@ -1260,6 +1269,9 @@ sint32 CivApp::InitializeApp(HINSTANCE hInstance, int iCmdShow)
 #if defined(_DEBUG) || defined(DEBUG)
 	flags |= SDL_INIT_NOPARACHUTE;
 #endif// _DEBUG || DEBUG
+	// SDL keeps the desktop from blanking or idling by default, so an open
+	// game left alone counted as someone at the desk. Play is input anyway.
+	SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
 	int rc = SDL_Init(flags);
 	if (rc != 0)
 	{
@@ -1445,6 +1457,11 @@ void CivApp::CleanupAppUI(void)
 
 	allocated::clear(g_GreatLibPF);
 	allocated::clear(g_ImageMapPF);
+	for (size_t i = 0; i < s_RetiredImageMaps.size(); ++i)
+	{
+		delete s_RetiredImageMaps[i];
+	}
+	s_RetiredImageMaps.clear();
 	allocated::clear(g_SoundPF);
 }
 
@@ -1809,6 +1826,25 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 
 	g_theProgressWindow->StartCountingTo( 690 );
 
+	// Older autosaves can precede completion events queued at the end of the build phase.
+	if (archive && !g_network.IsClient())
+	{
+		for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+		{
+			if (!g_player[player])
+				continue;
+			DynamicArray<TerrainImprovement> *improvements = g_player[player]->GetAllTileimpsList();
+			for (sint32 i = 0; i < improvements->Num(); ++i)
+			{
+				TerrainImprovement improvement = improvements->Access(i);
+				if (improvement.IsValid() && improvement.GetData()->IsBuilding() &&
+				    improvement.GetData()->GetCompletion() <= 0)
+					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ImprovementComplete,
+					                       GEA_Improvement, improvement, GEA_End);
+			}
+		}
+	}
+
 	m_gameLoaded = TRUE;
 	g_gevManager->Resume();
 	g_gevManager->Process();
@@ -1874,19 +1910,32 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 
 	g_theProgressWindow->StartCountingTo( 760 );
 
-	if (archive && g_turn->IsHotSeat())
+	if (g_turn->IsHotSeat())
 	{
-		// Indicate the resuming player when loading a saved hotseat game
+		// Let the first or resuming player reveal the interface with Ready.
+		if (!archive)
+		{
+			radarwindow_Hide();
+		}
 		g_turn->SendNextPlayerMessage();
 	}
 	else if (g_selected_item)
 	{
 		if (!archive)
 		{
+			const sint32 visible = g_selected_item->GetVisiblePlayer();
+			Player *player = visible >= 0 && visible < k_MAX_PLAYERS ? g_player[visible] : NULL;
+			if (player && !g_network.IsActive())
+			{
+				if (player->m_all_units->Num() > 0)
+					g_selected_item->SetSelectUnit(player->m_all_units->Access(0));
+				else if (player->m_all_cities->Num() > 0)
+					g_selected_item->SetSelectCity(player->m_all_cities->Access(0));
+			}
 			g_selected_item->Refresh();
 		}
 
-		if (g_director)
+		if (g_director && (archive || g_selected_item->GetState() != SELECT_TYPE_NONE))
 			g_director->AddCenterMap(g_selected_item->GetCurSelectPos());
 	}
 
@@ -2321,7 +2370,8 @@ void CivApp::ProcessGraphicsCallback(void)
 
 	s_inCallback = true;
 
-	g_tiledMap->RestoreMixFromMap(g_background->TheSurface());
+	g_tiledMap->CheckMapScale();
+	g_tiledMap->RestoreMixFromMap(g_tiledMap->GetMixSurface());
 	g_background->Draw();
 	g_c3ui->Process();
 
@@ -2372,7 +2422,8 @@ sint32 CivApp::ProcessUI(const uint32 target_milliseconds, uint32 &used_millisec
 			else
 			{
 				if(g_tiledMap) {
-					g_tiledMap->RestoreMixFromMap(g_background->TheSurface());
+					g_tiledMap->CheckMapScale();
+					g_tiledMap->RestoreMixFromMap(g_tiledMap->GetMixSurface());
 				}
 				if(g_background)
 					g_background->Draw();
@@ -2492,6 +2543,15 @@ sint32 CivApp::ProcessProfile(void)
 		g_soundManager->Process(target_milliseconds, used_milliseconds);
 
 	return 0;
+}
+
+bool CivApp::IsInBackground(void) const
+{
+	// The network shell services its connection through the UI idle loop.
+	if (!m_gameLoaded && g_netshell && g_netfunc && g_netfunc->Connected())
+		return false;
+
+	return m_inBackground && !g_theProfileDB->IsRunInBackground() && !g_runInBackground;
 }
 
 sint32 CivApp::Process(void)
@@ -2649,7 +2709,7 @@ sint32 CivApp::LoadSavedGame(MBCHAR const * name)
 
 	if (!g_turn->IsHotSeat())
 	{
-		g_selected_item->NextUnmovedUnit(TRUE, TRUE);
+		g_selected_item->NextUnmovedUnit(TRUE, TRUE, false);
 	}
 
 	ProgressWindow::EndProgress( g_theProgressWindow );
@@ -2769,8 +2829,15 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 	leaderName[SAVE_LEADER_NAME_SIZE] = '\0';
 	c3files_StripSpaces(leaderName);
 
+	// A guest's checkpoint must not rotate the host's autosave.
+	MBCHAR playerSuffix[16] = "";
+	if (!isQuickSave && g_network.IsActive() && player != g_network.GetPlayerIndex())
+	{
+		sprintf(playerSuffix, "-p%d", player);
+	}
+
 	MBCHAR			filename[_MAX_PATH];
-	sprintf(filename, "%s-%s", autosaveName, leaderName);
+	sprintf(filename, "%s-%s%s", autosaveName, leaderName, playerSuffix);
 
 	C3SAVEDIR       dir = (g_network.IsActive()) ? C3SAVEDIR_MP : C3SAVEDIR_GAME;
 
@@ -2809,7 +2876,7 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 			}
 
 			MBCHAR			previousFilename[_MAX_PATH];
-			sprintf(previousFilename, "%s-%s", previousAutosaveName, leaderName);
+			sprintf(previousFilename, "%s-%s%s", previousAutosaveName, leaderName, playerSuffix);
 
 			MBCHAR			previousFullpath[_MAX_PATH];
 			sprintf(previousFullpath, "%s%s%s%s%s", path, FILE_SEP, leaderName, FILE_SEP, previousFilename);
@@ -2819,7 +2886,10 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 		}
 
 		g_isScenario = FALSE;
-		GameFile().Save(fullpath, NULL);
+		SaveInfo info;
+		GameFile::GetExtendedInfoFromProfile(&info);
+		LoadSaveWindow::GetAutoSavePowerGraph(&info);
+		GameFile().Save(fullpath, &info);
 	}
 	else
 	{
@@ -3001,17 +3071,33 @@ void InitializeSoundPF()
 
 void InitializeImageMaps()
 {
-	delete g_ImageMapPF;
-	g_ImageMapPF = new ProjectFile();
+	ProjectFile * imageMaps = new ProjectFile();
 
 	if (g_c3ui->PixelFormat() == AUI_SURFACE_PIXELFORMAT_555)
 	{
-		AddSearchPacks(g_ImageMapPF, C3DIR_PATTERNS, "pat555.zfs");
-		AddSearchPacks(g_ImageMapPF, C3DIR_PICTURES, "pic555.zfs");
+		AddSearchPacks(imageMaps, C3DIR_PATTERNS, "pat555.zfs");
+		AddSearchPacks(imageMaps, C3DIR_PICTURES, "pic555.zfs");
 	}
 	else
 	{
-		AddSearchPacks(g_ImageMapPF, C3DIR_PATTERNS, "pat565.zfs");
-		AddSearchPacks(g_ImageMapPF, C3DIR_PICTURES, "pic565.zfs");
+		AddSearchPacks(imageMaps, C3DIR_PATTERNS, "pat565.zfs");
+		AddSearchPacks(imageMaps, C3DIR_PICTURES, "pic565.zfs");
 	}
+
+	// Images and patterns loaded from the packs point into their file mappings
+	// (TargaImageFormat::LoadRIM), and the resource cache keeps them across
+	// windows. So the old mappings must stay valid: keep the old packs when
+	// nothing changed (no scenario packs), else keep them alive until exit.
+	// Unmapping them crashed scenario loads in the progress window's border.
+	if (g_ImageMapPF && g_ImageMapPF->SamePaths(*imageMaps))
+	{
+		delete imageMaps;
+		return;
+	}
+
+	if (g_ImageMapPF)
+	{
+		s_RetiredImageMaps.push_back(g_ImageMapPF);
+	}
+	g_ImageMapPF = imageMaps;
 }

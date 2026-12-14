@@ -40,7 +40,7 @@ public:
     PlayerHappiness();
 
     void CalcPeaceMovement(Player *p, DynamicArray<Army> &all_armies,
-        UnitDynamicArray &m_all_cities);
+        UnitDynamicArray &all_cities, bool advanceTurn = true);
 
     void SetWorkdayLevel (sint32 w);
     double GetWorkdayPerPerson ();

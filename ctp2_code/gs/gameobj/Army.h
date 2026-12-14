@@ -125,6 +125,7 @@ public:
 	bool IsEntrenched() const;
 	bool IsEntrenching() const;
 	bool CanEntrench();
+	bool CargoCanEntrench();
 	bool CanPatrol() const;
 	bool IsPatrolling() const;
 	void SetPatrolling(bool p);

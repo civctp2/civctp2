@@ -2205,6 +2205,24 @@ SFN_ERROR Slic_Show::Call(SlicArgList *args)
 	return SFN_ERROR_OK;
 }
 
+SFN_ERROR Slic_VerticalButtons::Call(SlicArgList *args)
+{
+	if(args->Count() > 0)
+		return SFN_ERROR_NUM_ARGS;
+	if(g_slicEngine->GetContext() && g_slicEngine->GetContext()->GetSegment())
+		g_slicEngine->GetContext()->GetSegment()->SetVerticalButtons(true);
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_UniformButtonWidth::Call(SlicArgList *args)
+{
+	if(args->Count() > 0)
+		return SFN_ERROR_NUM_ARGS;
+	if(g_slicEngine->GetContext() && g_slicEngine->GetContext()->GetSegment())
+		g_slicEngine->GetContext()->GetSegment()->SetUniformButtonWidth(true);
+	return SFN_ERROR_OK;
+}
+
 SFN_ERROR Slic_DoAutoUnload::Call(SlicArgList *args)
 {
 	if(args->Count() != 2)
@@ -3464,7 +3482,15 @@ SFN_ERROR Slic_AddPops::Call(SlicArgList *args)
 								   GEA_End);
 		}
 	} else {
-		for(i = count; i < 0; i++) {
+		// Remove pops, as the KillPop event does, down to size 1: emptying a city
+		// would destroy it (that's KillCity's job).
+		sint32 remove = -count;
+		if(remove > city.PopCount() - 1)
+			remove = city.PopCount() - 1;
+		for(i = 0; i < remove; i++) {
+			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_KillPop,
+								   GEA_City, city.m_id,
+								   GEA_End);
 		}
 	}
 
@@ -5831,6 +5857,7 @@ SFN_ERROR Slic_BlankScreen::Call(SlicArgList *args)
 			g_selected_item->SetSelectCity(g_player[g_selected_item->GetVisiblePlayer()]->m_all_cities->Access(0));
 			g_director->AddCenterMap(g_player[g_selected_item->GetVisiblePlayer()]->m_all_cities->Access(0).RetPos());
 		}
+		if (g_selected_item->GetState() != SELECT_TYPE_NONE)
 		g_director->AddCenterMap(g_selected_item->GetCurSelectPos());
 		radarwindow_Show();
 		g_controlPanel->Show();

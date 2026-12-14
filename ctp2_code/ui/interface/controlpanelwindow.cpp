@@ -1570,9 +1570,12 @@ void ControlPanelWindow::BeginOrderDelivery(OrderRecord *rec)
 	if (data==NULL)
 		return;
 
-	ORDER_TEST test=data->TestOrderHere(rec,pos);
+	sint32 range = 0;
+	rec->GetRange(range);
+	// PerformOrder acts on the army tile; ranged orders need a target click.
+	ORDER_TEST test = data->TestOrder(rec);
 
-	if ((test==ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT) && (!rec->GetTargetPretestMovePosition() && !rec->GetTargetPretestAttackPosition() && !rec->GetUnitPretest_CanTransport()))
+	if (range <= 0 && (test==ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT) && (!rec->GetTargetPretestMovePosition() && !rec->GetTargetPretestAttackPosition() && !rec->GetUnitPretest_CanTransport() && strcmp(rec->GetEventName(), "ExpelOrder") != 0))
 	{
 		if(strcmp(rec->GetEventName(),"DisbandArmyOrder")==0)
 		{
@@ -1647,11 +1650,67 @@ void ControlPanelWindow::TargetingMode()
 	}
 }
 
+bool ControlPanelWindow::IsUnloadTargeting() const
+{
+	return m_targetingMode == CP_TARGETING_MODE_ORDER_PENDING && m_currentOrder &&
+	       strcmp(m_currentOrder->GetEventName(), "UnloadOrder") == 0;
+}
+
+bool ControlPanelWindow::CanUnloadAt(const Army &army, const MapPoint &pos) const
+{
+	const MapPoint &start = army->RetPos();
+	if (!pos.IsValid() || (pos != start && !start.IsNextTo(pos)))
+		return false;
+
+	CellUnitList cargo;
+	if (!MainControlPanel::GetSelectedCargo(cargo))
+		return army.CanAtLeastOneCargoUnloadAt(pos, true);
+
+	for (sint32 i = 0; i < cargo.Num(); ++i)
+	{
+		const Unit passenger = cargo[i];
+		const Unit &transport = passenger.GetTransport();
+		if (transport.IsValid() && transport.GetArmy() == army &&
+		    transport->CanThisCargoUnloadAt(passenger, pos, true, true))
+			return true;
+	}
+	return false;
+}
+
+// A city's garrison is not part of the movement preview: the same army
+// must get the same cursor over an empty city and an unseen defending army.
+CURSORINDEX ControlPanelWindow::GetMoveCursor(const Army &army, const MapPoint &pos) const
+{
+	if (!army->CheckWasEnemyVisible(pos, true))
+		return CURSORINDEX_MOVE;
+
+	const Unit city = g_theWorld->GetCity(pos);
+	if (city.IsValid() && city.GetOwner() != army.GetOwner())
+	{
+		for (sint32 i = 0; i < army.Num(); ++i)
+		{
+			const UnitRecord *unit = army[i].GetDBRec();
+			if (unit->GetAttack() > 0 || !unit->GetCantCaptureCity())
+				return CURSORINDEX_ASSAULT;
+		}
+		return CURSORINDEX_NOMOVE;
+	}
+
+	if (army->IsOccupiedByForeigner(pos))
+	{
+		CellUnitList defenders;
+		g_theWorld->GetArmy(pos, defenders);
+		return army->CanAtLeastOneCaptureCity() || army->CanFight(defenders)
+		     ? CURSORINDEX_ASSAULT : CURSORINDEX_NOMOVE;
+	}
+	return CURSORINDEX_MOVE;
+}
+
 void ControlPanelWindow::OrderDeliveryUpdate()
 {
 	MapPoint pos;
 
-	g_tiledMap->GetMouseTilePos(pos);
+	const bool hasTarget = g_tiledMap->GetMouseTilePos(pos);
 
 	if(m_currentOrder==NULL)
 		ClearTargetingMode();
@@ -1672,6 +1731,30 @@ void ControlPanelWindow::OrderDeliveryUpdate()
 		return;
 	}
 
+	if (IsUnloadTargeting())
+	{
+		CURSORINDEX cursor = CURSORINDEX_DEFAULT;
+		if (hasTarget && !CursorOverControlPanel())
+		{
+			if (!CanUnloadAt(army, pos))
+				cursor = Order::GetInvalidCursor(m_currentOrder);
+			else
+			{
+				cursor = Order::GetCursor(m_currentOrder);
+				const PLAYER_INDEX owner = army.GetOwner();
+				if (g_player[owner]->IsVisible(pos))
+				{
+					const Unit city = g_theWorld->GetCity(pos);
+					if (city.IsValid() && city.GetOwner() != owner)
+						cursor = CURSORINDEX_ASSAULT;
+				}
+			}
+		}
+		g_cursorManager->SetCursor(cursor);
+		specialAttackWindow_DisplayData(pos, -1);
+		return;
+	}
+
 	ORDER_TEST test=army->TestOrderHere(m_currentOrder,pos);
 
 	if (test != ORDER_TEST_INVALID_TARGET &&
@@ -1679,31 +1762,7 @@ void ControlPanelWindow::OrderDeliveryUpdate()
 	{
 		if(m_currentOrder->GetTargetPretestMovePosition())
 		{
-			if(army->IsOccupiedByForeigner(pos) && army->CheckWasEnemyVisible(pos, true))
-			{
-				static CellUnitList defender;
-				defender.Clear();
-				g_theWorld->GetArmy(pos, defender);
-				if(army->CanAtLeastOneCaptureCity() || army->CanFight(defender))
-				{
-					g_cursorManager->SetCursor(CURSORINDEX_ASSAULT);
-				}
-				else
-				{
-					g_cursorManager->SetCursor(CURSORINDEX_NOMOVE);
-				}
-			}
-			else if(g_theWorld->HasCity(pos)
-			&&      g_theWorld->GetCity(pos)->GetOwner() != army->GetOwner()
-			&&      army->CanAtLeastOneCaptureCity()
-			&&      army->CheckWasEnemyVisible(pos, true)
-			){
-				g_cursorManager->SetCursor(CURSORINDEX_ASSAULT);
-			}
-			else
-			{
-				g_cursorManager->SetCursor(CURSORINDEX_MOVE);
-			}
+			g_cursorManager->SetCursor(GetMoveCursor(army, pos));
 			specialAttackWindow_DisplayData(pos, -1);
 		}
 		else
@@ -1832,7 +1891,45 @@ bool ControlPanelWindow::OrderDeliveryClick(const MapPoint &pos)
 		return false;
 	}
 
+	if (IsUnloadTargeting())
+	{
+		if (CanUnloadAt(army, pos))
+		{
+			CellUnitList cargo;
+			if (MainControlPanel::GetSelectedCargo(cargo))
+			{
+				for (sint32 i = 0; i < cargo.Num(); ++i)
+					cargo[i].SetFlag(k_UDF_TEMP_TRANSPORT_SELECT);
+			}
+			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_UnloadOrder,
+			                       GEA_Army, army.m_id, GEA_MapPoint, pos, GEA_End);
+		}
+		else
+		{
+			g_soundManager->AddGameSound(GAMESOUNDS_ILLEGAL_SPECIAL);
+		}
+		ClearTargetingMode();
+		return true;
+	}
+
 	ORDER_TEST test=army->TestOrderHere(m_currentOrder,pos);
+
+	if (strcmp(m_currentOrder->GetEventName(), "ExpelOrder") == 0 &&
+	    army->RetPos().IsNextTo(pos))
+	{
+		if (test == ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT)
+		{
+			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_ExpelOrder,
+			                       GEA_Army, army.m_id,
+			                       GEA_MapPoint, pos, GEA_End);
+		}
+		else
+		{
+			g_soundManager->AddGameSound(GAMESOUNDS_ILLEGAL_SPECIAL);
+		}
+		ClearTargetingMode();
+		return true;
+	}
 
 	if (test!=ORDER_TEST_INVALID_TARGET)
 		g_cursorManager->SetCursor(CURSORINDEX_MOVE);
@@ -1843,12 +1940,12 @@ bool ControlPanelWindow::OrderDeliveryClick(const MapPoint &pos)
 
 	if (!m_currentOrder->GetTargetPretestMovePosition() )
 	{
-		if (army->RetPos() == pos &&
-			( m_currentOrder->GetTargetPretestTerrainImprovement() ||  //emod6
-			  m_currentOrder->GetTargetPretestTradeRoute() ||
-			  m_currentOrder->GetTargetPretestAdjacentPosition() ) )
+		if (army->RetPos() == pos)
 		{
-			army->PerformOrder(m_currentOrder);
+			if (test == ORDER_TEST_OK || test == ORDER_TEST_NO_MOVEMENT)
+				army->PerformOrder(m_currentOrder);
+			else
+				g_soundManager->AddGameSound(GAMESOUNDS_ILLEGAL_SPECIAL);
 			handled = true;
 		}
 		else if(test == ORDER_TEST_INVALID_TARGET)

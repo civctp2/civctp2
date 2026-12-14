@@ -67,6 +67,7 @@ public:
 	BOOL GetCity(Unit &c) const;
 
 	bool IsParameter() const { return TRUE; }
+	sint32 GetParameterIndex() const { return m_parameterIndex; }
 };
 
 class SlicBuiltinNamedSymbol : public SlicNamedSymbol

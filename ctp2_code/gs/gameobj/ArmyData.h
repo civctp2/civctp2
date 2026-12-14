@@ -68,6 +68,7 @@ class Path;
 class ArmyData;
 class Unit;
 class Agent;
+class Goal;
 template <class T> class PointerList;
 class Order;
 enum CAUSE_REMOVE_ARMY;
@@ -117,7 +118,18 @@ private:
     MBCHAR                    *m_name;                 // Used and serialized
     MBCHAR                    *m_debugString;          // Used for debugging
     Agent                     *m_agent;                // Not serialized - the Agent currently wrapping this army, if any; set/cleared by Agent's constructor/destructor
-    Agent                     *m_transferGoalFrom;     // Not serialized - one-shot hint: when this army's own Agent is constructed, commit it to this agent's goal (e.g. cargo debarked from a transport working a goal); consumed and cleared immediately
+
+    // Not serialized - one-shot hint: when this army's own Agent is
+    // constructed, commit it to this GOAL (e.g. cargo debarked from a
+    // transport working a goal); consumed and cleared immediately.
+    // Stores the Goal directly rather than the delivering Agent - that
+    // Agent's own Get_Goal() can already be NULL by the time this hint
+    // is consumed (its goal may roll the agent back, e.g. "transporter
+    // not needed anymore", in the same pass right after delivering),
+    // which silently defeated this whole mechanism. Resolve the goal
+    // once, immediately, at the moment of delivery instead. See
+    // transfergoalfrom_stale_agent_pointer memory.
+    Goal                      *m_transferGoalFrom;
 
     // Should be all 32 bit on all systems
     PLAYER_INDEX               m_owner;                // Used and serialized
@@ -151,8 +163,8 @@ public:
     Agent *GetAgent() const { return m_agent; }
     void SetAgent(Agent *agent) { m_agent = agent; }
 
-    Agent *GetTransferGoalFrom() const { return m_transferGoalFrom; }
-    void SetTransferGoalFrom(Agent *agent) { m_transferGoalFrom = agent; }
+    Goal *GetTransferGoalFrom() const { return m_transferGoalFrom; }
+    void SetTransferGoalFrom(Goal *goal) { m_transferGoalFrom = goal; }
 
     bool Insert(const Unit &id);
     void GetPos(MapPoint &pos) const { pos = m_pos; }
@@ -182,6 +194,7 @@ public:
     bool IsEntrenched() const;
     bool IsEntrenching() const;
     bool CanEntrench() const;
+    bool CargoCanEntrench() const;
     void Entrench();
     void Detrench();
     bool CanPatrol() const;
@@ -227,6 +240,7 @@ public:
     bool CanBeSued() const;
     ORDER_RESULT Sue(const MapPoint &point);
     ORDER_RESULT SueFranchise(const MapPoint &point);
+    bool CanExpelTarget(const MapPoint &point, bool checkMovement = false) const;
     ORDER_RESULT Expel(const MapPoint &point);
 
     bool CanCauseUnhappiness(double &chance, sint32 &timer, sint32 &amount,
@@ -454,6 +468,7 @@ public:
     void MoveUnits(const MapPoint &pos, bool skipRemoval = false);
     void DeductMoveCost(const MapPoint &pos);
 
+    void CheckEnteredCell(const MapPoint &pos);
     void CheckTerrainEvents();
 
     void Disband();
@@ -469,12 +484,13 @@ public:
     void ActionSuccessful(SPECATTACK attack, Unit &unit, const Unit &c);
 
     bool ExecuteSpecialOrder(Order *order, bool &keepGoing);
-    void AddSpecialActionUsed(Unit &who);
+    void AddSpecialActionUsed(Unit &who, bool isExpulsion = false);
 
     bool CheckWasEnemyVisible(const MapPoint &pos, bool justCheck = false);
     bool DoLeaveOurLandsCheck(const MapPoint &newPos, UNIT_ORDER_TYPE order_type);
 
     void FinishUnloadOrder(Army &unloadingArmy, MapPoint &to_pt);
+    void CompleteUnload(const MapPoint &pos);
 
     Path *RemovePathedOrder();
 
@@ -565,8 +581,10 @@ public:
     bool HasVeterans() const;
     bool NearestUnexplored(MapPoint &pos) const;
 
-    bool Upgrade();
-    bool UpgradeTypeAndCosts(bool & full, sint32 & costs, sint32 & fullCosts, sint8 & numUpgrade, sint8 & numUpgradeAll) const;
+    void PerformUpgradeOrder(const Unit &unit, bool sameType);
+    bool Upgrade(sint32 target = 0);
+    bool UpgradeTypeAndCosts(bool & full, sint32 & costs, sint32 & fullCosts, sint8 & numUpgrade, sint8 & numUpgradeAll,
+                             sint32 selectedUnit = -1) const;
 
     static void DisassociateEventsFromOrdersDB(){ delete[] s_orderDBToEventMap; s_orderDBToEventMap = NULL; };
     static void AssociateEventsWithOrdersDB();

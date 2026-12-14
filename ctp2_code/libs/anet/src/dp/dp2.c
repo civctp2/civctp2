@@ -9968,6 +9968,12 @@ static dp_result_t dp_receive(
 	dpSwapEnv(env);
 	DPRINT(("dpReceive: t:%d tag:%2.2s src:%d dest:%d len:%d; karma:%d\n",
 		dp->now, buffer, env->src, env->dest, *size, env->sessKarma));
+	{	/* ctp2-redux debug: first bytes of the user payload */
+		int i; unsigned char *b = (unsigned char *)buffer;
+		DPRINT(("dpReceive: payload hex:"));
+		for (i = 0; i < 12 && i < (int)*size; i++) DPRINT((" %02x", b[i]));
+		DPRINT(("\n"));
+	}
 	/* Validate the source address and the envelope. */
 	if (pktsrc == PLAYER_NONE
 	|| pktsrc == PLAYER_UNKNOWN
@@ -10241,6 +10247,12 @@ DP_API dp_result_t dpSend(
 	env->dest = idTo;
 	env->sessKarma = dp->sess_karma;
 
+	{	/* ctp2-redux debug: first bytes of the user payload */
+		int i; unsigned char *b = (unsigned char *)buffer;
+		DPRINT(("dpSend: payload hex:"));
+		for (i = 0; i < 12 && i < (int)size; i++) DPRINT((" %02x", b[i]));
+		DPRINT(("\n"));
+	}
 	DPRINT(("dpSend: From=%d To=%d Tag=%c%c Len=%d time:%d flags=%x\n",
                 idFrom, idTo,
                 (((char *)buffer)[0]), (((char *)buffer)[1]), size,

@@ -20,6 +20,8 @@ public:
 
 	virtual AUI_ERRCODE HandleAnim();
 	virtual void SetAnimIndexes(sint32 firstIndex, sint32 lastIndex);
+	virtual void ProcessAnimation();
+	void AnimationFrameDue() { SDL_AtomicIncRef(&m_animFramesDue); } // any thread
 
 	virtual AUI_ERRCODE BltWindowToPrimary(aui_Window *window);
 	virtual AUI_ERRCODE BltDirtyRectInfoToPrimary();
@@ -42,6 +44,7 @@ protected:
 private:
 	aui_Cursor* m_currentCursor;
 	SDL_TimerID m_animationTimer;
+	SDL_atomic_t m_animFramesDue; // set by the timer thread, consumed on the main thread
 	uint32      m_lastFrameTick;
 
 	static SDL_mutex* s_cs;

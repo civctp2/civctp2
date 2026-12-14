@@ -6,6 +6,8 @@
 #include "Events.h"
 #include "Army.h"
 #include "TradeRouteData.h"
+#include "net_traderoute.h"
+#include "network.h"
 
 STDEHANDLER(KillTradeRouteEvent)
 {
@@ -27,7 +29,12 @@ STDEHANDLER(SetPiratingArmyEvent)
 	if(!args->GetTradeRoute(0, route)) return GEV_HD_Continue;
 	args->GetArmy(0, a);    // invalid army = stop pirating
 
+	const Army previousArmy = route->GetPiratingArmy();
 	route->SetPiratingArmy(a);
+	if (g_network.IsHost() && previousArmy != route->GetPiratingArmy())
+	{
+		g_network.QueuePacketToAll(new NetTradeRoute(route.AccessData(), false), true);
+	}
 
 	return GEV_HD_Continue;
 }

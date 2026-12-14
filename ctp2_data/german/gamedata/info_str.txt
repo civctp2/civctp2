@@ -98,6 +98,11 @@ CANT_ATTACK_TEAMMATES			"{player[0].leader_name} gehört zu Eurem Team. Mitgliede
 
 ## Useful diplomacy messages that should be reimplemented ##
 CEASE_FIRE_BROKEN			"Die ehrlosen {player[0].civ_name_plural} haben gegen unser Waffenstillstandsabkommen verstoßen, indem sie uns grundlos angreifen."
+PEACE_TREATY_BROKEN			"Die {player[0].civ_name_plural} haben das mit uns geschlossene Friedensabkommen gebrochen."
+TRADE_PACT_BROKEN			"Die {player[0].civ_name_plural} haben gegen das mit uns geschlossene Handelsabkommen verstoßen. Das Abkommen ist damit nichtig."
+RESEARCH_PACT_BROKEN			"Die {player[0].civ_name_plural} haben gegen das mit uns geschlossene Forschungsabkommen verstoßen. Das Abkommen ist damit nichtig."
+MILITARY_PACT_BROKEN			"Die {player[0].civ_name_plural} haben gegen das mit uns geschlossene Militärabkommen verstoßen. Das Abkommen ist damit nichtig."
+ALLIANCE_VIOLATED			"Die {player[0].civ_name_plural} haben gegen unsere Allianz verstoßen. Die Allianz ist damit aufgelöst."
 LEAVE_OUR_LANDS_BROKEN			"Die {player[0].civ_name_plural} haben gegen unsere Vertreibungsvereinbarung verstoßen."
 REDUCE_POLLUTION_BROKEN			"Die {player[0].civ_name_plural} haben gegen unser Abkommen, die Umweltverschmutzung zu senken, verstoßen."
 REDUCE_POLLUTION_BROKEN_BY_YOU		"Ihr habt Eure Vereinbarung mit den {player[0].civ_name_plural#DAT}, die Umweltverschmutzung zu reduzieren, nicht eingehalten."
@@ -152,6 +157,7 @@ WAR_OVER				"Die {player[0].civ_name_plural} führen keinen Krieg mehr gegen die 
 ## Trade Messages ##
 TRADE_PIRATED				"Unser Handelsweg, der {good[0].name} von {city[0].name} nach {city[1].name} bringt, wurde von den {player[0].civ_name_plural#DAT} überfallen und {gold[0].value} Gold ging verloren."
 TRADE_PIRATE_BONUS			"Der Handelsweg, der {good[0].name} von {city[0].name} nach {city[1].name} bringt, wurde von den {player[0].civ_name_plural#DAT} überfallen und {gold[0].value} Nahrung, {gold[1].value} Produktion und {gold[2].value} Gold kamen nicht an."
+TRADE_PIRATING_OWN_IMPORT		"Unsere Piraten überfallen nun den Handelsweg, der {good[0].name} von {city[0].name} in unsere eigene Stadt {city[1].name} bringt. Solange sie das tun, erhält {city[1].name} nicht die Vorteile dieses Imports."
 TRADE_PIRATE_GOLD			"Wir erbeuteten {gold[0].value} Gold als wir den Handelsweg von {player[0].civ_name_plural#DAT} überfiehlen, der {good[0].name} von {city[0].name} nach {city[1].name} bringt."
 TRADE_ROUTES_BROKEN_BY_EMBARGO		"{player[0].leader_name#SIR_CAP}, die {player[1].civ_name_plural} haben ein Handelsembargo gegen uns verhengt. Der Handel auf allen Handelswege {player[1].country_name#TOWARDS} wurde eingestellt! Außerdem haben wir alle Karawanen auf diesen Routen verloren."
 TRADE_ROUTES_BROKEN_BY_WAR		"Es gibt beunruhigende Neuigkeiten, {player[0].leader_name#SIR_CAP}. Wegen des zwischen uns und {player[1].country_name#DAT} entbrannten Konflikts wurde der Handel auf unseren Handelswegen, die in {player[1].civ_name_singular#UNDEF_PLURAL_ACC} Städte führen, eingestellt. Außerdem haben wir alle Karawanen, die dort unterwegs waren, verloren."
@@ -560,7 +566,7 @@ BLOODBATH_UNHAPPINESS_TITLE		"Stimmungseinbruch wegen Blutbades!"
 BLOODBATH_UNHAPPINESS			"{player[0].leader_name#SIR_CAP}, die Nachrichten vom Blutbad in der Stadt {city[0].name} haben die Einwohner unseres Reiches tief verunsichert, wir müssen mit einem Stimmungseinbruch rechnen. Außerdem haben wir an Ansehen bei allen anderen Zivilisationen verloren."
 
 #New Messages#
-CAPTURED_CITY_OPTIONS			"The city of {city[0].name} has fallen to our forces! The city is at our mercy, what are your orders?"
+CAPTURED_CITY_OPTIONS			"Die Stadt {city[0].name} ist in unsere Hände gefallen! Sie ist uns ausgeliefert, was befehlt Ihr?"
 LOST_AT_SEA				"{unitrecord[0].name#OUR_SINGULAR_CAPS} ist in der See versunken! Merkt Euch einige Schiffe sinken leicht auf hoher See und reißen alle an Bord befindlichen Einheiten mit in die Tiefe!"
 UNIT_UPGRADED				"{unitrecord[0].name#OUR_SINGULAR_CAPS} wurde zu {unitrecord[1].name#UNDEF_DAT} modernisiert!"
 HOSTILE_TERRAIN				"Extremes Wetter beeinträchtigt die Gesundheit {unitrecord[0].name#OUR_GEN}!"
@@ -572,12 +578,12 @@ GUERRILLA_SPAWN				"{unitrecord[0].name#OUR_SINGULAR_CAPS} konnte Partisanenkämp
 ATTACK_WARNING				"Dies ist eine Kriegshandlung! Wollt Ihr wirklich den {player[0].civ_name_plural#DAT} den Krieg erklären?"
 CIV2DOVES				"Die Parzifisten haben das Sagen im Parlamente. Sie verweigerten ihre Zustimmung zu dieser Agression."
 CIV2HAWKS				"Die Kriegstreiber verlanegen nach Krieg gegen diese Achse des Bösen!"
-BARBWAR					"These savages threaten our citizens. Pacification operations have begun!" 
+BARBWAR					"Diese Wilden bedrohen unsere Bürger. Die Befriedung hat begonnen!" 
 
 #New Messages#
-UNIT_ELITE				"Elite status has been bestowed on your {unit[0].name}."
-UNIT_LEADER				"Out of our victory, a great leader has risen to command our armies."
-RIOT_CASUALTIES				"Blood stains the streets of {city[0].name}. All this lawlessness has cost the lives of {gold[0].value} citizens! Can't we all just get along?"
+UNIT_ELITE				"Eure Einheit {unit[0].name} ist zur Elite ernannt worden."
+UNIT_LEADER				"Aus unserem Sieg ist ein großer Anführer hervorgegangen, der unsere Armeen befehligen wird."
+RIOT_CASUALTIES				"Blut fließt durch die Straßen von {city[0].name}. Die Gesetzlosigkeit hat {gold[0].value} Bürgern das Leben gekostet! Können wir uns nicht einfach vertragen?"
 
 # Langauages #
 INFO_CHINESE			"Die chinesische Version ist eine Fan-Übersetzung, und daher sind keine chinesische Sound- und Videodateien vorhanden. Die Übersetzung ist ziemlich komplett, es etwas fehlt Text, der von der Apolyton Edition hinzugefügt wurde. Die Textdateien sind als Unicode-Dateien gespeichert, was leider nicht kompatibel mit Call to Power II ist. Bis Call to Power 2 Unicode-Textdateien akzeptiert, oder eine andere lösung gefunden wurde, ist Chinesisch deaktiviert. Natürlich könnt Ihr helfen, wenn Ihr wisst wie."
