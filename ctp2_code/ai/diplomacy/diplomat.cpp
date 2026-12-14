@@ -1261,6 +1261,14 @@ void Diplomat::ApplyGlobalTrustChange(const PLAYER_INDEX & foreignerId, const ai
 	{
 		if (static_cast<PLAYER_INDEX>(i) != foreignerId)
 		{
+			// A removed player's diplomat has had its foreigner vector
+			// cleared; applying a trust change to it would index past the
+			// end. Skip inactive slots.
+			if (g_player[i] == NULL || g_player[i]->IsDead())
+			{
+				continue;
+			}
+
 			s_theDiplomats[i].ApplyTrustChange(foreignerId, trust_delta, NULL);
 		}
 	}
@@ -1268,6 +1276,12 @@ void Diplomat::ApplyGlobalTrustChange(const PLAYER_INDEX & foreignerId, const ai
 
 void Diplomat::ApplyTrustChange(const PLAYER_INDEX & foreignerId, const ai::Regard &trust_delta, const MBCHAR *reason)
 {
+	if (foreignerId < 0
+	||  static_cast<size_t>(foreignerId) >= m_foreigners.size())
+	{
+		return;
+	}
+
 #ifndef _BFR_
 	gslog_dipprint("\nApplyTrustChange: player %d receives %d trust for player %d.\n",m_playerId, trust_delta, foreignerId);
 	if (reason != NULL)
@@ -4102,7 +4116,13 @@ sint32 Diplomat::GetGoldSurplusPercent() const
 
 	sint32 goldSpent = lost_to_cleric + lost_to_crime + maintenance + wages +
 		science;
-	return static_cast<sint32>(floor( (current_savings / goldSpent) * 100.0 ));
+	if (goldSpent == 0)
+	{
+		return 0;
+	}
+
+	return static_cast<sint32>(floor(
+	    (static_cast<double>(current_savings) / goldSpent) * 100.0));
 }
 
 // Not used
@@ -4122,7 +4142,13 @@ sint32 Diplomat::GetAdvanceLevelPercent(const PLAYER_INDEX &foreignId) const {
 		return 0;
 	Assert(g_player[m_playerId] != NULL);
 	sint32 my_advances = g_player[m_playerId]->NumAdvances();
-	return static_cast<sint32>(floor((foreign_advances/ my_advances) * 100.0));
+	if (my_advances == 0)
+	{
+		return 0;
+	}
+
+	return static_cast<sint32>(floor(
+	    (static_cast<double>(foreign_advances) / my_advances) * 100.0));
 }
 
 sint32 Diplomat::AtWarCount() const
