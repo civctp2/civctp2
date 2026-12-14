@@ -392,9 +392,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		return TRUE;
 	}
 
-	if(g_modalMessage && g_modalMessage->HandleKey(static_cast<uint32>(wParam)))
-		return 0;
-
 	aui_Window *topWindow = g_c3ui->TopWindow();
 	// Alertbox borders are separate windows above the dialog, but its buttons
 	// own keyboard responses. An unrelated popup must still keep precedence.
