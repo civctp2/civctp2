@@ -1095,7 +1095,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 				                       GEA_Army, portalArmy,
 				                       GEA_MapPoint, portalPaired,
 				                       GEA_End);
-				g_tiledMap->SetViewPlane(portalPaired.z);
 			}
 			else
 			{
