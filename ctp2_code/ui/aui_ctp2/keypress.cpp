@@ -394,10 +394,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	}
 
 	aui_Window *topWindow = g_c3ui->TopWindow();
-	// Alertbox borders are separate windows above the dialog, but its buttons
-	// own keyboard responses. An unrelated popup must still keep precedence.
-	if(g_modalMessage && g_modalMessage->OwnsKeyboardSurface(topWindow))
-		topWindow = g_modalMessage;
 	if(topWindow && (!g_controlPanel || topWindow != g_controlPanel->GetWindow()) && topWindow != g_statusWindow)
 	{
 		if(topWindow->HandleKey(static_cast<uint32>(wParam)))
@@ -435,43 +431,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	if (!g_civApp->IsGameLoaded())
 	{
 		return TRUE;
-	}
-
-	// MoM: interactive SLIC test hotkey. The stock TRIGGER_LIST_KEY_PRESSED
-	// path is dead (no AddTrigger callers), so fire the segment directly.
-	if (static_cast<char>(wParam) == 'j' && g_slicEngine && g_selected_item)
-	{
-		const PLAYER_INDEX visiblePlayer = g_selected_item->GetVisiblePlayer();
-		const char *segmentName = "MagicMenu";
-		SlicNamedSymbol *sphereSymbol = g_slicEngine->GetSymbol("MomSphere");
-		SlicArray *sphereArray = sphereSymbol ? sphereSymbol->GetArray() : NULL;
-		SS_TYPE sphereType = SS_TYPE_BAD;
-		SlicStackValue sphereValue;
-
-		// MoM's Workings shortcut opens the player's sphere hub directly.
-		// Read that same persisted SLIC sphere value so J lands on the same page;
-		// retain MagicMenu when the MoM symbol is absent or has an invalid value.
-		if (sphereArray && sphereArray->Lookup(visiblePlayer, sphereType, sphereValue) &&
-			sphereType == SS_TYPE_INT)
-		{
-			switch (sphereValue.m_int)
-			{
-				case 1: segmentName = "MomSpellHub_life"; break;
-				case 2: segmentName = "MomSpellHub_nature"; break;
-				case 3: segmentName = "MomSpellHub_sorcery"; break;
-				case 4: segmentName = "MomSpellHub_death"; break;
-				case 5: segmentName = "MomSpellHub_chaos"; break;
-			}
-		}
-
-		if (g_slicEngine->GetSegment(segmentName))
-		{
-			SlicObject *so = new SlicObject(segmentName);
-			so->AddRecipient(visiblePlayer);
-			so->AddPlayer(visiblePlayer);
-			g_slicEngine->Execute(so);
-			return 0;
-		}
 	}
 
 	KEY_FUNCTION	kf = theKeyMap->get_function(static_cast<uint32>(wParam));
