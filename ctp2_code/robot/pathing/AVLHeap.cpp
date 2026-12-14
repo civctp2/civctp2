@@ -78,6 +78,13 @@ AstarPoint * AVLHeap::GetNew()
 
 	m_ready = m_ready->m_next;
 
+#ifdef _DEBUG
+	// Clear() poisons m_next; do it before the node is linked into the
+	// used list, or the tail's m_next ends up pointing at the poison
+	// address that MassDelete() later walks.
+	tmp->Clear();
+#endif
+
 	tmp->m_next = NULL;
 	if (m_used_tail == NULL)
 	{
@@ -90,9 +97,6 @@ AstarPoint * AVLHeap::GetNew()
 		m_used_tail = tmp;
 	}
 
-#ifdef _DEBUG
-	tmp->Clear();
-#endif
 	return tmp;
 }
 
