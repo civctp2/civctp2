@@ -111,6 +111,13 @@ aui_TipWindow::~aui_TipWindow()
 {
 	if ( m_allocatedTip && m_staticTip )
 	{
+		// AddChild() in InitCommonLdl() left m_staticTip in m_childList.
+		// aui_Window::~aui_Window() (our base, running right after this
+		// destructor body) removes this window via aui_UI, which resets
+		// it and recurses into its children - so m_staticTip must come
+		// off that list before it is freed here, or that recursion calls
+		// a virtual function on an already-deleted aui_Static.
+		RemoveChild( m_staticTip->Id() );
 		delete m_staticTip;
 		m_staticTip = NULL;
 		m_allocatedTip = FALSE;

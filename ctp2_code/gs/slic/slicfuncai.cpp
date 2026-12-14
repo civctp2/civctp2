@@ -58,6 +58,8 @@
 extern StringDB *g_theStringDB;
 
 #include "Diplomat.h"
+#include "network.h"
+#include "net_action.h"
 #include "mapanalysis.h"
 #include "player.h"
 #include "ProposalAnalysis.h"
@@ -1223,6 +1225,7 @@ SFN_ERROR Slic_AtWarWith::Call(SlicArgList *args)
 		return SFN_ERROR_TYPE_ARGS;
 
     m_result.m_int =    (player != foreigner)
+                     && g_player[player]  // a player out of the game is at war with nobody
                      && g_player[player]->HasWarWith(foreigner);
 
 	return SFN_ERROR_OK;
@@ -1773,7 +1776,7 @@ SFN_ERROR Slic_GetRelativeStrength::Call(SlicArgList *args)
 	if(!args->GetPlayer(argNum++, foreigner))
 		return SFN_ERROR_TYPE_ARGS;
 
-	m_result.m_int = g_player[player]->GetRelativeStrength(foreigner);
+	m_result.m_int = g_player[player] ? g_player[player]->GetRelativeStrength(foreigner) : 0;
 
     DPRINTF(k_DBG_SLIC, ("Slic_GetRelativeStrength:player %d, foreigner %d, returns %d\n",player,foreigner, m_result.m_int));
 
@@ -2240,6 +2243,12 @@ SFN_ERROR Slic_DeclareWar::Call(SlicArgList *args)
 
 	if(!args->GetPlayer(argNum++, foreigner))
 		return SFN_ERROR_TYPE_ARGS;
+
+	// The warning button runs locally; notify the host before sending its attack.
+	if(g_network.IsClient() && g_network.IsLocalPlayer(player))
+	{
+		g_network.SendAction(new NetAction(NET_ACTION_DECLARE_WAR, foreigner));
+	}
 
 	Diplomat::GetDiplomat(player).DeclareWar(foreigner);
 

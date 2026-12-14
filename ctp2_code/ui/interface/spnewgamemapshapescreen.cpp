@@ -209,7 +209,12 @@ AUI_ERRCODE spnewgamemapshapescreen_Initialize( aui_Control::ControlActionCallba
 	MBCHAR		switchBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
 	sint32 i;
 
-	if ( s_spNewGameMapShapeScreen ) return AUI_ERRCODE_OK;
+	if (s_spNewGameMapShapeScreen)
+	{
+		if (callback)
+			return s_spNewGameMapShapeScreen->Ok()->SetActionFuncAndCookie(callback, nullptr);
+		return AUI_ERRCODE_OK;
+	}
 
 	strcpy(windowBlock, "SPNewGameMapShapeScreen");
 

@@ -172,6 +172,9 @@ public:
 	virtual sint32 ManipulateInputs( aui_MouseEvent *data, BOOL add ) = 0;
 
 	virtual AUI_ERRCODE HandleAnim( void );
+	// Called once per frame on the main thread: plays animation frames that
+	// came due since the last call.
+	virtual void ProcessAnimation( void ) {}
 
 	virtual AUI_ERRCODE	BltWindowToPrimary( aui_Window *window ) = 0;
 	virtual AUI_ERRCODE BltDirtyRectInfoToPrimary( void ) = 0;

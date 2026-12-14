@@ -32,7 +32,7 @@
 // - Added get and set methods for the bombard members. (30-Apr-2008 Martin Gühmann)
 // - Position strength is now calculated terrain independently. (13-Aug-2008 Martin Gühmann)
 // - Redesigned AI, so that the matching algorithm is now a greedy algorithm. (13-Aug-2008 Martin Gühmann)
-//   - Added following methods: NothingNeeded, GetTotalMissingStrength, HasEnough, and Log_Debug_Infor
+//   - Added following methods: NothingNeeded, GetTotalMissingStrength, HasEnough, and Log_Debug_Info
 //
 //----------------------------------------------------------------------------
 
@@ -236,6 +236,20 @@ void Squad_Strength::Set_Pos_Strength(const MapPoint & pos)
 
 	m_unit_count = army->Num();
 
+	// terrainIndependent=false (changed 2026-12-02, was true since the
+	// 2008 greedy-matching redesign): this assesses a SIEGE TARGET's
+	// defensive strength, so it needs to see what the defender actually
+	// gets to use - walls, force field, terrain and fort bonuses,
+	// entrenchment. CityData::GetDefendersBonus() (walls/force field)
+	// applies unconditionally regardless of attacker, same as real
+	// combat resolution (UnitData::GetDefense(attacker) also adds it
+	// unconditionally) - passing Unit() as the attacker here only
+	// misses a secondary, attacker-tech-gated adjustment, not the
+	// dominant bonus. Set_Army_Strength's own ComputeStrength call
+	// stays terrainIndependent=true deliberately - that's assessing
+	// OUR OWN attacking force, which isn't defending a position while
+	// it marches in, so terrain-independence there is still the right
+	// call. See siege_strength_blind_to_walls_forcefield memory.
 	army->ComputeStrength(m_defense_str, // defense and attack reversed
 						  m_attack_str,
 						  m_ranged_str,
@@ -245,7 +259,7 @@ void Squad_Strength::Set_Pos_Strength(const MapPoint & pos)
 						  m_water_bombard_str,
 						  m_air_bombard_str,
 						  m_value,
-						  true
+						  false
 						  );
 
 	m_value = 0.0;

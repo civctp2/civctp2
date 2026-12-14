@@ -116,7 +116,7 @@ void aui_Button::KeyboardCallback( aui_KeyboardEvent *keyboardData )
 			HideTipWindow();
 
 			GetAttributes().Set(ControlAttribute::Down | ControlAttribute::Active);
-			m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_KEYSTATECHANGE;
+			ShouldDraw(k_AUI_REGION_DRAWFLAG_KEYSTATECHANGE);
 
 			m_isRepeating = TRUE;
 			m_repeatCount = 0;
@@ -132,7 +132,7 @@ void aui_Button::KeyboardCallback( aui_KeyboardEvent *keyboardData )
 			PlaySound( AUI_SOUNDBASE_SOUND_EXECUTE );
 
 			GetAttributes().Reset(ControlAttribute::Down | ControlAttribute::Active);
-			m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_KEYSTATECHANGE;
+			ShouldDraw(k_AUI_REGION_DRAWFLAG_KEYSTATECHANGE);
 
 			if(GetAttracting()) {
 				SetAttract(false, 0);
@@ -188,7 +188,7 @@ void aui_Button::MouseLDragOver( aui_MouseEvent *mouseData )
 				m_mouseCode = AUI_ERRCODE_HANDLED;
 
 			GetAttributes().Set(ControlAttribute::Down | ControlAttribute::Active);
-			m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_MOUSELDRAGOVER;
+			ShouldDraw(k_AUI_REGION_DRAWFLAG_MOUSELDRAGOVER);
 
 			m_isRepeating = true;
 		}
@@ -211,7 +211,7 @@ void aui_Button::MouseLDragAway( aui_MouseEvent *mouseData )
 			m_mouseCode = AUI_ERRCODE_HANDLED;
 
 		GetAttributes().Reset(ControlAttribute::Down | ControlAttribute::Active);
-		m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_MOUSELDRAGAWAY;
+		ShouldDraw(k_AUI_REGION_DRAWFLAG_MOUSELDRAGAWAY);
 
 		m_isRepeating = false;
 		if ( m_ActionFunc )
@@ -245,7 +245,7 @@ void aui_Button::MouseLGrabInside( aui_MouseEvent *mouseData )
 		m_mouseCode = AUI_ERRCODE_HANDLEDEXCLUSIVE;
 
 		GetAttributes().Set(ControlAttribute::Down | ControlAttribute::Active);
-		m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_MOUSELGRABINSIDE;
+		ShouldDraw(k_AUI_REGION_DRAWFLAG_MOUSELGRABINSIDE);
 
 		m_isRepeating = true;
 		m_repeatCount = 0;
@@ -278,7 +278,7 @@ void aui_Button::MouseLDropInside( aui_MouseEvent *mouseData )
 			m_mouseCode = AUI_ERRCODE_HANDLEDEXCLUSIVE;
 
 			GetAttributes().Reset(ControlAttribute::Down | ControlAttribute::Active);
-			m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_MOUSELDROPINSIDE;
+			ShouldDraw(k_AUI_REGION_DRAWFLAG_MOUSELDROPINSIDE);
 
 			m_isRepeating = false;
 
@@ -300,7 +300,7 @@ void aui_Button::MouseLDropInside( aui_MouseEvent *mouseData )
 				m_mouseCode = AUI_ERRCODE_HANDLED;
 
 			GetAttributes().Set(ControlAttribute::Active);
-			m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_MOUSELDROPINSIDE;
+			ShouldDraw(k_AUI_REGION_DRAWFLAG_MOUSELDROPINSIDE);
 		}
 	}
 	else
@@ -318,7 +318,7 @@ void aui_Button::MouseLDropOutside( aui_MouseEvent *mouseData )
 		if ( m_mouseCode == AUI_ERRCODE_UNHANDLED )
 			m_mouseCode = AUI_ERRCODE_HANDLED;
 
-		m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_MOUSELDROPOUTSIDE;
+		ShouldDraw(k_AUI_REGION_DRAWFLAG_MOUSELDROPOUTSIDE);
 	}
 }
 

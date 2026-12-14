@@ -5,6 +5,7 @@
 
 #include "aui_ui.h"
 #include "aui_sdlmouse.h"
+#include "aui_rectangle.h"
 
 #include "ctp2_listbox.h"
 #include "c3_listbox.h"
@@ -21,10 +22,55 @@ SDL_mutex*               aui_SDLMouse::s_cs          = NULL;
 
 int SDLMouseMessageHandler(void* userdata, SDL_Event* event);
 
+// Whether copying srcRect of src to x, y would change the secondary surface.
+// Most frames redraw windows (the map's sprites, the control panel) without
+// changing a pixel; the screen is only uploaded and presented if one did.
+static bool BltChangesSecondary(sint32 x, sint32 y, aui_Surface *src, const RECT *srcRect)
+{
+	aui_Surface *dest = g_ui->Secondary();
+	if (!src || !dest || !dest->Buffer() || src->BitsPerPixel() != dest->BitsPerPixel())
+	{
+		return true;
+	}
+
+	RECT from       = *srcRect;
+	RECT srcBounds  = { 0, 0, src->Width(), src->Height() };
+	if (!Rectangle_Clip(&from, &srcBounds)) return false;
+	RECT to         = from;
+	OffsetRect(&to, x - srcRect->left, y - srcRect->top);
+	RECT destBounds = { 0, 0, dest->Width(), dest->Height() };
+	if (!Rectangle_Clip(&to, &destBounds)) return false;
+	OffsetRect(&from, to.left - from.left + srcRect->left - x, to.top - from.top + srcRect->top - y);
+
+	// Window surfaces only have a buffer while locked
+	uint8 *srcBuf = NULL;
+	if (src->Lock(NULL, (LPVOID *)&srcBuf, 0) != AUI_ERRCODE_OK || !srcBuf)
+	{
+		return true;
+	}
+
+	const sint32 bytesPerPixel = src->BitsPerPixel() / 8;
+	const size_t bytes         = (to.right - to.left) * bytesPerPixel;
+	bool         changed       = false;
+	for (sint32 row = 0; row < to.bottom - to.top && !changed; ++row)
+	{
+		const uint8 *a = srcBuf + (from.top + row) * src->Pitch() + from.left * bytesPerPixel;
+		const uint8 *b = dest->Buffer() + (to.top + row) * dest->Pitch() + to.left * bytesPerPixel;
+		changed = memcmp(a, b, bytes) != 0;
+	}
+
+	src->Unlock(srcBuf);
+	return changed;
+}
+
+// Runs on SDL's timer thread. It only counts the frame: changing the cursor
+// here raced with the main thread changing it (for example the busy cursor
+// shown during AI turns), and both could free the same SDL cursor, crashing
+// in USER32. ProcessAnimation plays the frame on the main thread.
 uint32 HandleMouseAnimation(uint32 interval, void *param)
 {
 	aui_SDLMouse *mouse = (aui_SDLMouse*) param;
-	mouse->HandleAnim();
+	mouse->AnimationFrameDue();
 
 	return interval;
 }
@@ -41,6 +87,8 @@ aui_SDLMouse::aui_SDLMouse(
     m_animationTimer     (0),
     m_lastFrameTick      (0)
 {
+	SDL_AtomicSet(&m_animFramesDue, 0);
+
 	Assert(AUI_SUCCESS(*retval));
 	if (!AUI_SUCCESS(*retval)) return;
 
@@ -157,10 +205,13 @@ void aui_SDLMouse::GetInput(SDL_Event* event)
 					break;
 				case SDL_BUTTON_MIDDLE:
 					m_data.mbutton = (event->button.state == SDL_PRESSED);
+					break;
 				case SDL_BUTTON_X1:
 					m_data.tbutton = (event->button.state == SDL_PRESSED);
+					break;
 				case SDL_BUTTON_X2:
 					m_data.ubutton = (event->button.state == SDL_PRESSED);
+					break;
 				default:
 					break;
 			}
@@ -211,6 +262,31 @@ sint32 aui_SDLMouse::ManipulateInputs(aui_MouseEvent *data, BOOL add)
 				numManipulated = 1;
 				index++;
 			}
+			else
+			{
+				// Buffer is full (e.g. a long AI turn kept the main loop
+				// from draining it while the mouse kept moving). A button
+				// transition must never be dropped here - there is no
+				// later chance to recover a lost click - but another
+				// motion sample is harmless to lose, since only the
+				// latest position matters. Tell them apart by comparing
+				// against the most recently buffered sample.
+				aui_MouseEvent *last = m_inputs + index - 1;
+				if (last->lbutton == data->lbutton
+				&&  last->rbutton == data->rbutton
+				&&  last->mbutton == data->mbutton
+				&&  last->tbutton == data->tbutton
+				&&  last->ubutton == data->ubutton)
+				{
+					memcpy(last, data, sizeof(aui_MouseEvent));
+				}
+				else
+				{
+					memmove(m_inputs, m_inputs + 1, (k_MOUSE_MAXINPUT - 1) * sizeof(aui_MouseEvent));
+					memcpy(m_inputs + k_MOUSE_MAXINPUT - 1, data, sizeof(aui_MouseEvent));
+				}
+				numManipulated = 1;
+			}
 		}
 	}
 	else
@@ -257,10 +333,20 @@ void aui_SDLMouse::SetAnimIndexes(sint32 firstIndex, sint32 lastIndex)
 		SDL_RemoveTimer(m_animationTimer);
 		m_animationTimer = 0;
 	}
+	SDL_AtomicSet(&m_animFramesDue, 0);
 	aui_Mouse::SetAnimIndexes(firstIndex, lastIndex);
 	if (firstIndex != lastIndex)
 	{
 		m_animationTimer = SDL_AddTimer(m_animDelay, HandleMouseAnimation, this);
+	}
+}
+
+void aui_SDLMouse::ProcessAnimation()
+{
+	// Several frames may be due after a long frame; one step is enough.
+	if (SDL_AtomicSet(&m_animFramesDue, 0) > 0 && m_animationTimer)
+	{
+		HandleAnim();
 	}
 }
 
@@ -307,6 +393,9 @@ AUI_ERRCODE	aui_SDLMouse::BltWindowToPrimary(aui_Window *window)
 		RECT screenDirtyRect = *windowDirtyRect;
 		OffsetRect(&screenDirtyRect, windowX, windowY);
 
+		if (BltChangesSecondary(screenDirtyRect.left, screenDirtyRect.top, windowSurface, windowDirtyRect))
+			g_ui->ScreenChanged();
+
 		AUI_ERRCODE errcode = g_ui->BltToSecondary(
 				screenDirtyRect.left,
 				screenDirtyRect.top,
@@ -314,6 +403,7 @@ AUI_ERRCODE	aui_SDLMouse::BltWindowToPrimary(aui_Window *window)
 				windowDirtyRect,
 				k_AUI_BLITTER_FLAG_COPY );
 		Assert( errcode == AUI_ERRCODE_OK );
+		g_ui->MapLayerBlt(screenDirtyRect.left, screenDirtyRect.top, window, windowDirtyRect);
 		if ( errcode != AUI_ERRCODE_OK )
 		{
 			retcode = AUI_ERRCODE_BLTFAILED;
@@ -369,6 +459,9 @@ AUI_ERRCODE	aui_SDLMouse::BltDirtyRectInfoToPrimary()
 
 		if (!g_civApp->IsInBackground()) // Actual Drawing
 		{
+			if (BltChangesSecondary(screenDirtyRect.left, screenDirtyRect.top, windowSurface, windowDirtyRect))
+				g_ui->ScreenChanged();
+
 			errcode = g_ui->BltToSecondary(
 					screenDirtyRect.left,
 					screenDirtyRect.top,
@@ -376,6 +469,7 @@ AUI_ERRCODE	aui_SDLMouse::BltDirtyRectInfoToPrimary()
 					windowDirtyRect,
 					blitFlags);
 			Assert(errcode == AUI_ERRCODE_OK);
+			g_ui->MapLayerBlt(screenDirtyRect.left, screenDirtyRect.top, window, windowDirtyRect);
 			if (errcode != AUI_ERRCODE_OK)
 			{
 				retcode = AUI_ERRCODE_BLTFAILED;
@@ -384,11 +478,15 @@ AUI_ERRCODE	aui_SDLMouse::BltDirtyRectInfoToPrimary()
 		}
 	}
 
-	errcode = g_ui->BltSecondaryToPrimary(blitFlags);
-	Assert(errcode == AUI_ERRCODE_OK);
-	if (errcode != AUI_ERRCODE_OK)
+	// The whole screen: only when something changed
+	if (g_ui->IsScreenChanged())
 	{
-		retcode = AUI_ERRCODE_BLTFAILED;
+		errcode = g_ui->BltSecondaryToPrimary(blitFlags);
+		Assert(errcode == AUI_ERRCODE_OK);
+		if (errcode != AUI_ERRCODE_OK)
+		{
+			retcode = AUI_ERRCODE_BLTFAILED;
+		}
 	}
 
 	if (!g_theProfileDB || !g_theProfileDB->IsUseDirectXBlitter())
@@ -409,6 +507,8 @@ AUI_ERRCODE	aui_SDLMouse::BltBackgroundColorToPrimary(COLORREF color, aui_DirtyL
 	{
 		RECT *screenDirtyRect = colorAreas->GetNext(position);
 		AUI_ERRCODE errcode = g_ui->ColorBltToSecondary(screenDirtyRect, color,0);
+		g_ui->ScreenChanged();
+		g_ui->MapLayerBlt(screenDirtyRect->left, screenDirtyRect->top, NULL, screenDirtyRect);
 		Assert(errcode == AUI_ERRCODE_OK);
 		if (errcode != AUI_ERRCODE_OK)
 		{
@@ -436,6 +536,8 @@ AUI_ERRCODE	aui_SDLMouse::BltBackgroundImageToPrimary(aui_Image *image, RECT *im
 			image->TheSurface(),
 			&screenDirtyRect,
 			k_AUI_BLITTER_FLAG_COPY);
+		g_ui->ScreenChanged();
+		g_ui->MapLayerBlt(rectPtr->left, rectPtr->top, NULL, &screenDirtyRect);
 
 		Assert(errcode == AUI_ERRCODE_OK);
 		if (errcode != AUI_ERRCODE_OK)

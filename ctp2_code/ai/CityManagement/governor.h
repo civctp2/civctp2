@@ -65,6 +65,7 @@
 // Library dependencies
 //----------------------------------------------------------------------------
 
+#include <unordered_map>
 #include <vector>
 
 //----------------------------------------------------------------------------
@@ -406,6 +407,63 @@ private:
 	static CityPairList s_CityPairList;
 	bool IsInCityPairList(sint32 city, sint32 neighborCity) const;
 
+	// A candidate buyer city for one good, for ManageGoodsTradeRoutes - lets the real (A*-based)
+	// trade distance search be skipped for an offer that can't win even at its cheapest possible
+	// cost. A nested type (like TiGoal above) rather than an anonymous-namespace one in the .cpp,
+	// so m_goodsOffers below can be a Governor member instead of a per-good local.
+	struct GoodsOffer
+	{
+		Unit    m_city;
+		sint32  m_index;              // its place in the order offers were compared in
+		sint32  m_price;              // gold
+		sint32  m_minCost;            // caravans, at least
+		double  m_maxValuePerCaravan; // m_price / m_minCost - an upper bound on the real value
+
+		bool operator < (const GoodsOffer & other) const
+		{
+			return m_maxValuePerCaravan > other.m_maxValuePerCaravan;
+		}
+	};
+
+	// One trade distance (tradeutil_GetTradeDistance, an A* path) kept by
+	// TradeSearches below, with the tiles the search looked at.
+	struct TradeSearch
+	{
+		MapPoint             m_from;
+		MapPoint             m_to;
+		std::vector<uint64>  m_tiles;    // a bit per tile, as TradeAstar::GetSearchedTiles
+		sint32               m_distance;
+		sint32               m_lastUsed; // TradeSearches::m_calls when last looked up
+	};
+
+	// This player's trade distances, kept from one ManageGoodsTradeRoutes call to the
+	// next along with the tile costs they were found on. A search only ever reads the
+	// costs of the tiles it looks at and is otherwise deterministic, so a kept distance
+	// still holds as long as none of those tiles changed since. Idea and mechanism from
+	// Brian Malley (bmalley) - adapted into a Governor member (one per player, already
+	// the natural unit of "kept across turns" in this class) instead of his own
+	// file-static array indexed by player id.
+	struct TradeSearches
+	{
+		TradeSearches() : m_width(0), m_height(0), m_xWrap(false), m_yWrap(false), m_calls(0) {}
+
+		sint32                                   m_width;
+		sint32                                   m_height;
+		bool                                     m_xWrap;
+		bool                                     m_yWrap;
+		sint32                                   m_calls;
+		std::vector<float>                       m_tileCosts;
+		std::unordered_map<uint64, TradeSearch>  m_searches; // keyed by (source, destination) city id
+
+		// Forgets the searches whose tiles changed cost since the last call
+		// (or that haven't been looked up in a while - a city gone, or no
+		// longer a buyer).
+		void Update(std::vector<float> const & tileCosts);
+
+		// tradeutil_GetTradeDistance(from, to), reusing a kept search when possible.
+		sint32 GetTradeDistance(Unit const & from, Unit const & to);
+	};
+
 	bool FindBestTileImprovement(const MapPoint &pos, TiGoal &goal) const;
 
 	// Each returns the tile's added food/production/gold from that
@@ -461,6 +519,25 @@ private:
 	/// buffer is grown once and reused turn after turn, city after city,
 	/// instead of being allocated and freed from empty every single time.
 	TiGoalQueue         m_cityTileImpGoals;
+	/// This player's kept trade-distance searches for ManageGoodsTradeRoutes
+	/// (see TradeSearches above) - persists turn after turn, the same way
+	/// m_tileImprovementGoals/m_cityTileImpGoals do.
+	TradeSearches       m_tradeSearches;
+	/// Scratch buffer for ManageGoodsTradeRoutes: this player's per-tile
+	/// freight cost (or -1 for an unexplored tile), index x * mapHeight + y,
+	/// fed to TradeAstar::SetCostGrid so a path search doesn't recompute a
+	/// tile's cost once per search. A Governor member rather than a local so
+	/// the buffer is grown once (map size doesn't change mid-game) and
+	/// reused call after call instead of being allocated and freed from
+	/// empty every single turn.
+	std::vector<float> m_tileFreight;
+	/// Scratch buffer for ManageGoodsTradeRoutes: the candidate buyer
+	/// cities for the good currently being considered. A Governor member
+	/// rather than a per-good local (same reasoning as
+	/// m_tileImprovementGoals/m_cityTileImpGoals above) - cleared and
+	/// refilled once per good instead of being allocated and freed from
+	/// empty every single good, source city, and turn.
+	std::vector<GoodsOffer> m_goodsOffers;
 	bool                m_canBuildLandSettlers;
 	bool                m_canBuildSeaSettlers;
 };

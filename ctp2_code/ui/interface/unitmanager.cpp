@@ -36,6 +36,8 @@
 #include "c3.h"
 #include "unitmanager.h"
 
+#include <algorithm>
+
 #include "Army.h"
 #include "ArmyData.h"
 #include "aui.h"
@@ -859,19 +861,14 @@ AUI_ERRCODE UnitManager::DrawHealthBar(ctp2_Static *control, aui_Surface *surfac
 		destRect.bottom - 1
 	};
 
-	sint32 width = barRect.right - barRect.left;
+	const sint32 width = barRect.right - barRect.left;
+	const sint32 maxHealth = u->CalculateTotalHP();
+	const double percent = maxHealth > 0
+		? std::max(0.0, std::min(1.0, u.GetHP() / maxHealth)) : 1.0;
 
-	double percent;
-	if(u->CalculateTotalHP() > 0)//.GetDBRec()->GetMaxHP() > 0)
-	{
-		percent = double(u.GetHP()) / double(u->CalculateTotalHP());
-	}
-	else
-	{
-		percent = 1;
-	}
-
-	barRect.right = barRect.left + sint32(double(width) * percent);
+	barRect.right = barRect.left + static_cast<sint32>(width * percent);
+	if (barRect.right <= barRect.left)
+		return AUI_ERRCODE_OK;
 
 	Pixel16 color;
 	if(percent > 0.666)

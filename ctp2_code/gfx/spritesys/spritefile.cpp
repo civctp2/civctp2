@@ -103,7 +103,7 @@ void SpriteFile::WriteSpriteData(Sprite *s)
 	uint32		compressed_ssizes[800];
 	for (i=0; i<s->GetNumFrames(); i++)
 	{
-		spriteutils_ConvertPixelFormatForFile(s->GetFrameData(i), s->GetWidth(), s->GetHeight());
+		spriteutils_ConvertPixelFormatForFile(s->GetFrameData(i), s->GetWidth(), s->GetHeight(), s->GetFrameDataSize(i));
 
 		size_t          size            = s->GetFrameDataSize(i);
 		uint8 *         CompressedData  = CompressData((void *)s->GetFrameData(i), size);
@@ -132,7 +132,7 @@ void SpriteFile::WriteSpriteData(Sprite *s)
 	for (i=0; i<s->GetNumFrames(); i++)
 	{
 		spriteutils_ConvertPixelFormatForFile
-		    (s->GetMiniFrameData(i), s->GetWidth()/2, s->GetHeight()/2);
+		    (s->GetMiniFrameData(i), s->GetWidth()/2, s->GetHeight()/2, s->GetMiniFrameDataSize(i));
 		WriteData((uint8 *)s->GetMiniFrameData(i), s->GetMiniFrameDataSize(i));
 	}
 }
@@ -173,7 +173,7 @@ void SpriteFile::WriteFacedSpriteData(FacedSprite *s)
 		for (i=0; i<num_frames; i++)
 		{
 			spriteutils_ConvertPixelFormatForFile(s->GetFrameData(j,i),
-													s->GetWidth(), s->GetHeight());
+													s->GetWidth(), s->GetHeight(), s->GetFrameDataSize(j,i));
 
 			size_t  size            = normal_ssizes[j][i];
 			uint8 * CompressedData  = CompressData((void *)s->GetFrameData(j,i),size);
@@ -192,7 +192,7 @@ void SpriteFile::WriteFacedSpriteData(FacedSprite *s)
 		for (i=0; i<num_frames; i++) {
 
 			spriteutils_ConvertPixelFormatForFile(s->GetMiniFrameData(j,i),
-													s->GetWidth()/2, s->GetHeight()/2);
+													s->GetWidth()/2, s->GetHeight()/2, s->GetMiniFrameDataSize(j,i));
 			WriteData((uint8 *)s->GetMiniFrameData(j,i), normal_msizes[j][i]);
 		}
 	}
@@ -391,7 +391,7 @@ void SpriteFile::ReadSpriteDataBasic(Sprite *s)
 
 	delete [] CompressedData;
 
-	spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth(), s->GetHeight(), m_filename);
+	spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth(), s->GetHeight(), actual_size, m_filename);
 
 	s->SetFrameData(0, ActualData, actual_size);
 
@@ -410,7 +410,7 @@ void SpriteFile::ReadSpriteDataBasic(Sprite *s)
 	ActualData  = (Pixel16 *)new uint8[size];
 	ReadData((void *)ActualData, size);
 
-	spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth()/2, s->GetHeight()/2, m_filename);
+	spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth()/2, s->GetHeight()/2, size, m_filename);
 
 	s->SetMiniFrameData(0, ActualData, size);
 
@@ -470,7 +470,7 @@ void SpriteFile::ReadSpriteDataFull(Sprite *s)
 
 		delete [] CompressedData;
 
-		spriteutils_ConvertPixelFormat(ActualData, s->GetWidth(), s->GetHeight(), m_filename);
+		spriteutils_ConvertPixelFormat(ActualData, s->GetWidth(), s->GetHeight(), actual_size, m_filename);
 		s->SetFrameData(i, ActualData, actual_size);
 	}
 
@@ -479,7 +479,7 @@ void SpriteFile::ReadSpriteDataFull(Sprite *s)
 		uint32      size        = msizes[i];
 		Pixel16 *   ActualData  = (Pixel16 *) new uint8[size];
 		ReadData((void *)ActualData, size);
-		spriteutils_ConvertPixelFormat(ActualData, s->GetWidth()/2, s->GetHeight()/2, m_filename);
+		spriteutils_ConvertPixelFormat(ActualData, s->GetWidth()/2, s->GetHeight()/2, size, m_filename);
 		s->SetMiniFrameData(i, ActualData, size);
 	}
 }
@@ -553,7 +553,7 @@ void SpriteFile::ReadFacedSpriteDataBasic(FacedSprite *s)
 
 	for (j=0; j<k_NUM_FACINGS; j++)
 	{
-      	// Read normal size sprites
+		// Read normal size sprites
 		uint32  size            = ssizes[j][0];
 		uint8 * CompressedData  = new uint8[size];
 
@@ -568,7 +568,7 @@ void SpriteFile::ReadFacedSpriteDataBasic(FacedSprite *s)
 
 		delete [] CompressedData;
 
-		spriteutils_ConvertPixelFormat(ActualData, s->GetWidth(), s->GetHeight(), m_filename);
+		spriteutils_ConvertPixelFormat(ActualData, s->GetWidth(), s->GetHeight(), actual_size, m_filename);
 		s->SetFrameData(j, 0, ActualData, actual_size);
 
 		for (i=1; i<s->GetNumFrames(); i++)
@@ -586,7 +586,7 @@ void SpriteFile::ReadFacedSpriteDataBasic(FacedSprite *s)
 		size = msizes[j][0];
 		ActualData = (Pixel16 *)new uint8[size];
 		ReadData((void *)ActualData, size);
-		spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth()/2, s->GetHeight()/2, m_filename);
+		spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth()/2, s->GetHeight()/2, size, m_filename);
 		s->SetMiniFrameData(j, 0, ActualData, size);
 
 		for (i=1; i<s->GetNumFrames(); i++)
@@ -649,7 +649,7 @@ void SpriteFile::ReadFacedSpriteDataFull(FacedSprite *s)
 
 			delete [] CompressedData;
 
-			spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth(), s->GetHeight(), m_filename);
+			spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth(), s->GetHeight(), actual_size, m_filename);
 			s->SetFrameData(j, i, ActualData, actual_size);
 		}
 
@@ -658,7 +658,7 @@ void SpriteFile::ReadFacedSpriteDataFull(FacedSprite *s)
 			uint32 size = msizes[j][i];
 			ActualData= (Pixel16 *) new uint8[size];
 			ReadData((void *)ActualData, size);
-			spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth()/2, s->GetHeight()/2, m_filename);
+			spriteutils_ConvertPixelFormat((Pixel16 *)ActualData, s->GetWidth()/2, s->GetHeight()/2, size, m_filename);
 			s->SetMiniFrameData(j, i, ActualData, size);
 		}
 	}
@@ -755,7 +755,7 @@ void SpriteFile::ReadFacedSpriteWshadowData(FacedSpriteWshadow *s)
 			{
 				data = (Pixel16 *) new uint8[size];
 				ReadData((void *)data, size);
-				spriteutils_ConvertPixelFormat((Pixel16 *)data, s->GetWidth(), s->GetHeight(), m_filename);
+				spriteutils_ConvertPixelFormat((Pixel16 *)data, s->GetWidth(), s->GetHeight(), size, m_filename);
 			}
 			else
 			{
@@ -771,7 +771,7 @@ void SpriteFile::ReadFacedSpriteWshadowData(FacedSpriteWshadow *s)
 			{
 				data = (Pixel16 *) new uint8[size];
 				ReadData((void *)data, size);
-				spriteutils_ConvertPixelFormat((Pixel16 *)data, s->GetWidth()/2, s->GetHeight()/2, m_filename);
+				spriteutils_ConvertPixelFormat((Pixel16 *)data, s->GetWidth()/2, s->GetHeight()/2, size, m_filename);
 			}
 			else
 			{
@@ -789,7 +789,7 @@ void SpriteFile::ReadFacedSpriteWshadowData(FacedSpriteWshadow *s)
 				{
 					data = (Pixel16 *) new uint8[size];
 					ReadData((void *)data, size);
-					spriteutils_ConvertPixelFormat((Pixel16 *)data, s->GetWidth(), s->GetHeight(), m_filename);
+					spriteutils_ConvertPixelFormat((Pixel16 *)data, s->GetWidth(), s->GetHeight(), size, m_filename);
 				}
 				else
 				{
@@ -805,7 +805,7 @@ void SpriteFile::ReadFacedSpriteWshadowData(FacedSpriteWshadow *s)
 				{
 					data = (Pixel16 *) new uint8[size];
 					ReadData((void *)data, size);
-					spriteutils_ConvertPixelFormat((Pixel16 *)data, s->GetWidth()/2, s->GetHeight()/2, m_filename);
+					spriteutils_ConvertPixelFormat((Pixel16 *)data, s->GetWidth()/2, s->GetHeight()/2, size, m_filename);
 				}
 				else
 				{
@@ -899,14 +899,32 @@ void SpriteFile::ReadSpriteDataGeneral(FacedSpriteWshadow **sprite)
 
 }
 
-void SpriteFile::ReadAnimDataBasic(Anim *a)
+void SpriteFile::ReadUnitMoveDataBasic(UnitSpriteGroup &group, Sprite **sprite, Anim *anim)
+{
+	if (group.UsesMapMovementPose())
+	{
+		// Keep the movement poses available for map drawing.
+		ReadSpriteDataGeneralFull(sprite);
+		group.SetBasicMovementFrame(ReadAnimDataBasic(anim));
+	}
+	else
+	{
+		ReadSpriteDataGeneralBasic(sprite);
+		ReadAnimDataBasic(anim);
+	}
+}
+
+uint16 SpriteFile::ReadAnimDataBasic(Anim *a)
 {
 	ReadAnimDataFull(a);
+	if (a->GetNumFrames() == 0)
+		return 0;
 
+	const uint16 firstFrame = a->GetFirstFrame();
 	a->m_playbackTime = a->GetPlaybackTime() / a->GetNumFrames();
 	a->m_numFrames = 1;
-	uint16 *    u = a->m_frames;
-	u[0] = 0;
+	a->m_frames[0] = 0;
+	return firstFrame;
 }
 
 void SpriteFile::ReadAnimDataFull(Anim *a)
@@ -1462,16 +1480,13 @@ SpriteFile::ReadBasic_v13(UnitSpriteGroup *s)
 		if (data32) {
 			if (i==UNITACTION_MOVE) {
 				sprite = s->GetGroupSprite((GAME_ACTION)i);
-				ReadSpriteDataGeneralBasic(&sprite);
-				s->SetGroupSprite((GAME_ACTION)i, sprite);
-
 				Anim *anim = s->GetGroupAnim((GAME_ACTION)i);
 
 				if (anim == NULL)
 					anim = new Anim;
 
-				ReadAnimDataBasic(anim);
-
+				ReadUnitMoveDataBasic(*s, &sprite, anim);
+				s->SetGroupSprite((GAME_ACTION)i, sprite);
 				s->SetGroupAnim((GAME_ACTION)i, anim);
 			} else
 			if (i==UNITACTION_IDLE) {
@@ -1619,8 +1634,7 @@ SpriteFile::ReadBasic_v20(UnitSpriteGroup *s)
 		if(	anim == NULL)
 			anim = new Anim;
 
-		 ReadSpriteDataGeneralBasic(&sprite);
-		 ReadAnimDataBasic(anim);
+		 ReadUnitMoveDataBasic(*s, &sprite, anim);
 
 	     s->SetGroupSprite((GAME_ACTION)UNITACTION_MOVE,sprite);
 	     s->SetGroupAnim  ((GAME_ACTION)UNITACTION_MOVE,anim);
@@ -2264,6 +2278,21 @@ SpriteFile::DeCompressData_Default(void *Data, size_t CompressedLen, size_t Actu
 {
   uint8 *ReturnVal = new uint8[ActualLen];
 
+  if (ActualLen > CompressedLen)
+  {
+	// SPRDATA_REGULAR means uncompressed, so ActualLen should always
+	// equal CompressedLen - a corrupt/truncated sprite file can claim
+	// a larger decompressed size than the data it actually shipped,
+	// which would read past Data (only CompressedLen bytes) here.
+	DPRINTF(k_DBG_FIX,
+		("SpriteFile::DeCompressData_Default: decompressed size %u exceeds compressed size %u - file %s\n",
+		 static_cast<unsigned>(ActualLen), static_cast<unsigned>(CompressedLen), m_filename));
+	Assert(ActualLen <= CompressedLen);
+	memcpy((void *)ReturnVal,Data,CompressedLen);
+	memset((void *)(ReturnVal + CompressedLen), 0, ActualLen - CompressedLen);
+	return ReturnVal;
+  }
+
   memcpy((void *)ReturnVal,Data,ActualLen);
 
   return ReturnVal;
@@ -2402,15 +2431,29 @@ SpriteFile::DeCompressData_LZW1(void *Data, size_t CompressedLen, size_t ActualL
 
  uint16 controlbits=0, control=0;
  uint8 *p_src=p_src_first+LZW1_FLAG_BYTES, *p_dst=p_dst_first,
-       *p_src_post=p_src_first+src_len;
+       *p_src_post=p_src_first+src_len,
+       *p_dst_post=p_dst_first+ActualLen;
 
  if (*p_src_first==LZW1_FLAG_COPY)
  {
-	memcpy(p_dst_first,p_src_first+LZW1_FLAG_BYTES,src_len-LZW1_FLAG_BYTES);
+	size_t copyLen = src_len-LZW1_FLAG_BYTES;
+	if (copyLen > ActualLen)
+	{
+		// A corrupt/truncated sprite file's raw-copy length can exceed
+		// its own header's decompressed size - copying the full amount
+		// anyway would write past ReturnVal and corrupt whatever heap
+		// object is allocated right after it.
+		DPRINTF(k_DBG_FIX,
+			("SpriteFile::DeCompressData_LZW1: raw copy length %u exceeds decompressed size %u - file %s\n",
+			 static_cast<unsigned>(copyLen), static_cast<unsigned>(ActualLen), m_filename));
+		Assert(copyLen <= ActualLen);
+		copyLen = ActualLen;
+	}
+	memcpy(p_dst_first,p_src_first+LZW1_FLAG_BYTES,copyLen);
   	return ReturnVal;
  }
 
- while (p_src<p_src_post)
+ while (p_src<p_src_post && p_dst<p_dst_post)
  {
 	subloops++;
 
@@ -2432,7 +2475,7 @@ SpriteFile::DeCompressData_LZW1(void *Data, size_t CompressedLen, size_t ActualL
 		offset+=*p_src++&0xFF;
 		uint8 * p       = p_dst-offset;
 
-		while (len--)
+		while (len-- && p_dst<p_dst_post)
 			*p_dst++=*p++;
 	}
     else
@@ -2442,6 +2485,19 @@ SpriteFile::DeCompressData_LZW1(void *Data, size_t CompressedLen, size_t ActualL
 	controlbits--;
  }
 
+ if (p_src<p_src_post)
+ {
+	// The compressed stream still had data once ReturnVal (sized to the
+	// file header's claimed decompressed size) was full - a corrupt or
+	// truncated sprite file decoded to more bytes than it said it would.
+	// Without the p_dst<p_dst_post bound above, this loop would keep
+	// writing past ReturnVal's end and corrupt whatever heap object
+	// happens to be allocated right after it.
+	DPRINTF(k_DBG_FIX,
+		("SpriteFile::DeCompressData_LZW1: decompressed output exceeds the expected size %u - file %s\n",
+		 static_cast<unsigned>(ActualLen), m_filename));
+	Assert(FALSE);
+ }
 
  return ReturnVal;
 }

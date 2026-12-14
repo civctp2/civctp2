@@ -1,3 +1,46 @@
+#----------------------------------------------------------------------------
+#
+# Project      : Call To Power 2
+# File type    : String text file
+# Description  : CTP2 tutorial strings (Polish)
+# Id           : $Id:$
+#
+#----------------------------------------------------------------------------
+#
+# Disclaimer
+#
+# THIS FILE IS NOT GENERATED OR SUPPORTED BY ACTIVISION.
+#
+# This material has been developed at apolyton.net by the Apolyton CtP2
+# Source Code Project. Contact the authors at ctp2source@apolyton.net.
+#
+#----------------------------------------------------------------------------
+#
+# Remarks
+#
+# - This file contains all the CTP2 tutorial strings.
+#   It contains nothing else.
+# - The order of the strings has been synchronized in the English, French,
+#   German, Italian and Spanish version. This has not been done for the
+#   Japanese version, since that file is missing from the CTP2 source
+#   code project.
+# - If you add new strings make sure that you add them at the same location
+#   in every language version you have.
+# - For easy comparison between the languages make sure that the number
+#   of lines in each language file version is the same and that also the
+#   comments are at the same place.
+# - Keep also the indentation the same.
+# - You may add comments after the last line of strings that are specific to
+#   one language only.
+#
+#----------------------------------------------------------------------------
+#
+# Modifications from the original Activision code:
+#
+# - None
+#
+#----------------------------------------------------------------------------
+
 T_BUTTON_OK "OK"
 T_BUTTON_DONT_SHOW "Nie pokazuj wiecej tej wiadomosci."
 T_BUTTON_YES "Tak"
@@ -166,6 +209,9 @@ T_SP_SCIENCE "W tym oknie masz mozliwosc sprawdzenia postepu badan naukowych swo
 T_SP_GREAT_LIBRARY "Wielka Biblioteka jest glownym zrodlem informacji o swiecie Call to Power II.  Zawiera wszystkie informacje dotyczace kazdego aspektu gry, od opisu jednostek i cudow swiata az do wynalazkow.  Aby sie dowiedziec jakie znaczenie posiada dana rzecz w grze przeczytaj informacje zawarte w dziale 'znaczenie w grze'.  W dodatku mozesz przeczytac informacje zawarte w dziale 'Historia' aby poznac prawdziwe znaczenie i historie danej rzeczy."
 T_SP_TRADE "Kiedy odkryjesz handel i wybudujesz kilka karawan w swoich miastach, bedziesz mogl zaczac sprzedawac towary.  Nie morzesz sprzedawac zadnych towarow nacjom z ktorymi jestes aktualnie w stanie wojny."
 T_SP_NATL_MGMT "Ekran Zarzadcy narodowego dostarcza informacji o wszystkich miastach w calym twoim panstwie.  Mozesz uzyc przyciskow naglowka aby uporzadkowac miasta wedlug danej kategorii."
+
+
+### ADDED 10-07-00 ###
 T_CITY_TOO_SMALL_TITLE "Miasto jest zbyt male!"
 T_CITY_TOO_SMALL "Utworzenie jednostki osadnikow wymaga poswiecenia na ten cel czesci populacji miasta.  Populacja miasta musi byc wieksza lub rowna 20,000 obywateli jesli chcesz utworzyc jednostke osadnikow bez jego rozwiazywania.  Poczekaj kilka tur az miasto sie rozrosnie i wtedu zbuduj osabnikow."
 T_TOO_MANY_UNITS_TITLE "To jest maksymalna pojemnosc segmentu!"

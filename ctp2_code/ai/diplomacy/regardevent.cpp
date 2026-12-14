@@ -330,12 +330,17 @@ STDEHANDLER(NeighborHatredRegardEvent)
 		}
 
 		StringId strId;
+		// Each turn's grudge lasts 20 turns (was 50): a standing -40 for a
+		// neighbour by default, -100 when planning war, halved by each
+		// treaty. At 50 turns (-100 / -250) no neighbour ever rose above
+		// the cold-war line a peace offer needs (benchmark: best regard
+		// ~400 at turn 150, 0.24 peace treaties per empire).
 		g_theStringDB->GetStringID("REGARD_EVENT_ENEMY_SHARES_CONTINENT", strId);
 		diplomat.LogRegardEvent( foreignerId,
 			cost,
 			REGARD_EVENT_MILITARY_POWER,
 			strId,
-			50);
+			20);
 	}
 
 	return GEV_HD_Continue;

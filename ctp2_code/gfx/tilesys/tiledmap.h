@@ -44,6 +44,8 @@
 #ifndef TILEDMAP_H__
 #define TILEDMAP_H__
 
+#include <vector>
+
 //----------------------------------------------------------------------------
 // Library dependencies
 //----------------------------------------------------------------------------
@@ -74,6 +76,7 @@ struct  TILEHITMASK;
 #define k_ZOOM_NORMAL               6
 #define k_ZOOM_SMALLEST             0
 #define k_ZOOM_LARGEST              6
+#define k_MAX_SUPER_ZOOM            4    // map pixels drawn up to 4x past 1:1
 
 extern TiledMap *   g_tiledMap;
 
@@ -214,6 +217,10 @@ public:
 
 	sint32			CalculateWrap(aui_Surface *surface, sint32 i, sint32 j);
 	sint32			CalculateWrapClipped(aui_Surface *surface, sint32 i, sint32 j);
+	struct TerrainHat { Pixel16 *data; bool fog; };
+	BaseTile *GetKnownBaseTile(const MapPoint &pos);
+	sint32 GetTerrainHats(const MapPoint &pos, TerrainHat hats[4]);
+	void DrawTerrainHats(aui_Surface *surface, const MapPoint &pos, sint32 x, sint32 y, bool scaled);
 	sint32			CalculateHatWrap(aui_Surface *surface, sint32 i, sint32 j);
 
 	sint32			DrawImprovements(aui_Surface *surface, sint32 i, sint32 j, bool clip=false);
@@ -224,9 +231,14 @@ public:
 	void			RepaintImprovements(const RECT & repaintRect, bool clip=false);
 	void			RepaintCellText(const RECT & repaintRect);
 	void			RepaintHats(const RECT & repaintRect, bool clip=false);
+	void			RedrawRiver(sint32 row, sint32 col);
+	void			RepaintRivers(const RECT &repaintRect, bool clip = false);
 	void			RepaintBorders(const RECT & repaintRect, bool clip=false);
 	void			RepaintEdgeX(const RECT & repaintRect);
 	void			RepaintEdgeY(const RECT & repaintRect);
+	void			RepaintOffMap(const RECT & repaintRect);
+	void			RepaintOffMapAbove(sint32 i, sint32 j);
+	void			DrawOffMapTile(sint32 i, sint32 j);
 	sint32			Refresh(void);
 
 	sint32			DrawCityRadius(const MapPoint &cpos, COLOR color,sint32 size=1);
@@ -267,6 +279,7 @@ public:
 	void			PaintArmyActors(MapPoint &pos);
 
 	void			PaintUnitActor(UnitActor *actor, bool fog = false);
+	void			QueueUnitShield(const UnitActor *actor);
 
 	sint32			RepaintLayerSprites(const RECT & paintRect, sint32 layer);
 	sint32			RepaintSprites(aui_Surface *surf, const RECT & paintRect, bool scrolling);
@@ -289,6 +302,7 @@ public:
 					};
 	void			SetSmoothScrollOffsets(sint32 xoff,sint32 yoff)
 					{
+						FlushTileRedraws();
 						m_smoothOffsetX = xoff;
 						m_smoothOffsetY = yoff;
 					};
@@ -299,6 +313,8 @@ public:
 	sint32			RedrawHat(aui_Surface *surface, sint32 i, sint32 j,bool clip=false);
 	sint32          RedrawBorders(aui_Surface *surface, sint32 i, sint32 j, bool clip = false);
 	void			RedrawTile(const MapPoint *point);
+	void            RedrawTileInternal(const MapPoint *point);
+	void			FlushTileRedraws();
 	void			RedrawTileClipped(const MapPoint *point);
 	void			BlackTile(aui_Surface *surface, const MapPoint *point);
 
@@ -401,6 +417,7 @@ public:
 	void		MouseDrag(aui_MouseEvent *data);
 	void		Click(aui_MouseEvent *data, bool doubleClick);
 	void		Drop(aui_MouseEvent *data);
+	void		RightDrop(aui_MouseEvent *data);
 	void		Idle(void);
 
 	bool		GetMousePos(POINT &pos) const;
@@ -438,7 +455,10 @@ public:
 
 	void		NextPlayer(void);
 	void		CopyVision();
+	void		ClearVision();
 	const Vision		*GetLocalVision(void) const { return m_localVision; }
+	// ctp2-redux: call before the players (and their Vision) are deleted
+	void				ForgetLocalVision(void) { m_localVision = NULL; }
 	void		AddVisible(MapPoint& pos, double& radius) { m_localVision->AddVisible(pos, radius); };
 	void		RemoveVisible(MapPoint& pos, double& radius) { m_localVision->RemoveVisible(pos, radius); };
 
@@ -474,6 +494,20 @@ public:
 	bool ZoomIn();
 	bool CanZoomOut() const;
 	bool ZoomOut();
+
+	// Super zoom: past the largest zoom level the map is drawn at 1:1 into a
+	// smaller mix surface, which is scaled up (nearest neighbour) into the
+	// background window when its dirty rectangles are copied.
+	// MapFullResolution generalises it: with the interface enlarged to the
+	// screen, the mix is drawn at the screen's own pixels and shown by the
+	// SDL UI under the interface (aui_UI::SetMapLayer).
+	sint32       GetSuperZoom() const { return m_superZoom; }
+	bool         SetSuperZoom(sint32 factor);
+	void         CheckMapScale();
+	bool         HasMapLayer() const { return m_scaleNum != m_scaleDen; }
+	aui_Surface *GetMixSurface() const;
+	POINT        WindowToMapPoint(POINT point) const;
+	sint32       MapToWindowLength(sint32 length) const;
 
 	sint32 GetZoomLevel() const { return m_zoomLevel; }
 	sint32 GetZoomTilePixelWidth() const { return m_zoomTilePixelWidth[m_zoomLevel];}
@@ -542,6 +576,22 @@ protected:
 	double	m_zoomTileScale[k_MAX_ZOOM_LEVELS];
 	void	(*m_zoomCallback)();
 
+	void	CreateViewSurfaces(const RECT & viewRect);
+	void	DeleteViewSurfaces();
+	void	ScaleMixRect(const RECT & rect, aui_Surface * dest, aui_DirtyList * destList);
+	void	RebuildView(sint32 factor, sint32 num, sint32 den);
+	// Mix pixels per background window pixel: MixNum() / MixDen()
+	sint32	MixNum() const { return m_scaleNum; }
+	sint32	MixDen() const { return m_scaleDen * m_superZoom; }
+	bool	IsMixScaled() const { return MixNum() != MixDen(); }
+
+	sint32		m_superZoom;
+	sint32		m_scaleNum;          // output pixels per interface pixel,
+	sint32		m_scaleDen;          // 1/1 without the map layer
+	aui_Surface	*m_superMix;
+	RECT		m_fullViewRect;      // background window rect at super zoom 1
+	RECT		m_fullViewport;      // g_backgroundViewport at super zoom 1
+
 	bool				 m_isScrolling;
 
 	aui_Surface		*m_surface;
@@ -580,6 +630,9 @@ protected:
 	MapPoint		m_hiliteMouseTile;
 	BOOL			m_drawHilite;
 
+	void RedrawTileRegion();
+	std::vector<RECT> m_tileRedrawRegions;
+
 	aui_DirtyList	*m_mapDirtyList;
 	aui_DirtyList	*m_mixDirtyList;
 	aui_DirtyList	*m_oldMixDirtyList;
@@ -588,6 +641,7 @@ protected:
 
 	PLAYER_INDEX    m_oldPlayer;
 	aui_BitmapFont	*m_font;
+	aui_BitmapFont	*m_chatFont;
 	MBCHAR			m_fortifyString[4];
 
 	sint32			m_gridWidth;
@@ -601,6 +655,8 @@ protected:
 	RECT m_chatRect;
 
 private:
+	std::vector<const UnitActor *> m_unitShields;
+
 	void DrawUnfinishedPath(aui_Surface & surface, const Army & army);
 	void DrawUnfinishedTurnCount(aui_Surface & surface, const Army & army);
 

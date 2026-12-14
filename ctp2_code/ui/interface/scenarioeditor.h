@@ -158,7 +158,7 @@ class ScenarioEditor {
 	static AUI_ERRCODE Initialize();
 	static AUI_ERRCODE Cleanup();
 	static AUI_ERRCODE Display();
-	static AUI_ERRCODE Hide();
+	static AUI_ERRCODE Hide(bool transferControl = false);
 	static bool IsShown();
 	static bool IsGivingAdvances();
 
@@ -166,7 +166,7 @@ class ScenarioEditor {
 	static void NotifyPlayerChange();
 
 	void Update();
-	static void Reupdate();
+	static void Reupdate(bool transferControl);
 	void PopulateTerrainList();
 	void PopulateUnitList(SCEN_UNIT_CAT cat);
 	void PopulateCityList();

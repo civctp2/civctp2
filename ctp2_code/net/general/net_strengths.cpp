@@ -20,12 +20,13 @@ void NetStrengths::Packetize(uint8 *buf, uint16 &size)
 	PUSHID(k_PACKET_STRENGTH_ID);
 	Strengths *str = g_player[m_player]->m_strengths;
 
+	const sint32 round = Strengths::GetHistoryRound();
 	PUSHLONG(m_player);
-	PUSHLONG(g_player[m_player]->m_current_round);
+	PUSHLONG(round);
 
 	sint32 i;
 	for(i = sint32(STRENGTH_CAT_NONE) + 1; i < sint32(STRENGTH_CAT_MAX); i++) {
-		PUSHLONG(str->GetStrength((STRENGTH_CAT)i));
+		PUSHLONG(str->GetTurnStrength(static_cast<STRENGTH_CAT>(i), round));
 	}
 }
 
@@ -50,12 +51,8 @@ void NetStrengths::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	for(i = sint32(STRENGTH_CAT_NONE) + 1; i < sint32(STRENGTH_CAT_MAX); i++) {
 		sint32 strength;
 		PULLLONG(strength);
-		if(str->m_strengthRecords[i].Num() < round + 1) {
-			for(sint32 j = str->m_strengthRecords[i].Num(); j < round + 1; j++) {
-				str->m_strengthRecords[i].Insert(0);
-			}
-		}
-		str->m_strengthRecords[i][round] = strength;
+		if (round >= 0)
+			str->SetTurnStrength(static_cast<STRENGTH_CAT>(i), round, strength);
 	}
 	Assert(pos == size);
 }
@@ -105,7 +102,7 @@ void NetFullStrengths::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		}
 	}
 
-	for(r = m_startRound; r < m_endRound; r++) {
+	for(r = m_startRound; r <= m_endRound; r++) {
 		for(i = sint32(STRENGTH_CAT_NONE) + 1; i < sint32(STRENGTH_CAT_MAX); i++) {
 			sint32 s;
 			PULLLONG(s);

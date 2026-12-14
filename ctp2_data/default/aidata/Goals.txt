@@ -21,6 +21,10 @@
 # - Decreased NotVisibleBonus visible bonus for GOAL_ATTACK and
 #   GOAL_HARASS. (13-Aug-2008 Martin Gühmann)
 # - Added an InVisionRangeBonus for GOAL_ENSLAVE_SETTLER. (06-Sep-2008 Martin Gühmann)
+# - WoundedArmyBonus -2000000 for the goals that attack (GOAL_ATTACK, GOAL_SEIGE,
+#   GOAL_HARASS, GOAL_HARASS_CITY, GOAL_SALLY, GOAL_RANGED_ATTACK): a wounded
+#   army (below half its hit points) no longer counts as an attacker, so it
+#   is left to GOAL_RETREAT / GOAL_DEFEND and heals in a city (civctp2 #233).
 #
 #----------------------------------------------------------------------------
 
@@ -172,7 +176,7 @@ GOAL_SEIGE {
   InHomeTerritoryBonus      0
   NoOwnerTerritoryBonus     0
   InEnemyTerritoryBonus     0
-  WoundedArmyBonus     -10000
+  WoundedArmyBonus   -2000000
   NotVisibleBonus           0
   ChokePointBonus           0 // Choke points are not well selected, so they are irrelevant
   UnexploredBonus     -999999
@@ -219,7 +223,7 @@ GOAL_ATTACK {
   InHomeTerritoryBonus    10000
   NoOwnerTerritoryBonus -200000
   InEnemyTerritoryBonus -200000
-  WoundedArmyBonus       -10000
+  WoundedArmyBonus   -2000000
   NotVisibleBonus       -500000
   ChokePointBonus           250
   UnexploredBonus       -999999
@@ -257,7 +261,7 @@ GOAL_HARASS {
   InHomeTerritoryBonus     1000
   NoOwnerTerritoryBonus       0
   InEnemyTerritoryBonus       0
-  WoundedArmyBonus       -10000
+  WoundedArmyBonus   -2000000
   NotVisibleBonus       -500000
   ChokePointBonus            50
   UnexploredBonus       -999999
@@ -748,7 +752,7 @@ GOAL_HARASS_CITY {
   InHomeTerritoryBonus      0
   NoOwnerTerritoryBonus     0
   InEnemyTerritoryBonus     0
-  WoundedArmyBonus          0
+  WoundedArmyBonus   -2000000
   NotVisibleBonus           0
   ChokePointBonus         500
   UnexploredBonus     -999999
@@ -1484,7 +1488,7 @@ GOAL_SALLY {
   InHomeTerritoryBonus      0
   NoOwnerTerritoryBonus     0
   InEnemyTerritoryBonus     0
-  WoundedArmyBonus          0
+  WoundedArmyBonus   -2000000
   NotVisibleBonus           0
   ChokePointBonus         100
   UnexploredBonus     -999999
@@ -2086,7 +2090,7 @@ GOAL_RANGED_ATTACK {
   InHomeTerritoryBonus      0
   NoOwnerTerritoryBonus     0
   InEnemyTerritoryBonus     0
-  WoundedArmyBonus          0
+  WoundedArmyBonus   -2000000
   NotVisibleBonus           0
   ChokePointBonus          50
   UnexploredBonus     -999999

@@ -292,6 +292,9 @@ GameEventDescription g_eventDescriptions[] =
 	EVENT(StartNegotiations,          "After computing motivations, select new proposals", "%P")
 	EVENT(BeginScheduler,             "Match all armies with goals.","%P")
 	EVENT(ProcessMatches,             "Perform one pass through match list, executing matches.","%P%i")
+	EVENT(ProcessGoal,                "Process one goal match from the scheduler's match list.","%P%i")
+	EVENT(FinishMatches,              "Finish one pass through the match list, after every goal has been processed.","%P%i")
+	EVENT(ReconsiderGoal,             "Give one already-committed goal another look, outside the main match-list pass (e.g. after one of its own agents revealed something new mid-execution).","%a")
 
 	EVENT(NewNegotiationEvent,        "A new negotiation history event has been added", "%P%P")
 
@@ -342,10 +345,12 @@ GameEventDescription g_eventDescriptions[] =
 	EVENT(SettleInCity,               "Adds a pops to a city with a settler", "%a&i")
 	EVENT(CheckOrders,                "Added by the MoveUnit event to execute the next moves", "%a%l%l")
 	EVENT(AiBeginTurn,                "Begin a player's turn main Ai", "%P")
-	EVENT(UpgradeOrder,               "Adds an upgrade order to this army", "%a")
+	EVENT(UpgradeOrder,               "Adds an upgrade order to this army", "%a&i")
 	EVENT(UpgradeUnit,                "This unit upgrades", "%u")
 	EVENT(RollOverProduction,         "Set a city's stored production to surplus production", "%c%i")
 	EVENT(AiBeginMapAnalysis,         "Begin a player's turn Ai map analysis", "%P")
+
+	EVENT(CompleteUnload,             "Place the surviving passengers after a landing", "%a%l")
 
 	EVENT(MAX,                        "This is not a real event, it marks the end of the list", "")
 };

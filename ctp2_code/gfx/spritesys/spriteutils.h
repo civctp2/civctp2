@@ -37,16 +37,19 @@ Pixel16 * spriteutils_RGB32ToEncoded(Pixel32 *buf, uint16 width, uint16 height, 
 Pixel32 spriteutils_AveragePixel32(Pixel32 pixel1, Pixel32 pixel2, Pixel32 pixel3, Pixel32 pixel4);
 void spriteutils_CreateQuarterSize(Pixel32 *srcBuf, sint32 srcWidth, sint32 srcHeight, Pixel32 **destBuf, BOOL aa);
 
-void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height, const MBCHAR * filename = NULL);
+void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height, size_t bufferSize, const MBCHAR * filename = NULL);
 
 
 
 
-void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 height);
+void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 height, size_t bufferSize);
 
 
 void spriteutils_DecodeToBuffer(Pixel16 *data, sint32 width, sint32 height);
 
 sint32 spriteutils_DeltaToFacing(sint32 x, sint32 y);
+
+class MapPoint;
+sint32 spriteutils_MapToFacing(const MapPoint &from, const MapPoint &to);
 
 #endif

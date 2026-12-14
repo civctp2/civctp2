@@ -17,9 +17,10 @@ class MessageModal;
 class MessageOpenAction : public aui_Action
 {
 public:
-	MessageOpenAction(MessageIconWindow * iconWindow)
+	MessageOpenAction(MessageIconWindow * iconWindow, bool toggle = true)
     :   aui_Action      (),
-        m_iconWindow    (iconWindow)
+        m_iconWindow    (iconWindow),
+        m_toggle        (toggle)
     { ; };
 	virtual ~MessageOpenAction(void) { ; };
 
@@ -32,6 +33,7 @@ public:
 
 protected:
 	MessageIconWindow * m_iconWindow;
+	bool m_toggle;
 };
 
 //----------------------------------------------------------------------------

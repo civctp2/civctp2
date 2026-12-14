@@ -80,7 +80,12 @@ namespace {
 				}
 			}
 
-			g_director->AddSpecialEffect(pos, spriteID, soundID);
+			// Retain who could witness the impact before the missile is removed.
+			uint32 visiblePlayers = uint32(1) << unit.GetOwner();
+			for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+				if (g_player[player] && g_player[player]->IsVisible(pos))
+					visiblePlayers |= uint32(1) << player;
+			g_director->AddSpecialEffect(pos, spriteID, soundID, visiblePlayers);
 		} else {
 			if (soundID != -1) {
 				sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
@@ -569,7 +574,8 @@ STDEHANDLER(NukeCityUnitEvent)
 		GEA_Player, -1,
 		GEA_End);
 
-	u.GetArmy()->ActionSuccessful(SPECATTACK_NUKE, u, c);
+	// The blast is a stationary effect on the target, not a projectile.
+	NukeActionSuccessful(u, c.RetPos());
 	return GEV_HD_Continue;
 }
 
@@ -728,6 +734,19 @@ STDEHANDLER(SetUnloadMovementUnitEvent)
 	if(!args->GetUnit(0, u)) return GEV_HD_Continue;
 
 	u.SetMovementPoints(0.0);
+
+	// SetMovementPoints() alone doesn't clear k_UDF_FIRST_MOVE, unlike
+	// every other path that actually spends movement (UnitData::
+	// DeductMoveCost, the special-action deduct branch in ArmyData.cpp).
+	// IsMovePointsEnough() treats FIRST_MOVE as "hasn't moved yet, let
+	// it through regardless of the real points value" - so without
+	// this, a unit whose whole move was just spent disembarking still
+	// looks free to move or settle once more this same turn. Confirmed
+	// live via gdb: a debarked settler showed m_movement_points==0 but
+	// m_flags still had FIRST_MOVE set, and could still be moved or
+	// settled from the UI.
+	u.ClearFlag(k_UDF_FIRST_MOVE);
+
 	if(g_network.IsHost()) {
 		g_network.Block(u.GetOwner());
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_SET_MOVEMENT_TO_ZERO, u.m_id));

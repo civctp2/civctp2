@@ -115,6 +115,8 @@ public:
 
 	static void SetResearch(const PLAYER_INDEX player);
 
+	static sint32 SciencePercentForTreasury(Player * player_ptr, sint32 sci_percent);
+
 	static void ComputeCityGarrisons(const PLAYER_INDEX player);
 
 private:
@@ -135,10 +137,12 @@ private:
 
 	static void BombardNearbyEnemies(const Army & army, const sint32 & max_rge);
 	static void ExpellAdjacentUnits(const Army & army);
+	static void StrikeAdjacentWeakEnemy(const Army & army);
 
 	static bool GetNearestAircraftCarrier(const Army & army, MapPoint & carrier_pos, double & distance);
 
-	static void RefuelAirplane(const Army & army);
+	// Sends a plane to the nearest refuelling place; true if it got a move order.
+	static bool RefuelAirplane(const Army & army);
 
 
 	static void SpendGoldToRushBuy(const PLAYER_INDEX player);

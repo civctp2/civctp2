@@ -331,6 +331,12 @@ public:
 
 	Message(void);
 
+	// Deep copies: the compiler-generated copy shared m_body, so
+	// "message = Message(...)" sent freed memory and freed it twice.
+	Message(const Message &o);
+
+	Message &operator=(const Message &o);
+
 	Message(void *p, size_t s, dpid_t id, bool b = true);
 
 	virtual ~Message(void);
@@ -432,13 +438,13 @@ public:
 	template<typename type>
 	void Push(type t) {
 		Grow(sizeof(type));
-		*(type *)(m_body + m_size - sizeof(type)) = t;
+		memcpy(m_body + m_size - sizeof(type), &t, sizeof(type));
 	}
 
 	template<typename type>
 	void Pop(type& t) {
 
-		t = *(type *)(m_first);
+		memcpy(&t, m_first, sizeof(type));
 		m_first += sizeof(type);
 
 	}

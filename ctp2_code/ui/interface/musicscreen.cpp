@@ -207,6 +207,11 @@ void musicscreen_acceptPress(aui_Control *control, uint32 action, uint32 data, C
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
 
 	if (g_soundManager) {
+		// A track chosen in the track list starts playing immediately; don't
+		// restart it from the beginning when the music screen is accepted.
+		bool const chosenTrackPlaying =
+		    g_musicTrackChosen && s_useMusicOn && g_soundManager->IsMusicPlaying();
+
 		g_soundManager->SetAutoRepeat(s_useAutoRepeat);
 
 		if (g_musicTrackChosen) {
@@ -229,8 +234,11 @@ void musicscreen_acceptPress(aui_Control *control, uint32 action, uint32 data, C
 
 		g_theProfileDB->SetUseRedbookAudio(s_useMusicOn);
 
-		g_soundManager->PickNextTrack();
-		g_soundManager->StartMusic();
+		if (!chosenTrackPlaying)
+		{
+			g_soundManager->PickNextTrack();
+			g_soundManager->StartMusic();
+		}
 	}
 
 	musicscreen_removeMyWindow(action);

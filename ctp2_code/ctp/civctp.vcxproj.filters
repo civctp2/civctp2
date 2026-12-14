@@ -2432,6 +2432,9 @@
     <ClCompile Include="..\ai\diplomacy\DStateEvent.cpp">
       <Filter>ai\Diplomacy\EventHandlers</Filter>
     </ClCompile>
+    <ClCompile Include="..\ai\diplomacy\excesscitygift.cpp">
+      <Filter>ai\Diplomacy\EventHandlers</Filter>
+    </ClCompile>
     <ClCompile Include="..\ai\diplomacy\MotivationEvent.cpp">
       <Filter>ai\Diplomacy\EventHandlers</Filter>
     </ClCompile>
@@ -4787,6 +4790,9 @@
       <Filter>ai\Diplomacy\EventHandlers</Filter>
     </ClInclude>
     <ClInclude Include="..\ai\diplomacy\DStateEvent.h">
+      <Filter>ai\Diplomacy\EventHandlers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ai\diplomacy\excesscitygift.h">
       <Filter>ai\Diplomacy\EventHandlers</Filter>
     </ClInclude>
     <ClInclude Include="..\ai\diplomacy\MotivationEvent.h">
