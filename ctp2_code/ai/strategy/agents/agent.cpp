@@ -545,22 +545,39 @@ double Agent::GetRoundsPrecise(const MapPoint & pos, sint32 & cells) const
 	cells *= cells;
 #endif
 
-	cells = MapPoint::GetSquaredDistance(Get_Pos(), pos);
-	if (cells > 0)
+	if (g_theWorld && g_theWorld->GetNumPlanes() >= 2 && Get_Pos().z != pos.z && !m_army.GetMovementTypeAir())
 	{
-		///Improvement of rounds evaluation (based on minimum cost point between
-		///start and destination mappoints. - Calvitix
-	//	Cell *          myCell      = g_theWorld->GetCell(pos);
-	//	Cell *          otherCell   = g_theWorld->GetCell(Get_Pos());
-		double const    movement    = g_theConstDB->Get(0)->GetBeeLineMoveCostPerTile();
-		// Using just the two endpoint cells' terrain cost (commented out
-		// below) is not accurate enough, since it says nothing about the
-		// terrain in between them. Averaging every tile along the way
-		// would fix that, but is too slow to do here.
-		//  std::min(myCell->GetMoveCost(), otherCell->GetMoveCost());
+		MapPoint portal;
+		sint32 portalDist = 0;
+		if (!FindBestPortalToPlane(pos, portal, portalDist))
+		{
+			cells = -1;
+			return 1.0e9;
+		}
+		double const movement = g_theConstDB->Get(0)->GetBeeLineMoveCostPerTile();
+		double const distTiles = static_cast<double>(portalDist + 1);
+		move_point_cost = movement * distTiles;
+		cells = static_cast<sint32>(distTiles * distTiles);
+	}
+	else
+	{
+		cells = MapPoint::GetSquaredDistance(Get_Pos(), pos);
+		if (cells > 0)
+		{
+			///Improvement of rounds evaluation (based on minimum cost point between
+			///start and destination mappoints. - Calvitix
+		//	Cell *          myCell      = g_theWorld->GetCell(pos);
+		//	Cell *          otherCell   = g_theWorld->GetCell(Get_Pos());
+			double const    movement    = g_theConstDB->Get(0)->GetBeeLineMoveCostPerTile();
+			// Using just the two endpoint cells' terrain cost (commented out
+			// below) is not accurate enough, since it says nothing about the
+			// terrain in between them. Averaging every tile along the way
+			// would fix that, but is too slow to do here.
+			//  std::min(myCell->GetMoveCost(), otherCell->GetMoveCost());
 
-		//ToDo : instead of a flat BeeLineMoveCostPerTile, compute the min of terrain costs (with implementation)
-		move_point_cost = movement * sqrt(static_cast<double>(cells));
+			//ToDo : instead of a flat BeeLineMoveCostPerTile, compute the min of terrain costs (with implementation)
+			move_point_cost = movement * sqrt(static_cast<double>(cells));
+		}
 	}
 
 	m_army->MinMovementPoints(min_move);
