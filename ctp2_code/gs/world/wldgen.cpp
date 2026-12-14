@@ -3113,17 +3113,19 @@ void TemperatureFilter(sint8 *map, sint32 *histogram)
 
 void World::ClearScratch()
 {
-	// The working plane: generation clears scratch for the plane it is building.
-	sint32 size = m_size.x * m_size.y;
-	Cell *pCell = &m_planes[0].cells[0];
-	do
+	for (sint32 z = 0; z < GetNumPlanes(); ++z)
 	{
+		sint32 size = m_size.x * m_size.y;
+		Cell *pCell = &m_planes[z].cells[0];
+		do
+		{
 #if defined(_DEBUG) && defined(CELL_COLOR)
-		pCell->m_color = pCell->m_search_count & 0x7fffffff;
+			pCell->m_color = pCell->m_search_count & 0x7fffffff;
 #endif
-		pCell->m_search_count = 0;
-		pCell++;
-	} while (--size);
+			pCell->m_search_count = 0;
+			pCell++;
+		} while (--size);
+	}
 }
 
 void World::RemoveIsolatedWater()
@@ -3400,8 +3402,8 @@ void World::SmartSetTerrain(const MapPoint &pos, sint32 terr, sint32 radius)
 
 			for(x = 0; x < GetXWidth(); x++) {
 				for(y = 0; y < GetYHeight(); y++) {
-					MapPoint pos(x,y);
-					Cell *cell = GetCell(pos);
+					MapPoint p(x, y, pos.z);
+					Cell *cell = GetCell(p);
 					cell->SetScratch(cell->GetScratch() & (~(k_SMART_SET_HIT)));
 				}
 			}
@@ -3414,11 +3416,11 @@ void World::SmartSetTerrain(const MapPoint &pos, sint32 terr, sint32 radius)
 
 	for(x = 0; x < GetXWidth(); x++) {
 		for(y = 0; y < GetYHeight(); y++) {
-			MapPoint pos(x,y);
-			Cell *cell = GetCell(pos);
+			MapPoint p(x, y, pos.z);
+			Cell *cell = GetCell(p);
 			if(cell->GetScratch() & k_SMART_SET_POST_PROCESS) {
-				g_tiledMap->PostProcessTile(pos, GetTileInfo(pos));
-				g_tiledMap->RedrawTile(&pos);
+				g_tiledMap->PostProcessTile(p, GetTileInfo(p));
+				g_tiledMap->RedrawTile(&p);
 			}
 		}
 	}

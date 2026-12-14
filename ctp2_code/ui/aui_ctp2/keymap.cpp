@@ -198,8 +198,7 @@ KEYMAP::KEYMAP(BOOL useDefault)
 	{
 		if(!fgets(line, 1023, fin))
 		{
-			fclose(fin);
-			return;
+			break;
 		}
 
 		char *space = strchr(line, ' ');
