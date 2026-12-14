@@ -299,13 +299,16 @@ sint32 Plan::Get_Free_Transport_Capacity() const
 Utility Plan::Compute_Matching_Value(Goal_ptr goal_ptr)
 {
 	Assert(m_the_agent);
-	if(m_the_agent)
+	if(m_the_agent && !m_cannot_be_used)
 	{
 		m_matching_value   = goal_ptr->Compute_Agent_Matching_Value(m_the_agent);
 	}
 	else
 	{
-		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, goal_ptr->Get_Player_Index(), goal_ptr->Get_Goal_Type(), -1, ("\t\t Goal::BAD_UTILITY: No agent\n"));
+		if(!m_the_agent)
+		{
+			AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, goal_ptr->Get_Player_Index(), goal_ptr->Get_Goal_Type(), -1, ("\t\t Goal::BAD_UTILITY: No agent\n"));
+		}
 		m_matching_value = Goal::BAD_UTILITY;
 	}
 
@@ -317,6 +320,7 @@ void Plan::Commit_Agent_Common(Goal_ptr goal_ptr)
 	if
 	  (
 	       m_matching_value > Goal::BAD_UTILITY
+	   && !m_cannot_be_used
 	   &&(!m_the_agent->Has_Any_Goal() || m_the_agent->Has_Goal(goal_ptr->GetSubGoal())) // No worry about the subgoal is NULL, since agent goal cannot be NULL, anymore.
 	   &&  m_the_agent->Get_Can_Be_Executed()
 	  )

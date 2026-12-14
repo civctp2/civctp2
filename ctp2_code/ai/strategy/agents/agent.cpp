@@ -495,6 +495,11 @@ bool Agent::WasLastFindPathZocBlocked()
 	return RobotAstar2::s_aiPathing.WasLastPretestZocBlocked();
 }
 
+bool Agent::WasLastFindPathExhausted()
+{
+	return RobotAstar2::s_aiPathing.WasLastSearchExhausted();
+}
+
 double Agent::GetRoundsPrecise(const MapPoint & pos, sint32 & cells) const
 {
 	double move_point_cost = 0.0;

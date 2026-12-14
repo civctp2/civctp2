@@ -79,6 +79,7 @@ namespace
 
 UnitAstar::UnitAstar()
 	: m_lastPretestZocBlocked(false)
+	, m_lastSearchExhausted(false)
 {
 	ClearMem();
 }
@@ -1201,6 +1202,11 @@ bool UnitAstar::FindPath(
 		sint32             & nodes_opened,
 		const bool         & check_dest)
 {
+	// Reset first: if this search returns before the assignment further
+	// down (e.g. start == dest), callers must not read a previous search's
+	// result as this one's.
+	m_lastSearchExhausted = false;
+
 	if (start == dest) {
 		return false;
 	}
@@ -1222,6 +1228,16 @@ bool UnitAstar::FindPath(
 	bool const pretestPassed = PretestDest(start, dest);
 	bool const searchSucceeded = pretestPassed &&
 			Astar::FindPath(start, dest, good_path, total_cost, false, cutoff, nodes_opened);
+
+	// "Exhausted" covers both a pretest rejection (a definitive no, no
+	// search run at all) and a search that explored every reachable node
+	// without reaching the destination. Only a run that stopped at the
+	// node budget leaves the outcome inconclusive; callers use this to
+	// tell an expected "no path right now" apart from a possible
+	// pathfinder bug. Left untouched by ClearMem(), same as
+	// m_lastPretestZocBlocked.
+	m_lastSearchExhausted = !pretestPassed ||
+	                        (!searchSucceeded && nodes_opened < cutoff);
 	if (searchSucceeded) {
 		result = true;
 	} else {

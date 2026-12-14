@@ -180,6 +180,7 @@ public:
     bool Needs_Cargo(Agent* agent);
     bool Cannot_Be_Used(Agent* agent);
     void Set_Cannot_Be_Used(Agent* agent, bool cannotBeUsed);
+    void Reset_Unusable_Matches();
     size_t Get_Matches_Num() const { return m_matches.size(); }
     void Set_Needs_Transporter(const bool needs_transporter);
     void Set_Needs_Transporter(Agent_ptr agent_ptr);
