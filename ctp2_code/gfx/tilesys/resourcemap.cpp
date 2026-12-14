@@ -661,7 +661,8 @@ sint32 ResourceMap::CalculateWrap(
 
 	sint32 k = maputils_TileX2MapX(j,i);
 
-	MapPoint tempPos (k, i, g_tiledMap->GetViewPlane());
+	sint32 const plane = m_unit.IsValid() ? m_unit.RetPos().z : g_tiledMap->GetViewPlane();
+	MapPoint tempPos (k, i, plane);
 	MapPoint	pos = tempPos;
 
 	TileInfo *tileInfo = g_tiledMap->GetTileInfo(pos);
@@ -714,7 +715,8 @@ sint32 ResourceMap::DrawImprovements(
 
 	sint32 k = maputils_TileX2MapX(j,i);
 
-	MapPoint pos (k, i);
+	sint32 const plane = m_unit.IsValid() ? m_unit.RetPos().z : g_tiledMap->GetViewPlane();
+	MapPoint pos (k, i, plane);
 
 	g_tiledMap->DrawImprovementsLayer(NULL, pos, x, y);
 
