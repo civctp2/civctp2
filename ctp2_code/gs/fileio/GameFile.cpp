@@ -123,11 +123,7 @@ extern sint32                       g_isGridOn;
 extern ProgressWindow *             g_theProgressWindow;
 extern PointerList<Player> *        g_deadPlayer;
 
-#if USE_FORMAT_67
-#define k_GAME_MAGIC_VALUE		"CTP0067"
-#else
-#define k_GAME_MAGIC_VALUE		"CTP0066"
-#endif
+#define k_GAME_MAGIC_VALUE		"CTP0068"
 
 struct MagicValue
 {
