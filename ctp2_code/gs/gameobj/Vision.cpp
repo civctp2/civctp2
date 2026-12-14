@@ -366,6 +366,9 @@ void Vision::MergeMap(Vision *src)
 				const bool donorVisible = (*hisVersion & k_VISIBLE_REFERENCE_MASK) != 0;
 				if(*myVersion & k_EXPLORED_BIT) // We know of this tile
 				{
+					if((*myVersion & k_VISIBLE_REFERENCE_MASK) > 0) // We see this tile
+						continue;
+
 					if (donorVisible)
 					{
 						Cell* cell = g_theWorld->GetCell(point);
