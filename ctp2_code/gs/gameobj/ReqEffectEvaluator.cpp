@@ -71,7 +71,8 @@ bool ReqEffectEvaluator::MatchesCity(const ReqEffectRule &rule, sint32 player, c
 
 	for (size_t i = 0; i < rule.req_buildings.size(); ++i)
 	{
-		if (rule.req_buildings[i] >= 0 && !cd->HasBuilding(rule.req_buildings[i]))
+		sint32 bld = rule.req_buildings[i];
+		if (bld >= 0 && (bld >= 64 || !cd->HasBuilding(bld)))
 			return false;
 	}
 
