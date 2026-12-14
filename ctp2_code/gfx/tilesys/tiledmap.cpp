@@ -4214,12 +4214,13 @@ BaseTile *TiledMap::GetKnownBaseTile(const MapPoint &pos)
         info = lastSeen.m_unseenCell->GetTileInfo();
     else
         info = GetTileInfo(pos);
-    return info ? m_tileSet->GetBaseTile(info->GetTileNum()) : NULL;
+    return info ? GetTileSetForPlane(pos.z)->GetBaseTile(info->GetTileNum()) : NULL;
 }
 
 sint32 TiledMap::GetTerrainHats(const MapPoint &pos, TerrainHat hats[4])
 {
-    if (!m_localVision || !m_tileSet) return 0;
+    TileSet *ts = GetTileSetForPlane(pos.z);
+    if (!m_localVision || !ts) return 0;
     BaseTile *tile = GetKnownBaseTile(pos);
     if (tile)
     {
@@ -4247,7 +4248,7 @@ sint32 TiledMap::GetTerrainHats(const MapPoint &pos, TerrainHat hats[4])
     sint32 count = 0;
     for (uint8 direction = 1; direction <= 4; ++direction)
     {
-        if (!(m_tileSet->GetHatOwnerDirections() & (1 << direction))) continue;
+        if (!(ts->GetHatOwnerDirections() & (1 << direction))) continue;
         MapPoint neighbor;
         if (!pos.GetNeighborPosition(hatOwnerDirections[direction], neighbor)) continue;
         BaseTile *owner = GetKnownBaseTile(neighbor);
@@ -4286,13 +4287,14 @@ void TiledMap::DrawTerrainHats(aui_Surface *surface, const MapPoint &pos,
 void TiledMap::RedrawTile(const MapPoint *point)
 {
     RedrawTileInternal(point);
-    if (!m_localVision || !m_tileSet || !m_tileSet->GetHatOwnerDirections()) return;
+    TileSet *ts = point ? GetTileSetForPlane(point->z) : NULL;
+    if (!m_localVision || !ts || !ts->GetHatOwnerDirections()) return;
     BaseTile *owner = GetKnownBaseTile(*point);
     for (uint8 direction = 1; direction <= 4; ++direction)
     {
-        if (!(m_tileSet->GetHatOwnerDirections() & (1 << direction))) continue;
+        if (!(ts->GetHatOwnerDirections() & (1 << direction))) continue;
         MapPoint source;
-        if (!point->GetNeighborPosition(hatOwnerDirections[m_tileSet->ReverseDirection(direction)], source)) continue;
+        if (!point->GetNeighborPosition(hatOwnerDirections[ts->ReverseDirection(direction)], source)) continue;
         BaseTile *tile = GetKnownBaseTile(source);
         // An unexplored source may still contain pixels from the previous
         // owner. Its new drawing cannot tell us whether those pixels existed.
