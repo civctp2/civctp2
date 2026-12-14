@@ -2258,6 +2258,7 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 	// unchanged ui_HandleKeypress(wParam, lParam)
 
 	static bool swallowNextChar = false;
+	static char pendingKpDigit = '\0';
 
 	switch(event->type)
 	{
@@ -2268,6 +2269,7 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 			// code in the SDL sections to perform the same function.
 			SDL_Keycode key = event->key.keysym.sym;
 			Uint16 mod = event->key.keysym.mod;
+			char kpDigit = '\0';
 			WPARAM wp = '\0';
 			switch (key) {
 #define SDLKCONV(sdl_name, char) \
@@ -2303,6 +2305,20 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 			SDLKCONVSHIFTANDCTRL(SDLK_RIGHT, SDLK_RIGHT + 256, SDLK_RIGHT + 512, SDLK_RIGHT + 768, SDLK_RIGHT + 1024);
 			SDLKCONV(SDLK_DELETE, SDLK_DELETE);
 			SDLKCONV(SDLK_KP_PERIOD, SDLK_DELETE);
+			// Windows behaviour: with NumLock on the keypad sends digits, which
+			// move the selected unit. SDL only generates SDL_TEXTINPUT for them
+			// while NumLock is on, so convert them here as well; the duplicate
+			// text event is suppressed below. With NumLock off nothing changes:
+			// the keypad keeps its arrow-key behaviour.
+			case SDLK_KP_1: case SDLK_KP_2: case SDLK_KP_3:
+			case SDLK_KP_4: case SDLK_KP_5: case SDLK_KP_6:
+			case SDLK_KP_7: case SDLK_KP_8: case SDLK_KP_9:
+				if (mod & KMOD_NUM)
+				{
+					wp = '1' + (key - SDLK_KP_1);
+					kpDigit = static_cast<char>(wp);
+				}
+				break;
 			SDLKCONVSHIFT(SDLK_F1, '1' + 128, '\0');
 			SDLKCONVSHIFT(SDLK_F2, '2' + 128, '\0');
 			SDLKCONVSHIFT(SDLK_F3, '3' + 128, '\0');
@@ -2354,6 +2370,7 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 			default:
 				break;
 			} // end of switch (key)
+			pendingKpDigit = kpDigit;
 			if (wp != '\0') {
 				ui_HandleKeypress(wp, 0);
 			}
@@ -2386,6 +2403,17 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 		break;
 	case SDL_TEXTINPUT:
 	{
+		// Ignore the text event that duplicates a keypad digit handled above.
+		if (pendingKpDigit != '\0'
+		    && event->text.text[0] == pendingKpDigit
+		    && event->text.text[1] == '\0'
+		   )
+		{
+			pendingKpDigit = '\0';
+			break;
+		}
+		pendingKpDigit = '\0';
+
 		std::string source(event->text.text);
 		std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
 		std::wstring wide_str = converter.from_bytes(source);
