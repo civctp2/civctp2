@@ -1464,7 +1464,7 @@ bool terrainutil_GetSomethingOwnsCell(MapPoint const & pos, sint32 owner, Unit i
 	return false;
 }
 
-void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intRad, sint32 sqRad, Unit ignoreCity)
+void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intRad, sint32 sqRad, Unit ignoreCity, bool regenerate)
 {
 	if(!g_player[owner]) return;
 
@@ -1487,17 +1487,34 @@ void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intR
 		{
 			cell->SetOwner(PLAYER_UNASSIGNED);
 
-			// Installations deliberately keep their owner here: released land
-			// has no new owner to hand them to, and an ownerless detector is
-			// blind and can never be claimed by anyone. When a border reaches
-			// this tile again, SyncInstallationOwners() hands the installation
-			// over to the new owner at that point.
+			// Unlike every other tile-ownership change (e.g.
+			// CityData::ResetCityOwner just above in the caller chain),
+			// this one never told any installation sitting on the tile -
+			// a Fort/Airfield/detector here kept reporting its vision to
+			// the former owner indefinitely once its covering territory
+			// receded to unassigned (city capture's wider border-radius
+			// release, or CutImprovements destroying a border-radius-
+			// granting improvement).
+			g_theWorld->SyncInstallationOwners(it.Pos(), PLAYER_UNASSIGNED);
 		}
 
 		g_network.Block(owner);
 		g_network.Enqueue(cell, it.Pos().x, it.Pos().y);
 		g_network.Unblock(owner);
 
+	}
+
+	// Released land is correctly unassigned, but an installation that was
+	// just handed over to PLAYER_UNASSIGNED would otherwise stay dead until
+	// some unrelated border recalculation happened to run. Reclaim it at
+	// once for every nearby claimant whose border already reaches the freed
+	// tiles; tiles nobody's border covers stay unassigned. Callers that are
+	// moving an installation between owners pass regenerate=false: their own
+	// GenerateBorders() follows immediately, and regenerating here would let
+	// the old owner's installation claim itself back first.
+	if(regenerate)
+	{
+		terrainutil_RegenerateBordersAround(center);
 	}
 
 	g_tiledMap->Refresh();
