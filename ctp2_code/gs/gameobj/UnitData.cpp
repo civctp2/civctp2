@@ -374,6 +374,8 @@ UnitData::UnitData(CivArchive &archive) : GameObj(0)
 	m_sprite_state = NULL;
 	m_lesser = NULL;
 	m_greater = NULL;
+	m_owner = -1;
+	m_type = -1;
 
 	// Stat modifiers are runtime-only and are not serialized, so they
 	// must be zeroed here: Serialize() will not assign them on load.
@@ -5679,9 +5681,13 @@ bool UnitData::AddStatModifier(const UNIT_STAT_MODIFIER stat, const sint32 delta
 		return true;
 	case UNIT_STAT_MODIFIER_HP_MAX:
 		m_hpMaxModifier += delta;
+		if (delta < 0)
+			ClampStatsToMax();
 		return true;
 	case UNIT_STAT_MODIFIER_MOVE:
 		m_moveModifier += delta;
+		if (delta < 0)
+			ClampStatsToMax();
 		return true;
 	default:
 		return false;
@@ -5710,6 +5716,21 @@ void UnitData::ClearStatModifiers()
 	m_defenseModifier = 0;
 	m_hpMaxModifier   = 0;
 	m_moveModifier    = 0;
+	ClampStatsToMax();
+}
+
+void UnitData::ClampStatsToMax()
+{
+	if (!g_player || !g_featTracker || m_owner < 0 || m_owner >= k_MAX_PLAYERS || !g_player[m_owner] || m_type < 0)
+		return;
+
+	sint32 const maxHp = std::max<sint32>(1, CalculateTotalHP());
+	if (m_hp > maxHp)
+		m_hp = maxHp;
+
+	double const maxMp = std::max(0.0, CalculateTotalMovePoints());
+	if (m_movement_points > maxMp)
+		m_movement_points = maxMp;
 }
 
 void UnitData::SetMovementPoints(double mp)

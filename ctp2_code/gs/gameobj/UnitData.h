@@ -356,6 +356,7 @@ public:
 
 	bool AddStatModifier(const UNIT_STAT_MODIFIER stat, const sint32 delta);
 	void ClearStatModifiers();
+	void ClampStatsToMax();
 
 	double GetMovementPoints() const { return m_movement_points; };
 	void   SetMovementPoints(double mp);
