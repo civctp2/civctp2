@@ -8126,7 +8126,7 @@ SFN_ERROR Slic_BeginTargetModeEx::Call(SlicArgList *args)
 		return SFN_ERROR_TYPE_ARGS;
 
 	sint32 targetKind = 0;
-	if(!args->GetInt(1, targetKind))
+	if(!args->GetInt(1, targetKind) || targetKind < SCRIPT_TARGET_ANY || targetKind > SCRIPT_TARGET_ENEMY_CITY)
 		return SFN_ERROR_TYPE_ARGS;
 
 	Unit sourceUnit;
@@ -8137,15 +8137,21 @@ SFN_ERROR Slic_BeginTargetModeEx::Call(SlicArgList *args)
 
 	sint32 minRange = -1;
 	if(args->Count() >= 4) {
-		if(!args->GetInt(3, minRange))
+		if(!args->GetInt(3, minRange) || minRange < -1)
 			return SFN_ERROR_TYPE_ARGS;
 	}
 
 	sint32 maxRange = -1;
 	if(args->Count() >= 5) {
-		if(!args->GetInt(4, maxRange))
+		if(!args->GetInt(4, maxRange) || maxRange < -1)
 			return SFN_ERROR_TYPE_ARGS;
 	}
+
+	if(minRange >= 0 && maxRange >= 0 && minRange > maxRange)
+		return SFN_ERROR_TYPE_ARGS;
+
+	if((minRange >= 0 || maxRange >= 0) && !sourceUnit.IsValid())
+		return SFN_ERROR_TYPE_ARGS;
 
 	sint32 player = 0;
 	if(sourceUnit.IsValid())

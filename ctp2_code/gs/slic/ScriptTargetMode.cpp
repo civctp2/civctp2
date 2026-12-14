@@ -139,6 +139,12 @@ bool ScriptTargetMode::HandleClick(const MapPoint &pos)
 	if (!IsActive())
 		return false;
 
+	if ((m_minRange >= 0 || m_maxRange >= 0) && !m_sourceUnit.IsValid())
+	{
+		Cancel();
+		return true;
+	}
+
 	if (!IsValidTarget(pos))
 		return true;
 
