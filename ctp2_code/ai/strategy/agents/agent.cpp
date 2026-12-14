@@ -621,13 +621,8 @@ bool Agent::FindBestPortalToPlane(const MapPoint & target, MapPoint & outPortal,
 		for(sint32 y = 0; y < h; ++y)
 		{
 			MapPoint portalPos(x, y, origin.z);
-			Cell *cell = g_theWorld->GetCell(portalPos);
-			if(!cell || !cell->HasPlanePortal())
-				continue;
-
-			MapPoint twinPos(x, y, target.z);
-			Cell *twinCell = g_theWorld->GetCell(twinPos);
-			if(!twinCell)
+			MapPoint twinPos;
+			if(!g_theWorld->IsPairedTower(portalPos, twinPos) || twinPos.z != target.z)
 				continue;
 
 			if(!CanReachContinentPair(origin, portalPos))
