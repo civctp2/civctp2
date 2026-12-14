@@ -92,8 +92,10 @@ bool ScriptTargetMode::IsValidTarget(const MapPoint &pos) const
 	if (!cell)
 		return false;
 
-	if (m_sourceUnit.IsValid() && (m_minRange >= 0 || m_maxRange >= 0))
+	if (m_minRange >= 0 || m_maxRange >= 0)
 	{
+		if (!m_sourceUnit.IsValid())
+			return false;
 		sint32 dist = m_sourceUnit.RetPos().NormalizedDistance(pos);
 		if (m_minRange >= 0 && dist < m_minRange)
 			return false;
@@ -108,13 +110,15 @@ bool ScriptTargetMode::IsValidTarget(const MapPoint &pos) const
 		return true;
 
 	case SCRIPT_TARGET_UNIT:
-		return cell->GetNumUnits() > 0;
+		return cell->GetNumUnits() > 0 && cell->UnitArmy() && cell->UnitArmy()->GetTopVisibleUnit(m_player).IsValid();
 
 	case SCRIPT_TARGET_OWN_UNIT:
-		return cell->GetNumUnits() > 0 && cell->UnitArmy() && cell->UnitArmy()->GetOwner() == m_player;
+		return cell->GetNumUnits() > 0 && cell->UnitArmy() && cell->UnitArmy()->GetOwner() == m_player
+		    && cell->UnitArmy()->GetTopVisibleUnit(m_player).IsValid();
 
 	case SCRIPT_TARGET_ENEMY_UNIT:
-		return cell->GetNumUnits() > 0 && cell->UnitArmy() && cell->UnitArmy()->GetOwner() != m_player;
+		return cell->GetNumUnits() > 0 && cell->UnitArmy() && cell->UnitArmy()->GetOwner() != m_player
+		    && cell->UnitArmy()->GetTopVisibleUnit(m_player).IsValid();
 
 	case SCRIPT_TARGET_CITY:
 		return cell->GetCity().IsValid();
