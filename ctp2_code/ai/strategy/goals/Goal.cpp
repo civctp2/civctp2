@@ -1368,6 +1368,36 @@ void Goal::Rollback_Emptied_Transporters()
 	while (agent_iter != m_agents.end())
 	{
 		Agent_ptr agent_ptr = *agent_iter;
+
+		if(agent_ptr->Get_Is_Dead())
+		{
+			++agent_iter;
+			continue;
+		}
+
+		// Revalidate a committed loaded transport against the goal it is
+		// carrying cargo for. This is the cheap order-eligibility test only;
+		// the authoritative connectivity check is the combined path search
+		// in GotoGoalTaskSolution(). A transport whose cargo can no longer
+		// take the order at the target (or a goal that forbids transport)
+		// must not stay committed.
+		if(agent_ptr->Get_Army()->HasCargo() && !agent_ptr->Get_Army()->GetMovementTypeAir())
+		{
+			const MapPoint loaded_target = Get_Target_Pos(agent_ptr->Get_Army());
+
+			if(!loaded_target.IsValid()
+			|| g_theGoalDB->Get(m_goal_type)->GetNoTransport()
+			|| !Pretest_Bid(agent_ptr, loaded_target))
+			{
+				AI_DPRINTF(k_DBG_SCHEDULER, agent_ptr->Get_Army()->GetOwner(), m_goal_type, -1,
+					("\t\tLoaded transporter (%s) no longer eligible for this goal, removing\n",
+					 g_theUnitDB->GetNameStr(agent_ptr->Get_Army()->Get(0)->GetType())));
+
+				Rollback_Agent(agent_iter);
+				continue;
+			}
+		}
+
 		const MapPoint pos     = agent_ptr->Get_Target_Pos();
 		MapPoint goalPos(-1,-1);
 
@@ -1477,6 +1507,19 @@ void Goal::Set_Cannot_Be_Used(Agent* agent, bool cannotBeUsed)
 		{
 			match_iter->Set_Cannot_Be_Used(cannotBeUsed);
 		}
+	}
+}
+
+void Goal::Reset_Unusable_Matches()
+{
+	for
+	(
+	    Plan_List::iterator match_iter  = m_matches.begin();
+	                        match_iter != m_matches.end();
+	                      ++match_iter
+	)
+	{
+		match_iter->Set_Cannot_Be_Used(false);
 	}
 }
 
@@ -2094,6 +2137,12 @@ Utility Goal::Compute_Agent_Matching_Value(const Agent_ptr agent_ptr) const
 	bool is_transporter = false;
 #endif
 
+	if(agent_ptr->Get_Army()->HasCargo() && !CanReachTargetContinent(agent_ptr))
+	{
+		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\t\tGoal::BAD_UTILITY: \t%s, \t%16s, Cargo cannot reach target continent\n", g_theGoalDB->Get(m_goal_type)->GetNameText(), agent_ptr->Get_Army()->GetName()));
+		return Goal::BAD_UTILITY;
+	}
+
 	sint32 transports, max,empty;
 	if(Needs_Transporter()
 	&& agent_ptr->Get_Army()->GetCargo(transports, max, empty)
@@ -2138,11 +2187,6 @@ Utility Goal::Compute_Agent_Matching_Value(const Agent_ptr agent_ptr) const
 #endif
 	}
 
-	if(agent_ptr->Get_Army()->HasCargo() && !CanReachTargetContinent(agent_ptr))
-	{
-		AI_DPRINTF(k_DBG_SCHEDULER_DETAIL, m_playerId, m_goal_type, -1, ("\t\tGoal::BAD_UTILITY: \t%s, \t%16s, Cargo cannot reach target continent\n", g_theGoalDB->Get(m_goal_type)->GetNameText(), agent_ptr->Get_Army()->GetName()));
-		return Goal::BAD_UTILITY;
-	}
 
 	//Set if unit is wounded and it is a retreat of defense goal, add bonus
 	//to goalpriority + matching
@@ -3135,6 +3179,11 @@ GOAL_RESULT Goal::Execute_Task()
 
 			if(!GotoGoalTaskSolution(agent_ptr, pos))
 			{
+				if(agent_ptr->Get_Army()->HasCargo() && Cannot_Be_Used(agent_ptr))
+				{
+					return GOAL_FAILED;
+				}
+
 				if(Needs_Transporter() && Get_Transporters_Num() < 1)
 				{
 					Set_Needs_Transporter(agent_ptr);
@@ -4636,6 +4685,32 @@ bool Goal::GotoGoalTaskSolution(Agent_ptr the_army, MapPoint & goal_pos)
 
 		found = the_army->FindPathToGoalWhileLoaded(move_union, goal_pos, false, found_path);
 
+		// A search that explored every reachable node without reaching the
+		// destination is a definitive "no path right now", not a sign of a
+		// pathfinder problem - the same class as a genuinely unreachable
+		// target. Only a search that ran into its node budget leaves the
+		// result inconclusive, and that is what the assert/dialog below is
+		// there to catch. There is deliberately no pre-search heuristic
+		// here: the engine's own search is the only authority on
+		// reachability (a coastal target whose neighbours are all full can
+		// still be a legal direct unload, and tunnels or canal cities can
+		// bridge water bodies that CanReachTargetContinent() does not
+		// model).
+		bool const search_exhausted =
+		    !found && Agent::WasLastFindPathExhausted();
+		bool const expected_failure = search_exhausted;
+
+		if (search_exhausted)
+		{
+			DPRINTF(k_DBG_SCHEDULER,
+			        ("GOAL %x (%s): GotoGoalTaskSolution: path search exhausted the reachable area for army 0x%lx from (x=%d,y=%d) to (x=%d,y=%d) - treating as expected no-path\n",
+			         this,
+			         g_theGoalDB->Get(m_goal_type)->GetNameText(),
+			         the_army->Get_Army().m_id,
+			         the_army->Get_Pos().x, the_army->Get_Pos().y,
+			         goal_pos.x, goal_pos.y));
+		}
+
 		if (!found)
 		{
 			const Unit & first_unit = the_army->Get_Army()->Get(0);
@@ -4662,10 +4737,10 @@ bool Goal::GotoGoalTaskSolution(Agent_ptr the_army, MapPoint & goal_pos)
 			         targetHasAdjacentFreeLand ? "has adjacent free land" : "has no adjacent free land"));
 		}
 
-		Assert(found); // Problem
+		Assert(found || expected_failure); // Problem
 
 #if defined(_DEBUG) || defined(USE_LOGGING)
-		if (!found && !s_pathFailureDialogPending)
+		if (!found && !expected_failure && !s_pathFailureDialogPending)
 		{
 			// Halt immediately so the game doesn't keep running out from
 			// under the message box while it sits unanswered. Screen
@@ -4685,6 +4760,19 @@ bool Goal::GotoGoalTaskSolution(Agent_ptr the_army, MapPoint & goal_pos)
 		}
 #endif
 
+		// The authoritative search says this transport cannot reach the
+		// goal's own target right now. Remember that for this goal and turn
+		// so the scheduler does not immediately re-select the same pairing,
+		// and fail the execution instead of falling through to
+		// TryTransport() (which would look for a transport for the
+		// transport itself). Intermediate rally positions are deliberately
+		// excluded: failing to reach one is not evidence about the target.
+		if(search_exhausted && goal_pos == Get_Target_Pos(the_army->Get_Army()))
+		{
+			Set_Cannot_Be_Used(the_army, true);
+			return false;
+		}
+
 		if (found)
 		{
 			if(Get_Target_Pos(the_army->Get_Army()) == goal_pos)
@@ -4696,7 +4784,7 @@ bool Goal::GotoGoalTaskSolution(Agent_ptr the_army, MapPoint & goal_pos)
 				Set_Sub_Task(SUB_TASK_RALLY);
 			}
 		}
-		else
+		else if (!expected_failure)
 		{
 			bool test = the_army->CanReachTargetContinent(goal_pos);
 			Assert(test);
@@ -5010,6 +5098,7 @@ MapPoint Goal::MoveToTarget(Agent_ptr rallyAgent)
 	Path found_path;
 	MapPoint const target_pos = Get_Target_Pos(rallyAgent->Get_Army());
 	bool found = Agent::FindPath(rallyAgent->Get_Army(), target_pos, check_dest, found_path);
+	bool const search_exhausted = !found && Agent::WasLastFindPathExhausted();
 
 	if (!found)
 	{
@@ -5032,10 +5121,10 @@ MapPoint Goal::MoveToTarget(Agent_ptr rallyAgent)
 		         rallyAgent->Get_Army()->HasCargo()));
 	}
 
-	Assert(found);
+	Assert(found || search_exhausted);
 
 #if defined(_DEBUG) || defined(USE_LOGGING)
-	if (!found && !s_pathFailureDialogPending)
+	if (!found && !search_exhausted && !s_pathFailureDialogPending)
 	{
 		// Same reasoning as GotoGoalTaskSolution's identical block above -
 		// halt immediately and offer to inspect the stuck army/situation

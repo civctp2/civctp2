@@ -1447,6 +1447,7 @@ void Scheduler::Raw_Prioritize_Goals()
 			}
 			else
 			{
+				goal_ptr->Reset_Unusable_Matches();
 				goal_ptr->Set_Can_Be_Executed(true);
 				goal_ptr->Set_Needs_Transporter(false);
 				sorted_goal_iter->first = goal_ptr->Compute_Raw_Priority();
