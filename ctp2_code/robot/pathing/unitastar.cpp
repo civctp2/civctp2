@@ -599,8 +599,6 @@ bool UnitAstar::EntryCost(const MapPoint &prev, const MapPoint &pos,
 	{
 		MapPoint pairedPos;
 		if (g_theWorld->GetNumPlanes() < 2 ||
-		    !CanSpaceLaunch() ||
-		    !CanSpaceLand() ||
 		    !g_theWorld->IsPairedTower(prev, pairedPos) ||
 		    pairedPos != pos)
 		{
@@ -946,7 +944,7 @@ bool UnitAstar::FindBrokenPath(const MapPoint &start, const MapPoint &dest,
 
 sint32 UnitAstar::GetMaxDir(MapPoint &pos) const
 {
-	if (g_theWorld->GetNumPlanes() >= 2 && CanSpaceLaunch() && CanSpaceLand())
+	if (g_theWorld->GetNumPlanes() >= 2)
 	{
 		MapPoint pairedPos;
 		if (g_theWorld->IsPairedTower(pos, pairedPos))
@@ -1008,7 +1006,7 @@ bool UnitAstar::PretestDest_HasRoom(const MapPoint & start, const MapPoint & des
 
 bool UnitAstar::PretestDest_SameLandContinent(const MapPoint & start, const MapPoint & dest) const
 {
-	if (start.z != dest.z && g_theWorld->GetNumPlanes() >= 2 && CanSpaceLaunch() && CanSpaceLand())
+	if (start.z != dest.z && g_theWorld->GetNumPlanes() >= 2)
 	{
 		return true;
 	}
@@ -1042,7 +1040,7 @@ bool UnitAstar::PretestDest_SameLandContinent(const MapPoint & start, const MapP
 
 bool UnitAstar::PretestDest_SameWaterContinent(const MapPoint & start, const MapPoint & dest) const
 {
-	if (start.z != dest.z && g_theWorld->GetNumPlanes() >= 2 && CanSpaceLaunch() && CanSpaceLand())
+	if (start.z != dest.z && g_theWorld->GetNumPlanes() >= 2)
 	{
 		return true;
 	}
