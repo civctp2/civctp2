@@ -1590,7 +1590,12 @@ bool terrainutil_GetSomethingOwnsCell(MapPoint const & pos, sint32 owner, Unit i
 
 void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intRad, sint32 sqRad, Unit ignoreCity)
 {
-	if(!g_player[owner]) return;
+	// owner comes straight from Cell::GetOwner() at some call sites
+	// (e.g. World::CutImprovements), which is PLAYER_UNASSIGNED (-1) for
+	// unowned ground - g_player is a Player**, so g_player[-1] reads
+	// whatever happens to sit just before the array rather than failing
+	// the null check below.
+	if(owner < 0 || !g_player[owner]) return;
 
 	RadiusIterator it(center, intRad, sqRad);
 
