@@ -216,6 +216,13 @@ public:
 	sint8                                 GetInjoinedOwner       () const { return m_injoinedOwner       ; }
 	sint8                                 GetHappinessAttackOwner() const { return m_happinessAttackOwner; }
 	sint8                                 GetCellOwner           () const { return m_cell_owner          ; }
+	bool UpdateOwnership(sint32 owner, uint32 cityOwner)
+	{
+		bool changed = m_cell_owner != owner || m_visibleCityOwner != cityOwner;
+		m_cell_owner = static_cast<sint8>(owner);
+		m_visibleCityOwner = cityOwner;
+		return changed;
+	}
 
 	bool    IsBioInfected           (void) const   { return 0 != (m_flags & k_UCF_IS_BIOINFECTED)         ; }
 	bool    IsNanoInfected          (void) const   { return 0 != (m_flags & k_UCF_IS_NANOINFECTED)        ; }
@@ -254,6 +261,7 @@ public:
 	bool    IsHealUnits     (void) const;
 	bool    IsFort          (void) const;
 
+	bool    GetGood(sint32 &good) const;
 	bool    HasRiver() const { return (m_env & k_MASK_ENV_RIV_CUR) != 0; }
 
 	uint32  GetSlaveBits(void) const { return m_slaveBits; }

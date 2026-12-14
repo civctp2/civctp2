@@ -3073,6 +3073,9 @@
     <ClInclude Include="..\gs\utility\NewTurnCount.h">
       <Filter>gs\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\gs\utility\player_mask.h">
+      <Filter>gs\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\gs\utility\PQueue.h">
       <Filter>gs\utility</Filter>
     </ClInclude>

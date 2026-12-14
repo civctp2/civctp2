@@ -100,6 +100,14 @@ sint32 World::GetEmptyTransports(const MapPoint pos, CellUnitList &transports, c
 	sint32 n = ptr->GetNumUnits();
 	for (sint32 i=0; i<n; i++)
 	{
+		// AccessUnit(i) is a raw CellUnitList array read, not a pool lookup -
+		// a unit killed earlier this same event-processing step can still be
+		// sitting there even though its UnitData was already freed (same
+		// class as CellUnitList::GetOwner's stale defender). GetOwner()
+		// below has no guard of its own and null-derefs on a freed unit.
+		if (!ptr->AccessUnit(i).IsValid())
+			continue;
+
 		// Owner check added: a tile can momentarily hold a foreign unit
 		// invisible to us (fog of war doesn't block a zero-attack mover
 		// from sharing a tile with an unseen foreign unit - see
@@ -180,12 +188,16 @@ BOOL World::IsMoveZOC(PLAYER_INDEX owner, const MapPoint &start,
 #if 1
 	Cell *toCell = m_map[dest.x][dest.y];
 	CellUnitList *toUnits = toCell->UnitArmy();
+	const bool checkVisibility = is_check_only_visible &&
+	                             (!g_player[owner]->IsRobot() ||
+	                              (g_network.IsClient() && g_network.IsLocalPlayer(owner)));
 	if(toUnits) {
 		if(toUnits->GetOwner() == owner &&
 		   toUnits->ExertsZOC()) {
 
 			return FALSE;
-		} else if(toUnits->GetOwner() != owner) {
+		} else if(toUnits->GetOwner() != owner &&
+		          (!checkVisibility || (g_player[owner]->IsVisible(dest) && toUnits->IsVisible(owner)))) {
 
 			return FALSE;
 		}
@@ -208,9 +220,7 @@ BOOL World::IsMoveZOC(PLAYER_INDEX owner, const MapPoint &start,
 		return FALSE;
 	}
 
-	if((g_player[owner]->IsRobot() &&
-		!(g_network.IsClient() && g_network.IsLocalPlayer(owner))) ||
-	   !is_check_only_visible) {
+	if(!checkVisibility) {
 
 		return TRUE;
 	}

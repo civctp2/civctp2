@@ -129,6 +129,7 @@ class DipWizard
 	static AUI_ERRCODE Display();
 	static AUI_ERRCODE Hide();
 	static bool CanInitiateRightNow();
+	static bool RestorePendingNegotiation();
 
 	static void SetNation(sint32 pl);
 	static void SetTone(sint32 tone);

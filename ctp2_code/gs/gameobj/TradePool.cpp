@@ -15,6 +15,7 @@
 #include "citylayer.h"
 #include "TradeRouteData.h"
 #include "director.h"
+#include "network.h"
 #include "TerrainRecord.h"
 #include "pixelutils.h"
 #include "colorset.h"           // g_colorSet
@@ -72,6 +73,12 @@ TradeRoute TradePool::Create(Unit sourceCity,
 	Insert(newData);
 	newRoute.Activate(); // route activation should happen before AddTradeRoute, just in case
 	newRoute.RevealTradeRouteStateIfInVision(); // reveal trade route state to players where route is in vision, must be after Activate()
+
+	// Send the active route with its final cost and initial visibility.
+	if (g_network.IsHost())
+	{
+		g_network.Enqueue(newData);
+	}
 
 	sourceCity.AddTradeRoute(newRoute); // activates trade route in case it is not
 	destCity.AddTradeRoute(newRoute); // activates trade route in case it is not

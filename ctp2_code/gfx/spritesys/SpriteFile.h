@@ -159,7 +159,8 @@ public:
 	void			ReadSpriteDataGeneral(FacedSpriteWshadow **sprite);
 	void			ReadFacedSpriteWshadowData(FacedSpriteWshadow *s);
 
-	void			ReadAnimDataBasic(Anim *s);
+	void			ReadUnitMoveDataBasic(UnitSpriteGroup &group, Sprite **sprite, Anim *anim);
+	uint16			ReadAnimDataBasic(Anim *s);
 	void			ReadAnimDataFull(Anim *s);
 	void			SkipAnimData(void);
 

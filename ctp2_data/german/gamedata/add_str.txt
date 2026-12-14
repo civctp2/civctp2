@@ -360,3 +360,6 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Ermöglicht das Zusammenstellen einer neuen
 CONTEXT_TILE_INFO "Karteninfo"
 
 str_ldl_EditQueueReallyDelete "Bauliste %s dauerhaft löschen?"
+
+
+TRADE_ROUTE_NO_PATH "Zwischen diesen Städten konnte kein Handelsweg gefunden werden. Erkunden Sie eine Verbindung und versuchen Sie es erneut."

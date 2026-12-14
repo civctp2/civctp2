@@ -360,3 +360,6 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Klikni zde pro vytvorení nové armády."
 CONTEXT_TILE_INFO "Map Info"
 
 str_ldl_EditQueueReallyDelete "Permanently delete Queue %s?"
+
+
+TRADE_ROUTE_NO_PATH "Mezi tìmito mìsty nebyla nalezena obchodní cesta. Prozkoumejte trasu, která je spojuje, a zkuste to znovu."

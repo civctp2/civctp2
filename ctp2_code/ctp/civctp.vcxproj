@@ -19981,6 +19981,7 @@
     <ClInclude Include="..\gs\utility\MapFile.h" />
     <ClInclude Include="..\gs\utility\MsgDynArr.h" />
     <ClInclude Include="..\gs\utility\NewTurnCount.h" />
+    <ClInclude Include="..\gs\utility\player_mask.h" />
     <ClInclude Include="..\gs\utility\PQueue.h" />
     <ClInclude Include="..\gs\utility\QuadTree.h" />
     <ClInclude Include="..\gs\utility\RandGen.h" />

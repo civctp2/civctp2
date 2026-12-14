@@ -74,7 +74,7 @@ public:
 
 	virtual ~UnitActor();
 
-	void             Serialize(CivArchive & archive);
+	void             Serialize(CivArchive & archive, MapPoint const * unitPosition = NULL);
 
 	uint32           GetUnitID() const { return m_unitID.m_id; }
 	sint32           GetUnitDBIndex() const { return m_unitDBIndex; }
@@ -88,6 +88,7 @@ public:
 
 	bool             Draw(bool fogged = false);
 	void             Draw(const RECT & paintRect);
+	void             DrawShield() const;
 	void             DrawDirect(aui_Surface * surf, sint32 x, sint32 y, double scale) const;
 
 	uint16           GetWidth() const;
@@ -95,6 +96,7 @@ public:
 	void             GetBoundingRect(RECT * rect) const;
 
 	void             PositionActor(const MapPoint & pos);
+	void             FacePath(MapPoint const &startPos, MapPoint const &endPos);
 	const MapPoint & GetMapPos() const { return m_pos; }
 	void             Show();
 	void             Hide();
@@ -169,7 +171,6 @@ protected:
 	void     DrawForceField(sint32 nudgeX, sint32 nudgeY, bool fogged) const;
 	void     DrawCityImprovements(sint32 nudgeX, sint32 nudgeY, bool fogged) const; //emod
 	void     DrawSelectionBrackets() const;
-	void     DrawShield() const;
 	RECT     DrawStackingIndicator(const RECT & rect, sint32 stackSize) const;
 	RECT     DrawIndicators(const RECT & rect) const;
 	RECT     DrawIndicator(const RECT & rect, MAPICON icon, Pixel16 displayedColor) const;

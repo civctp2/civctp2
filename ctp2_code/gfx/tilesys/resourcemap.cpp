@@ -676,7 +676,7 @@ sint32 ResourceMap::CalculateWrap(
 
 		g_tiledMap->DrawTransitionTile(NULL, pos, x, y);
 
-		g_tiledMap->DrawOverlay(NULL, baseTile->GetHatData(), x, y);
+		g_tiledMap->DrawTerrainHats(NULL, pos, x, y, false);
 
 		if (river != -1)
 			g_tiledMap->DrawOverlay(NULL, g_tiledMap->GetTileSet()->GetRiverData(river), x, y);
@@ -688,9 +688,7 @@ sint32 ResourceMap::CalculateWrap(
 
 		g_tiledMap->DrawTransitionTileScaled(NULL, pos, x, y, g_tiledMap->GetZoomTilePixelWidth(), g_tiledMap->GetZoomTilePixelHeight() );
 
-		g_tiledMap->DrawScaledOverlay(NULL, baseTile->GetHatData(), x, y,
-										g_tiledMap->GetZoomTilePixelWidth(),
-										g_tiledMap->GetZoomTileGridHeight());
+		g_tiledMap->DrawTerrainHats(NULL, pos, x, y, true);
 
 		if ( river != -1 )
 			g_tiledMap->DrawScaledOverlay(NULL, g_tiledMap->GetTileSet()->GetRiverData(river), x, y,

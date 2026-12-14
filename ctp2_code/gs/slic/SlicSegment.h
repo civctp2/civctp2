@@ -71,6 +71,14 @@ private:
 	GAME_EVENT m_event;
 	GAME_EVENT_PRIORITY m_priority;
 	sint32 m_fromFile;
+	// Not part of the Serialize() chunk below (StoreChunk/LoadChunk blits
+	// the raw [&m_type, &m_fromFile] byte range) - these are transient,
+	// re-set every time this segment's VerticalButtons()/UniformButtonWidth()
+	// SLIC calls actually execute, so they don't need to survive a save,
+	// and including them in that range would desync loading any save
+	// written before these two fields existed.
+	bool m_verticalButtons;
+	bool m_uniformButtonWidth;
 	sint32 m_lastShown[k_MAX_PLAYERS];
 	sint32 m_firstLineNumber;
 
@@ -115,6 +123,10 @@ public:
 	sint32 GetFilenum() const { return m_fromFile; }
 	BOOL IsAlert() const { return m_isAlert; }
 	BOOL IsHelp() const { return m_isHelp; }
+	void SetVerticalButtons(bool vertical) { m_verticalButtons = vertical; }
+	bool IsVerticalButtons() const { return m_verticalButtons; }
+	void SetUniformButtonWidth(bool uniform) { m_uniformButtonWidth = uniform; }
+	bool IsUniformButtonWidth() const { return m_uniformButtonWidth; }
 	void SetLastShown(sint32 player, sint32 turn) { m_lastShown[player] = (turn | SLICLS_FLAG); }
 	sint32 GetLastShown(sint32 player) { return (m_lastShown[player] & ~SLICLS_FLAG); }
 	BOOL TestLastShown(sint32 player, sint32 turn);

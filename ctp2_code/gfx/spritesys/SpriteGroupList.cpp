@@ -85,6 +85,9 @@ SpriteGroupList::~SpriteGroupList()
 
 #define _BASIC_SPRITE_LOAD_
 
+// GU026 uses movement frame 0 for the broadside pose.
+static const uint32 k_CARRACK_SPRITE_INDEX = 26;
+
 SPRITELISTERR SpriteGroupList::LoadSprite(uint32 index, GROUPTYPE type, LOADTYPE loadType,GAME_ACTION action)
 {
 	char			inFile[_MAX_PATH];
@@ -94,7 +97,7 @@ SPRITELISTERR SpriteGroupList::LoadSprite(uint32 index, GROUPTYPE type, LOADTYPE
 	{
     case GROUPTYPE_UNIT :
 	    if(newSpriteGroup==NULL)
-		    newSpriteGroup = new UnitSpriteGroup(type);
+		    newSpriteGroup = new UnitSpriteGroup(type, index == k_CARRACK_SPRITE_INDEX);
 
         // A unit sprite file may have 3 or 2 digits in the name.
         sprintf(inFile, "GU%.3d.SPR", index);

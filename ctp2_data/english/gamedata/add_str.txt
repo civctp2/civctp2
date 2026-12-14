@@ -360,3 +360,6 @@ STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Click here to create a new army."
 CONTEXT_TILE_INFO "Map Info"
 
 str_ldl_EditQueueReallyDelete "Permanently delete Queue %s?"
+
+
+TRADE_ROUTE_NO_PATH "No trade path could be found between these cities. Explore a connecting route and try again."

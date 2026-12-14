@@ -100,18 +100,21 @@ MessageData* Message::AccessData()
 
 
 
-void Message::Show()
+bool Message::IsOpen() const
 {
+	const MessageData *data = GetData();
+	MessageWindow *window = data ? data->GetMessageWindow() : nullptr;
+	return window && !window->IsHidden() && g_c3ui->GetWindow(window->Id());
+}
 
-	if (!AccessData()) return;
-	if (!AccessData()->GetMessageWindow()) return;
-	if (!AccessData()->GetMessageWindow()->GetIconWindow()) return;
+void Message::Show(bool toggle)
+{
+	MessageData *data = AccessData();
+	MessageWindow *window = data ? data->GetMessageWindow() : nullptr;
+	if (!window || !window->GetIconWindow() || (!toggle && IsOpen())) return;
 
-	g_c3ui->AddAction(new MessageOpenAction(AccessData()->GetMessageWindow()->GetIconWindow()));
-
-
+	g_c3ui->AddAction(new MessageOpenAction(window->GetIconWindow(), toggle));
 	SetRead();
-
 }
 
 void Message::SetSelectedAdvance(AdvanceType adv)

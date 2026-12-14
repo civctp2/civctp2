@@ -42,8 +42,11 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 #include "dp.h"
 
-/* Horrible kludge */
 extern comm_driverInfo_t uudp_commDriverInfo;
+extern comm_driverInfo_t uudp_lanDriverInfo;
+
+/* Keep the Windows driver name used by the connection dialog descriptions. */
+#define LAN_TRANSPORT "wudplan"
 
 /*----------------------------------------------------------------------
  Read description out of the DLL file.
@@ -52,12 +55,11 @@ dp_result_t dpGetTransportInfo(
 	dp_transport_t *path,
 	comm_driverInfo_t *info)
 {
-	(void) path;
-
-	*info = uudp_commDriverInfo;
+	*info = (path && strcmp(path->fname, LAN_TRANSPORT) == 0)
+		? uudp_lanDriverInfo : uudp_commDriverInfo;
 
 	DPRINT(("dpGetTransportInfo(%s): needs %x, capabilities %x\n",
-		path, info->needs, info->capabilities));
+		path ? path->fname : "", info->needs, info->capabilities));
 
 	return dp_RES_OK;
 }
@@ -73,15 +75,13 @@ dp_result_t dpEnumTransports(
 	void *context)
 {
 	comm_driverInfo_t info;
-	static dp_transport_t dummy;	/* static just in case they misbehave */
+	static dp_transport_t internet = { "udp" };
+	static dp_transport_t lan = { LAN_TRANSPORT };
 
-	/* Only one transport available.
-	 * Get its info, and pass to the callback.
-	 */
-	memset(&dummy, 0, sizeof(dummy));
-	strcpy(dummy.fname, "udp");
-	dpGetTransportInfo(&dummy, &info);
-	cb(&dummy, &info, context);
+	dpGetTransportInfo(&internet, &info);
+	cb(&internet, &info, context);
+	dpGetTransportInfo(&lan, &info);
+	cb(&lan, &info, context);
 
 	return dp_RES_OK;
 }
@@ -93,8 +93,10 @@ dp_result_t dpLoadDLL(
 	dpio_t *dpio,
 	const dp_transport_t *transportName)
 {
-	(void) dpio;
-	(void) transportName;
+	if (strcmp(transportName->fname, LAN_TRANSPORT) == 0)
+		dpio->commInitReq.flags |= comm_INIT_FLAGS_LAN;
+	else
+		dpio->commInitReq.flags &= ~comm_INIT_FLAGS_LAN;
 	return dp_RES_OK;
 }
 

@@ -742,6 +742,7 @@ main_sources = [
 	'ui/slic_debug/watchlist.cpp',
 	'ai/diplomacy/counterresponseevent.cpp',
 	'ai/diplomacy/dstateevent.cpp',
+	'ai/diplomacy/excesscitygift.cpp',
 	'ai/diplomacy/motivationevent.cpp',
 	'ai/diplomacy/nproposalevent.cpp',
 	'ai/diplomacy/proposalresponseevent.cpp',

@@ -481,7 +481,7 @@ void SelectedItem::NextItem()
 	}
 }
 
-void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit)
+void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool executeOrders)
 {
 	PLAYER_INDEX player = GetVisiblePlayer();
 	Player *p = g_player[player];
@@ -623,7 +623,8 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit)
 						g_director->AddCenterMap(pos);
 					}
 				}
-				if(selectArmy.NumOrders() > 0)
+				// Loading selects an army without advancing its saved orders.
+				if(executeOrders && selectArmy.NumOrders() > 0)
 				{
 //					g_director->IncrementPendingGameActions();
 					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
@@ -1276,6 +1277,7 @@ void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
 void SelectedItem::SetSelectGood(const MapPoint &pos)
 {
 	PLAYER_INDEX o = GetVisiblePlayer();
+	if (o < 0 || o >= k_MAX_PLAYERS || !g_player[o] || !g_player[o]->IsExplored(pos)) return;
 
 	Assert(g_theWorld->IsGood(pos));
 

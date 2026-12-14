@@ -674,7 +674,7 @@ public:
 		SpriteState *projectileEndState,
 		sint32      projectilePath
 	);
-	virtual void AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID);
+	virtual void AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID, uint32 visiblePlayers);
 	virtual void AddMorphUnit(UnitActor *morphingActor, SpriteState *spriteState, sint32 type, const Unit &id);
 	virtual void AddHide(const Unit &hider);
 	virtual void AddShow(const Unit &hider);
@@ -1113,14 +1113,15 @@ class DQActionCenterMap : public DQActionImmediate
 public:
 	DQActionCenterMap(const MapPoint &centerMapPos)
 		: DQActionImmediate(),
-		centerMapPos (centerMapPos)
+		centerMapPos (centerMapPos),
+		m_player(g_selected_item->GetVisiblePlayer())
 	{}
 	virtual ~DQActionCenterMap() {}
 	virtual DQACTION_TYPE GetType() { return DQACTION_CENTERMAP; }
 
 	virtual void Execute()
 	{
-		if(!g_selected_item->GetIsPathing()) {
+		if (m_player == g_selected_item->GetVisiblePlayer() && !g_selected_item->GetIsPathing()) {
 			CenterMap(centerMapPos);
 		}
 	}
@@ -1133,6 +1134,8 @@ public:
 
 	bool TileIsCompletelyVisible(sint32 x, sint32 y)
 	{
+		if (m_player != g_selected_item->GetVisiblePlayer())
+			return g_tiledMap->TileIsCompletelyVisible(x, y);
 		RECT tempViewRect = g_tiledMap->GetMapViewRect();
 		g_radarMap->ComputeCenteredMap(centerMapPos, &tempViewRect);
 		return g_tiledMap->TileIsCompletelyVisible(x, y, &tempViewRect);
@@ -1140,6 +1143,7 @@ public:
 
 protected:
 	MapPoint centerMapPos;
+	sint32 m_player;
 };
 
 class DQActionCopyVision : public DQActionImmediate
@@ -1362,7 +1366,8 @@ public:
 			Anim * animation = m_activeActor->CreatePlayElseFlashAnim(effectAction);
 			Assert(animation);
 			if (animation) {
-				Action * action = Action::CreateEffectAction(effectAction, animation, startPos, endPos);
+				// The impact actor is already on its target; keep the original animation there.
+				Action * action = Action::CreateEffectAction(effectAction, animation);
 				m_activeActor->SetAction(action);
 			}
 		}
@@ -1413,10 +1418,11 @@ public:
 class DQActionSpecialEffect : public DQActionEffect
 {
 public:
-	DQActionSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID)
+	DQActionSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID, uint32 visiblePlayers)
 		: DQActionEffect(spriteID, pos),
 		spriteID (spriteID),
-		soundID  (soundID)
+		soundID  (soundID),
+		visiblePlayers (visiblePlayers)
 	{}
 	virtual ~DQActionSpecialEffect() {}
 	virtual DQACTION_TYPE GetType() { return DQACTION_SPECEFFECT; }
@@ -1424,7 +1430,9 @@ public:
 	virtual void Execute()
 	{
 	        const MapPoint pos = m_activeActor->GetMapPos();
-		if(g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(pos)){ // only play animation and sound if pos is generally visible to current player
+		const sint32 player = g_selected_item->GetVisiblePlayer();
+		// A consumed missile may have supplied the only vision when the blast was queued.
+		if ((visiblePlayers & (uint32(1) << player)) || g_player[player]->IsVisible(pos)) {
 			Anim *animation = m_activeActor->CreatePlayAnim();
 			if (animation)
 			{
@@ -1452,6 +1460,7 @@ public:
 protected:
 	sint32 spriteID;
 	sint32 soundID;
+	uint32 visiblePlayers;
 };
 
 class DQActionMove : public DQActionActive
@@ -1477,10 +1486,13 @@ public:
 	}
 	virtual ~DQActionMove()
 	{
+		// Skipped moves never run PrepareAnimation, so commit their facing too.
+		moveActor->FacePath(startPos, endPos);
 		moveActor->PositionActor(endPos);
 
 		for (int i = 0; i < numberOfMoveActors; i++)
 		{
+			moveActors[i]->FacePath(startPos, endPos);
 			moveActors[i]->PositionActor(endPos);
 		}
 
@@ -1530,15 +1542,12 @@ public:
 		}
 
 		const MapPoint & actorPosition = moveActor->GetMapPos();
-		// Sibling single-actor path (DirectorImpl::AddMove) gates this same
-		// "foreign move happened off-screen, snap the camera there" behavior
-		// on both the IsEnemyMoves() preference and the mover being visible
-		// to the watching player - this stack-move path was missing both,
-		// so it recentered on other players' moves even with "Show Enemy
-		// Moves" off, and could also reveal units outside current vision.
+		// Honor both the viewer's current tile knowledge and actor visibility.
+		const sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
 		if (g_theProfileDB->IsEnemyMoves()
-			&& g_selected_item->GetVisiblePlayer() != moveActor->GetPlayerNum()
-			&& (moveActor->GetUnitVisibility() & (1 << g_selected_item->GetVisiblePlayer()))
+			&& visiblePlayer != moveActor->GetPlayerNum() && g_player[visiblePlayer]
+			&& g_player[visiblePlayer]->IsVisible(actorPosition)
+			&& (moveActor->GetUnitVisibility() & (1 << visiblePlayer))
 			&& !g_tiledMap->TileIsVisible(actorPosition.x, actorPosition.y))
 		{
 			CenterMap(actorPosition);
@@ -2443,6 +2452,11 @@ void DirectorImpl::HandleNextAction()
 		}
 	}
 
+	// Skipped animations finish immediately; their destructor commits actor positions.
+	if (m_lockingAction && m_lockingAction->IsDone()) {
+		FinalizeAction(m_lockingAction);
+	}
+
 	if (m_actionQueue->IsEmpty()) {
 		delete m_activeLoopingSound;
 		m_activeLoopingSound = NULL;
@@ -2664,9 +2678,11 @@ void DirectorImpl::AddMove (
 	}
 	Assert(actor->GetUnitID() == mover.m_id);
 
-	if (g_theProfileDB->IsEnemyMoves() &&
-		mover.GetOwner() != g_selected_item->GetVisiblePlayer() &&
-		(mover.GetVisibility() & (1 << g_selected_item->GetVisiblePlayer())) &&
+	const sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
+	// Temporary fog guard: map sharing sets a short-lived unit visibility bit.
+	if (g_theProfileDB->IsEnemyMoves() && mover.GetOwner() != visiblePlayer &&
+		g_player[visiblePlayer] && g_player[visiblePlayer]->IsVisible(endPos) &&
+		(mover.GetVisibility() & (1u << visiblePlayer)) &&
 		!TileWillBeCompletelyVisible(endPos.x, endPos.y))
 	{
 		AddCenterMap(endPos);
@@ -2716,7 +2732,7 @@ void DirectorImpl::AddProjectileAttack(
 	m_actionQueue->AddTail(action);
 }
 
-void DirectorImpl::AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID)
+void DirectorImpl::AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32 soundID, uint32 visiblePlayers)
 {
 	if(g_selected_item->IsAutoCenterOn() 
 	    && !TileWillBeCompletelyVisible(pos.x, pos.y)
@@ -2724,7 +2740,7 @@ void DirectorImpl::AddSpecialEffect(const MapPoint &pos, sint32 spriteID, sint32
 	    ){ // center on pos if generally visible but not in current view
 	    AddCenterMap(pos);
 	    }
-	DQActionSpecialEffect *action = new DQActionSpecialEffect(pos, spriteID, soundID);
+	DQActionSpecialEffect *action = new DQActionSpecialEffect(pos, spriteID, soundID, visiblePlayers);
 	m_actionQueue->AddTail(action);
 }
 
@@ -2833,7 +2849,10 @@ void DirectorImpl::AddSpaceLaunch(const Unit & launcher, const MapPoint & destin
 	// keeps its own, separate IsEnemyMoves() gate, unchanged.
 	bool playerInvolved = g_selected_item->IsAutoCenterOn()
 	                      && (launcher->GetOwner() == g_selected_item->GetVisiblePlayer());
+	// Temporary unit visibility from a map gift is not a source of tile vision.
 	bool visibleEnemyUnit = g_theProfileDB->IsEnemyMoves()
+	                        && g_player[g_selected_item->GetVisiblePlayer()]
+	                        && g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(launcher.RetPos())
 	                        && (launcher->GetVisibility() & (1 << g_selected_item->GetVisiblePlayer()));
 	if ((playerInvolved || visibleEnemyUnit)
 		&& !TileWillBeCompletelyVisible(launcher.RetPos().x, launcher.RetPos().y)) {
@@ -2916,7 +2935,10 @@ void DirectorImpl::AddDeath(UnitActor *dead, const MapPoint &deadPos, sint32 dea
 
 	bool playerInvolved = (dead->GetPlayerNum() == g_selected_item->GetVisiblePlayer())
 			|| (killedBy == g_selected_item->GetVisiblePlayer());
+	// Temporary unit visibility from a map gift is not a source of tile vision.
 	bool visibleEnemyUnit = g_theProfileDB->IsEnemyMoves()
+	                        && g_player[g_selected_item->GetVisiblePlayer()]
+	                        && g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(deadPos)
 							&& dead->GetPlayerNum() != g_selected_item->GetVisiblePlayer()
 							&& (dead->GetUnitVisibility() & (1 << g_selected_item->GetVisiblePlayer()));
 	if ((playerInvolved || visibleEnemyUnit) && !TileWillBeCompletelyVisible(deadPos.x, deadPos.y) && g_theProfileDB->IsAutoCenter()) {

@@ -605,7 +605,6 @@ void CauseAndEffectTab::UpdateProductionValues()
 		totalLaborersProd = 0.0, totalProdGovBonus = 0.0,
 		totalFranchiseBioLoss = 0.0, totalFeatWonderProd = 0.0,
 		totalWorkdayBonus = 0.0;
-	sint32 totalProductionUnitUpkeep = 0, totalProductionPublicWorks = 0;
 
 	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
 
@@ -675,9 +674,6 @@ void CauseAndEffectTab::UpdateProductionValues()
 		// Crime.
 		sint32 productionCrime = cityData->GetProdCrime();
 
-		sint32 productionPublicWorks =
-			cityData->ComputeMaterialsPaid(player->m_materialsTax);
-
 		totalTerrainProd += prodNoBonuses;
 		totalWorkdayBonus += workdayBonus;
 		totalProdFromBuildings += prodBuildingBonus;
@@ -687,24 +683,10 @@ void CauseAndEffectTab::UpdateProductionValues()
 		totalProduction += production;// "sub total"
 		totalFranchiseBioLoss += franchiseBioLoss;
 		totalProductionCrime += productionCrime;
-		totalProductionPublicWorks += productionPublicWorks;
 	}
 
-	totalProductionUnitUpkeep = player->GetReadinessCost();
-
-	// This always returns 0, seems it is reset once the franchise
-	// amount is given.
-	//sint32 franchiseGain = player->GetProductionFromFranchises();
-
-	//if(franchiseGain >= totalProductionUnitUpkeep) {
-	//	franchiseGain -= totalProductionUnitUpkeep;
-	//	totalProductionUnitUpkeep = 0;
-	//	totalProductionPublicWorks += franchiseGain;
-	//}
-	//else
-	//{
-	//	totalProductionUnitUpkeep -= franchiseGain;
-	//}
+	const sint32 totalProductionUnitUpkeep = player->GetReadinessCost();
+	const sint32 totalProductionPublicWorks = player->GetProjectedCityPublicWorks();
 
 	double deductions = totalProductionCrime + totalProductionUnitUpkeep + totalFranchiseBioLoss;
 	double totalProductionCityUse = totalProduction -

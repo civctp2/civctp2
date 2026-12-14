@@ -216,7 +216,6 @@ void Player::BeginTurn()
 		if(g_network.IsHost())
 		{
 			g_network.Block(m_owner);
-			g_network.QueuePacketToAll(new NetStrengths(m_owner));
 			g_network.QueuePacketToAll(new NetScores(m_owner));
 			g_network.Unblock(m_owner);
 		}

@@ -84,9 +84,13 @@ void MessageOpenAction::Execute( aui_Control *control, uint32 action, uint32 dat
 		m_iconWindow->SetCurrentIconButton( m_iconWindow->GetIconButton() );
 		m_iconWindow->GetWindow()->ShowWindow( TRUE );
 	}
-	else{
-		m_iconWindow->SetCurrentIconButton( NULL );
-		m_iconWindow->GetWindow()->ShowWindow( FALSE );
+	else
+	{
+		if (m_toggle)
+		{
+			m_iconWindow->SetCurrentIconButton( NULL );
+			m_iconWindow->GetWindow()->ShowWindow( FALSE );
+		}
 		return;
 	}
 

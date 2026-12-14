@@ -548,6 +548,17 @@ bool UnseenCell::IsHealUnits(void) const
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
+bool UnseenCell::GetGood(sint32 &good) const
+{
+	const sint32 encoded = (m_env & k_MASK_ENV_GOOD) >> k_SHIFT_ENV_GOOD;
+	if(encoded == 0) return false;
+	const TerrainRecord *terrain = g_theTerrainDB->Get(m_terrain_type);
+	if(!terrain || terrain->GetNumResources() == 0) return false;
+	const sint32 index = std::min(encoded - 1, terrain->GetNumResources() - 1);
+	good = terrain->GetResourcesIndex(index);
+	return good >= 0 && good < g_theResourceDB->NumRecords();
+}
+
 sint32 UnseenCell::GetFoodFromTerrain(bool withGood) const
 {
 	const TerrainRecord *rec = g_theTerrainDB->Get(m_terrain_type);
@@ -563,7 +574,7 @@ sint32 UnseenCell::GetFoodFromTerrain(bool withGood) const
 	}
 
 	sint32 good;
-	if(withGood && g_theWorld->GetGood(m_point, good)){
+	if(withGood && GetGood(good)){
 		food += g_theResourceDB->Get(good)->GetFood();
 	}
 
@@ -652,7 +663,7 @@ sint32 UnseenCell::GetShieldsFromTerrain(bool withGood) const
 	}
 
 	sint32 good;
-	if(withGood && g_theWorld->GetGood(m_point, good)){
+	if(withGood && GetGood(good)){
 		shield += g_theResourceDB->Get(good)->GetProduction();
 	}
 
@@ -740,7 +751,7 @@ sint32 UnseenCell::GetGoldFromTerrain(bool withGood) const
 	}
 
 	sint32 good;
-	if(withGood && g_theWorld->GetGood(m_point, good)){
+	if(withGood && GetGood(good)){
 		gold += g_theResourceDB->Get(good)->GetGold();
 	}
 
