@@ -19,8 +19,8 @@
 # Modifications from the original Activision code:
 #
 # - Decreased NotVisibleBonus visible bonus for GOAL_ATTACK and
-#   GOAL_HARASS. (13-Aug-2008 Martin Gühmann)
-# - Added an InVisionRangeBonus for GOAL_ENSLAVE_SETTLER. (06-Sep-2008 Martin Gühmann)
+#   GOAL_HARASS. (13-Aug-2008 Martin GÃ¼hmann)
+# - Added an InVisionRangeBonus for GOAL_ENSLAVE_SETTLER. (06-Sep-2008 Martin GÃ¼hmann)
 # - WoundedArmyBonus -2000000 for the goals that attack (GOAL_ATTACK, GOAL_SEIGE,
 #   GOAL_HARASS, GOAL_HARASS_CITY, GOAL_SALLY, GOAL_RANGED_ATTACK): a wounded
 #   army (below half its hit points) no longer counts as an attacker, so it
@@ -476,6 +476,7 @@ GOAL_ENSLAVE_SETTLER {
   TargetType:SpecialUnit
   TargetOwner:HotEnemy
   TargetOwner:ColdEnemy
+  TargetOwner:Neutral
   TargetOwner:NoContact
 
   Execute   ORDER_ENSLAVE_SETTLER
@@ -515,6 +516,7 @@ GOAL_SLAVE_RAID {
   TargetType:City
   TargetOwner:HotEnemy
   TargetOwner:ColdEnemy
+  TargetOwner:Neutral
   TargetOwner:NoContact
 
   Execute   ORDER_SLAVE_RAID
@@ -1366,8 +1368,9 @@ GOAL_UNDERGROUND_RAILWAY {
   SquadClass:Stealth
 
   TargetType:City
-  TargetOwner:ColdEnemy
   TargetOwner:HotEnemy
+  TargetOwner:ColdEnemy
+  TargetOwner:Neutral
   TargetOwner:NoContact
 
   Execute   ORDER_UNDERGROUND_RAILWAY
