@@ -135,7 +135,8 @@ AUI_ERRCODE aui_SDLBlitter::ColorStencilBlt16(
 
 // stretch the source horizontally and vertically
 static AUI_ERRCODE SimpleHVStretch(SDL_Surface* src, SDL_Rect* rsrc,
-                                   SDL_Surface* dst, SDL_Rect* rdst)
+                                   SDL_Surface* dst, SDL_Rect* rdst,
+                                   uint32 flags)
 {
 //	printf("StretchBlt %dx%d -> %dx%d\n", rsrc->w,rsrc->h, rdst->w,rdst->h);
 	if (rdst->h <= 1 && rdst->w <= 1)
@@ -148,6 +149,10 @@ static AUI_ERRCODE SimpleHVStretch(SDL_Surface* src, SDL_Rect* rsrc,
 		}
 		return AUI_ERRCODE_OK;
 	}
+
+	Uint32 colorKey = 0;
+	const bool useChromaKey = (flags & k_AUI_BLITTER_FLAG_CHROMAKEY) != 0
+	                          && SDL_GetColorKey(src, &colorKey) == 0;
 
 	if (SDL_MUSTLOCK(src))
 	{
@@ -201,7 +206,11 @@ static AUI_ERRCODE SimpleHVStretch(SDL_Surface* src, SDL_Rect* rsrc,
 					// write source pixel sx
 					Assert(src->format->BytesPerPixel == 2);
 					Assert(dst->format->BytesPerPixel == 2);
-					dptr[dx] = sptr[sx];
+					const Uint16 px = sptr[sx];
+					if (!useChromaKey || px != static_cast<Uint16>(colorKey))
+					{
+						dptr[dx] = px;
+					}
 					lx -= rsrc->w-1;
 					++dx;
 				}
@@ -232,7 +241,8 @@ static AUI_ERRCODE SimpleHVStretch(SDL_Surface* src, SDL_Rect* rsrc,
 
 // stretch the source horizontally, heights are equal
 static AUI_ERRCODE SimpleHStretch(SDL_Surface* src, SDL_Rect* rsrc,
-                                  SDL_Surface* dst, SDL_Rect* rdst)
+                                  SDL_Surface* dst, SDL_Rect* rdst,
+                                  uint32 flags)
 {
 //	printf("StretchBlt H %dx%d -> %dx%d\n", rsrc->w,rsrc->h, rdst->w,rdst->h);
 	if (rdst->w <= 1)
@@ -247,12 +257,13 @@ static AUI_ERRCODE SimpleHStretch(SDL_Surface* src, SDL_Rect* rsrc,
 	}
 
 	// TODO: optimize this
-	return SimpleHVStretch(src, rsrc, dst, rdst);
+	return SimpleHVStretch(src, rsrc, dst, rdst, flags);
 }
 
 // stretch the source vertically, widths are equal
 static AUI_ERRCODE SimpleVStretch(SDL_Surface* src, SDL_Rect* rsrc,
-                                  SDL_Surface* dst, SDL_Rect* rdst)
+                                  SDL_Surface* dst, SDL_Rect* rdst,
+                                  uint32 flags)
 {
 //	printf("StretchBlt V %dx%d -> %dx%d\n", rsrc->w,rsrc->h, rdst->w,rdst->h);
 	if (rdst->h <= 1)
@@ -268,7 +279,7 @@ static AUI_ERRCODE SimpleVStretch(SDL_Surface* src, SDL_Rect* rsrc,
 	}
 
 	// TODO: optimize this
-	return SimpleHVStretch(src, rsrc, dst, rdst);
+	return SimpleHVStretch(src, rsrc, dst, rdst, flags);
 }
 
 AUI_ERRCODE aui_SDLBlitter::StretchBlt16To16(
@@ -314,18 +325,18 @@ AUI_ERRCODE aui_SDLBlitter::StretchBlt16To16(
 			else
 			{
 				//fprintf(stderr, "%s L%d: Using V blit!\n", __FILE__, __LINE__);
-				retcode = SimpleVStretch(sdlSrc->DDS(), &ssrc, sdlDest->DDS(), &sdst);
+				retcode = SimpleVStretch(sdlSrc->DDS(), &ssrc, sdlDest->DDS(), &sdst, flags);
 			}
 		}
 		else if (ssrc.h == sdst.h)
 		{
 			//fprintf(stderr, "%s L%d: Using H blit!\n", __FILE__, __LINE__);
-			retcode = SimpleHStretch(sdlSrc->DDS(), &ssrc, sdlDest->DDS(), &sdst);
+			retcode = SimpleHStretch(sdlSrc->DDS(), &ssrc, sdlDest->DDS(), &sdst, flags);
 		}
 		else
 		{
 			//fprintf(stderr, "%s L%d: Using HV blit!\n", __FILE__, __LINE__);
-			retcode = SimpleHVStretch(sdlSrc->DDS(), &ssrc, sdlDest->DDS(), &sdst);
+			retcode = SimpleHVStretch(sdlSrc->DDS(), &ssrc, sdlDest->DDS(), &sdst, flags);
 		}
 
 		// unlock in the opposite order
