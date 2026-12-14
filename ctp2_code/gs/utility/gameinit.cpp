@@ -58,6 +58,7 @@
 #include "AgreementPool.h"
 #include "AICause.h"
 #include "ArmyPool.h"
+#include "ReqEffectEvaluator.h"
 #include "aui.h"
 #include "aui.h"
 #include "aui_surface.h"
@@ -1233,6 +1234,7 @@ sint32 spriteEditor_Initialize(sint32 mWidth, sint32 mHeight)
 	g_theAchievementTracker = new AchievementTracker();
 
 	g_featTracker = new FeatTracker;
+	ReqEffectEvaluator::Instance().Clear();
 
 	g_theTradeBids = new TradeBids;
 
@@ -1770,6 +1772,7 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 	} else {
 		g_featTracker = new FeatTracker;
 	}
+	ReqEffectEvaluator::Instance().Clear();
 
 	if(archive && loadEverything && (g_saveFileVersion < 55))
     {

@@ -8129,7 +8129,7 @@ SFN_ERROR Slic_GetEffectValue::Call(SlicArgList *args)
 		return SFN_ERROR_TYPE_ARGS;
 
 	char *effectName = NULL;
-	if(!args->GetString(1, effectName) || !effectName)
+	if(!args->GetString(1, effectName) || !effectName || effectName[0] == '\0')
 		return SFN_ERROR_TYPE_ARGS;
 
 	if(args->Count() == 3) {
@@ -8151,7 +8151,7 @@ SFN_ERROR Slic_AddEffectRule::Call(SlicArgList *args)
 
 	char *effectName = NULL;
 	sint32 value = 0, reqAdv = -1, reqBld = -1, reqGov = -1, reqMinPop = -1;
-	if(!args->GetString(0, effectName) || !effectName ||
+	if(!args->GetString(0, effectName) || !effectName || effectName[0] == '\0' ||
 	   !args->GetInt(1, value) ||
 	   !args->GetInt(2, reqAdv) ||
 	   !args->GetInt(3, reqBld) ||
