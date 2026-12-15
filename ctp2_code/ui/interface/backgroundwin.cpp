@@ -23,6 +23,7 @@
 
 #include "backgroundwin.h"
 #include "controlpanelwindow.h"
+#include "helptile.h"
 
 #include "bset.h"
 
@@ -171,6 +172,19 @@ AUI_ERRCODE background_draw_handler(LPVOID bg)
 	g_tiledMap->RepaintSprites(surface, paintRect, false);
 
 	g_tiledMap->DrawUnfinishedMove(surface);
+
+	// Sphere-of-influence outline for the open right-click tile info window.
+	// The outlines are painted into the persistent map mix buffer, so the mix has
+	// to be repainted first or the previous frame's outlines stay behind as trails
+	// (also when the map scrolls under them). Invalidation happens outside the
+	// lock; the drawing itself needs the surface locked.
+	if (helptile_GetHighlightCount() > 0)
+	{
+		g_tiledMap->InvalidateMix();
+		g_screenManager->LockSurface(surface);
+		helptile_DrawTileHighlight(surface);
+		g_screenManager->UnlockSurface();
+	}
 
 	POINT pos;
 	pos.y = mouse->Y() - back->Y();
