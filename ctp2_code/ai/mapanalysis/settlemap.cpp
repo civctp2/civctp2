@@ -397,11 +397,7 @@ void SettleMap::GetSettleTargets(const PLAYER_INDEX &playerId,
 				}
 			}
 
-			if(tmp_iter == iter)
-			{
-				++iter;
-			}
-			else
+			if(tmp_iter != iter)
 			{
 				iter = targets.erase(iter);
 				continue;
@@ -423,6 +419,8 @@ void SettleMap::GetSettleTargets(const PLAYER_INDEX &playerId,
 				}
 				water_continent_count[cont]++;
 			}
+
+			++iter;
 		}
 	}
 

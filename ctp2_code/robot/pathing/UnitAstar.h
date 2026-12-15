@@ -77,6 +77,13 @@ protected:
 	// below for why. Reset at the top of PretestDest() itself instead.
 	bool m_lastPretestZocBlocked;
 
+	// Whether the last path search ended because the whole reachable area
+	// had been explored (or the destination pretest rejected it outright)
+	// rather than because it ran into the node budget. Also deliberately
+	// not reset by ClearMem(), for the same reason as
+	// m_lastPretestZocBlocked above.
+	bool m_lastSearchExhausted;
+
 	MapPoint m_start;
 	MapPoint m_dest;
 
@@ -121,6 +128,11 @@ public:
 	// bug. Only meaningful immediately after a FindPath() call on this
 	// same (single, shared) instance - see RobotAstar2::s_aiPathing.
 	bool WasLastPretestZocBlocked() const { return m_lastPretestZocBlocked; }
+
+	// Set by FindPath() on its most recent call; see m_lastSearchExhausted.
+	// Only meaningful immediately after a FindPath() call on this same
+	// (single, shared) instance - see RobotAstar2::s_aiPathing.
+	bool WasLastSearchExhausted() const { return m_lastSearchExhausted; }
 
 private:
 	void ClearMem();

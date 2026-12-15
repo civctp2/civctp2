@@ -243,6 +243,7 @@ public:
 	// search (the AI is single-threaded, so in practice: read it
 	// immediately after FindPath() returns false, nothing in between).
 	static bool WasLastFindPathZocBlocked();
+	static bool WasLastFindPathExhausted();
 
 	sint32 GetRounds(const MapPoint & pos, sint32 & cells) const;
 	double GetRoundsPrecise(const MapPoint & pos, sint32 & cells) const;
