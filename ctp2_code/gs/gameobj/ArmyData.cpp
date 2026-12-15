@@ -175,6 +175,8 @@
 #include "GoodyHuts.h"
 #include "GovernmentRecord.h"
 #include "HappyTracker.h"
+#include "installation.h"
+#include "installationtree.h"
 #include "mapanalysis.h"
 #include "MaterialPool.h"
 #include "MoveFlags.h"
@@ -5396,6 +5398,52 @@ void ArmyData::ThisMeansWAR(PLAYER_INDEX defense_owner)
 	}
 }
 
+//----------------------------------------------------------------------------
+//
+// Name       : TileImprovementsBelongTo
+//
+// Description: Determine whether the improvements on a tile belong to a
+//              player.
+//
+// Remark(s)  : An installation carries its own owner, which can differ from
+//              the owner of the tile it stands on: an enemy listening post
+//              can be left standing on ground that has since become ours.
+//              The other improvements (farm, road, mine, ...) have no owner
+//              of their own and follow the tile owner. Only the former are
+//              relevant when the two disagree, so a tile carrying nothing but
+//              foreign installations has nothing of ours on it.
+//
+//----------------------------------------------------------------------------
+static bool TileImprovementsBelongTo(const MapPoint &pos, sint32 player)
+{
+	sint32 numInstallations = 0;
+
+	DynamicArray<Installation> instArray;
+	if (g_theInstallationTree && g_theInstallationTree->GetAt(pos, instArray))
+	{
+		numInstallations = instArray.Num();
+		for (sint32 i = 0; i < numInstallations; ++i)
+		{
+			if (instArray[i].GetOwner() == player)
+			{
+				return true;
+			}
+		}
+	}
+
+	Cell *cell = g_theWorld->GetCell(pos);
+
+	// Installation-class improvements are listed as built improvements too, so
+	// only the remainder is made up of the ownerless kind (farm, road, mine,
+	// ...), which follows the tile owner.
+	if (cell->GetNumBuiltImprovementTypes() > numInstallations)
+	{
+		return cell->GetOwner() == player;
+	}
+
+	return false;
+}
+
 ORDER_RESULT ArmyData::Pillage(bool test_ownership)
 {
 	uint32 uindex;
@@ -5407,7 +5455,11 @@ ORDER_RESULT ArmyData::Pillage(bool test_ownership)
 	Cell *cell = g_theWorld->GetCell(pos);
 	sint32 cellOwner = cell->GetOwner();
 
-	if (test_ownership && (cellOwner == m_owner))
+	// Test the improvements, not the tile: the tile can be ours while the
+	// installation standing on it is still someone else's (captured ground
+	// with a surviving enemy listening post). Warning about "the work of our
+	// people" there is wrong - clearing that installation is the point.
+	if (test_ownership && TileImprovementsBelongTo(pos, m_owner))
 	{
 		SlicObject *so = new SlicObject("17IAPillageOwnLand") ;
 		so->AddRecipient(m_owner) ;
