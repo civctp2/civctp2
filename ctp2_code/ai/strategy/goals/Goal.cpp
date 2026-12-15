@@ -3254,20 +3254,19 @@ GOAL_RESULT Goal::Execute_Task()
 	Agent_List tmpTransporters;
 	for
 	(
-	    Agent_List::reverse_iterator agent_iter  = m_agents.rbegin();
-	                                 agent_iter != m_agents.rend();
-	                               ++agent_iter
+	    Agent_List::iterator agent_iter  = m_agents.begin();
+	                         agent_iter != m_agents.end();
 	)
 	{
-		Agent_ptr    agent_ptr       = (Agent_ptr) *agent_iter;
+		Agent_List::iterator current = agent_iter++;
+		Agent_ptr agent_ptr = (Agent_ptr) *current;
 
 		sint32 transporters = 0;
 		sint32 max = 0;
 		sint32 empty = 0;
 		if(agent_ptr->Get_Army()->GetCargo(transporters, max, empty) && empty > 0)
 		{
-			m_agents.remove(agent_ptr);
-			tmpTransporters.push_back(agent_ptr);
+			tmpTransporters.splice(tmpTransporters.end(), m_agents, current);
 		}
 	}
 
