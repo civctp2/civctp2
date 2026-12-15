@@ -3239,5 +3239,5 @@ str_tbl_ldl_BarbarianCamps_On			"允许野蛮人建造设施 - 开"	# Entrenched barbarian
 str_tbl_ldl_AINoSinking_On			"AI船只沉没 - 开 "				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI船只沉没 - 关"				# AI ships don't sink
 # ctp2-redux: diplomatic advisor (diplomacy window)
-str_ldl_DiplomaticAdvisor	"DIPLOMATIC ADVISOR"
-str_ldl_DiplomaticAdvisorNone	"I have no diplomatic advice for you at the moment."
+str_ldl_DiplomaticAdvisor	"外交顾问"
+str_ldl_DiplomaticAdvisorNone	"我目前没有外交方面的建议给你。"

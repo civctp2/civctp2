@@ -1014,4 +1014,4 @@ TOOLTIP_RANKSCRN_SELECT_MEASURE_DISPLAY			"Scegli un criterio"
 STATUSBAR_RANKSCRN_CLOSE_BUTTON				"Clicca qui per lasciare la schermata delle classifiche e tornare alla tua civiltà."
 TOOLTIP_RANKSCRN_CLOSE_BUTTON				"Esce"
 # ctp2-redux: diplomatic advisor (diplomacy window)
-STATUSBAR_DIPMAN_ADVICE_DISPLAY	"Advice of the diplomatic advisor, in general or about the selected nation."
+STATUSBAR_DIPMAN_ADVICE_DISPLAY	"Consiglio del consigliere diplomatico, in generale o sulla nazione selezionata."

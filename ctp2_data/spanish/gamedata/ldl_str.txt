@@ -3239,5 +3239,5 @@ str_tbl_ldl_BarbarianCamps_On			"Entrenched Barbarians create Tile Imps - On"	# 
 str_tbl_ldl_AINoSinking_On			"AI ships don't sink"				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
 # ctp2-redux: diplomatic advisor (diplomacy window)
-str_ldl_DiplomaticAdvisor	"DIPLOMATIC ADVISOR"
-str_ldl_DiplomaticAdvisorNone	"I have no diplomatic advice for you at the moment."
+str_ldl_DiplomaticAdvisor	"ASESOR DIPLOMÁTICO"
+str_ldl_DiplomaticAdvisorNone	"En este momento no tengo consejos diplomáticos para ti."

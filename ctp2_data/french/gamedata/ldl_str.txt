@@ -3239,5 +3239,5 @@ str_tbl_ldl_BarbarianCamps_On			"Barbares retranchés créent amén. cases - Activé
 str_tbl_ldl_AINoSinking_On			"Les navires AI ne coulent pas"			# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"Les navires AI peuvent couler"			# AI ships don't sink
 # ctp2-redux: diplomatic advisor (diplomacy window)
-str_ldl_DiplomaticAdvisor	"DIPLOMATIC ADVISOR"
-str_ldl_DiplomaticAdvisorNone	"I have no diplomatic advice for you at the moment."
+str_ldl_DiplomaticAdvisor	"CONSEILLER DIPLOMATIQUE"
+str_ldl_DiplomaticAdvisorNone	"Je n'ai aucun conseil diplomatique à vous donner pour le moment."
