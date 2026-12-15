@@ -272,6 +272,7 @@ public:
 	void GetArmy(CellUnitList &al);
 	CellUnitList * UnitArmy() const;
 	Unit &AccessUnit(sint32 index);
+	Unit GetUnit(sint32 index) const;
 
 	bool HasRiver() const { return (m_env & k_MASK_ENV_RIV_CUR) != 0; }
 	void SetCity(const Unit &c);

@@ -722,7 +722,7 @@ static void TileInfoSetValues(const MapPoint &pos, const Cell *tile, bool tileVi
 				: 0;
 
 			for (sint32 i = 0; havePlayer && i < tile->GetNumUnits(); ++i) {
-				const Unit u = tile->AccessUnit(i);
+				const Unit u = tile->GetUnit(i);
 				if (!u.IsValid()) continue;
 				if (!(u.GetVisibility() & playerMask)) continue;
 
