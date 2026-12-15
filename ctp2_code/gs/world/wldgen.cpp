@@ -240,7 +240,15 @@ sint32 World::PlaneCountForNewGame()
 	}
 #endif
 
-	sint32 const planes = g_theConstDB->Get(0)->GetMapPlanes();
+	sint32 planes = g_theConstDB->Get(0)->GetMapPlanes();
+	if (g_theProfileDB && g_theMapDB)
+	{
+		sint32 const mapSizeIdx = static_cast<sint32>(g_theProfileDB->GetMapSize());
+		if (mapSizeIdx >= 0 && mapSizeIdx < g_theMapDB->NumRecords())
+		{
+			planes = g_theMapDB->Get(mapSizeIdx)->GetNumPlanes();
+		}
+	}
 	return std::max<sint32>(1, std::min<sint32>(k_MAX_MAP_PLANES, planes));
 }
 
