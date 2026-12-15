@@ -3091,7 +3091,7 @@ str_profile_WASDScroll 			"Klávesy W/A/S/D posouvají mapu"  # Replaces their key
 str_profile_DragScroll 			"Tažení prostøedním tlaèítkem posouvá mapu"
 str_profile_WheelZoom 			"Koleèko myši pøibližuje/oddaluje mapu"
 str_profile_RightClickMove 			"Pravé tlaèítko pøesune vybranou armádu"
-str_profile_ContinentsMap 			"Mapa kontinentu"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ContinentsMap 			"Generuje mapu s kontinenty"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields 			"Zobrazit výnosy polí na mapì"
 str_profile_MapFullResolution 			"Vykreslovat mapu v plném rozlišení obrazovky"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs 			"Auto-Switch Control Panel Tab"

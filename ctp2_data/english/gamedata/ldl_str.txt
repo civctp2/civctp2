@@ -3092,7 +3092,7 @@ str_profile_WASDScroll                          "W/A/S/D Keys Scroll Map"       
 str_profile_DragScroll                          "Middle-Drag Scrolls Map"
 str_profile_WheelZoom                           "Mouse Wheel Zooms Map"
 str_profile_RightClickMove                      "Right-Click Moves Selected Army"
-str_profile_ContinentsMap                       "Continents Map"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ContinentsMap                       "Generates Map With Continents"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields                      "Show Tile Yields On The Map"
 str_profile_SpreadStarts                        "Don't Start A Civ Right Next To Yours"            # New maps: the second start is placed like the rest
 str_profile_FairStarts                          "Fair Starts"                                      # New maps: starts spread over the land by its value, weak ones topped up with goods

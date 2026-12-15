@@ -3296,7 +3296,7 @@ str_profile_WASDScroll                          "W/A/S/Dキーでマップをスクロール
 str_profile_DragScroll                          "中ボタンドラッグでマップをスクロール"
 str_profile_WheelZoom                           "マウスホイールでマップをズーム"
 str_profile_RightClickMove                      "右クリックで選択中の軍団を移動"
-str_profile_ContinentsMap                      "大陸マップ"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ContinentsMap                      "大陸のある地図を生成"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields                     "マップ上にマスの収穫量を表示"
 str_profile_MapFullResolution                   "画面のフル解像度でマップを描画"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "コントロールパネル タブの自動切替"

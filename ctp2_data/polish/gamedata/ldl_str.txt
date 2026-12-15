@@ -3091,7 +3091,7 @@ str_profile_WASDScroll 			"Klawisze W/A/S/D przewijaj¹ mapê"  # Replaces their k
 str_profile_DragScroll 			"Przeci¹ganie œrodkowym przyciskiem przewija mapê"
 str_profile_WheelZoom 			"Kó³ko myszy powiêksza/pomniejsza mapê"
 str_profile_RightClickMove 			"Prawy przycisk przesuwa wybran¹ armiê"
-str_profile_ContinentsMap 			"Mapa kontynentow"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ContinentsMap 			"Generuje mape z kontynentami"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields 			"Pokazuj wydajnosc pol na mapie"
 str_profile_MapFullResolution 			"Rysuj mapê w pe³nej rozdzielczoœci ekranu"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs 			"Auto. wybor zakladek"
