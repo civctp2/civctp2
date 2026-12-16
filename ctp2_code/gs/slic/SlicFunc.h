@@ -657,5 +657,9 @@ SLICFUNC(SFR_INT, HealUnit)
 // Script-driven map targeting builtins
 SLICFUNC(SFR_VOID, BeginTargetMode)
 SLICFUNC(SFR_INT, IsTargetModeActive)
+// Requirement-vector effect evaluator builtins (ENG-4)
+SLICFUNC(SFR_INT, GetEffectValue)
+SLICFUNC(SFR_INT, AddEffectRule)
+SLICFUNC(SFR_INT, ClearEffectRules)
 
 #endif // __SLICFUNC_H__

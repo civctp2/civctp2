@@ -1003,6 +1003,10 @@ void SlicEngine::AddBuiltinFunctions()
 	// Script-driven targeting
 	m_functionHash->Add(new Slic_BeginTargetMode);
 	m_functionHash->Add(new Slic_IsTargetModeActive);
+	// Requirement-vector effect evaluator builtins (ENG-4)
+	m_functionHash->Add(new Slic_GetEffectValue);
+	m_functionHash->Add(new Slic_AddEffectRule);
+	m_functionHash->Add(new Slic_ClearEffectRules);
 
 }
 

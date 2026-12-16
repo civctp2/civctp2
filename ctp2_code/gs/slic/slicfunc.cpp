@@ -119,6 +119,7 @@
 #include "AICause.h"
 #include "RandGen.h"
 #include "ScriptTargetMode.h"
+#include "ReqEffectEvaluator.h"
 
 #include "Happy.h"
 #include "SoundRecord.h"
@@ -8111,5 +8112,72 @@ SFN_ERROR Slic_IsTargetModeActive::Call(SlicArgList *args)
 		return SFN_ERROR_NUM_ARGS;
 
 	m_result.m_int = (g_scriptTargetMode && g_scriptTargetMode->IsActive()) ? 1 : 0;
+	return SFN_ERROR_OK;
+}
+
+// Requirement-vector effect evaluator SLIC builtins (ENG-4)
+//----------------------------------------------------------------------------
+
+// GetEffectValue(player, effect_name [, city]) -> int
+SFN_ERROR Slic_GetEffectValue::Call(SlicArgList *args)
+{
+	if(args->Count() < 2 || args->Count() > 3)
+		return SFN_ERROR_NUM_ARGS;
+
+	sint32 player = 0;
+	if(!args->GetPlayer(0, player))
+		return SFN_ERROR_TYPE_ARGS;
+
+	char *effectName = NULL;
+	if(!args->GetString(1, effectName) || !effectName || effectName[0] == '\0')
+		return SFN_ERROR_TYPE_ARGS;
+
+	if(args->Count() == 3) {
+		Unit city;
+		if(!args->GetCity(2, city))
+			return SFN_ERROR_TYPE_ARGS;
+		m_result.m_int = ReqEffectEvaluator::Instance().EvaluateCity(player, city, effectName);
+	} else {
+		m_result.m_int = ReqEffectEvaluator::Instance().EvaluatePlayer(player, effectName);
+	}
+	return SFN_ERROR_OK;
+}
+
+// AddEffectRule(effect_name, value, req_advance, req_building, req_gov, req_min_pop) -> rule_id
+SFN_ERROR Slic_AddEffectRule::Call(SlicArgList *args)
+{
+	if(args->Count() != 6)
+		return SFN_ERROR_NUM_ARGS;
+
+	char *effectName = NULL;
+	sint32 value = 0, reqAdv = -1, reqBld = -1, reqGov = -1, reqMinPop = -1;
+	if(!args->GetString(0, effectName) || !effectName || effectName[0] == '\0' ||
+	   !args->GetInt(1, value) ||
+	   !args->GetInt(2, reqAdv) ||
+	   !args->GetInt(3, reqBld) ||
+	   !args->GetInt(4, reqGov) ||
+	   !args->GetInt(5, reqMinPop))
+		return SFN_ERROR_TYPE_ARGS;
+
+	ReqEffectRule rule;
+	rule.effect_name = effectName;
+	rule.value       = value;
+	rule.req_gov     = reqGov;
+	rule.req_min_pop = reqMinPop;
+	if(reqAdv >= 0) rule.req_advances.push_back(reqAdv);
+	if(reqBld >= 0) rule.req_buildings.push_back(reqBld);
+
+	m_result.m_int = ReqEffectEvaluator::Instance().AddRule(rule);
+	return SFN_ERROR_OK;
+}
+
+// ClearEffectRules() -> 1
+SFN_ERROR Slic_ClearEffectRules::Call(SlicArgList *args)
+{
+	if(args->Count() != 0)
+		return SFN_ERROR_NUM_ARGS;
+
+	ReqEffectEvaluator::Instance().Clear();
+	m_result.m_int = 1;
 	return SFN_ERROR_OK;
 }
