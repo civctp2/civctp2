@@ -66,8 +66,10 @@ private:
 	sint32 m_flags0;
 	sint32 m_flags1;
 
-	sint32 m_startingAge;  // Unused in SP
-	sint32 m_endingAge;    // Unused in SP
+	// Chosen in the game setup screen, copied from the profile when the
+	// game is created and stored in the save from then on.
+	sint32 m_startingAge;
+	sint32 m_endingAge;
 
 	sint32 m_flags2;
 

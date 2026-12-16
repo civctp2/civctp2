@@ -1743,6 +1743,36 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 		return FALSE;
 	}
 
+	if (archive)
+	{
+		// Saves written before save format 67 did not store a usable
+		// single-player ending age: it was taken from the never-initialised
+		// network setup object, so it carries garbage (measured 0). Format 67
+		// is the first that stores the real value, so treat older saves as
+		// unset and use the last age.
+		if (!g_network.IsActive() && !g_network.IsNetworkLaunch() && g_theGameSettings)
+		{
+			sint32 const maxAge = g_theAgeDB->NumRecords() - 1;
+
+			sint32 const endingAge = g_theGameSettings->GetEndingAge();
+			if (endingAge < 0 || endingAge > maxAge || g_saveFileVersion < 67)
+			{
+				g_theGameSettings->SetEndingAge(maxAge);
+			}
+		}
+
+		// The can-research list is stored in a save, but it is derived data.
+		// Recompute it so that a save written by an older build, or under
+		// different rules, cannot leave a player with nothing left to research.
+		for (sint32 i = 0; i < k_MAX_PLAYERS; i++)
+		{
+			if (g_player[i] && g_player[i]->m_advances)
+			{
+				g_player[i]->m_advances->ResetCanResearch(-1);
+			}
+		}
+	}
+
 	g_theProgressWindow->StartCountingTo( 610 );
 
 	if(g_isScenario && archive &&
