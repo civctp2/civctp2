@@ -223,6 +223,10 @@ public:
 	virtual AUI_ERRCODE	ReleaseMouseOwnership( void );
 
 	static aui_Control	*GetKeyboardFocus( void ) { return s_whichHasFocus; }
+
+	// Runtime type check without RTTI: is this region really a control?
+	static bool	IsControl( aui_Region *region )
+	{ return region && region->IsThisA( s_controlClassId ); }
 	virtual aui_Control	*SetKeyboardFocus( void );
 	virtual AUI_ERRCODE	ReleaseKeyboardFocus( void );
 

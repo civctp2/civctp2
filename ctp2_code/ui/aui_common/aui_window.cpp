@@ -35,6 +35,8 @@
 
 #include "aui_blitter.h"
 #include "aui_control.h"
+#include "aui_gamespecific.h"
+#include "aui_ldl.h"
 #include "aui_rectangle.h"
 #include "aui_surface.h"
 #include "aui_ui.h"
@@ -90,6 +92,9 @@ AUI_ERRCODE aui_Window::InitCommon( sint32 bpp, AUI_WINDOW_TYPE type )
 	m_type = type;
 	m_surface = NULL;
 	m_isDragging = FALSE;
+	m_rightClickCloseGuardActive = FALSE;
+	m_rightClickCloseGuardStart = 0;
+	m_rightClickCloseGuardMs = 0;
 	m_opaqueControls = FALSE;
 
 	m_dirtyList = new aui_DirtyList;
@@ -649,6 +654,84 @@ void aui_Window::MouseLDropOutside( aui_MouseEvent *mouseData )
 		if ( m_mouseCode == AUI_ERRCODE_UNHANDLED )
 			m_mouseCode = AUI_ERRCODE_HANDLED;
 	}
+}
+
+//----------------------------------------------------------------------------
+//
+// Right-click closes a window (QoL, Teitur 2026-12-15)
+//
+// The window's own close control is activated instead of removing the window
+// directly, so every window keeps its normal close behaviour (city window
+// selection reset, message dismissal, dialog cancel handling, ...).
+//
+//----------------------------------------------------------------------------
+
+namespace
+{
+	// Activates the close control after the mouse event has been dispatched.
+	// The action can hide, detach or even delete the window, so it must not run
+	// while the event is still being processed (same pattern as the message
+	// window dismiss action).
+	class RightClickCloseAction : public aui_Action
+	{
+	public:
+		RightClickCloseAction( uint32 windowId, uint32 controlId )
+		:   aui_Action(),
+		    m_windowId  (windowId),
+		    m_controlId (controlId)
+		{ ; };
+
+		virtual void Execute( aui_Control *, uint32, uint32 )
+		{
+			aui_Window *window = g_ui ? g_ui->GetWindow( m_windowId ) : NULL;
+			if ( !window || window->IsHidden() ) return;
+
+			// Only activate the control that was selected by the click: the
+			// preferred control may have changed in the meantime, and closing
+			// a dialog with a different button is not what the user asked for.
+			aui_Control *closeControl = FindGameSpecificWindowCloseControl( window );
+			if ( !closeControl || closeControl->Id() != m_controlId ) return;
+
+			closeControl->SendKeyboardAction();
+		}
+
+	private:
+		uint32 m_windowId;
+		uint32 m_controlId;
+	};
+}
+
+void aui_Window::MouseRDropInside( aui_MouseEvent *mouseData )
+{
+	aui_Region::MouseRDropInside( mouseData );
+
+	// The window was opened by this very click: it is not a close request.
+	if ( IsRightClickCloseSuppressed() ) return;
+
+	aui_Control *closeControl = FindGameSpecificWindowCloseControl( this );
+	if ( !closeControl ) return;
+
+	m_mouseCode = AUI_ERRCODE_HANDLEDEXCLUSIVE;
+	g_ui->AddAction( new RightClickCloseAction( m_id, closeControl->Id() ) );
+}
+
+void aui_Window::SuppressRightClickCloseFor( uint32 milliseconds )
+{
+	m_rightClickCloseGuardStart  = GetTickCount();
+	m_rightClickCloseGuardMs     = milliseconds;
+	m_rightClickCloseGuardActive = TRUE;
+}
+
+bool aui_Window::IsRightClickCloseSuppressed( void )
+{
+	if ( !m_rightClickCloseGuardActive ) return false;
+
+	// Unsigned elapsed time, so that it also works when the tick counter wraps.
+	if ( (uint32)( GetTickCount() - m_rightClickCloseGuardStart ) < m_rightClickCloseGuardMs )
+		return true;
+
+	m_rightClickCloseGuardActive = FALSE;
+	return false;
 }
 
 void aui_Window::SetStencilFromImage(const MBCHAR *imageFileName)
