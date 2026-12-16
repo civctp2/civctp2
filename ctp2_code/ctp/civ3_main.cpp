@@ -2435,8 +2435,10 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 		std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
 		std::wstring wide_str = converter.from_bytes(source);
 
-		// Unmodified digits 0-9 are already dispatched on SDL_KEYDOWN above.
-		if (!wide_str.empty() && wide_str[0] >= L'0' && wide_str[0] <= L'9') {
+		// Unmodified digits 0-9 are already dispatched on SDL_KEYDOWN above,
+		// unless text input is active, in which case SDL_KEYDOWN deferred to
+		// this event instead; discarding here too would drop the digit entirely.
+		if (!SDL_IsTextInputActive() && !wide_str.empty() && wide_str[0] >= L'0' && wide_str[0] <= L'9') {
 			break;
 		}
 		ui_HandleKeypress(wide_str.c_str()[0], 0);
