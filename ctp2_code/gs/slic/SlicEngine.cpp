@@ -789,6 +789,8 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_SetStringByDBIndex);
 	m_functionHash->Add(new Slic_GetStringDBIndex);
 	m_functionHash->Add(new Slic_UnitHasUserFlag);
+	m_functionHash->Add(new Slic_SetUnitUserFlag);
+	m_functionHash->Add(new Slic_ClearUnitUserFlag);
 
 	m_functionHash->Add(new Slic_BlankScreen);
 	m_functionHash->Add(new Slic_AddCenter);
@@ -993,6 +995,12 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_CreateWonder);
 	m_functionHash->Add(new Slic_UnitMovementLeft);
 	m_functionHash->Add(new Slic_GetStoredProduction);
+
+	// Unit stat modifier builtins
+	m_functionHash->Add(new Slic_ModifyUnitStat);
+	m_functionHash->Add(new Slic_ClearUnitStatModifiers);
+	m_functionHash->Add(new Slic_HealUnit);
+
 
 }
 

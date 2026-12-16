@@ -1821,6 +1821,20 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 			g_deadPlayer->AddTail(new Player(*archive));
 		}
 
+		// Runtime stat modifiers are not serialized; clamp loaded HP/move to reduced maxima.
+		for (i = 0; i < k_MAX_PLAYERS; i++)
+		{
+			if (g_player[i] && g_player[i]->m_all_units)
+			{
+				for (j = 0; j < g_player[i]->m_all_units->Num(); j++)
+				{
+					Unit u = g_player[i]->m_all_units->Access(j);
+					if (u.IsValid())
+						u.AccessData()->ClampStatsToMax();
+				}
+			}
+		}
+
 		if (g_isScenario && g_startInfoType != STARTINFOTYPE_NOLOCS)
 		{
 			CreateBarbarians(diff);

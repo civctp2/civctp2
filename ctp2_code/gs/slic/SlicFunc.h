@@ -540,7 +540,9 @@ SLICFUNC(SFR_VOID, SetString)
 SLICFUNC(SFR_VOID, SetStringByDBIndex)
 SLICFUNC(SFR_VOID, GetStringDBIndex)
 
-SLICFUNC(SFR_VOID, UnitHasUserFlag)
+SLICFUNC(SFR_INT, UnitHasUserFlag)
+SLICFUNC(SFR_VOID, SetUnitUserFlag)
+SLICFUNC(SFR_VOID, ClearUnitUserFlag)
 
 SLICFUNC(SFR_VOID, BlankScreen)
 SLICFUNC(SFR_VOID, AddCenter)
@@ -647,5 +649,10 @@ SLICFUNC(SFR_INT, CreateBuilding)
 SLICFUNC(SFR_INT, CreateWonder)
 SLICFUNC(SFR_INT, UnitMovementLeft)
 SLICFUNC(SFR_INT, GetStoredProduction)
+
+// Unit stat modifier builtins
+SLICFUNC(SFR_INT, ModifyUnitStat)
+SLICFUNC(SFR_INT, ClearUnitStatModifiers)
+SLICFUNC(SFR_INT, HealUnit)
 
 #endif // __SLICFUNC_H__

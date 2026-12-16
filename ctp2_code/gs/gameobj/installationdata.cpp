@@ -387,7 +387,12 @@ void InstallationData::ChangeOwner(sint32 toOwner)
 	{
 		if(hasOwnBorder)
 		{
-			terrainutil_RemoveBorders(m_point, oldOwner, intRad, sqRad, Unit());
+			// regenerate=false: this installation is changing owner, not the
+			// land being released; GenerateBorders(m_point, toOwner) below
+			// hands the fort's radius to the new owner. Regenerating here
+			// would let the old owner's still-listed installation claim the
+			// tiles back first.
+			terrainutil_RemoveBorders(m_point, oldOwner, intRad, sqRad, Unit(), false);
 		}
 
 		g_player[oldOwner]->RemoveInstallationReferences(Installation(m_id));

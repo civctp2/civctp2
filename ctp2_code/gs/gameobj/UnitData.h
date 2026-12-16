@@ -187,6 +187,17 @@ private:
 // Both flags use up the unit's special action. Only a non-expulsion special action blocks a regular attack.
 #define k_UDF_SPECIAL_ACTION_THIS_TURN_MASK          (k_UDF_USED_SPECIAL_ACTION_THIS_TURN | k_UDF_USED_EXPEL_THIS_TURN)
 
+// Stat selectors of the SLIC ModifyUnitStat builtin. A script passes the
+// integer value, so the numbering is part of the scripting interface.
+enum UNIT_STAT_MODIFIER
+{
+	UNIT_STAT_MODIFIER_ATTACK,
+	UNIT_STAT_MODIFIER_DEFENSE,
+	UNIT_STAT_MODIFIER_HP_MAX,
+	UNIT_STAT_MODIFIER_MOVE,
+	UNIT_STAT_MODIFIER_MAX
+};
+
 class UnitData : public GameObj,
                  public CityRadiusCallback
 {
@@ -228,6 +239,16 @@ private:
 	uint32              m_temp_visibility;
 	uint32              m_radar_visibility;
 	uint32              m_flags;
+	uint32              m_userFlags;   // Script-owned bits 1..32, runtime only (not archived).
+
+	// Stat modifiers set by the SLIC ModifyUnitStat builtin. Runtime-only: they are
+	// not serialized, so the save format is unchanged and a loaded unit starts at 0.
+	// m_hp is serialized, so a unit healed above its base maximum keeps the excess
+	// after a load until it takes damage.
+	sint32              m_attackModifier;
+	sint32              m_defenseModifier;
+	sint32              m_hpMaxModifier;
+	sint32              m_moveModifier;
 
 	MapPoint            m_pos;
 
@@ -277,6 +298,11 @@ public:
 	bool Flag(uint32 f) const { return (m_flags & f) != 0; }
 	void SetFlag(uint32 f) { m_flags |= f; }
 	void ClearFlag(uint32 f) { m_flags &= ~(f); }
+
+	// User flags are numbered 1..32 and belong to scripts; the engine never reads them.
+	bool UserFlag(sint32 n) const { return (m_userFlags & (1u << (n - 1))) != 0; }
+	void SetUserFlag(sint32 n) { m_userFlags |= (1u << (n - 1)); }
+	void ClearUserFlag(sint32 n) { m_userFlags &= ~(1u << (n - 1)); }
 
 	bool IsImmobile()const; //PFT
 	bool CantGroup()const; //by E
@@ -333,6 +359,10 @@ public:
 	double GetHP() const;
 	void DeductHP(const double fp);
 	void SetHP(const double hp);
+
+	bool AddStatModifier(const UNIT_STAT_MODIFIER stat, const sint32 delta);
+	void ClearStatModifiers();
+	void ClampStatsToMax();
 
 	double GetMovementPoints() const { return m_movement_points; };
 	void   SetMovementPoints(double mp);

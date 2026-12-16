@@ -1588,7 +1588,7 @@ bool terrainutil_GetSomethingOwnsCell(MapPoint const & pos, sint32 owner, Unit i
 	return false;
 }
 
-void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intRad, sint32 sqRad, Unit ignoreCity)
+void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intRad, sint32 sqRad, Unit ignoreCity, bool regenerate)
 {
 	// owner comes straight from Cell::GetOwner() at some call sites
 	// (e.g. World::CutImprovements), which is PLAYER_UNASSIGNED (-1) for
@@ -1631,6 +1631,19 @@ void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intR
 		g_network.Enqueue(cell, it.Pos().x, it.Pos().y);
 		g_network.Unblock(owner);
 
+	}
+
+	// Released land is correctly unassigned, but an installation that was
+	// just handed over to PLAYER_UNASSIGNED would otherwise stay dead until
+	// some unrelated border recalculation happened to run. Reclaim it at
+	// once for every nearby claimant whose border already reaches the freed
+	// tiles; tiles nobody's border covers stay unassigned. Callers that are
+	// moving an installation between owners pass regenerate=false: their own
+	// GenerateBorders() follows immediately, and regenerating here would let
+	// the old owner's installation claim itself back first.
+	if(regenerate)
+	{
+		terrainutil_RegenerateBordersAround(center);
 	}
 
 	g_tiledMap->Refresh();

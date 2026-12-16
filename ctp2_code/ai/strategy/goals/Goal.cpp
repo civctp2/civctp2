@@ -3542,7 +3542,9 @@ GOAL_RESULT Goal::Execute_Task()
 					// the real committed total for both so the Needed vs
 					// Current Attacking Strength lines show what
 					// Needs_Transporter() itself just compared.
+#if defined(_DEBUG) || defined(USE_LOGGING)
 					Log_Strength_Debug_Info(m_current_attacking_strength);
+#endif
 
 					Set_Needs_Transporter(agent_ptr);
 					return GOAL_NEEDS_TRANSPORT;
