@@ -102,6 +102,7 @@
 #include "AdvanceBranchRecord.h"
 #include "AdvanceListRecord.h"
 #include "AdvanceRecord.h"
+#include "AgeRecord.h"       // g_theAgeDB
 #include "Advances.h"
 #include "advanceutil.h"
 #include "AgeCityStyleRecord.h"
@@ -1741,6 +1742,44 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 	if (!gameinit_Initialize(-1, -1, archive)) {
 		g_gevManager->Resume();
 		return FALSE;
+	}
+
+	if (archive)
+	{
+		// Saves written before the ending age was stored for single player
+		// carry an uninitialised value. A game that has already reached a
+		// later age than that value cannot have been played under it, so
+		// treat the value as unset and store the real limit from now on.
+		if (!g_network.IsActive() && !g_network.IsNetworkLaunch() && g_theGameSettings)
+		{
+			sint32 const maxAge = g_theAgeDB->NumRecords() - 1;
+			sint32 highestAge = 0;
+
+			for (sint32 i = 0; i < k_MAX_PLAYERS; i++)
+			{
+				if (g_player[i] && g_player[i]->m_age > highestAge)
+				{
+					highestAge = g_player[i]->m_age;
+				}
+			}
+
+			sint32 const endingAge = g_theGameSettings->GetEndingAge();
+			if (endingAge < 0 || endingAge > maxAge || endingAge < highestAge)
+			{
+				g_theGameSettings->SetEndingAge(maxAge);
+			}
+		}
+
+		// The can-research list is stored in a save, but it is derived data.
+		// Recompute it so that a save written by an older build, or under
+		// different rules, cannot leave a player with nothing left to research.
+		for (sint32 i = 0; i < k_MAX_PLAYERS; i++)
+		{
+			if (g_player[i] && g_player[i]->m_advances)
+			{
+				g_player[i]->m_advances->ResetCanResearch(-1);
+			}
+		}
 	}
 
 	g_theProgressWindow->StartCountingTo( 610 );
