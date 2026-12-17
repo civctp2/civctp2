@@ -5397,6 +5397,7 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">Disabled</Optimization>
     </ClCompile>
+    <ClCompile Include="..\gs\gameobj\Replay.cpp" />
     <ClCompile Include="..\gs\gameobj\Resources.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|Win32'">MaxSpeed</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|x64'">MaxSpeed</Optimization>
@@ -15178,6 +15179,7 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">Disabled</Optimization>
     </ClCompile>
+    <ClCompile Include="..\ui\interface\GraphWindow.cpp" />
     <ClCompile Include="..\ui\interface\greatlibrary.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|Win32'">MaxSpeed</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|x64'">MaxSpeed</Optimization>
@@ -16125,6 +16127,7 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">Disabled</Optimization>
     </ClCompile>
+    <ClCompile Include="..\ui\interface\ReplayWindow.cpp" />
     <ClCompile Include="..\ui\interface\scenarioeditor.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|Win32'">MaxSpeed</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|x64'">MaxSpeed</Optimization>
@@ -19852,6 +19855,7 @@
     <ClInclude Include="..\gs\gameobj\PollutionConst.h" />
     <ClInclude Include="..\gs\gameobj\Readiness.h" />
     <ClInclude Include="..\gs\gameobj\Regard.h" />
+    <ClInclude Include="..\gs\gameobj\Replay.h" />
     <ClInclude Include="..\gs\gameobj\Resources.h" />
     <ClInclude Include="..\gs\gameobj\Sci.h" />
     <ClInclude Include="..\gs\gameobj\Score.h" />
@@ -20315,6 +20319,7 @@
     <ClInclude Include="..\ui\interface\GovernmentTab.h" />
     <ClInclude Include="..\ui\interface\graphicsresscreen.h" />
     <ClInclude Include="..\ui\interface\graphicsscreen.h" />
+    <ClInclude Include="..\ui\interface\GraphWindow.h" />
     <ClInclude Include="..\ui\interface\greatlibrary.h" />
     <ClInclude Include="..\ui\interface\greatlibrarywindow.h" />
     <ClInclude Include="..\ui\interface\helptile.h" />
@@ -20354,6 +20359,7 @@
     <ClInclude Include="..\ui\interface\progresswindow.h" />
     <ClInclude Include="..\ui\interface\radarwindow.h" />
     <ClInclude Include="..\ui\interface\rankingtab.h" />
+    <ClInclude Include="..\ui\interface\ReplayWindow.h" />
     <ClInclude Include="..\ui\interface\scenarioeditor.h" />
     <ClInclude Include="..\ui\interface\scenariowindow.h" />
     <ClInclude Include="..\ui\interface\ScienceManagementDialog.h" />
