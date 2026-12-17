@@ -74,6 +74,7 @@ REGARD_EVENT_HOLD_RECEPTION				"Les émissaires des {player[0].civ_name_plural} s
 REGARD_EVENT_VIOLATE_TRADE_PACT				"Notre embargo commercial constitue une violation de pacte qu'ils ne sont pas prêts à nous pardonner."
 REGARD_EVENT_VIOLATED_MILITARY_PACT			"Notre refus de respecter le pacte militaire que nous avons signé avec eux a jeté un froid dans nos relations. Leur nation se sent trahie."
 REGARD_EVENT_VIOLATED_POLLUTION_PACT			"Notre refus de respecter le pacte anti-pollution que nous avons signé avec eux a suscité leur courroux."
+REGARD_EVENT_VIOLATED_RESEARCH_PACT			"Notre refus de respecter le pacte de recherche que nous avons signé avec eux a suscité leur courroux."
 REGARD_EVENT_STEAL_TECHNOLOGY				"Les {player[0].civ_name_plural} nous en veulent de leur avoir volé leur technologie."
 REGARD_EVENT_ENEMY_INCITED_REVOLUTION			"Le soutien récent que nous avons apporté aux factions rebelles dans les villes des {player[0].civ_name_plural} n'est pas passé inaperçu."
 REGARD_EVENT_ENEMY_ASSASSINATED_RULER			"Ils protestent contre notre implication dans l'assassinat d'éminents {player[0].civ_name_plural}."
@@ -92,7 +93,7 @@ REGARD_EVENT_ENEMY_NANO_INFECTED_CITY			"Les {player[0].civ_name_plural} ne nous
 REGARD_EVENT_ENEMY_CREATED_PARK				"Les {player[0].civ_name_plural} nous abhorrent d'avoir eu recours aux armes nano-technologiques."
 REGARD_EVENT_ENEMY_INJOINED_CITY			"Depuis que nous avons eu recours aux injonctions pour paralyser la productivité de leurs villes, les {player[0].civ_name_plural} sont en froid avec nous."
 REGARD_EVENT_ENEMY_PILLAGED				"Ils sont furieux que nos troupes aient pillé leurs aménagements de case."
-REGARD_EVENT_UNITS_GIFTED				"Your generosity has not been forgotten. TRANSLATE PLEASE."
+REGARD_EVENT_UNITS_GIFTED				"Votre générosité n'a pas été oubliée."
 REGARD_EVENT_WONDER					"Les {player[0].civ_name_plural} sont impressionnés par les merveilles que votre nation possède."
 
 ##
@@ -103,7 +104,7 @@ MOTIVATION_ENLIST_FRIENDS_ADVICE			"Nous devrions faire appel aux nations avec l
 MOTIVATION_FEAR_SCIENCE_ADVICE				"Notre manque d'innovation risque de mettre en péril notre puissance militaire. Nos armées seront bientôt évincées du champ de bataille si nous ne poursuivons pas nos efforts de recherche."
 MOTIVATION_FEAR_MILITARY_ADVICE				"Notre retard sur le plan militaire met en péril notre position dans le monde. Nous devrions sceller des alliances pour renforcer notre position."
 MOTIVATION_FEAR_TRADE_ADVICE				"Si nous voulons rester compétitifs, nous devons redynamiser notre économie, notamment en étendant nos routes commerciales à d'autres pays et en concluant des pactes commerciaux."
-MOTIVATION_FEAR_TECHNOLOGY_ADVICE			"If we do not continue our research, our troops will be soon at the end of their tether."
+MOTIVATION_FEAR_TECHNOLOGY_ADVICE			"Si nous n'avançons pas dans nos recherches, nos troupes seront bientôt à bout de forces."
 MOTIVATION_STOP_PIRACY_ADVICE				"Nos routes commerciales sont attaquées par des pirates étrangers. Nous devrions prendre des mesures diplomatiques pour venir à bout de ces difficultés."
 MOTIVATION_MAKE_FRIEND_ADVICE				"Nous devrions collaborer avec des nations solides de façon à atteindre nos objectifs plus facilement."
 MOTIVATION_DESIRE_SCIENCE_ADVICE			"Je crains que nous ne soyons devancés par nos rivaux en matière de progrès technologique. Nous devrions chercher à accroître nos connaissances en menant des actions diplomatiques."
@@ -702,6 +703,32 @@ str_ldl_MakeThreat					"Proférer des menaces"
 POPUP_GENERIC_ACCEPT					"Les {player[1].civ_name_plural} ont accepté tous les termes de votre proposition."
 POPUP_GENERIC_REJECT					"Les {player[1].civ_name_plural} ont refusé la proposition."
 POPUP_GENERIC_THREAT_REJECT				"Les {player[1].civ_name_plural} ont fait fi de votre menace."
+
+##
+## Why the AI rejected a proposal (shown under the proposal in the response window)
+##
+DIP_REJECT_REASON_GENERIC				"Ils n'y voient aucun intérêt pour eux-mêmes."
+DIP_REJECT_REASON_REGARD				"Ils n'ont pas une assez haute opinion de nous."
+DIP_REJECT_REASON_TRUST					"Ils ne nous font pas confiance pour tenir notre parole."
+DIP_REJECT_REASON_RECENT_WAR				"Nos attaques récentes contre eux ne sont pas oubliées."
+DIP_REJECT_REASON_WANT_WAR				"Ils veulent la guerre avec nous, pas la paix."
+DIP_REJECT_REASON_INCURSION				"Nos troupes se trouvent à l'intérieur de leurs frontières."
+DIP_REJECT_REASON_ALLIES				"Nos alliances sont en conflit avec les leurs."
+DIP_REJECT_REASON_CITY					"Ils ne nous craignent pas assez pour céder une ville."
+DIP_REJECT_REASON_CANT_AFFORD				"Ils ne peuvent pas payer une somme aussi élevée."
+DIP_REJECT_REASON_NOTHING_WANTED			"Nous n'avons rien qu'ils désirent en échange."
+DIP_REJECT_REASON_VALUE					"Les conditions leur coûteraient trop cher."
+DIP_REJECT_REASON_WANT_MORE				"Ils veulent davantage de nous en échange."
+DIP_REJECT_REASON_RECENT_MAP				"Ils ont vu notre carte récemment, et notre offre est trop faible."
+DIP_REJECT_REASON_NO_PIRACY				"Ils ne pillent pas nos routes commerciales."
+DIP_REJECT_REASON_NO_EMBARGO				"Ils n'ont pas d'embargo contre nous."
+DIP_REJECT_REASON_RESEARCH				"Ils ne cesseront pas cette recherche."
+DIP_REJECT_REASON_WEAPONS				"Ils ne renonceront pas à ces armes."
+DIP_REJECT_REASON_POLLUTION				"Nous polluons bien plus qu'eux."
+DIP_REJECT_REASON_POLLUTION_TERMS			"C'est plus que ce qu'ils avaient accepté."
+DIP_REJECT_REASON_NO_PEACE				"Ils veulent d'abord un traité de paix avec nous."
+DIP_REJECT_REASON_ENEMY_STRONG				"Ils ne combattront pas un ennemi aussi puissant."
+DIP_REJECT_REASON_TOO_MANY_CITIES			"Ils ont déjà plus de villes qu'ils ne veulent en gérer."
 POPUP_DECLARE_WAR_ANNC					"Votre Eminence, les {player[1].civ_name_plural} nous ont déclaré la guerre !"
 
 ##

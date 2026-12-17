@@ -208,6 +208,10 @@ ProfileDB::ProfileDB()
     m_dragScroll                        (TRUE),
     m_wheelZoom                         (FALSE),
     m_rightClickMove                    (FALSE),
+    m_continentsMap                     (FALSE),
+    m_showTileYields                    (FALSE),
+    m_spreadStarts                      (FALSE),
+    m_fairStarts                        (FALSE),
     m_mapFullResolution                 (FALSE),
     m_mouseScrollIntervalMs             (k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS),
     m_keyboardScrollSteps              (k_DEFAULT_KEYBOARD_SCROLL_STEPS),
@@ -428,6 +432,10 @@ ProfileDB::ProfileDB()
 	Var("DragScroll"                 , PV_BOOL  , &m_dragScroll                 , NULL);
 	Var("WheelZoom"                  , PV_BOOL  , &m_wheelZoom                  , NULL);
 	Var("RightClickMove"             , PV_BOOL  , &m_rightClickMove             , NULL);
+	Var("ContinentsMap"              , PV_BOOL  , &m_continentsMap              , NULL);
+	Var("ShowTileYields"             , PV_BOOL  , &m_showTileYields             , NULL);
+	Var("SpreadStarts"               , PV_BOOL  , &m_spreadStarts               , NULL);
+	Var("FairStarts"                 , PV_BOOL  , &m_fairStarts                 , NULL);
 	Var("MapFullResolution"          , PV_BOOL  , &m_mapFullResolution          , NULL);
 	Var("MouseScrollIntervalMs"      , PV_NUM   , &m_mouseScrollIntervalMs      , NULL, false);
 	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL, false);

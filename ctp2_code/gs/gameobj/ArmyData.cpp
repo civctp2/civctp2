@@ -2276,6 +2276,7 @@ ORDER_RESULT ArmyData::AssassinateRuler(const MapPoint &point)
 	SlicObject *so = new SlicObject("911ConductHitFailedAttack");
 	so->AddRecipient(m_owner);
 	so->AddCity(c);
+	so->AddPlayer(m_owner); // CONDUCTHIT_FAILED_ATTACK's text uses {player[0].sir}
 	g_slicEngine->Execute(so);
 
 	return ORDER_RESULT_ILLEGAL;
@@ -7221,10 +7222,11 @@ void ArmyData::InformAI(const UNIT_ORDER_TYPE order_type, const MapPoint &pos)
 	switch (order_type)
 	{
 		case UNIT_ORDER_STEAL_TECHNOLOGY:
+		{
 			city_diplomat.GetCurrentDiplomacy(m_owner).GetCreateParkRegardCost(cost);
 			// CreateParkRegardCost since there's no 'StealTechologyRegardCost'
 
-			StringId strId;
+			StringId strId = STRING_INDEX_INVALID;
 			g_theStringDB->GetStringID("REGARD_EVENT_STEAL_TECHNOLOGY", strId);
 			city_diplomat.LogRegardEvent( m_owner,
 				cost,
@@ -7233,6 +7235,7 @@ void ArmyData::InformAI(const UNIT_ORDER_TYPE order_type, const MapPoint &pos)
 
 			city_diplomat.LogViolationEvent(m_owner, PROPOSAL_TREATY_RESEARCH_PACT);
 			break;
+		}
 
 		default:
 			break;

@@ -350,6 +350,8 @@ public:
 	Unit                             *m_slic_special_city;        // Not serialized
 	BOOL                              m_hasGlobalRadar;           // Not serialized
 
+	MapPoint                          m_radarMapOffset;           // Serialized since format 67 (#429)
+
 #ifdef _DEBUG_INCOMPATIBLE
 
 	ATTITUDE_TYPE                     m_attitude[k_MAX_PLAYERS];  // Not serialized
@@ -752,6 +754,13 @@ public:
 	PLAYER_INDEX GetOwner() const { return m_owner; }
 	sint32 GetGovernmentType() const { return m_government_type; }
 	bool   SetGovernmentType(sint32 type);
+	// Forces an unplanned Anarchy period (e.g. a successful ruler
+	// assassination) without picking a new government, unlike
+	// SetGovernmentType(0) - which would also schedule Anarchy itself
+	// as the government to settle into afterwards, stranding the
+	// player in Anarchy for good. Restores their own prior government
+	// once the Anarchy period ends; a no-op if already in Anarchy.
+	void   ForceTemporaryAnarchy();
 	bool   ActuallySetGovernment(sint32 type);
 	void   AttemptRevolt(void) ;
 	void   Revolt(const sint32 idx) ;
@@ -855,7 +864,12 @@ public:
 	bool   GetCapitolPos(MapPoint &pos) const;
 
 	void   BuildWonder(Unit city, sint32 wonder);
-	void   AddWonder(sint32 wonder, Unit &city);
+	// newConstruction: false when a city changes owner and already has this
+	// wonder built - only AddWonder's persistent per-owner state (m_builtWonders,
+	// m_wonderBuildings, global radar flag, build-queue legality) should transfer,
+	// not its one-time completion effects (PollutersToParks, FreeSlaves, etc.),
+	// which must fire only once, when the wonder is actually completed.
+	void   AddWonder(sint32 wonder, Unit &city, bool newConstruction = true);
 	void   RemoveWonder(sint32 wonder, bool destroyed);
 	void   GiveActualBuildingEverywhereWonders(Unit &city);
 	bool   HasWonder(sint32 wonder) const;

@@ -3091,6 +3091,8 @@ str_profile_WASDScroll 			"Klávesy W/A/S/D posouvají mapu"  # Replaces their key
 str_profile_DragScroll 			"Tažení prostøedním tlaèítkem posouvá mapu"
 str_profile_WheelZoom 			"Koleèko myši pøibližuje/oddaluje mapu"
 str_profile_RightClickMove 			"Pravé tlaèítko pøesune vybranou armádu"
+str_profile_ContinentsMap 			"Generuje mapu s kontinenty"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ShowTileYields 			"Zobrazit výnosy polí na mapì"
 str_profile_MapFullResolution 			"Vykreslovat mapu v plném rozlišení obrazovky"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs 			"Auto-Switch Control Panel Tab"
 str_profile_AutoRenameCities 			"Moznost Prejmenovat Mìsto pøi jeho vytvorení"
@@ -3236,3 +3238,6 @@ str_tbl_ldl_BarbarianCities_On			"Entrenched Barbarians settle cities - On"	# En
 str_tbl_ldl_BarbarianCamps_On			"Entrenched Barbarians create Tile Imps - On"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI ships don't sink"				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
+# ctp2-redux: diplomatic advisor (diplomacy window)
+str_ldl_DiplomaticAdvisor	"DIPLOMATICKÝ PORADCE"
+str_ldl_DiplomaticAdvisorNone	"V tuto chvíli pro vás nemám žádnou diplomatickou radu."

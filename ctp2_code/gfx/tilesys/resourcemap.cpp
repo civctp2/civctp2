@@ -494,6 +494,7 @@ BOOL ResourceMap::DrawAGood(aui_Surface *pSurface, MapPoint const & pos, void *c
 	TileInfo *curTileInfo = g_tiledMap->GetTileInfo(pos);
 	Assert(curTileInfo != NULL);
 	if(!curTileInfo || !curTileInfo->HasGoodActor()) return FALSE;
+	if(TileInfo::IsHiddenGood(pos)) return FALSE;   // until its VisibleAdvance
 
 	GoodActor	*goodActor = curTileInfo->GetGoodActor();
 	if (!goodActor) return FALSE;
@@ -666,7 +667,7 @@ sint32 ResourceMap::CalculateWrap(
 	TileInfo *tileInfo = g_tiledMap->GetTileInfo(pos);
 	if (tileInfo == NULL) return -1;
 
-	BaseTile *baseTile = g_tiledMap->GetTileSet()->GetBaseTile(tileInfo->GetTileNum());
+	BaseTile *baseTile = g_tiledMap->GetTileSet()->GetBaseTile(tileInfo->GetDisplayTileNum());
 	if (baseTile == NULL) return -1;
 
 	sint16	river = tileInfo->GetRiverPiece();

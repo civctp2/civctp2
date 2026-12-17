@@ -74,6 +74,7 @@ REGARD_EVENT_HOLD_RECEPTION				"La delegación de los {player[0].civ_name_plural}
 REGARD_EVENT_VIOLATE_TRADE_PACT				"Nuestro embargo comercial ha sido una violación de nuestro pacto. Aún no nos lo han perdonado."
 REGARD_EVENT_VIOLATED_MILITARY_PACT			"Nuestro rechazo a atenernos a los términos del acuerdo militar ha enfriado nuestras relaciones. Se sienten traicionados."
 REGARD_EVENT_VIOLATED_POLLUTION_PACT			"Nuestro rechazo a atenernos a los términos del pacto de contaminación ha irritado a esta nación."
+REGARD_EVENT_VIOLATED_RESEARCH_PACT			"Nuestro rechazo a atenernos a los términos del pacto de investigación ha irritado a esta nación."
 REGARD_EVENT_STEAL_TECHNOLOGY				"{player[0].country_name} actúa con hostilidad porque hemos robado su tecnología."
 REGARD_EVENT_ENEMY_INCITED_REVOLUTION			"El apoyo que hemos prestado recientemente a las facciones rebeldes en ciudades de {player[0].civ_name_singular} no ha pasado desapercibido."
 REGARD_EVENT_ENEMY_ASSASSINATED_RULER			"Protestan por nuestra implicación en el asesinato de personajes públicos de {player[0].civ_name_singular}."
@@ -92,7 +93,7 @@ REGARD_EVENT_ENEMY_NANO_INFECTED_CITY			"No se ha olvidado nuestro uso subversiv
 REGARD_EVENT_ENEMY_CREATED_PARK				"Nuestro uso destructivo de la nanotecnología ha provocado que los {player[0].civ_name_plural} nos teman y nos odien."
 REGARD_EVENT_ENEMY_INJOINED_CITY			"Nuestro uso de las paralizaciones para reducir la productividad de las ciudades de {player[0].civ_name_singular} es una fuente de fricción entre nuestras naciones."
 REGARD_EVENT_ENEMY_PILLAGED				"Están furiosos porque nuestro ejército ha saqueado su mejoras de casilla."
-REGARD_EVENT_UNITS_GIFTED				"Your generosity has not been forgotten. TRANSLATE PLEASE."
+REGARD_EVENT_UNITS_GIFTED				"Tu generosidad no ha sido olvidada."
 REGARD_EVENT_WONDER					"Los {player[0].civ_name_plural} están impresionados con las increíbles maravillas de nuestra nación."
 
 ##
@@ -702,6 +703,32 @@ str_ldl_MakeThreat					"Hacer amenaza"
 POPUP_GENERIC_ACCEPT					"Los {player[1].civ_name_plural} han aceptado todos los términos de nuestra proposición."
 POPUP_GENERIC_REJECT					"Los {player[1].civ_name_plural} han rechazado la proposición."
 POPUP_GENERIC_THREAT_REJECT				"Los {player[1].civ_name_plural} han rechazado tu amenaza."
+
+##
+## Why the AI rejected a proposal (shown under the proposal in the response window)
+##
+DIP_REJECT_REASON_GENERIC				"No ven ningún beneficio para ellos mismos."
+DIP_REJECT_REASON_REGARD				"No nos tienen en suficiente estima."
+DIP_REJECT_REASON_TRUST					"No confían en que cumplamos nuestra palabra."
+DIP_REJECT_REASON_RECENT_WAR				"No han olvidado nuestros ataques recientes contra ellos."
+DIP_REJECT_REASON_WANT_WAR				"Quieren la guerra con nosotros, no la paz."
+DIP_REJECT_REASON_INCURSION				"Nuestras tropas están dentro de sus fronteras."
+DIP_REJECT_REASON_ALLIES				"Nuestras alianzas chocan con las suyas."
+DIP_REJECT_REASON_CITY					"No nos temen lo suficiente como para renunciar a una ciudad."
+DIP_REJECT_REASON_CANT_AFFORD				"No pueden permitirse pagar tanto."
+DIP_REJECT_REASON_NOTHING_WANTED			"No tenemos nada que ellos quieran a cambio."
+DIP_REJECT_REASON_VALUE					"Las condiciones les costarían demasiado."
+DIP_REJECT_REASON_WANT_MORE				"Quieren más de nosotros a cambio."
+DIP_REJECT_REASON_RECENT_MAP				"Vieron nuestro mapa hace poco, y nuestra oferta es demasiado pequeña."
+DIP_REJECT_REASON_NO_PIRACY				"No están pirateando nuestras rutas comerciales."
+DIP_REJECT_REASON_NO_EMBARGO				"No tienen ningún embargo contra nosotros."
+DIP_REJECT_REASON_RESEARCH				"No detendrán esa investigación."
+DIP_REJECT_REASON_WEAPONS				"No renunciarán a esas armas."
+DIP_REJECT_REASON_POLLUTION				"Contaminamos mucho más que ellos."
+DIP_REJECT_REASON_POLLUTION_TERMS			"Eso es más de lo que habían aceptado."
+DIP_REJECT_REASON_NO_PEACE				"Quieren primero un tratado de paz con nosotros."
+DIP_REJECT_REASON_ENEMY_STRONG				"No lucharan contra un enemigo tan fuerte."
+DIP_REJECT_REASON_TOO_MANY_CITIES			"Ya tienen más ciudades de las que quieren gestionar."
 POPUP_DECLARE_WAR_ANNC					"Su Alteza, ¡los {player[1].civ_name_plural} nos han declarado la guerra!"
 
 ##

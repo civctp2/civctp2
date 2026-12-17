@@ -3091,6 +3091,8 @@ str_profile_WASDScroll                          "Touches W/A/S/D font défiler la
 str_profile_DragScroll                          "Glisser-bouton central fait défiler la carte"
 str_profile_WheelZoom                           "Molette souris zoome la carte"
 str_profile_RightClickMove                      "Clic droit déplace l'armée sélectionnée"
+str_profile_ContinentsMap                      "Génère une carte à continents"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ShowTileYields                     "Afficher le rendement des cases sur la carte"
 str_profile_MapFullResolution                   "Afficher la carte en pleine résolution d'écran"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "Basculer autom. panneau contrôle"
 str_profile_AutoRenameCities                    "Nommer autom. ville créée"
@@ -3236,3 +3238,6 @@ str_tbl_ldl_BarbarianCities_On			"Barbares retranchés créent villes - Activé"	# 
 str_tbl_ldl_BarbarianCamps_On			"Barbares retranchés créent amén. cases - Activé"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"Les navires AI ne coulent pas"			# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"Les navires AI peuvent couler"			# AI ships don't sink
+# ctp2-redux: diplomatic advisor (diplomacy window)
+str_ldl_DiplomaticAdvisor	"CONSEILLER DIPLOMATIQUE"
+str_ldl_DiplomaticAdvisorNone	"Je n'ai aucun conseil diplomatique à vous donner pour le moment."

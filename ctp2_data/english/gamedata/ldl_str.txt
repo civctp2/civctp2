@@ -2083,6 +2083,7 @@ str_ldl_HOTSEAT					"Hotseat Game"
 str_ldl_EMAIL					"Email Game"
 
 str_tbl_ldl_Toggle_Trade_Routes			"Show/Hide Trade Routes"
+str_tbl_ldl_Toggle_Tile_Yields			"Show/Hide Tile Yields"
 str_tbl_ldl_Execute_Eyepoint			"Eyepoint"
 
 str_ldl_Segment					"Segment"
@@ -3091,6 +3092,10 @@ str_profile_WASDScroll                          "W/A/S/D Keys Scroll Map"       
 str_profile_DragScroll                          "Middle-Drag Scrolls Map"
 str_profile_WheelZoom                           "Mouse Wheel Zooms Map"
 str_profile_RightClickMove                      "Right-Click Moves Selected Army"
+str_profile_ContinentsMap                       "Generates Map With Continents"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ShowTileYields                      "Show Tile Yields On The Map"
+str_profile_SpreadStarts                        "Don't Start A Civ Right Next To Yours"            # New maps: the second start is placed like the rest
+str_profile_FairStarts                          "Fair Starts"                                      # New maps: starts spread over the land by its value, weak ones topped up with goods
 str_profile_MapFullResolution                   "Draw Map At Full Screen Resolution"           # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs                      "Auto-Switch Control Panel Tab"
 str_profile_AutoRenameCities                    "Enable Rename City When Creating City"
@@ -3236,3 +3241,6 @@ str_tbl_ldl_BarbarianCities_On			"Entrenched Barbarians settle cities - On"	# En
 str_tbl_ldl_BarbarianCamps_On			"Entrenched Barbarians create Tile Imps - On"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI ships don't sink"				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
+# ctp2-redux: diplomatic advisor (diplomacy window)
+str_ldl_DiplomaticAdvisor	"DIPLOMATIC ADVISOR"
+str_ldl_DiplomaticAdvisorNone	"I have no diplomatic advice for you at the moment."

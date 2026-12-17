@@ -158,8 +158,26 @@ Agent::Agent(const Army & army)
 			// got back in, falling to GOAL_EXPLORE instead - repeating
 			// every time a fresh settler is delivered. See
 			// transfergoalfrom_stale_agent_pointer memory.
-			transferGoal->Add_Match(this);
+			transferGoal->Add_Match(this, true, false, "Agent::Agent transfer-hint");
 			transferGoal->Commit_Agent(this);
+
+			// Commit_Agent can silently decline (IsNeededForGarrison() not
+			// yet at the target, or - more often - this agent's strength
+			// type doesn't actually reduce the goal's missing strength,
+			// same "wrong unit-type mix" mechanism as the Todos Santos
+			// GotoGoalTaskSolution case) without ever calling Set_Goal, so
+			// Has_Any_Goal() stays false. Scheduler::Add_New_Agent's own
+			// "if goal-less, let it compete freely" guard then runs
+			// Add_New_Matches_For_Agent, which re-adds this exact goal as
+			// a candidate and collides with the Plan Add_Match just
+			// created above (confirmed via playtest: every DUPEMATCHDIAG
+			// hit shows "agent has goal 0", i.e. this exact path). Undo
+			// the Add_Match so an uncommitted agent is a clean candidate
+			// again, matching what that guard already assumes.
+			if (!Has_Any_Goal())
+			{
+				transferGoal->Remove_Match(this);
+			}
 		}
 	}
 }

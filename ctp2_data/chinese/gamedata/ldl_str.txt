@@ -3091,6 +3091,8 @@ str_profile_WASDScroll 			"W/A/S/D键滚动地图"  # Replaces their keymap functions
 str_profile_DragScroll 			"中键拖动滚动地图"
 str_profile_WheelZoom 			"鼠标滚轮缩放地图"
 str_profile_RightClickMove 			"右键移动已选中的军队"
+str_profile_ContinentsMap 			"生成含有大陆的地图"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ShowTileYields 			"在地图上显示地块产出"
 str_profile_MapFullResolution 			"以全屏分辨率绘制地图"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs 			"自动切换控制表页面"
 str_profile_AutoRenameCities 			"城市设立时可重新命名"
@@ -3236,3 +3238,6 @@ str_tbl_ldl_BarbarianCities_On			"允许野蛮人移居城市 - 开"	# Entrenched barbaria
 str_tbl_ldl_BarbarianCamps_On			"允许野蛮人建造设施 - 开"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI船只沉没 - 开 "				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI船只沉没 - 关"				# AI ships don't sink
+# ctp2-redux: diplomatic advisor (diplomacy window)
+str_ldl_DiplomaticAdvisor	"外交顾问"
+str_ldl_DiplomaticAdvisorNone	"我目前没有外交方面的建议给你。"

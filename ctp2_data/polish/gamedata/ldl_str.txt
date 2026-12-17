@@ -3091,6 +3091,8 @@ str_profile_WASDScroll 			"Klawisze W/A/S/D przewijaj¹ mapê"  # Replaces their k
 str_profile_DragScroll 			"Przeci¹ganie œrodkowym przyciskiem przewija mapê"
 str_profile_WheelZoom 			"Kó³ko myszy powiêksza/pomniejsza mapê"
 str_profile_RightClickMove 			"Prawy przycisk przesuwa wybran¹ armiê"
+str_profile_ContinentsMap 			"Generuje mape z kontynentami"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ShowTileYields 			"Pokazuj wydajnosc pol na mapie"
 str_profile_MapFullResolution 			"Rysuj mapê w pe³nej rozdzielczoœci ekranu"  # Under an interface enlarged by a smaller game resolution
 str_profile_AutoSwitchTabs 			"Auto. wybor zakladek"
 str_profile_AutoRenameCities 			"Okno zamiany nazwy miasta przy jego tworzeniu"
@@ -3236,3 +3238,6 @@ str_tbl_ldl_BarbarianCities_On			"Entrenched Barbarians settle cities - On"	# En
 str_tbl_ldl_BarbarianCamps_On			"Entrenched Barbarians create Tile Imps - On"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI ships don't sink"				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
+# ctp2-redux: diplomatic advisor (diplomacy window)
+str_ldl_DiplomaticAdvisor	"DORADCA DYPLOMATYCZNY"
+str_ldl_DiplomaticAdvisorNone	"W tej chwili nie mam dla ciebie zadnej rady dyplomatycznej."

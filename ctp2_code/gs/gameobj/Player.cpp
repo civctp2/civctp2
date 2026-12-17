@@ -881,6 +881,19 @@ void Player::Serialize(CivArchive &archive)
 		m_gaiaController = new GaiaController(m_owner);
 	}
 	m_gaiaController->Serialize(archive);
+
+	// New in save format 67 (GitHub #429): per-player radar map recenter offset.
+	// Whether storing writes it is a compile-time fact (this build either
+	// targets format 67 or it doesn't), same as the other USE_FORMAT_67
+	// sites in UnitActor::Serialize; only the read side needs a runtime
+	// check, since one build must still load older files too.
+#if USE_FORMAT_67
+	if (archive.IsStoring() || g_saveFileVersion >= 67) {
+#else
+	if (!archive.IsStoring() && g_saveFileVersion >= 67) {
+#endif
+		m_radarMapOffset.Serialize(archive);
+	}
 }
 
 Unit Player::CreateUnitNoPosition(const sint32 t,
@@ -2628,10 +2641,11 @@ void Player::EndTurn()
 	if (!g_theProfileDB->DontKillMessages())
 	{
 		sint32 numMessages = m_messages->Num();
+		sint32 const maxKept = IsRobot() ? k_MAX_MESSAGES_KEPT : k_MAX_MESSAGES_KEPT_HUMAN;
 
-		if (numMessages > k_MAX_MESSAGES_KEPT)
+		if (numMessages > maxKept)
 		{
-			for (i=0; i< (numMessages - k_MAX_MESSAGES_KEPT); i++)
+			for (i=0; i< (numMessages - maxKept); i++)
 			{
 				m_messages->Access(0).Kill();
 			}
@@ -5840,13 +5854,21 @@ void Player::BuildEndGame(sint32 type, Unit city)
 	Assert(b);
 }
 
-void Player::AddWonder(sint32 wonder, Unit &city)
+void Player::AddWonder(sint32 wonder, Unit &city, bool newConstruction)
 {
 	DPRINTF(k_DBG_GAMESTATE, ("Player %d built wonder %d\n", m_owner, wonder));
 	m_builtWonders |= ((uint64)1 << wonder);
 
 	const WonderRecord *wrec = wonderutil_Get(wonder, m_owner);
 
+	// The one-time completion effects below must fire only when the wonder is
+	// actually finished, not when a city holding an already-counted wonder
+	// changes owner (capture, trade, etc. - see UnitData::SetOwner) - otherwise
+	// e.g. the Eden Project's PollutersToParks destroys 3 more cities, or
+	// FreeSlaves/IncreaseHP/TemporaryFullHappiness/NukesEliminated re-apply,
+	// on every single capture of that city.
+	if (newConstruction)
+	{
 	sint32 polluters;
 	if (wrec->GetPollutersToParks(polluters))
 	{
@@ -5937,11 +5959,6 @@ void Player::AddWonder(sint32 wonder, Unit &city)
 		}
 	}
 
-	sint32 readinessReduction = wonderutil_GetReadinessCostReduction((uint64)1 << wonder);
-	if(readinessReduction > 0) {
-		m_readiness->RecalcCost();
-	}
-
 	if(wonderutil_GetNukesEliminated((uint64) 1 << wonder)) {
 		sint32 i, p;
 		SlicObject *so = new SlicObject("251NaniteDefuseEliminatesNukes");
@@ -5991,6 +6008,12 @@ void Player::AddWonder(sint32 wonder, Unit &city)
 		for(i = 0; i < m_all_cities->Num(); i++) {
 			m_all_cities->Access(i).GetData()->GetCityData()->Unconvert(FALSE);
 		}
+	}
+	} // newConstruction
+
+	sint32 readinessReduction = wonderutil_GetReadinessCostReduction((uint64)1 << wonder);
+	if(readinessReduction > 0) {
+		m_readiness->RecalcCost();
 	}
 
 	if(wonderutil_Get(wonder, m_owner)->GetGlobalRadar()) {
@@ -6705,6 +6728,22 @@ bool Player::SetGovernmentType(sint32 type)
 	{
 		return ActuallySetGovernment(type);
 	}
+}
+
+void Player::ForceTemporaryAnarchy()
+{
+	if (m_government_type == 0)
+	{
+		// Already in Anarchy (possibly mid-transition toward a real
+		// government already scheduled in m_set_government_type) - leave
+		// the existing recovery alone rather than overwriting its target.
+		return;
+	}
+
+	m_set_government_type = m_government_type;
+	sint32 const turns = g_rand->Next(g_theConstDB->Get(0)->GetMaxGovernmentChangeTurns()) + 1;
+	m_change_government_turn = GetCurRound() + turns;
+	ActuallySetGovernment(0);
 }
 
 bool Player::ActuallySetGovernment(sint32 type)

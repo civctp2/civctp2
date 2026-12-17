@@ -833,6 +833,9 @@
     <ClCompile Include="..\gs\world\UnseenCell.cpp">
       <Filter>gs\world</Filter>
     </ClCompile>
+    <ClCompile Include="..\gs\world\ContinentsGen.cpp">
+      <Filter>gs\world</Filter>
+    </ClCompile>
     <ClCompile Include="..\gs\world\WldGen.cpp">
       <Filter>gs\world</Filter>
     </ClCompile>
@@ -3073,6 +3076,9 @@
     <ClInclude Include="..\gs\utility\NewTurnCount.h">
       <Filter>gs\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\gs\utility\player_mask.h">
+      <Filter>gs\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\gs\utility\PQueue.h">
       <Filter>gs\utility</Filter>
     </ClInclude>
@@ -3113,6 +3119,9 @@
       <Filter>gs\world</Filter>
     </ClInclude>
     <ClInclude Include="..\gs\world\UnseenCell.h">
+      <Filter>gs\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\world\ContinentsGen.h">
       <Filter>gs\world</Filter>
     </ClInclude>
     <ClInclude Include="..\gs\world\UnseenCellQuadTree.h">

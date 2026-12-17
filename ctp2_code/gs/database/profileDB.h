@@ -314,6 +314,10 @@ private:
     sint32 m_dragScroll;
     sint32 m_wheelZoom;
     sint32 m_rightClickMove;
+    sint32 m_continentsMap;
+    sint32 m_showTileYields;
+    sint32 m_spreadStarts;
+    sint32 m_fairStarts;
     sint32 m_mapFullResolution;
     sint32 m_mouseScrollIntervalMs;
     sint32 m_keyboardScrollSteps;
@@ -821,6 +825,11 @@ public:
     BOOL   IsDragScroll() const                 { return m_dragScroll; }
     BOOL   IsWheelZoom() const                  { return m_wheelZoom; }
     BOOL   IsRightClickMove() const             { return m_rightClickMove; }
+    BOOL   IsContinentsMap() const              { return m_continentsMap; }
+    BOOL   IsShowTileYields() const             { return m_showTileYields; }
+    void   SetShowTileYields(BOOL on)           { m_showTileYields = on; }
+    BOOL   IsSpreadStarts() const               { return m_spreadStarts; }
+    BOOL   IsFairStarts() const                 { return m_fairStarts; }
     BOOL   IsMapFullResolution() const          { return m_mapFullResolution; }
     sint32 GetMouseScrollIntervalMs() const
     {

@@ -58,6 +58,8 @@
 
 #include <algorithm>            // std::min
 #include <functional>
+#include <map>                  // std::map, for s_rejectReasons
+#include <utility>              // std::pair
 
 #include "c3errors.h"
 #include "ConstRecord.h"        // g_theConstDB
@@ -929,12 +931,39 @@ void Diplomat::BeginTurn()
 		  iter != m_foreigners.end();
 		  ++iter ) {
 
+		const PLAYER_INDEX foreignerId = static_cast<PLAYER_INDEX>(iter - m_foreigners.begin());
+
 		// A turn boundary must not discard an offer or counter-offer awaiting a LAN reply.
-		if (g_network.IsActive() && HasPendingNegotiation(static_cast<PLAYER_INDEX>(iter - m_foreigners.begin())))
+		if (g_network.IsActive() && HasPendingNegotiation(foreignerId))
 			continue;
 
 		iter->SetMyLastResponse( Diplomat::s_badResponse );
-		iter->SetMyLastNewProposal( Diplomat::s_badNewProposal );
+
+		// Was unconditional - wiped the record of a proposal we're still
+		// waiting on a response for, if this player's own next BeginTurn()
+		// fires while the propose->respond chain (4+ hops through
+		// g_gevManager) is still outstanding toward this specific
+		// foreigner. DipWizard::SetViewResponse then re-fetches by
+		// (senderId, receiverId) key to display the response and finds
+		// nothing, hitting Assert(isBadProposal) - rare in general (needs
+		// the chain still pending exactly when BeginTurn() re-fires for
+		// this sender), but far more frequent than the "1 in 812 turns"
+		// baseline once this player's own seat is AI-attached (every
+		// exchange it starts is then a pure robot-vs-robot one, the only
+		// kind that takes this async path at all). GetReceiverHasInitiative
+		// is exactly "I sent them something, still waiting on their
+		// response" - true from ExecuteEventNewProposal (when the proposal
+		// actually goes out) until ChooseNewProposal/ContinueDiplomacy
+		// clears it on conclusion, so skipping the reset while it's true
+		// leaves the live proposal in place until it's properly resolved.
+		// This is independent of HasPendingNegotiation above (which only
+		// guards LAN games): the async race this guards against also
+		// happens single-player, with an AI-attached seat. See
+		// dipwizard_setviewresponse_badproposal memory.
+		if ( !GetReceiverHasInitiative(foreignerId) )
+		{
+			iter->SetMyLastNewProposal( Diplomat::s_badNewProposal );
+		}
 	}
 
 	g_gevManager->AddEvent(GEV_INSERT_Tail,
@@ -1019,7 +1048,7 @@ void Diplomat::LogRegardEvent(const PLAYER_INDEX & foreignerId,
 
 void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_TYPE proposal_type)
 {
-	StringId strId;
+	StringId strId = STRING_INDEX_INVALID;
 	REGARD_EVENT_TYPE regard_event_type = REGARD_EVENT_DIPLOMACY;
 	bool act_of_war = false;
 	const char * trust_message = NULL;
@@ -1134,7 +1163,7 @@ void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_
 		break;
 
 	case PROPOSAL_TREATY_RESEARCH_PACT:
-		g_theStringDB->GetStringID("REGARD_EVENT_VIOLATED_RESEACH_PACT", strId);
+		g_theStringDB->GetStringID("REGARD_EVENT_VIOLATED_RESEARCH_PACT", strId);
 		regard_event_type = REGARD_EVENT_DIPLOMACY;
 
 		trust_message = "TrustLossViolatedResearchPact";
@@ -1350,17 +1379,24 @@ ai::Regard Diplomat::GetBaseRegard(const PLAYER_INDEX foreignerId) const
 	}
 	else if (!AgreementMatrix::s_agreements.HasAgreement(m_playerId, foreignerId, PROPOSAL_TREATY_PEACE))
 	{
-		// Without a peace treaty: cold war, but halfway to neutral between
-		// players that have never fought. At 300 even quiet neighbours (who
-		// lose regard for sharing a continent) stayed below the "neutral"
-		// test (above 300), so no AI offered peace and AIs never became
-		// friends, let alone allies (benchmark: no alliance or pact in 42
-		// games of 150 turns).
-		if (AgreementMatrix::s_agreements.TurnsSinceLastWar(m_playerId, foreignerId) == -1 &&
-			!AgreementMatrix::s_agreements.HasAgreement(m_playerId, foreignerId, PROPOSAL_TREATY_DECLARE_WAR))
-		{
-			return (COLDWAR_REGARD + NEUTRAL_REGARD) / 2;
-		}
+		// 2026-12-12: the "halfway to neutral between players that have
+		// never fought" bump below (78e8503b6) was benchmarked against
+		// "no AI ever offered peace, no alliance or pact in 42 games of
+		// 150 turns". Since then e6fff8de3 separately fixed a shared-
+		// diplomatic-state leak that had been making AIs wrongly refuse
+		// peace, shortened the continent grudge 50->20 turns, and sped up
+		// regard recovery (+3/turn to 200, plus a new quiet-recovery-
+		// without-peace-treaty bonus). Playtesting confirmed those are
+		// enough on their own: plain COLDWAR_REGARD restored here fixed
+		// "too much peace and not much slavery" in actual played games,
+		// at the cost of a slight tilt toward more war - accepted as the
+		// intended direction. Revert to the bump below if cold wars stop
+		// ever turning into anything again.
+		// if (AgreementMatrix::s_agreements.TurnsSinceLastWar(m_playerId, foreignerId) == -1 &&
+		//     !AgreementMatrix::s_agreements.HasAgreement(m_playerId, foreignerId, PROPOSAL_TREATY_DECLARE_WAR))
+		// {
+		// 	return (COLDWAR_REGARD + NEUTRAL_REGARD) / 2;
+		// }
 		return COLDWAR_REGARD;
 	}
 
@@ -1751,7 +1787,7 @@ bool Diplomat::CanAfford( const PLAYER_INDEX senderId,
 		return false;
 
 	if (receiverId != -1 &&
-		proposal.second_type == PROPOSAL_REQUEST_GIVE_GOLD &&
+		proposal.first_type == PROPOSAL_REQUEST_GIVE_GOLD &&
 		proposal.first_arg.gold > g_player[receiverId]->m_gold->GetLevel())
 		return false;
 
@@ -2874,6 +2910,13 @@ void Diplomat::ExecuteResponse(const PLAYER_INDEX sender,
 
 		if (other_response == RESPONSE_COUNTER)
 		{
+			// The AI turned down a human's counter-proposal: a reason from regard
+			if (response.explainStrId < 0 &&
+				g_player[receiver] && !g_player[receiver]->IsRobot())
+			{
+				response.explainStrId = ExplainRejection(receiver, false);
+			}
+
 			DipWizard::NotifyResponse(response, m_playerId, other_player);
 			g_network.NotifyDiplomacyResponse(response, m_playerId, other_player);
 		}
@@ -2889,6 +2932,16 @@ void Diplomat::ExecuteResponse(const PLAYER_INDEX sender,
 	}
 	else
 	{
+		// The AI turned down a human's proposal: say why, for the response window
+		if (response.type == RESPONSE_REJECT &&
+			m_playerId == receiver &&
+			response.explainStrId < 0 &&
+			g_player[sender] && !g_player[sender]->IsRobot())
+		{
+			response.explainStrId = ExplainRejection(sender);
+			m_foreigners[sender].SetMyLastResponseExplain(response.explainStrId);
+		}
+
 		g_network.NotifyDiplomacyResponse(response, m_playerId, other_player);
 	}
 
@@ -3075,6 +3128,7 @@ StringId Diplomat::GetDiplomacyAdvice(SlicContext & sc, const PLAYER_INDEX & for
 		if (m_motivations.size() > 0)
 		{
 			Motivation motivation = m_motivations.front();
+			Diplomat::AddDiplomacyArgToSlicContext(sc, motivation.arg);
 			return motivation.adviceStrId;
 		}
 	}
@@ -3094,6 +3148,7 @@ StringId Diplomat::GetDiplomacyAdvice(SlicContext & sc, const PLAYER_INDEX & for
 		}
 		else if (motivation_iter != m_motivations.end())
 		{
+			Diplomat::AddDiplomacyArgToSlicContext(sc, motivation_iter->arg);
 			return m_lastMotivation[foreignerId]->adviceStrId;
 		}
 		else
@@ -3562,9 +3617,56 @@ void Diplomat::ExecuteNewProposal( const PLAYER_INDEX & receiver )
 	                       GEA_End);
 }
 
+namespace
+{
+	// (receiver, sender) -> reason noted by a proposal response handler
+	std::map<std::pair<PLAYER_INDEX, PLAYER_INDEX>, StringId> s_rejectReasons;
+}
+
+void Diplomat::NoteRejectReason(const PLAYER_INDEX sender, const MBCHAR * reasonName)
+{
+	if (sender < 0 || sender >= k_MAX_PLAYERS || g_player[sender] == NULL || g_player[sender]->IsRobot())
+		return;
+
+	std::pair<PLAYER_INDEX, PLAYER_INDEX> key(m_playerId, sender);
+	if (s_rejectReasons.find(key) != s_rejectReasons.end())
+		return;
+
+	StringId id = -1;
+	if (g_theStringDB->GetStringID(reasonName, id) && id >= 0)
+		s_rejectReasons[key] = id;
+}
+
+StringId Diplomat::ExplainRejection(const PLAYER_INDEX sender, const bool useNoted) const
+{
+	if (useNoted)
+	{
+		std::map<std::pair<PLAYER_INDEX, PLAYER_INDEX>, StringId>::const_iterator it =
+			s_rejectReasons.find(std::make_pair(m_playerId, sender));
+		if (it != s_rejectReasons.end())
+			return it->second;
+	}
+
+	StringId id = -1;
+	if (GetEffectiveRegard(sender) < NEUTRAL_REGARD)
+	{
+		id = m_foreigners[sender].GetWorstRegardExplain();
+		if (id < 0)
+			g_theStringDB->GetStringID("DIP_REJECT_REASON_REGARD", id);
+	}
+	else
+	{
+		g_theStringDB->GetStringID("DIP_REJECT_REASON_GENERIC", id);
+	}
+
+	return id;
+}
+
 // Only called by the event
 void Diplomat::ExecuteEventNewProposal( const PLAYER_INDEX & receiver )
 {
+	s_rejectReasons.erase(std::make_pair(receiver, m_playerId));
+
 	SetMyLastResponse( receiver, Diplomat::s_badResponse );
 	GetDiplomat(receiver).SetMyLastResponse(m_playerId, Diplomat::s_badResponse );
 
@@ -4780,12 +4882,6 @@ void Diplomat::UpdateAttributes()
 			{
 				ApplyTrustChange(foreignerId, add_trust, "Increase trust because we followed through with Stop Research agreement.");
 			}
-		}
-
-		sint32 last_incursion = GetLastBorderIncursionBy(foreignerId);
-		if(last_incursion >= 0 && last_incursion + 5 < NewTurnCount::GetCurrentRound())
-		{
-			continue;
 		}
 
 		if ( AgreementMatrix::s_agreements.
