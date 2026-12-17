@@ -6,6 +6,7 @@
 
 class c3_ListItem;
 class MapPoint;
+class aui_Surface;
 
 sint32 helptile_Initialize();
 void helptile_Cleanup( void );
@@ -13,6 +14,9 @@ void helptile_displayData(const MapPoint&);
 void helptile_setPosition(const MapPoint&);
 bool helptile_isShown(void);
 void helptile_closeWindow(void);
+void helptile_DrawTileHighlight(aui_Surface *surf);
+sint32 helptile_GetHighlightCount(void);
+void helptile_LogHighlights(void);
 
 #include "c3_listitem.h"
 

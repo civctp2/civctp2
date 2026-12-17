@@ -187,6 +187,7 @@ public:
 
 	void			GenerateHitMask(void);
 	void			DrawHitMask(aui_Surface *surf, const MapPoint &pos);
+	void			DrawHitMaskColor(aui_Surface *surf, const MapPoint &pos, Pixel16 color);
 	void			DrawColoredHitMask(aui_Surface *surf, const MapPoint &pos, COLOR color);
 	void			DrawColoredHitMaskEdge(aui_Surface *surf, const MapPoint &pos, Pixel16 color, WORLD_DIRECTION d);
 	void			DrawHitMask(aui_Surface *surf, const MapPoint &pos, RECT *mapViewRect, RECT *destRect);
