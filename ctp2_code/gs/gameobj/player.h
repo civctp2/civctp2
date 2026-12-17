@@ -350,6 +350,8 @@ public:
 	Unit                             *m_slic_special_city;        // Not serialized
 	BOOL                              m_hasGlobalRadar;           // Not serialized
 
+	MapPoint                          m_radarMapOffset;           // Serialized since format 67 (#429)
+
 #ifdef _DEBUG_INCOMPATIBLE
 
 	ATTITUDE_TYPE                     m_attitude[k_MAX_PLAYERS];  // Not serialized

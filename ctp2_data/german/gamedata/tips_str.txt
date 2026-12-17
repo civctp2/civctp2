@@ -307,6 +307,8 @@ STATUSBAR_MINIMAP_SHOW_CAPITOLS_BUTTON			"Blendet Hauptstädte ein oder aus."
 TOOLTIP_MINIMAP_SHOW_CAPITOLS_BUTTON			"Haupstädte ein/aus"
 STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Blendet die Beziehungen zwischen den Reichen ein oder aus."
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Beziehungen ein/aus"
+STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Setzt die Kartenzentrierung zurück."
+TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Kartenzentrierung zurücksetzen"
 
 # Empire Manager Screen
 #

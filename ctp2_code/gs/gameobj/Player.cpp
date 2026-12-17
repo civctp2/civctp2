@@ -881,6 +881,19 @@ void Player::Serialize(CivArchive &archive)
 		m_gaiaController = new GaiaController(m_owner);
 	}
 	m_gaiaController->Serialize(archive);
+
+	// New in save format 67 (GitHub #429): per-player radar map recenter offset.
+	// Whether storing writes it is a compile-time fact (this build either
+	// targets format 67 or it doesn't), same as the other USE_FORMAT_67
+	// sites in UnitActor::Serialize; only the read side needs a runtime
+	// check, since one build must still load older files too.
+#if USE_FORMAT_67
+	if (archive.IsStoring() || g_saveFileVersion >= 67) {
+#else
+	if (!archive.IsStoring() && g_saveFileVersion >= 67) {
+#endif
+		m_radarMapOffset.Serialize(archive);
+	}
 }
 
 Unit Player::CreateUnitNoPosition(const sint32 t,

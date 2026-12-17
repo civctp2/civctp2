@@ -86,6 +86,10 @@ public:
 	virtual void MouseLGrabInside(aui_MouseEvent * mouseData);
 	virtual void MouseRGrabInside(aui_MouseEvent * mouseData);
 
+	// Undo a prior MouseRGrabInside recentering for the current player
+	// (GitHub #429).
+	void ResetDisplayOffset();
+
 	virtual AUI_ERRCODE Idle();
 
 	bool IsInteractive() const { return m_isInteractive; }
@@ -207,7 +211,18 @@ private:
 	double        m_tilePixelHeight;
 	RECT          m_mapViewRect;
 	MapPoint      m_lastCenteredPoint;
-	MapPoint      m_displayOffset[k_MAX_PLAYERS]; // Shifted x and y value for each player (Hotseat)
+	// Shifted x and y value for each player (Hotseat). Persisted per-player
+	// in Player::m_radarMapOffset (GitHub #429) and kept in sync by value,
+	// not by pointer/reference: g_player[i] can be reassigned or nulled out
+	// mid-game (e.g. on player death), so caching a pointer into a Player
+	// here would risk dangling; this array is also read on hot per-tile
+	// rendering paths (DoRedrawTile, PosWorldToPosRadar, RenderViewRect),
+	// so re-deriving it from Player on every tile draw isn't free either.
+	// Kept in sync at exactly three points: Setup() (pull from Player on
+	// load/new-game), MouseRGrabInside() and ResetDisplayOffset() (push to
+	// Player after mutating here). A player dying/changing identity between
+	// Setup() calls just leaves a harmless stale offset for that slot.
+	MapPoint      m_displayOffset[k_MAX_PLAYERS];
 };
 
 extern RadarMap *g_radarMap;
