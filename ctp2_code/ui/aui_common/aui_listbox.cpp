@@ -167,6 +167,9 @@ AUI_ERRCODE aui_ListBox::InitCommon( void )
 	m_ignoreEmptyLeftClicks = false;
 	m_keyboardActionControl = NULL;
 
+	m_mouseMoveFunc = NULL;
+	m_mouseMoveCookie = nullptr;
+
 	m_buildingTheList = FALSE;
 
 	AUI_ERRCODE errcode = AUI_ERRCODE_OK;
@@ -1459,10 +1462,17 @@ void aui_ListBox::MouseMoveInside( aui_MouseEvent *mouseData )
 	if (IsDisabled()) return;
 
 	if ( GetWhichSeesMouse() && GetWhichSeesMouse() != this && !IsItem( GetWhichSeesMouse() ) )
+	{
 		MouseMoveAway( mouseData );
-	else if ( !IsActive() )
-		MouseMoveOver( mouseData );
+	}
+	else
+	{
+		if ( !IsActive() )
+			MouseMoveOver( mouseData );
 
+		if ( m_mouseMoveFunc )
+			m_mouseMoveFunc( this, 0, 0, m_mouseMoveCookie );
+	}
 }
 
 void aui_ListBox::MouseMoveAway( aui_MouseEvent *mouseData )

@@ -42,8 +42,11 @@
 #include "aui_radio.h"
 #include "aui_switchgroup.h"
 #include "aui_uniqueid.h"
+#include "aui_mouse.h"
+#include "aui_ui.h"
 
 #include "profileDB.h"
+#include "StrDB.h"
 
 #include "spnewgamewindow.h"
 #include "spnewgamediffscreen.h"
@@ -68,6 +71,131 @@ static c3_Static *       s_barbarianThreat      = NULL; // Barbarian threat leve
 
 static sint32            s_difficulty1          = 0;
 static sint32            s_difficulty2          = 0;
+
+static c3_Static *       s_info                 = NULL; // hover help text
+static aui_Control *     s_helpOwner            = NULL;
+static const MBCHAR *    s_lastHelpText         = NULL;
+
+// aui_Control::ToScreen() omits the control's own position (and that of a
+// direct child of the window), so walk the parent chain ourselves.
+static void sdng_GetScreenRect(aui_Control *control, RECT *rect)
+{
+	rect->left = 0;
+	rect->top = 0;
+	rect->right = control->Width();
+	rect->bottom = control->Height();
+
+	aui_Region *region = control;
+	while(region)
+	{
+		OffsetRect(rect, region->X(), region->Y());
+		region = region->GetParent();
+	}
+}
+
+// AUI sets/clears Active around hover events, but MouseMoveAway also arrives
+// late for controls hovered earlier. Only treat it as a real leave when the
+// pointer is outside the control's rectangle.
+static bool sdng_PointerOverControl(aui_Control *control)
+{
+	if(!control || !control->GetParent() || !g_ui || !g_ui->TheMouse())
+		return false;
+
+	RECT rect;
+	sdng_GetScreenRect(control, &rect);
+
+	POINT p = { g_ui->TheMouse()->X(), g_ui->TheMouse()->Y() };
+	return p.x >= rect.left && p.x < rect.right
+	    && p.y >= rect.top  && p.y < rect.bottom;
+}
+
+static void spnewgamediffscreen_ShowHelp(const MBCHAR *text)
+{
+	if(!s_info) return;
+
+	if(!text) text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpHint");
+	if(!text) text = "";
+
+	if(text == s_lastHelpText) return;
+	s_lastHelpText = text;
+
+	s_info->SetText(text);
+	if(s_spNewGameDiffScreen)
+		s_spNewGameDiffScreen->ShouldDraw(k_AUI_REGION_DRAWFLAG_UPDATE);
+}
+
+static void spnewgamediffscreen_ShowItemHelp(const char *prefix, sint32 index)
+{
+	MBCHAR helpId[64];
+	sprintf(helpId, "%s_%d", prefix, index);
+	const MBCHAR *text = g_theStringDB->GetNameStr(helpId);
+	if(!text) text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpNone");
+	spnewgamediffscreen_ShowHelp(text);
+}
+
+// The list box action only tells us that the pointer is somewhere inside it;
+// compute the item under the pointer from the pointer's Y position (same
+// arithmetic as aui_ListBox::CalculateItemIndexByRelativeY, which is private).
+static sint32 spnewgamediffscreen_HoveredItemIndex(ctp2_ListBox *box)
+{
+	if(!box || !box->GetParent() || !g_ui || !g_ui->TheMouse())
+		return -1;
+
+	POINT p = { g_ui->TheMouse()->X(), g_ui->TheMouse()->Y() };
+
+	RECT rect;
+	sdng_GetScreenRect(box, &rect);
+
+	if(p.x < rect.left || p.x >= rect.right || p.y < rect.top || p.y >= rect.bottom)
+		return -1;
+
+	sint32 itemHeight = 0;
+	if(box->NumItems() > 0)
+	{
+		aui_Item *first = box->GetItemByIndex(0);
+		if(first) itemHeight = first->Height();
+	}
+	if(itemHeight <= 0)
+		return -1;
+
+	sint32 index = (p.y - rect.top) / itemHeight;
+	if(box->GetVerticalRanger())
+		index += box->GetVerticalRanger()->GetValueY();
+
+	aui_Item *item = box->GetItemByIndex(index);
+	return item ? ((ctp2_ListItem *)item)->GetUserDataSint32() : -1;
+}
+
+static void spnewgamediffscreen_ListHover(ctp2_ListBox *box, const char *prefix, aui_Control *control)
+{
+	if(control->IsActive() || sdng_PointerOverControl(control))
+	{
+		sint32 const index = spnewgamediffscreen_HoveredItemIndex(box);
+		if(index >= 0)
+		{
+			s_helpOwner = control;
+			spnewgamediffscreen_ShowItemHelp(prefix, index);
+			return;
+		}
+	}
+	else if(s_helpOwner == control)
+	{
+		s_helpOwner = NULL;
+		spnewgamediffscreen_ShowHelp(NULL);
+	}
+}
+
+static void spnewgamediffscreen_diffHover(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if(action != 0) return;
+	spnewgamediffscreen_ListHover(s_diffListBox, "str_ldl_DiffHelp", control);
+}
+
+static void spnewgamediffscreen_riskHover(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if(action != 0) return;
+	spnewgamediffscreen_ListHover(s_riskListBox, "str_ldl_RiskHelp", control);
+}
 
 sint32 spnewgamediffscreen_getDifficulty1( void )
 {
@@ -128,6 +256,9 @@ sint32	spnewgamediffscreen_displayMyWindow(BOOL viewMode,BOOL reinit)
 	for(i = 0; i < s_riskListBox->NumItems(); i++)
 		s_riskListBox->GetItemByIndex(i)->Enable(!viewMode);
 
+	s_helpOwner = NULL;
+	spnewgamediffscreen_ShowHelp(NULL);
+
 	auiErr = g_c3ui->AddWindow(s_spNewGameDiffScreen);
 	keypress_RegisterHandler(s_spNewGameDiffScreen);
 
@@ -186,6 +317,8 @@ AUI_ERRCODE spnewgamediffscreen_Initialize( aui_Control::ControlActionCallback *
 
 	s_skillLevel = spNew_c3_Static(&errcode,windowBlock,"SkillLevel");
 	s_barbarianThreat = spNew_c3_Static(&errcode,windowBlock,"BarbarianThreat");
+	s_info = spNew_c3_Static(&errcode,windowBlock,"Info");
+	Assert(s_info);
 
 	s_diffListBox = (ctp2_ListBox *)aui_Ldl::BuildHierarchyFromRoot("SPNewGameDiffScreen.DiffBox");
 	s_riskListBox = (ctp2_ListBox *)aui_Ldl::BuildHierarchyFromRoot("SPNewGameDiffScreen.RiskBox");
@@ -194,6 +327,10 @@ AUI_ERRCODE spnewgamediffscreen_Initialize( aui_Control::ControlActionCallback *
 	Assert(s_riskListBox);
 	s_diffListBox->SetForceSelect(TRUE);
 	s_riskListBox->SetForceSelect(TRUE);
+	s_diffListBox->SetActionFuncAndCookie(spnewgamediffscreen_diffHover, nullptr);
+	s_riskListBox->SetActionFuncAndCookie(spnewgamediffscreen_riskHover, nullptr);
+	s_diffListBox->SetMouseMoveFuncAndCookie(spnewgamediffscreen_diffHover, nullptr);
+	s_riskListBox->SetMouseMoveFuncAndCookie(spnewgamediffscreen_riskHover, nullptr);
 
 	sint32 i;
 	for(i = 0; i < g_theDifficultyDB->NumRecords(); ++i){
@@ -288,9 +425,13 @@ AUI_ERRCODE spnewgamediffscreen_Cleanup()
 		mycleanup(s_riskListBox);
 		mycleanup(s_skillLevel);
 		mycleanup(s_barbarianThreat);
+		mycleanup(s_info);
 		mycleanup(s_spNewGameDiffScreen);
 #undef mycleanup
 	}
+
+	s_helpOwner = NULL;
+	s_lastHelpText = NULL;
 
 	return AUI_ERRCODE_OK;
 }
