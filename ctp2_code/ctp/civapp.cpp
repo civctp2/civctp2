@@ -1870,6 +1870,42 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 				GEA_Int, g_player[g_selected_item->GetCurPlayer()]->m_current_round,
 				GEA_End);
 		}
+		else if (!g_turn->IsHotSeat() && !g_turn->IsEmail() && g_selected_item)
+		{
+			// Recover single-player saves captured mid-AI-turn by advancing past robot turns.
+			PLAYER_INDEX curPlayer = g_selected_item->GetCurPlayer();
+			if (curPlayer >= 0 && curPlayer < k_MAX_PLAYERS &&
+				g_player[curPlayer] && g_player[curPlayer]->IsRobot())
+			{
+				PLAYER_INDEX humanPlayer = -1;
+				for (PLAYER_INDEX p = 0; p < k_MAX_PLAYERS; ++p)
+				{
+					if (g_player[p] && g_player[p]->IsHuman() && !g_player[p]->IsDead())
+					{
+						humanPlayer = p;
+						break;
+					}
+				}
+				if (humanPlayer >= 0)
+				{
+					g_selected_item->SetPlayerOnScreen(humanPlayer);
+					TurnCount::SetStopPlayer(humanPlayer);
+					for (sint32 step = 0; step < k_MAX_PLAYERS && g_selected_item->GetCurPlayer() != humanPlayer; ++step)
+					{
+						g_turn->EndThisTurnBeginNewTurn();
+						g_gevManager->Process();
+					}
+					if (g_selected_item->GetCurPlayer() == humanPlayer)
+					{
+						if (g_player[humanPlayer]->m_all_units->Num() > 0)
+							g_selected_item->SetSelectUnit(g_player[humanPlayer]->m_all_units->Access(0));
+						else if (g_player[humanPlayer]->m_all_cities->Num() > 0)
+							g_selected_item->SetSelectCity(g_player[humanPlayer]->m_all_cities->Access(0));
+						g_selected_item->Refresh();
+					}
+				}
+			}
+		}
 	}
 
 	g_theProgressWindow->StartCountingTo( 720 );
