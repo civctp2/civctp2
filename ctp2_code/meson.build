@@ -248,6 +248,7 @@ main_sources = [
 	lgen.process('gs/slic/slic.l', extra_args : ['-Pyy']),
 	pgen.process('gs/slic/slic.y', extra_args : ['-p', 'yy']),
 	'gs/slic/QuickSlic.cpp',
+	'gs/slic/ScriptTargetMode.cpp',
 	'gs/slic/SlicArray.cpp',
 	'gs/slic/SlicBuiltin.cpp',
 	'gs/slic/SlicButton.cpp',
