@@ -209,6 +209,17 @@ public:
 	void SetIgnoreOutsideDrops(bool ignore) { m_ignoreOutsideDrops = ignore; }
 	void SetIgnoreEmptyLeftClicks(bool ignore) { m_ignoreEmptyLeftClicks = ignore; }
 
+	// Called with action 0 on every pointer move inside the list box (the
+	// regular action callback only fires when the pointer enters an inactive
+	// box, so it cannot track which item is under the pointer).
+	void SetMouseMoveFuncAndCookie(
+		ControlActionCallback *ActionFunc,
+		Cookie cookie = nullptr )
+	{
+		m_mouseMoveFunc = ActionFunc;
+		m_mouseMoveCookie = cookie;
+	}
+
 	virtual void SendKeyboardAction();
 	virtual bool HandleKey(uint32 wParam);
 
@@ -304,6 +315,9 @@ protected:
 	aui_Control *m_keyboardActionControl;
 
 	bool        m_sendRightClicks;
+
+	ControlActionCallback *m_mouseMoveFunc;
+	Cookie      m_mouseMoveCookie;
 
 	virtual void	PreChildrenCallback    (aui_MouseEvent * mouseData);
 	virtual void	PostChildrenCallback   (aui_MouseEvent * mouseData);

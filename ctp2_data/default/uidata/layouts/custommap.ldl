@@ -50,7 +50,7 @@ CustomMapWindow {
 
 	int	widthpix	450
 
-	int	heightpix	336
+	int	heightpix	480
 
 	Name:CTP_GREY_TITLE_FONT  {
 
@@ -489,10 +489,22 @@ CustomMapWindow {
 		string text	 "str_ldl_Many_Goods"
 	}
 
+	Info:CTP2_STANDARD_FONT {
+
+		int	xpix		30
+		int	ypix		330
+		int	widthpix	390
+		int	heightpix	90
+		int	maxlength	1024
+
+		string	just	"left"
+		bool	wordwrap	true
+	}
+
 	RandomCustomMap:GAMEPLAY_CHECKBOX_CUSTOMMAP {
 
 		int	xpix		110
-		int	ypix		295
+		int	ypix		432
 
 		int	widthpix	230
 

@@ -46,6 +46,9 @@
 #include "aui_radio.h"
 #include "aui_switchgroup.h"
 #include "aui_uniqueid.h"
+#include "aui_mouse.h"
+#include "aui_ui.h"
+#include "StrDB.h"
 #include "World.h"
 #include "profileDB.h"			// WORLD_SHAPE
 #include "custommapscreen.h"
@@ -86,6 +89,9 @@ static c3_PopupWindow	*s_spNewGameMapShapeScreen	= NULL;
 
 
 static aui_SwitchGroup	*s_group		= NULL;
+static c3_Static	*s_info			= NULL; // hover help text
+static aui_Control	*s_helpOwner	= NULL;
+static const MBCHAR	*s_lastHelpText = NULL;
 static c3_Static	*s_ewLabel			= NULL; // Earth world
 static c3_Static	*s_dwLabel			= NULL; // Doughnut world
 //Added by Martin Gühmann
@@ -101,6 +107,79 @@ static MBCHAR const	checknames[WORLD_SHAPE_COUNT][50] = {
 };
 
 static sint32 s_useMode = 0;
+
+// aui_Control::ToScreen() omits the control's own position (and that of a
+// direct child of the window), so walk the parent chain ourselves.
+static void sshp_GetScreenRect(aui_Control *control, RECT *rect)
+{
+	rect->left = 0;
+	rect->top = 0;
+	rect->right = control->Width();
+	rect->bottom = control->Height();
+
+	aui_Region *region = control;
+	while(region)
+	{
+		OffsetRect(rect, region->X(), region->Y());
+		region = region->GetParent();
+	}
+}
+
+// AUI sets/clears Active around hover events, but MouseMoveAway also arrives
+// late for controls hovered earlier. Only treat it as a real leave when the
+// pointer is outside the control's rectangle.
+static bool sshp_PointerOverControl(aui_Control *control)
+{
+	if(!control || !control->GetParent() || !g_ui || !g_ui->TheMouse())
+		return false;
+
+	RECT rect;
+	sshp_GetScreenRect(control, &rect);
+
+	POINT p = { g_ui->TheMouse()->X(), g_ui->TheMouse()->Y() };
+	return p.x >= rect.left && p.x < rect.right
+	    && p.y >= rect.top  && p.y < rect.bottom;
+}
+
+static void spnewgamemapshapescreen_ShowHelp(const MBCHAR *text)
+{
+	if(!s_info) return;
+
+	if(!text) text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpHint");
+	if(!text) text = "";
+
+	if(text == s_lastHelpText) return;
+	s_lastHelpText = text;
+
+	s_info->SetText(text);
+	if(s_spNewGameMapShapeScreen)
+		s_spNewGameMapShapeScreen->ShouldDraw(k_AUI_REGION_DRAWFLAG_UPDATE);
+}
+
+static void spnewgamemapshapescreen_ShowItemHelp(sint32 index)
+{
+	MBCHAR helpId[64];
+	sprintf(helpId, "str_ldl_WorldShapeHelp_%d", index);
+	const MBCHAR *text = g_theStringDB->GetNameStr(helpId);
+	if(!text) text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpNone");
+	spnewgamemapshapescreen_ShowHelp(text);
+}
+
+static void spnewgamemapshapescreen_hover(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if(action != 0) return;
+
+	if(control->IsActive() || sshp_PointerOverControl(control))
+	{
+		s_helpOwner = control;
+		spnewgamemapshapescreen_ShowItemHelp((sint32)cookie.m_uin32Type);
+	}
+	else if(s_helpOwner == control)
+	{
+		s_helpOwner = NULL;
+		spnewgamemapshapescreen_ShowHelp(NULL);
+	}
+}
 
 size_t spnewgamemapshapescreen_getMapShapeIndex( void )
 {
@@ -152,6 +231,9 @@ sint32 spnewgamemapshapescreen_displayMyWindow(BOOL viewMode, sint32 useMode)
     }
 
 	s_useMode = useMode;
+
+	s_helpOwner = NULL;
+	spnewgamemapshapescreen_ShowHelp(NULL);
 
 	AUI_ERRCODE const auiErr = g_c3ui->AddWindow(s_spNewGameMapShapeScreen);
 	Assert(auiErr == AUI_ERRCODE_OK);
@@ -244,11 +326,15 @@ AUI_ERRCODE spnewgamemapshapescreen_Initialize( aui_Control::ControlActionCallba
     {
 		sprintf(switchBlock, "%s.%s", controlBlock, checknames[i]);
 		aui_Radio *	shape	=
-			new aui_Radio(&errcode, aui_UniqueId(), switchBlock);
+			new aui_Radio(&errcode, aui_UniqueId(), switchBlock,
+			              spnewgamemapshapescreen_hover, Cookie((uint32)i));
 		s_checkBox.push_back(shape);
         s_group->AddSwitch(shape);
 	}
 	SelectShape(static_cast<size_t>(g_theProfileDB->GetWorldShape()));
+
+	s_info = spNew_c3_Static( &errcode, windowBlock, "Info" );
+	Assert(s_info);
 
 	s_ewLabel = spNew_c3_Static( &errcode, windowBlock, "EWLabel" );
 	s_dwLabel = spNew_c3_Static( &errcode, windowBlock, "DWLabel" );
@@ -303,6 +389,7 @@ void spnewgamemapshapescreen_Cleanup()
 
 #define mycleanup(mypointer) { delete mypointer; mypointer = NULL; }
 		mycleanup(s_group);
+		mycleanup(s_info);
 		mycleanup(s_ewLabel);//Earth like world: East-West wrap world
 		mycleanup(s_dwLabel);//Doughnut world
 		// Added by Martin G�hmann
@@ -311,6 +398,9 @@ void spnewgamemapshapescreen_Cleanup()
 		mycleanup(s_spNewGameMapShapeScreen);
 #undef mycleanup
 	}
+
+	s_helpOwner = NULL;
+	s_lastHelpText = NULL;
 }
 
 void spnewgamemapshapescreen_backPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie )

@@ -94,6 +94,7 @@ c3_PopupWindow              *g_spNewGameTribeScreen  = NULL; //added
 static ctp2_ListBox         *s_CivListBox            = NULL;
 //original gender buttons
 static c3_Static			*s_leaderNameStatic		 = NULL;
+static c3_Static			*s_info					 = NULL;
 static C3TextField			*s_leaderNameTextField	 = NULL;
 static aui_SwitchGroup		*s_maleFemaleSwitchGroup = NULL;
 static GENDER				s_gender;
@@ -261,6 +262,13 @@ AUI_ERRCODE spnewgametribescreen_Initialize( aui_Control::ControlActionCallback 
 	sprintf( controlBlock, "%s.%s", windowBlock, "leadernamestatic" );
 	s_leaderNameStatic = new c3_Static(&errcode, aui_UniqueId(), controlBlock );
 
+	s_info = spNew_c3_Static(&errcode, windowBlock, "Info");
+	Assert(s_info);
+	if(s_info)
+	{
+		s_info->SetText(g_theStringDB->GetNameStr("str_ldl_TribeHelp"));
+	}
+
 	sprintf( controlBlock, "%s.%s", windowBlock, "leadernametextfield" );
 	s_leaderNameTextField = new C3TextField(&errcode, aui_UniqueId(), controlBlock );
 
@@ -325,6 +333,7 @@ AUI_ERRCODE spnewgametribescreen_Cleanup()
 
 		allocated::clear(s_CivListBox);
 		allocated::clear(s_leaderNameStatic);
+		allocated::clear(s_info);
 		allocated::clear(s_leaderNameTextField);
 		allocated::clear(s_maleFemaleSwitchGroup);
 		allocated::clear(s_maleRadio);
