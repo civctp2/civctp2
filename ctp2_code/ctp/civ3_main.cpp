@@ -2299,6 +2299,18 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 			SDLKCONV(SDLK_RETURN, VK_RETURN + 128);
 			SDLKCONV(SDLK_KP_ENTER, VK_RETURN + 128);
 			SDLKCONV(SDLK_ESCAPE, VK_ESCAPE); // set to VK_ESCAPE to hit escape rules in keypress.cpp
+			// Forward unmodified digit keys so SLIC response labels can be used as choices.
+			SDLKCONVSHIFT(SDLK_0, '0', '\0');
+			SDLKCONVSHIFT(SDLK_1, '1', '\0');
+			SDLKCONVSHIFT(SDLK_2, '2', '\0');
+			SDLKCONVSHIFT(SDLK_3, '3', '\0');
+			SDLKCONVSHIFT(SDLK_4, '4', '\0');
+			SDLKCONVSHIFT(SDLK_5, '5', '\0');
+			SDLKCONVSHIFT(SDLK_6, '6', '\0');
+			SDLKCONVSHIFT(SDLK_7, '7', '\0');
+			SDLKCONVSHIFT(SDLK_8, '8', '\0');
+			SDLKCONVSHIFT(SDLK_9, '9', '\0');
+			SDLKCONV(SDLK_KP_0, '0');
 			SDLKCONVSHIFTANDCTRL(SDLK_UP, SDLK_UP + 256, SDLK_UP + 512, SDLK_UP + 768, SDLK_UP + 1024);
 			SDLKCONVSHIFTANDCTRL(SDLK_DOWN, SDLK_DOWN + 256, SDLK_DOWN + 512, SDLK_DOWN + 768, SDLK_DOWN + 1024);
 			SDLKCONVSHIFTANDCTRL(SDLK_LEFT, SDLK_LEFT + 256, SDLK_LEFT + 512, SDLK_LEFT + 768, SDLK_LEFT + 1024);
@@ -2371,6 +2383,11 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 				break;
 			} // end of switch (key)
 			pendingKpDigit = kpDigit;
+			// SDL may emit both KEYDOWN and TEXTINPUT. Let active text entry use
+			// its existing route so one physical digit cannot be dispatched twice.
+			if (SDL_IsTextInputActive() && wp >= '0' && wp <= '9') {
+				wp = '\0';
+			}
 			if (wp != '\0') {
 				ui_HandleKeypress(wp, 0);
 			}
@@ -2418,6 +2435,12 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 		std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
 		std::wstring wide_str = converter.from_bytes(source);
 
+		// Unmodified digits 0-9 are already dispatched on SDL_KEYDOWN above,
+		// unless text input is active, in which case SDL_KEYDOWN deferred to
+		// this event instead; discarding here too would drop the digit entirely.
+		if (!SDL_IsTextInputActive() && !wide_str.empty() && wide_str[0] >= L'0' && wide_str[0] <= L'9') {
+			break;
+		}
 		ui_HandleKeypress(wide_str.c_str()[0], 0);
 
 		break;
