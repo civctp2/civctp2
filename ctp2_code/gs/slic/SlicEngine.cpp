@@ -1003,6 +1003,13 @@ void SlicEngine::AddBuiltinFunctions()
 	// Script-driven targeting
 	m_functionHash->Add(new Slic_BeginTargetMode);
 	m_functionHash->Add(new Slic_IsTargetModeActive);
+Slic_BeginTargetModeEx);
+	m_functionHash->Add(new Slic_CancelTargetMode);
+	m_functionHash->Add(new Slic_IsTargetModeActive);
+	m_functionHash->Add(new Slic_TeleportUnit);
+	m_functionHash->Add(new Slic_ChangeTerrain);
+	m_functionHash->Add(new Slic_CreateUnitFull);
+	m_functionHash->Add(new Slic_TransferCity);
 
 }
 
