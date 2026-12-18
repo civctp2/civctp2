@@ -53,6 +53,10 @@
 
 #include "Globals.h"
 
+#include "aui_mouse.h"
+#include "aui_ui.h"
+#include "StrDB.h"
+
 extern C3UI			*g_c3ui;
 extern ProfileDB	*g_theProfileDB;
 
@@ -61,6 +65,10 @@ static c3_PopupWindow	*s_spNewGameMapSizeScreen	= NULL;
 
 static aui_SwitchGroup	*s_group		= NULL;
 static aui_Radio	**s_checkBox;
+
+static c3_Static		*s_info			= NULL;
+static aui_Control		*s_helpOwner	= NULL;
+static const MBCHAR		*s_lastHelpText = NULL;
 
 static MBCHAR	checknames[k_NUM_MAPSIZEBOXES][50] = {
 	"MapSizeOne",
@@ -75,6 +83,79 @@ static sint32 s_mapSizeIndex = 0;
 sint32 spnewgamemapsizescreen_getMapSizeIndex( void )
 {
 	return s_mapSizeIndex;
+}
+
+// aui_Control::ToScreen() omits the control's own position (and that of a
+// direct child of the window), so walk the parent chain ourselves.
+static void spngm_GetScreenRect(aui_Control *control, RECT *rect)
+{
+	rect->left = 0;
+	rect->top = 0;
+	rect->right = control->Width();
+	rect->bottom = control->Height();
+
+	aui_Region *region = control;
+	while(region)
+	{
+		OffsetRect(rect, region->X(), region->Y());
+		region = region->GetParent();
+	}
+}
+
+// AUI sets/clears Active around hover events, but MouseMoveAway also arrives
+// late for controls hovered earlier. Only treat it as a real leave when the
+// pointer is outside the control's rectangle.
+static bool spng_PointerOverControl(aui_Control *control)
+{
+	if(!control || !control->GetParent() || !g_ui || !g_ui->TheMouse())
+		return false;
+
+	RECT rect;
+	spngm_GetScreenRect(control, &rect);
+
+	POINT p = { g_ui->TheMouse()->X(), g_ui->TheMouse()->Y() };
+	return p.x >= rect.left && p.x < rect.right
+	    && p.y >= rect.top  && p.y < rect.bottom;
+}
+
+static void spnewgamemapsizescreen_ShowHelp(const MBCHAR *text)
+{
+	if(!s_info) return;
+
+	if(!text) text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpHint");
+	if(!text) text = "";
+
+	if(text == s_lastHelpText) return;
+	s_lastHelpText = text;
+
+	s_info->SetText(text);
+	if(s_spNewGameMapSizeScreen)
+		s_spNewGameMapSizeScreen->ShouldDraw(k_AUI_REGION_DRAWFLAG_UPDATE);
+}
+
+static void spnewgamemapsizescreen_ShowItemHelp(sint32 index)
+{
+	MBCHAR helpId[64];
+	sprintf(helpId, "str_ldl_MapSizeHelp_%d", index);
+	const MBCHAR *text = g_theStringDB->GetNameStr(helpId);
+	if(!text) text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpNone");
+	spnewgamemapsizescreen_ShowHelp(text);
+}
+
+static void spnewgamemapsizescreen_hover(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if(action != 0) return;
+
+	if(control->IsActive() || spng_PointerOverControl(control))
+	{
+		s_helpOwner = control;
+		spnewgamemapsizescreen_ShowItemHelp((sint32)cookie.m_uin32Type);
+	}
+	else if(s_helpOwner == control)
+	{
+		s_helpOwner = NULL;
+		spnewgamemapsizescreen_ShowHelp(NULL);
+	}
 }
 
 
@@ -131,6 +212,9 @@ sint32	spnewgamemapsizescreen_displayMyWindow(BOOL viewMode, sint32 useMode)
 		s_checkBox[ i ]->Enable( !viewMode );
 
 	s_useMode = useMode;
+
+	s_helpOwner = NULL;
+	spnewgamemapsizescreen_ShowHelp(NULL);
 
 	auiErr = g_c3ui->AddWindow(s_spNewGameMapSizeScreen);
 	keypress_RegisterHandler(s_spNewGameMapSizeScreen);
@@ -213,12 +297,16 @@ AUI_ERRCODE spnewgamemapsizescreen_Initialize( aui_Control::ControlActionCallbac
 
 	for ( i = 0;i < k_NUM_MAPSIZEBOXES;i++ ) {
 		sprintf( switchBlock, "%s.%s", controlBlock, checknames[i] );
-		s_checkBox[i] = new aui_Radio( &errcode, aui_UniqueId(), switchBlock );
+		s_checkBox[i] = new aui_Radio( &errcode, aui_UniqueId(), switchBlock,
+		                               spnewgamemapsizescreen_hover, Cookie((uint32)i) );
 		Assert( AUI_NEWOK(s_checkBox[i], errcode) );
 		if ( !AUI_NEWOK(s_checkBox[i], errcode) ) return errcode;
 		s_group->AddSwitch( (aui_Radio *)s_checkBox[i] );
 
 	}
+
+	s_info = spNew_c3_Static(&errcode, windowBlock, "Info");
+	Assert(s_info);
 
 	MAPSIZE		size;
 
@@ -295,9 +383,13 @@ AUI_ERRCODE spnewgamemapsizescreen_Cleanup()
 
 #define mycleanup(mypointer) { delete mypointer; mypointer = NULL; }
 		mycleanup(s_group);
+		mycleanup(s_info);
 		mycleanup(s_spNewGameMapSizeScreen);
 #undef mycleanup
 	}
+
+	s_helpOwner = NULL;
+	s_lastHelpText = NULL;
 
 	return AUI_ERRCODE_OK;
 }

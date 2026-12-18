@@ -48,8 +48,11 @@
 #include "aui_uniqueid.h"
 #include "aui_stringtable.h"
 #include "aui_action.h"
+#include "aui_mouse.h"
+#include "aui_ui.h"
 
 #include "ConstRecord.h"
+#include "StrDB.h"
 
 #include "RandGen.h"
 
@@ -93,6 +96,10 @@ static c3_Static	*s_wet				= NULL,
 
 static sint32		s_useMode = 0;
 
+static c3_Static	*s_info				= NULL; // hover help text
+static aui_Control	*s_helpOwner		= NULL;
+static const MBCHAR	*s_lastHelpText	= NULL;
+
 static aui_Switch		*s_RandomCustomMap	= NULL,
 						*s_NULL				= NULL;
 enum
@@ -117,6 +124,77 @@ sint32 custommapscreen_updateData()
 	return 1;
 }
 
+// aui_Control::ToScreen() omits the control's own position (and that of a
+// direct child of the window), so walk the parent chain ourselves.
+static void scm_GetScreenRect(aui_Control *control, RECT *rect)
+{
+	rect->left = 0;
+	rect->top = 0;
+	rect->right = control->Width();
+	rect->bottom = control->Height();
+
+	aui_Region *region = control;
+	while(region)
+	{
+		OffsetRect(rect, region->X(), region->Y());
+		region = region->GetParent();
+	}
+}
+
+// AUI sets/clears Active around hover events, but MouseMoveAway also arrives
+// late for controls hovered earlier. Only treat it as a real leave when the
+// pointer is outside the control's rectangle.
+static bool scm_PointerOverControl(aui_Control *control)
+{
+	if(!control || !control->GetParent() || !g_ui || !g_ui->TheMouse())
+		return false;
+
+	RECT rect;
+	scm_GetScreenRect(control, &rect);
+
+	POINT p = { g_ui->TheMouse()->X(), g_ui->TheMouse()->Y() };
+	return p.x >= rect.left && p.x < rect.right
+	    && p.y >= rect.top  && p.y < rect.bottom;
+}
+
+static void custommapscreen_ShowHelp(const MBCHAR *text)
+{
+	if(!s_info) return;
+
+	if(!text) text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpHint");
+	if(!text) text = "";
+
+	if(text == s_lastHelpText) return;
+	s_lastHelpText = text;
+
+	s_info->SetText(text);
+	if(s_customMapWindow)
+		s_customMapWindow->ShouldDraw(k_AUI_REGION_DRAWFLAG_UPDATE);
+}
+
+static void custommapscreen_ShowItemHelp(sint32 index)
+{
+	MBCHAR helpId[64];
+	sprintf(helpId, "str_ldl_CustomMapHelp_%d", index);
+	const MBCHAR *text = g_theStringDB->GetNameStr(helpId);
+	if(!text) text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpNone");
+	custommapscreen_ShowHelp(text);
+}
+
+static void custommapscreen_hover(aui_Control *control, sint32 index)
+{
+	if(control->IsActive() || scm_PointerOverControl(control))
+	{
+		s_helpOwner = control;
+		custommapscreen_ShowItemHelp(index);
+	}
+	else if(s_helpOwner == control)
+	{
+		s_helpOwner = NULL;
+		custommapscreen_ShowHelp(NULL);
+	}
+}
+
 sint32	custommapscreen_displayMyWindow(BOOL viewMode, sint32 useMode)
 {
 	sint32 retval=0;
@@ -124,6 +202,9 @@ sint32	custommapscreen_displayMyWindow(BOOL viewMode, sint32 useMode)
 
 	custommapscreen_updateData();
 	custommapscreen_updateWindow();
+
+	s_helpOwner = NULL;
+	custommapscreen_ShowHelp(NULL);
 
 	AUI_ERRCODE auiErr;
 
@@ -249,6 +330,8 @@ AUI_ERRCODE custommapscreen_Initialize( aui_Control::ControlActionCallback *call
 	s_poor				= spNew_c3_Static(&errcode,windowBlock,"Poor");
 	s_rich				= spNew_c3_Static(&errcode,windowBlock,"Rich");
 	s_RandomCustomMap	= spNew_aui_Switch(&errcode, windowBlock, "RandomCustomMap", custommapscreen_checkPress, &check[R_RANDOMCUSTOMMAP  ]);
+	s_info				= spNew_c3_Static(&errcode, windowBlock, "Info");
+	Assert(s_info);
 
 	custommapscreen_updateData();
 
@@ -284,6 +367,7 @@ AUI_ERRCODE custommapscreen_Cleanup()
 
 	mycleanup(s_closeButtonStrings);
 
+	mycleanup(s_info);
 	mycleanup(s_wetdry);
 	mycleanup(s_warmcold);
 	mycleanup(s_oceanland);
@@ -307,6 +391,9 @@ AUI_ERRCODE custommapscreen_Cleanup()
 
 	delete s_customMapWindow;
 	s_customMapWindow = NULL;
+
+	s_helpOwner = NULL;
+	s_lastHelpText = NULL;
 
 	return AUI_ERRCODE_OK;
 
@@ -352,31 +439,37 @@ void custommapscreen_cancelPress(aui_Control *control, uint32 action, uint32 dat
 
 void custommapscreen_wetdrySlide(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
+	if ( action == 0 ) { custommapscreen_hover(control, 0); return; }
 	if ( action != AUI_RANGER_ACTION_VALUECHANGE ) return;
 }
 
 void custommapscreen_warmcoldSlide(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
+	if ( action == 0 ) { custommapscreen_hover(control, 1); return; }
 	if ( action != AUI_RANGER_ACTION_VALUECHANGE ) return;
 }
 
 void custommapscreen_oceanlandSlide(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
+	if ( action == 0 ) { custommapscreen_hover(control, 2); return; }
 	if ( action != AUI_RANGER_ACTION_VALUECHANGE ) return;
 }
 
 void custommapscreen_islandcontinentSlide(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
+	if ( action == 0 ) { custommapscreen_hover(control, 3); return; }
 	if ( action != AUI_RANGER_ACTION_VALUECHANGE ) return;
 }
 
 void custommapscreen_homodiverseSlide(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
+	if ( action == 0 ) { custommapscreen_hover(control, 4); return; }
 	if ( action != AUI_RANGER_ACTION_VALUECHANGE ) return;
 }
 
 void custommapscreen_goodcountSlide(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
+	if ( action == 0 ) { custommapscreen_hover(control, 5); return; }
 	if ( action != AUI_RANGER_ACTION_VALUECHANGE ) return;
 }
 
@@ -510,6 +603,7 @@ void custommapscreen_setValues(
 
 void custommapscreen_checkPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
+	if ( action == 0 ) { custommapscreen_hover(control, 6); return; }
 	if ( action != (uint32)AUI_SWITCH_ACTION_PRESS ) return;
 
 	uint32 checkbox = *((uint32*)cookie.m_voidPtr);

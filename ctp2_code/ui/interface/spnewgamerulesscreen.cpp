@@ -64,8 +64,11 @@
 #include "aui_stringtable.h"
 #include "aui_switch.h"
 #include "aui_uniqueid.h"
+#include "aui_mouse.h"
+#include "aui_ui.h"
 
 #include "profileDB.h"
+#include "StrDB.h"
 
 #include "spnewgamewindow.h"
 #include "spnewgamerulesscreen.h"
@@ -100,6 +103,61 @@ static aui_Switch		*s_genocide			= NULL,
 ctp2_Button				*s_ages				= NULL;
 static c3_Static		*m_ruleDetails		= NULL;
 static aui_StringTable	*m_ruleDetailsStrings = NULL;
+static aui_Control		*s_helpOwner		= NULL;
+
+// aui_Control::ToScreen() omits the control's own position (and that of a
+// direct child of the window), so walk the parent chain ourselves.
+static void srls_GetScreenRect(aui_Control *control, RECT *rect)
+{
+	rect->left = 0;
+	rect->top = 0;
+	rect->right = control->Width();
+	rect->bottom = control->Height();
+
+	aui_Region *region = control;
+	while(region)
+	{
+		OffsetRect(rect, region->X(), region->Y());
+		region = region->GetParent();
+	}
+}
+
+// AUI sets/clears Active around hover events, but MouseMoveAway also arrives
+// late for controls hovered earlier. Only treat it as a real leave when the
+// pointer is outside the control's rectangle.
+static bool srls_PointerOverControl(aui_Control *control)
+{
+	if(!control || !control->GetParent() || !g_ui || !g_ui->TheMouse())
+		return false;
+
+	RECT rect;
+	srls_GetScreenRect(control, &rect);
+
+	POINT p = { g_ui->TheMouse()->X(), g_ui->TheMouse()->Y() };
+	return p.x >= rect.left && p.x < rect.right
+	    && p.y >= rect.top  && p.y < rect.bottom;
+}
+
+// rule < 0 shows the "hover an option" hint instead of a rule description
+static void spnewgamerulesscreen_ShowRuleDetail(sint32 rule)
+{
+	if (!m_ruleDetails || !m_ruleDetailsStrings) return;
+
+	if (rule >= 0)
+	{
+		m_ruleDetails->Show();
+		m_ruleDetails->SetText(m_ruleDetailsStrings->GetString(rule));
+	}
+	else
+	{
+		const MBCHAR *hint = g_theStringDB->GetNameStr("str_ldl_ProfileHelpHint");
+		m_ruleDetails->Show();
+		m_ruleDetails->SetText(hint ? hint : "");
+	}
+
+	if (s_spNewGameRulesScreen)
+		s_spNewGameRulesScreen->ShouldDraw(k_AUI_REGION_DRAWFLAG_UPDATE);
+}
 
 enum
 {
@@ -245,6 +303,8 @@ sint32 spnewgamerulesscreen_displayMyWindow(aui_Control::ControlActionCallback *
 	if (err != AUI_ERRCODE_OK) return err;
 
 	spnewgamerulesscreen_updateData();
+	s_helpOwner = NULL;
+	spnewgamerulesscreen_ShowRuleDetail(-1);
 	err = g_c3ui->AddWindow(s_spNewGameRulesScreen);
 	Assert(err == AUI_ERRCODE_OK);
 	if (err == AUI_ERRCODE_OK) keypress_RegisterHandler(s_spNewGameRulesScreen);
@@ -282,6 +342,7 @@ AUI_ERRCODE spnewgamerulesscreen_Cleanup()
 	delete s_spNewGameRulesScreen;
 	m_ruleDetailsStrings = NULL;
 	s_spNewGameRulesScreen = NULL;
+	s_helpOwner = NULL;
 
 	return AUI_ERRCODE_OK;
 #undef mycleanup
@@ -289,20 +350,24 @@ AUI_ERRCODE spnewgamerulesscreen_Cleanup()
 
 void spnewgamerulesscreen_agesPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
-	if (m_ruleDetails && m_ruleDetailsStrings)
+	if (action == 0)
 	{
-		m_ruleDetails->SetText("", 0);
-		m_ruleDetails->Hide();
-		m_ruleDetails->Show();
-
-		char buf[1024];
-		sprintf(buf, "%s", m_ruleDetailsStrings->GetString(15));
-
-		m_ruleDetails->SetText(buf);
+		if (control->IsActive() || srls_PointerOverControl(control))
+		{
+			s_helpOwner = control;
+			spnewgamerulesscreen_ShowRuleDetail(15);
+		}
+		else if (s_helpOwner == control)
+		{
+			s_helpOwner = NULL;
+			spnewgamerulesscreen_ShowRuleDetail(-1);
+		}
+		return;
 	}
 
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
 
+	spnewgamerulesscreen_ShowRuleDetail(15);
 	agesscreen_displayMyWindow(0);
 }
 
@@ -312,48 +377,44 @@ void spnewgamerulesscreen_checkPress(aui_Control *control, uint32 action, uint32
 
 	sint32 rule = -1;
 
-	if (m_ruleDetails && m_ruleDetailsStrings)
+	switch(checkbox)
 	{
-		m_ruleDetails->SetText("", 0);
-		m_ruleDetails->Hide();
+		case R_GENOCIDE     : rule =  0; break;
+		case R_ENDGAME      : rule =  1; break;
+		case R_POLLUTION    : rule =  2; break;
+		case GP_CITYCAPTURE : rule =  3; break;
+		case R_ONECITY      : rule =  4; break;
+		case R_INSURGENT    : rule =  5; break;
+		case R_CASUALTY     : rule =  6; break;
+		case R_BARBSPAWN    : rule =  7; break;
+		case R_NonRandomCivs: rule =  8; break;
+		case R_UPGRADE      : rule =  9; break;
+		case R_NEWCOMBAT    : rule = 10; break;
+		case R_NOGOODYHUTS  : rule = 11; break;
+		case R_UNITGOLD     : rule = 12; break;
+		case R_CITYGOLD     : rule = 13; break;
+		case R_NOCITYLIMIT  : rule = 14; break;
+		default             : Assert(0); break;
+	};
 
-		switch(checkbox)
+	if (action == 0)
+	{
+		if (control->IsActive() || srls_PointerOverControl(control))
 		{
-			case R_GENOCIDE     : rule =  0; break;
-			case R_ENDGAME      : rule =  1; break;
-			case R_POLLUTION    : rule =  2; break;
-			case GP_CITYCAPTURE : rule =  3; break;
-			case R_ONECITY      : rule =  4; break;
-			case R_INSURGENT    : rule =  5; break;
-			case R_CASUALTY     : rule =  6; break;
-			case R_BARBSPAWN    : rule =  7; break;
-			case R_NonRandomCivs: rule =  8; break;
-			case R_UPGRADE      : rule =  9; break;
-			case R_NEWCOMBAT    : rule = 10; break;
-			case R_NOGOODYHUTS  : rule = 11; break;
-			case R_UNITGOLD     : rule = 12; break;
-			case R_CITYGOLD     : rule = 13; break;
-			case R_NOCITYLIMIT  : rule = 14; break;
-			default             : Assert(0); break;
-		};
-
-		if (rule >= 0)
-		{
-			m_ruleDetails->Show();
-			m_ruleDetails->SetText("", 0);
-
-			char buf[1024];
-			sprintf(buf, "%s", m_ruleDetailsStrings->GetString(rule));
-			m_ruleDetails->SetText(buf);
+			s_helpOwner = control;
+			spnewgamerulesscreen_ShowRuleDetail(rule);
 		}
-		else
+		else if (s_helpOwner == control)
 		{
-			m_ruleDetails->SetText("", 0);
-			m_ruleDetails->Hide();
+			s_helpOwner = NULL;
+			spnewgamerulesscreen_ShowRuleDetail(-1);
 		}
+		return;
 	}
 
 	if ( action != (uint32)AUI_SWITCH_ACTION_PRESS ) return;
+
+	spnewgamerulesscreen_ShowRuleDetail(rule);
 
 	void (ProfileDB::*func)(BOOL) = 0;
 	uint32 state = data;
