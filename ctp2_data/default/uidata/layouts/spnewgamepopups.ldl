@@ -155,7 +155,7 @@ template TRIBE_CHECKBOX4:CTP2_STANDARD_FONT {
 
 SPNewGameTribeScreen {
 	int widthpix  380
-	int heightpix 475
+	int heightpix 560
 
 	string	pattern	"uptg20e.tga"
 	string	xanchor	"center"
@@ -245,6 +245,17 @@ SPNewGameTribeScreen {
 
 		int focusindex 1
 	}
+
+	Info:CTP2_STANDARD_FONT {
+		int xpix      28
+		int ypix      352
+		int widthpix  324
+		int heightpix 86
+		int maxlength 1024
+
+		string	just	"left"
+		bool	wordwrap	true
+	}
 }
 
 CivItem:CTP2_LIST_ITEM {
@@ -277,8 +288,8 @@ SPNewGameDiffScreen {
 	string	pattern	"uptg20e.tga"
 	string	xanchor		"center"
 	string	yanchor		"center"
-	int	widthpix	400
-	int	heightpix	270
+	int	widthpix	460
+	int	heightpix	400
 
 	Name:CTP_GREY_TITLE_FONT {
 		int ypix      25
@@ -292,7 +303,7 @@ SPNewGameDiffScreen {
 	}
 
 	SkillLevel:CTP2_STANDARD_FONT {
-		int xpix      25
+		int xpix      55
 		int ypix      47
 		int widthpix  170
 		int heightpix 20
@@ -301,12 +312,23 @@ SPNewGameDiffScreen {
 	}
 
 	BarbarianThreat:CTP2_STANDARD_FONT {
-		int xpix      200
+		int xpix      250
 		int ypix      47
 		int widthpix  170
 		int heightpix 20
 
 		string	text	"str_ldl_Barbarian_Threat"
+	}
+
+	Info:CTP2_STANDARD_FONT {
+		int xpix      30
+		int ypix      225
+		int widthpix  400
+		int heightpix 105
+		int maxlength 1024
+
+		string	just	"left"
+		bool	wordwrap	true
 	}
 
 	BackButton:CTP2_STANDARD_FONT {
@@ -319,18 +341,18 @@ SPNewGameDiffScreen {
 	}
 
 	DiffBox:CTP2_LISTBOX {
-		int xpix      40
+		int xpix      55
 		int ypix      77
-		int widthpix  133
+		int widthpix  150
 		int heightpix 132
 
 		int focusindex 1
 	}
 
 	RiskBox:CTP2_LISTBOX {
-		int xpix      215
+		int xpix      250
 		int ypix      77
-		int widthpix  133
+		int widthpix  150
 		int heightpix 132
 
 		int focusindex 2
@@ -405,7 +427,7 @@ SPNewGameMapSizeScreen {
 	string	xanchor		"center"
 	string	yanchor		"center"
 	int	widthpix	400
-	int	heightpix	190
+	int	heightpix	330
 
 	Name:CTP_GREY_TITLE_FONT {
 		string	parent	"c3_PopupTitle"
@@ -425,6 +447,17 @@ SPNewGameMapSizeScreen {
 		int	heightpix	20
 
 		string	text	"str_ldl_BACK"
+	}
+
+	Info:CTP2_STANDARD_FONT {
+		int xpix      30
+		int ypix      185
+		int widthpix  340
+		int heightpix 120
+		int maxlength 1024
+
+		string	just	"left"
+		bool	wordwrap	true
 	}
 
 	Group {
@@ -455,7 +488,7 @@ SPNewGameMapShapeScreen {
 	string	xanchor		"center"
 	string	yanchor		"center"
 	int	widthpix	500
-	int	heightpix	219
+	int	heightpix	370
 
 	Name:CTP_GREY_TITLE_FONT {
 		string	parent	"c3_PopupTitle"
@@ -500,6 +533,17 @@ SPNewGameMapShapeScreen {
 
 		string	just	"left"
 		string	text	"str_ldl_North_and_South_edges_of_the_map_connect"
+	}
+
+	Info:CTP2_STANDARD_FONT {
+		int xpix      25
+		int ypix      222
+		int widthpix  450
+		int heightpix 105
+		int maxlength 1024
+
+		string	just	"left"
+		bool	wordwrap	true
 	}
 
 	Group {
