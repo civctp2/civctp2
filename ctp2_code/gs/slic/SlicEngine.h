@@ -241,7 +241,7 @@ public:
 	void RunDiscoveryTradedTriggers(sint32 pl1, sint32 pl2, AdvanceType adv);
 
 	void RunUITriggers(const MBCHAR *controlName);
-	void RunHelpTriggers(const MBCHAR *helpName);
+	bool RunHelpTriggers(const MBCHAR *helpName);
 	void RunPopMovedOffGoodTriggers(const Unit &city);
 	void RunWastingWorkTriggers(const Unit &city);
 	void RunPublicWorksTaxTriggers(sint32 owner);
