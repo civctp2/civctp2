@@ -81,6 +81,7 @@ public:
 	virtual void	MouseLDropInside(aui_MouseEvent * mouseData);
 	virtual void	MouseLDragOver(aui_MouseEvent * mouseData);
 	virtual void	MouseLDragAway(aui_MouseEvent * mouseData);
+	virtual void	MouseRDropInside(aui_MouseEvent * mouseData);
 
 	static const sint32 k_CTP2_BUTTON_LAYER_FLAG_UP;
 	static const sint32 k_CTP2_BUTTON_LAYER_FLAG_DOWN;
@@ -95,6 +96,10 @@ public:
 	void SetToggleState(bool state);
 	bool GetToggleState() { return m_toggleState; }
 
+	// Sets a callback that is executed when the button is right-clicked.
+	// Without one a right-click keeps its normal behaviour.
+	void SetRightClickActionFuncAndCookie(ControlActionCallback *ActionFunc, Cookie cookie);
+
 private:
 
 	virtual void ResetCurrentRenderFlags();
@@ -108,6 +113,9 @@ private:
 
 	bool m_isToggle;
 	bool m_toggleState;
+
+	ControlActionCallback *m_rightClickActionFunc;
+	Cookie m_rightClickCookie;
 };
 
 #endif

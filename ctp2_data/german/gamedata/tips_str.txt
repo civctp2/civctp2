@@ -48,8 +48,8 @@
 #----------------------------------------------------------------------------
 
 # Control Panel
-STATUSBAR_END_TURN_BUTTON				"Zum Abschluss des Spielzuges 'Runde beenden' drücken."
-TOOLTIP_END_TURN_BUTTON					"Runde beenden"
+STATUSBAR_END_TURN_BUTTON				"Linksklick beendet die Runde; Rechtsklick wählt die nächste freie Einheit oder Stadt."
+TOOLTIP_END_TURN_BUTTON					"Linksklick: Runde beenden.\nRechtsklick: nächste Einheit, die sich noch bewegen kann, oder nächste Stadt mit leerer Bauliste."
 
 # Civ Tab
 STATUSBAR_CIV_MAINTAB					"Hier findet Ihr Informationen über Euer Reich."

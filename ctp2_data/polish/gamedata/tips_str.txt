@@ -48,8 +48,8 @@
 #----------------------------------------------------------------------------
 
 # Control Panel
-STATUSBAR_END_TURN_BUTTON	"Kliknij ZAKONCZ TURE, gdy bedziesz chcial zakonczyc ture."
-TOOLTIP_END_TURN_BUTTON		"Konczy twoja ture"
+STATUSBAR_END_TURN_BUTTON	"Lewy przycisk koñczy turê; prawy wybiera nastêpn¹ woln¹ jednostkê lub miasto."
+TOOLTIP_END_TURN_BUTTON		"Lewy przycisk: zakoñcz turê.\nPrawy przycisk: nastêpna jednostka, która mo¿e siê jeszcze poruszyæ, lub nastêpne miasto z pust¹ kolejk¹ budowy."
 
 # Civ Tab
 STATUSBAR_CIV_MAINTAB			"Ta zakladka dostarcza informacji o Twoim imperinm."

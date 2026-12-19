@@ -484,6 +484,59 @@ void SelectedItem::NextItem()
 	}
 }
 
+//----------------------------------------------------------------------------
+//
+// Name       : ShowEndTurnHint
+//
+// Description: Highlights the End Turn button and plays the end turn sound to
+//              tell the player that the turn can be ended.
+//
+//----------------------------------------------------------------------------
+static void ShowEndTurnHint()
+{
+	g_attractWindow->HighlightControl("ControlPanelWindow.ControlPanel.TurnButton");
+	if(g_theProfileDB->GetEndTurnSound())
+	{
+		g_soundManager->AddGameSound(GAMESOUNDS_ENDTURN);
+	}
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : HasCityWithEmptyBuildQueue
+//
+// Description: Returns true when the player has a city that has nothing queued
+//              to build and is not building infrastructure or capitalization.
+//
+// Parameters : p : the player to check
+//
+// Returns    : bool
+//
+// Remark(s)  : Same test as MaybeAutoEndTurn and NextUnmovedUnitOrEmptyCity.
+//              While such a city exists the game still has something for the
+//              player to do, so the End Turn button is not highlighted.
+//
+//----------------------------------------------------------------------------
+static bool HasCityWithEmptyBuildQueue(Player *p)
+{
+	if(!p)
+		return false;
+
+	for(sint32 i = 0; i < p->m_all_cities->Num(); i++)
+	{
+		Unit city = p->m_all_cities->Access(i);
+		CityData *cityData = city.GetData()->GetCityData();
+		if(cityData->GetBuildQueue()->GetHead() == NULL &&
+		   !cityData->IsBuildingInfrastructure() &&
+		   !cityData->IsBuildingCapitalization())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool executeOrders)
 {
 	PLAYER_INDEX player = GetVisiblePlayer();
@@ -653,10 +706,11 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool execu
 
 	if(!found)
 	{
-		g_attractWindow->HighlightControl("ControlPanelWindow.ControlPanel.TurnButton");
-		if(g_theProfileDB->GetEndTurnSound())
+		// Only draw the attention to the button when there is really nothing
+		// left to do: a city with an empty build queue still wants a decision.
+		if(!HasCityWithEmptyBuildQueue(p))
 		{
-			g_soundManager->AddGameSound(GAMESOUNDS_ENDTURN);
+			ShowEndTurnHint();
 		}
 	}
 
@@ -664,6 +718,161 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool execu
 	{
 		MaybeAutoEndTurn(isFirst);
 	}
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : NeedsCenterMapOnSelection
+//
+// Description: Returns true when the map should be centred on pos: only when
+//              the tile is more than k_MinCenterTileDistance tiles away from
+//              the centre of the current map view. Cycling through a group of
+//              nearby units then leaves the view where it is.
+//
+// Parameters : pos : the position of the new selection
+//
+// Globals    : g_tiledMap
+//
+// Returns    : bool
+//
+//----------------------------------------------------------------------------
+static bool NeedsCenterMapOnSelection(const MapPoint &pos)
+{
+	sint32 const	k_MinCenterTileDistance	= 3;
+
+	RECT const &	viewRect	= g_tiledMap->GetMapViewRect();
+	sint32			centerX		= (viewRect.left + viewRect.right) / 2;
+	sint32			centerY		= (viewRect.top + viewRect.bottom) / 2;
+	sint32			wrappedX	= 0;
+	sint32			wrappedY	= 0;
+
+	maputils_WrapPoint(centerX, centerY, &wrappedX, &wrappedY);
+
+	MapPoint const	center(maputils_TileX2MapX(wrappedX, wrappedY), wrappedY);
+
+	return center.NormalizedDistance(pos) > k_MinCenterTileDistance;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : SelectedItem::NextUnmovedUnitOrEmptyCity
+//
+// Description: Selects the next army that has not moved yet, or, when there
+//              is no such army, the next city with an empty build queue. The
+//              map view is centred on the new selection when that is more
+//              than 3 tiles away from the centre of the view.
+//
+// Returns    : true when something was selected
+//
+// Remark(s)  : Used by the right-click action of the End Turn button. The
+//              search starts after the current selection and wraps around.
+//
+//----------------------------------------------------------------------------
+bool SelectedItem::NextUnmovedUnitOrEmptyCity()
+{
+	PLAYER_INDEX player = GetVisiblePlayer();
+	Player *p = g_player[player];
+	if(!p)
+		return false;
+
+	// Next army that still has its first move of this turn.
+	sint32 numArmies = p->m_all_armies->Num();
+	if(numArmies > 0)
+	{
+		sint32 start = -1;
+		if(m_select_state[player] == SELECT_TYPE_LOCAL_ARMY &&
+		   m_selected_army[player].IsValid())
+		{
+			start = p->FindArmyIndex(m_selected_army[player]);
+		}
+
+		for(sint32 step = 1; step <= numArmies; step++)
+		{
+			sint32 index = (start + step) % numArmies;
+
+			Army army = p->m_all_armies->Access(index);
+			if(CanAutoSelect(army) && army.GetFirstMoveThisTurn())
+			{
+				MapPoint pos;
+				army.GetPos(pos);
+
+				SetSelectUnit(army.GetTopVisibleUnit(player));
+				if(NeedsCenterMapOnSelection(pos))
+				{
+					g_director->AddCenterMap(pos);
+				}
+				return true;
+			}
+		}
+	}
+
+	// No unmoved army left: next city that has nothing queued to build.
+	sint32 numCities = p->m_all_cities->Num();
+	if(numCities > 0)
+	{
+		sint32 start = -1;
+		if(m_select_state[player] == SELECT_TYPE_LOCAL_CITY &&
+		   m_selected_city[player].IsValid())
+		{
+			start = p->FindCityIndex(m_selected_city[player]);
+		}
+
+		for(sint32 step = 1; step <= numCities; step++)
+		{
+			sint32 index = (start + step) % numCities;
+
+			Unit city = p->m_all_cities->Access(index);
+			CityData *cityData = city.GetData()->GetCityData();
+			if(cityData->GetBuildQueue()->GetHead() == NULL &&
+			   !cityData->IsBuildingInfrastructure() &&
+			   !cityData->IsBuildingCapitalization())
+			{
+				MapPoint pos;
+				city.GetPos(pos);
+
+				SetSelectCity(city);
+				if(NeedsCenterMapOnSelection(pos))
+				{
+					g_director->AddCenterMap(pos);
+				}
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : SelectedItem::CheckEndTurnHint
+//
+// Description: Highlights the End Turn button when the visible player has
+//              nothing left to do: no army that can still move and no city
+//              with an empty build queue.
+//
+// Remark(s)  : Called when a city gets something to build again, as the
+//              hint is skipped while an empty build queue exists.
+//
+//----------------------------------------------------------------------------
+void SelectedItem::CheckEndTurnHint()
+{
+	PLAYER_INDEX player = GetVisiblePlayer();
+	Player *p = g_player[player];
+	if(!p || GetCurPlayer() != player)
+		return;
+
+	for(sint32 i = 0; i < p->m_all_armies->Num(); i++)
+	{
+		Army army = p->m_all_armies->Access(i);
+		if(CanAutoSelect(army) && army.GetFirstMoveThisTurn())
+			return;
+	}
+
+	if(HasCityWithEmptyBuildQueue(p))
+		return;
+
+	ShowEndTurnHint();
 }
 
 double SelectedItem::UnitsDoneRatio(){
