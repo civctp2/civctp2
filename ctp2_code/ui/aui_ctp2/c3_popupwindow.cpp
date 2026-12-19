@@ -323,6 +323,15 @@ sint32 c3_PopupWindow::AddNo
 	return AddCancel(actionFunc, cookie, buttonBlock);
 }
 
+aui_Control * c3_PopupWindow::GetCloseControl( void )
+{
+	// Same choice as kh_Close(): the cancel button first, the ok button second.
+	if ( m_cancel ) return m_cancel;
+	if ( m_ok ) return m_ok;
+
+	return NULL;
+}
+
 void c3_PopupWindow::kh_Close()
 {
 	if (m_cancel)

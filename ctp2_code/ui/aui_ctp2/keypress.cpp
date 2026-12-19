@@ -101,6 +101,7 @@
 #include "workwin.h"
 
 #include "SlicEngine.h"
+#include "ScriptTargetMode.h"
 
 #include "segmentlist.h"
 
@@ -338,7 +339,12 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		}
 		else if (g_civApp->IsGameLoaded())
 		{
-			if(g_currentMessageWindow &&
+			// Cancel script targeting mode on ESC (before checking messages)
+			if(g_scriptTargetMode && g_scriptTargetMode->IsActive())
+			{
+				g_scriptTargetMode->Cancel();
+			}
+			else if(g_currentMessageWindow &&
 			   g_currentMessageWindow->GetMessage() &&
 			   (g_theMessagePool->IsValid(*g_currentMessageWindow->GetMessage())))
 			{
@@ -387,6 +393,10 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	}
 
 	aui_Window *topWindow = g_c3ui->TopWindow();
+	// Alertbox borders are separate windows above the dialog, but its buttons
+	// own keyboard responses. An unrelated popup must still keep precedence.
+	if(g_modalMessage && g_modalMessage->OwnsKeyboardSurface(topWindow))
+		topWindow = g_modalMessage;
 	if(topWindow && (!g_controlPanel || topWindow != g_controlPanel->GetWindow()) && topWindow != g_statusWindow)
 	{
 		if(topWindow->HandleKey(static_cast<uint32>(wParam)))

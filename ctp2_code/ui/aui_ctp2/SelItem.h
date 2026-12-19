@@ -89,10 +89,14 @@ class OrderRecord;
 
 class SelectedItem
 {
+public:
+	// The click-table entry type. Public so that deferred actions (e.g. the
+	// RightClickMove long-press menu) can hold one.
 	typedef void (SelectedItem::*ClickFunctionPtr) (const MapPoint &pos,
 												const aui_MouseEvent *data,
 												bool doubleClick);
 
+private:
 	// Serialized
 	SELECT_TYPE m_select_state[k_MAX_PLAYERS];
 	sint32 m_is_at_start[k_MAX_PLAYERS];
@@ -126,10 +130,16 @@ class SelectedItem
 	bool         m_justNowSelectedArmy;
 	bool         m_justGotDoubleClick;
 
-	// RightClickMove: a right press starts a drag that shows the path,
-	// the release moves
-	enum { RIGHT_DRAG_NONE, RIGHT_DRAG_ACTIVE, RIGHT_DRAG_CANCELLED } m_rightDrag;
+	// RightClickMove: a right press starts a drag that shows the path and
+	// releasing it moves the army. Holding the button instead turns the
+	// gesture into a context menu request for the pressed tile.
+	enum { RIGHT_DRAG_NONE, RIGHT_DRAG_ACTIVE, RIGHT_DRAG_CANCELLED,
+	       RIGHT_DRAG_PENDING_MENU, RIGHT_DRAG_MENU } m_rightDrag;
 	sint32       m_rightDragReleasedFrames;
+	uint32       m_rightPressTick;
+	MapPoint     m_rightPressPos;
+	PLAYER_INDEX m_rightPressPlayer;
+	ClickFunctionPtr m_rightContextFunc;
 
 	ClickFunctionPtr m_clickFunc[SELECT_TYPE_MAX][SELECT_TYPE_MAX][SELECT_BUTTON_MAX][SELECT_MODE_MAX];
 
