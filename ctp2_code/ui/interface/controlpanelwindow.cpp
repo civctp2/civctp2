@@ -113,7 +113,6 @@
 #include "message.h"
 
 #include "cursormanager.h"
-#include "ScriptTargetMode.h"
 #include "debugwindow.h"
 
 #include "c3cmdline.h"
@@ -140,6 +139,7 @@
 #include "UnitPool.h"                   // g_theUnitPool
 #include "Unit.h"
 #include "UnitData.h"
+#include "UnitTypes.h"
 #include "UnitRecord.h"
 #include "StrDB.h"                      // g_theStringDB
 #include "screenutils.h"
@@ -217,6 +217,7 @@ extern ProgressWindow *g_theProgressWindow;
 #define k_UNIT_CONTEXT_GROUP_ALL 10002
 #define k_UNIT_CONTEXT_UNGROUP_ALL 10003
 #define k_UNIT_CONTEXT_TRANSPORT_VIEW 10004
+#define k_UNIT_CONTEXT_AUTO_EXPLORE 10005
 
 #define k_CONTEXT_CITY_VIEW 20000
 #define k_CONTEXT_CITY_BUILD 20001
@@ -563,6 +564,10 @@ void ContextMenuCallback(ctp2_Menu *menu, CTP2_MENU_ACTION action, sint32 itemIn
 				{
 					case k_UNIT_CONTEXT_ARMY_MANAGER:
 						ArmyManagerWindow::Display();
+						break;
+					case k_UNIT_CONTEXT_AUTO_EXPLORE:
+						if(a.IsValid() && a.Num() > 0)
+							a->AddOrders(UNIT_ORDER_AUTO_EXPLORE);
 						break;
 					case k_UNIT_CONTEXT_CLEAR_ORDERS:
 					{
@@ -1872,8 +1877,6 @@ bool ControlPanelWindow::ExecuteTargetingModeClick(const MapPoint &pos)
 			return TileImpClick(pos);
 	case	CP_TARGETING_MODE_TERRAFORM_PENDING:
 			return TerraFormClick(pos);
-	case	CP_TARGETING_MODE_SCRIPT_PENDING:
-			return ScriptTargetClick(pos);
 	default:
 			ClearTargetingMode();
 	}
@@ -2078,19 +2081,6 @@ void ControlPanelWindow::ClearTargetingMode()
 	g_tiledMap->GetMouseTilePos(pos);
 	tileimptracker_DisplayData(pos, -1);
 	specialAttackWindow_DisplayData(pos, -1);
-}
-
-void ControlPanelWindow::SetScriptTargetingMode()
-{
-	m_targetingMode = CP_TARGETING_MODE_SCRIPT_PENDING;
-}
-
-bool ControlPanelWindow::ScriptTargetClick(const MapPoint &pos)
-{
-	if (g_scriptTargetMode)
-		return g_scriptTargetMode->HandleClick(pos);
-	ClearTargetingMode();
-	return false;
 }
 
 void ControlPanelWindow::CreateTabGroup(const MBCHAR *ldlBlock)
@@ -2788,6 +2778,7 @@ void ControlPanelWindow::BuildUnitList()
 	if (army.Num())
 	{
 		m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_ARMY_MANAGEMENT"), NULL, (void *)k_UNIT_CONTEXT_ARMY_MANAGER);
+		m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_AUTO_EXPLORE"), NULL, (void *)k_UNIT_CONTEXT_AUTO_EXPLORE);
 		if(army->NumOrders() > 0) {
 			m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_CLEAR_ORDERS"), NULL, (void *)k_UNIT_CONTEXT_CLEAR_ORDERS);
 		}
