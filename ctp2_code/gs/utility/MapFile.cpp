@@ -515,7 +515,8 @@ bool MapFile::SaveVision(FILE *outfile)
         {
 			for(int y = 0; y < h; y++)
             {
-				if(fwrite(&g_player[p]->m_vision->m_array[x][y], 1, sizeof(uint16), outfile) != sizeof(uint16))
+				// Scenario map files hold plane 0 vision only (DM-ENG-REQ-018).
+				if(fwrite(&g_player[p]->m_vision->Grid(0)[x][y], 1, sizeof(uint16), outfile) != sizeof(uint16))
 				{
 
 					MessageBoxDialog::Information("Error saving vision.","ErrSaveVision");
@@ -1103,8 +1104,9 @@ bool MapFile::LoadVision(uint8 *buf, sint32 size)
 	sint32 x, y;
 	for(x = 0; x < w; x++) {
 		for(y = 0; y < h; y++) {
-			PULLSHORT(g_player[p]->m_vision->m_array[x][y]);
-			g_player[p]->m_vision->m_array[x][y] &= 0x8000;
+			// Scenario map files hold plane 0 vision only (DM-ENG-REQ-018).
+			PULLSHORT(g_player[p]->m_vision->Grid(0)[x][y]);
+			g_player[p]->m_vision->Grid(0)[x][y] &= 0x8000;
 		}
 	}
 

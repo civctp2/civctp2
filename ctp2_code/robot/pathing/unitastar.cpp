@@ -188,14 +188,14 @@ bool UnitAstar::CanMoveIntoTransports(const MapPoint & dest)
 	}
 }
 
-bool UnitAstar::CanSpaceLaunch()
+bool UnitAstar::CanSpaceLaunch() const
 {
-	return false;
+	return (m_army.m_id != 0) && m_army->CanSpaceLaunch();
 }
 
-bool UnitAstar::CanSpaceLand()
+bool UnitAstar::CanSpaceLand() const
 {
-	return false;
+	return (m_army.m_id != 0) && m_army->CanSpaceLand();
 }
 
 bool UnitAstar::CheckUnexplored(const MapPoint & prev, const MapPoint & pos, const Cell & the_prev_cell,
@@ -595,6 +595,40 @@ bool UnitAstar::EntryCost(const MapPoint &prev, const MapPoint &pos,
 		}
 	}
 
+	if (prev.z != pos.z)
+	{
+		MapPoint pairedPos;
+		if (g_theWorld->GetNumPlanes() < 2 ||
+		    !g_theWorld->IsPairedTower(prev, pairedPos) ||
+		    pairedPos != pos)
+		{
+			cost = k_ASTAR_BIG;
+			entry = ASTAR_BLOCKED;
+			return false;
+		}
+
+		Cell * destCell = g_theWorld->GetCell(pos);
+		if (!destCell || destCell->GetNumUnits() > (k_MAX_ARMY_SIZE - m_nUnits))
+		{
+			cost = k_ASTAR_BIG;
+			entry = ASTAR_BLOCKED;
+			return false;
+		}
+
+		CellUnitList * destArmy = g_theWorld->GetArmyPtr(pos);
+		if (destArmy && destArmy->GetOwner() != m_owner)
+		{
+			cost = k_ASTAR_BIG;
+			entry = ASTAR_BLOCKED;
+			return false;
+		}
+
+		cost = 10;
+		is_zoc = false;
+		entry = ASTAR_CAN_ENTER;
+		return true;
+	}
+
 	if (!m_check_dest  &&
 		pos == m_dest)
 	{
@@ -910,6 +944,14 @@ bool UnitAstar::FindBrokenPath(const MapPoint &start, const MapPoint &dest,
 
 sint32 UnitAstar::GetMaxDir(MapPoint &pos) const
 {
+	if (g_theWorld->GetNumPlanes() >= 2)
+	{
+		MapPoint pairedPos;
+		if (g_theWorld->IsPairedTower(pos, pairedPos))
+		{
+			return PLANE_CROSSING;
+		}
+	}
 	return SOUTH;
 }
 
@@ -964,6 +1006,11 @@ bool UnitAstar::PretestDest_HasRoom(const MapPoint & start, const MapPoint & des
 
 bool UnitAstar::PretestDest_SameLandContinent(const MapPoint & start, const MapPoint & dest) const
 {
+	if (start.z != dest.z && g_theWorld->GetNumPlanes() >= 2)
+	{
+		return true;
+	}
+
 	const uint32 landBits = k_Unit_MovementType_Land_Bit | k_Unit_MovementType_Mountain_Bit;
 	const uint32 nonLandBits = k_Unit_MovementType_Air_Bit | k_Unit_MovementType_Space_Bit
 			| k_Unit_MovementType_Sea_Bit | k_Unit_MovementType_ShallowWater_Bit;
@@ -993,6 +1040,11 @@ bool UnitAstar::PretestDest_SameLandContinent(const MapPoint & start, const MapP
 
 bool UnitAstar::PretestDest_SameWaterContinent(const MapPoint & start, const MapPoint & dest) const
 {
+	if (start.z != dest.z && g_theWorld->GetNumPlanes() >= 2)
+	{
+		return true;
+	}
+
 	// Was accidentally given a copy of PretestDest_SameLandContinent's
 	// land-only gate during a "clean code" refactor (7c16b5ea0), instead
 	// of its own water-only one - the original Activision code gated
