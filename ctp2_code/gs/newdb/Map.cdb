@@ -50,5 +50,6 @@ Map {
 	# otherwise you will break database compatibility
 
 	Float CityLimitModifyer = 1.0
+	Bit (Int) NumPlanes     = 1   & Record Const[0].MapPlanes
 
 }

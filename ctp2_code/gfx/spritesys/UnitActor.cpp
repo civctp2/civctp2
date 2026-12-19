@@ -552,6 +552,7 @@ Anim * UnitActor::CreateAnim(UNITACTION action) const
 
 void UnitActor::Draw(const RECT & paintRect)
 {
+	if (GetMapPos().z != g_tiledMap->GetViewPlane()) return;
 	if (GetUnitVisibility() & (1 << g_selected_item->GetVisiblePlayer()))
 	{
 		sint32 tileX;
@@ -778,6 +779,7 @@ void UnitActor::DrawForceField(sint32 nudgeX, sint32 nudgeY, bool fogged) const
 
 bool UnitActor::Draw(bool fogged)
 {
+	if (GetMapPos().z != g_tiledMap->GetViewPlane()) return false;
 	if (m_hidden) {
 		return false;
 	}
@@ -1393,7 +1395,7 @@ void UnitActor::Serialize(CivArchive &archive, MapPoint const *unitPosition)
 		}
 		m_type = (GROUPTYPE)archive.GetUINT8();
 
-		if (g_saveFileVersion >= 67) {
+		if (gamefile_HasWideSpriteIndices()) {
 			archive >> m_spriteID;
 		} else {
 			m_spriteID = (sint32)archive.GetUINT8();
@@ -1402,7 +1404,7 @@ void UnitActor::Serialize(CivArchive &archive, MapPoint const *unitPosition)
 		m_playerNum = (sint32)archive.GetUINT8();
 		m_unitID    = Unit(archive.GetUINT32());
 
-		if (g_saveFileVersion >= 67) {
+		if (gamefile_HasWideSpriteIndices()) {
 			archive >> m_unitDBIndex;
 		} else {
 			m_unitDBIndex = (sint32)archive.GetUINT8();

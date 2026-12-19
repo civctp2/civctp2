@@ -165,6 +165,7 @@ Anim * TradeActor::CreateAnim(GOODACTION action) const
 
 void TradeActor::Draw(const RECT & paintRect) const
 {
+	if (m_currentPos.z != g_tiledMap->GetViewPlane()) return;
 	sint32 currentTileX;
 	maputils_MapX2TileX(m_currentPos.x, m_currentPos.y, &currentTileX);
 	sint32 nextTileX;
