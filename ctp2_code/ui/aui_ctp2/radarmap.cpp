@@ -594,6 +594,7 @@ const MapPoint RadarRender::WrapPoint(const MapPoint & point) const
 
 void RadarRender::FillMapTexture(RadarMapCell::Type * map) const
 {
+	const sint32 viewPlane = g_tiledMap ? g_tiledMap->GetViewPlane() : 0;
 	sint32 mapPitch = m_mapSize.x + 2;
 	RadarMapCell::Type * row = map + 1 + (2 * mapPitch); // skip borders
 
@@ -602,7 +603,7 @@ void RadarRender::FillMapTexture(RadarMapCell::Type * map) const
 		RadarMapCell::Type * cell = row;
 		for (sint32 x = 0; x < m_mapSize.x; x++)
 		{
-			*cell++ = GetMapCellValue(MapPoint(x, y));
+			*cell++ = GetMapCellValue(MapPoint(x, y, viewPlane));
 		}
 		row += mapPitch;
 	}
@@ -694,7 +695,7 @@ void RadarRender::FillTextureBorders(RadarMapCell::Type * map) const
 
 void RadarRender::FillTileMap(const MapPoint & worldPos, RadarMapCell::Type tileMap[15]) const
 {
-	MapPoint point(worldPos.x - 1, worldPos.y - 2);
+	MapPoint point(worldPos.x - 1, worldPos.y - 2, worldPos.z);
 	for (sint32 y = 0; y < 5; y++, point.y++)
 	{
 		for (sint32 x = 0; x < 3; x++, point.x++) {
@@ -1634,12 +1635,13 @@ void RadarRenderPlayerBorder::RenderCrossingAllExplored(aui_Surface & surface, c
  */
 void RadarRenderOverlay::Render(aui_Surface & surface, const MapPoint & radarOffset) const
 {
+	const sint32 viewPlane = g_tiledMap ? g_tiledMap->GetViewPlane() : 0;
 	MapPoint radarPos = radarOffset;
 	for (sint32 y = 0; y < m_mapSize.y; y++)
 	{
 		for (sint32 x = 0; x < m_mapSize.x; x++)
 		{
-			const MapPoint worldPos(x,y);
+			const MapPoint worldPos(x,y,viewPlane);
 			RenderSingleTile(surface, worldPos, radarPos);
 			radarPos.x++;
 			if (radarPos.x >= m_mapSize.x) {
@@ -2267,6 +2269,7 @@ MapPoint RadarMap::ComputeCenteredMap(const MapPoint & pos, RECT * viewRect)
 //---------------------------------------------------------------------------
 MapPoint RadarMap::CenterMap(const MapPoint & pos)
 {
+	if (!g_tiledMap || pos.z != g_tiledMap->GetViewPlane()) return m_lastCenteredPoint;
 	MapPoint lastPoint = m_lastCenteredPoint;
 	if (!lastPoint.IsValid()) {
 		lastPoint = pos;
@@ -2340,6 +2343,7 @@ void RadarMap::DoRedrawTile(aui_Surface & surface, const Player & player, const 
 //---------------------------------------------------------------------------
 void RadarMap::RedrawTile(const MapPoint & pos)
 {
+	if (!g_tiledMap || pos.z != g_tiledMap->GetViewPlane()) return;
 	Player * player = GetVisiblePlayerToRender();
 	if (!player) {
 		return;
@@ -2438,16 +2442,23 @@ void RadarMap::MouseLGrabInside(aui_MouseEvent * data)
 	tileX = (sint32) ((tileX - m_displayOffset[g_selected_item->GetVisiblePlayer()].x + m_mapSize->x) % m_mapSize->x);
 	tileY = (sint32) ((tileY - m_displayOffset[g_selected_item->GetVisiblePlayer()].y + m_mapSize->y) % m_mapSize->y);
 
-	sint32 width  = m_mapViewRect.right - m_mapViewRect.left;
-	sint32 height = m_mapViewRect.bottom - m_mapViewRect.top;
-
-	m_mapViewRect.left   = tileX - (width / 2);
-	m_mapViewRect.right  = m_mapViewRect.left + width;
-	m_mapViewRect.top    = (tileY - (height / 2)) & ~0x01;
-	m_mapViewRect.bottom = m_mapViewRect.top + height;
-
-	g_tiledMap->UpdateAndClipMapViewRect(m_mapViewRect);
-	m_mapViewRect = g_tiledMap->GetMapViewRect();
+	if (g_tiledMap && g_theWorld->GetNumPlanes() > 1)
+	{
+		const MapPoint target(maputils_TileX2MapX(tileX, tileY), tileY, g_tiledMap->GetViewPlane());
+		DPRINTF(k_DBG_UI, ("Radar pick %d,%d,%d\n", target.x, target.y, target.z));
+		CenterMap(target);
+	}
+	else
+	{
+		sint32 width = m_mapViewRect.right - m_mapViewRect.left;
+		sint32 height = m_mapViewRect.bottom - m_mapViewRect.top;
+		m_mapViewRect.left = tileX - (width / 2);
+		m_mapViewRect.right = m_mapViewRect.left + width;
+		m_mapViewRect.top = (tileY - (height / 2)) & ~0x01;
+		m_mapViewRect.bottom = m_mapViewRect.top + height;
+		g_tiledMap->UpdateAndClipMapViewRect(m_mapViewRect);
+		m_mapViewRect = g_tiledMap->GetMapViewRect();
+	}
 
 	g_tiledMap->Refresh();
 	g_tiledMap->InvalidateMap();

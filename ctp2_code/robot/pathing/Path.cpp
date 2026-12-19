@@ -425,6 +425,11 @@ void Path::SpaceMove(const MapPoint &start, const MapPoint &dest)
 {
 	m_start = start;
 	m_step.Clear();
+	if (start.z != dest.z)
+	{
+		m_step.Insert(Direction(PLANE_CROSSING));
+		return;
+	}
 	Direction const d = Direction(start.GetNeighborDirection(dest));
 	m_step.Insert(d);
 	m_step.Insert(d);
