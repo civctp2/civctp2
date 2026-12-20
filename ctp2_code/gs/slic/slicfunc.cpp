@@ -69,6 +69,7 @@
 
 #include "c3.h"
 #include "SlicFunc.h"
+#include "ReqEffectEvaluator.h"
 #include "slicif.h"
 #include "StrDB.h"
 #include "civarchive.h"
@@ -120,7 +121,6 @@
 #include "AICause.h"
 #include "RandGen.h"
 #include "ScriptTargetMode.h"
-#include "ReqEffectEvaluator.h"
 
 #include "Happy.h"
 #include "SoundRecord.h"
@@ -8116,7 +8116,6 @@ SFN_ERROR Slic_IsTargetModeActive::Call(SlicArgList *args)
 	return SFN_ERROR_OK;
 }
 
-<<<<<<< HEAD
 // BeginTargetModeEx(callback_name, target_kind [, source_unit [, min_range [, max_range]]])
 SFN_ERROR Slic_BeginTargetModeEx::Call(SlicArgList *args)
 {
@@ -8218,18 +8217,10 @@ SFN_ERROR Slic_TeleportUnit::Call(SlicArgList *args)
 
 // ChangeTerrain(location, terrain_type [, radius]) -> 1 on success, 0 on failure
 SFN_ERROR Slic_ChangeTerrain::Call(SlicArgList *args)
-=======
-// Requirement-vector effect evaluator SLIC builtins (ENG-4)
-//----------------------------------------------------------------------------
-
-// GetEffectValue(player, effect_name [, city]) -> int
-SFN_ERROR Slic_GetEffectValue::Call(SlicArgList *args)
->>>>>>> 342fcb2ee (feat(eng-4): requirement-vector effect modifier evaluator and SLIC query builtins)
 {
 	if(args->Count() < 2 || args->Count() > 3)
 		return SFN_ERROR_NUM_ARGS;
 
-<<<<<<< HEAD
 	MapPoint pos;
 	if(!args->GetPos(0, pos))
 		return SFN_ERROR_TYPE_ARGS;
@@ -8343,7 +8334,19 @@ SFN_ERROR Slic_TransferCity::Call(SlicArgList *args)
 		return SFN_ERROR_OK;
 
 	g_player[oldOwner]->GiveCity(newOwner, city);
-=======
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+// Requirement-vector effect evaluator SLIC builtins (ENG-4)
+//----------------------------------------------------------------------------
+
+// GetEffectValue(player, effect_name [, city]) -> int
+SFN_ERROR Slic_GetEffectValue::Call(SlicArgList *args)
+{
+	if(args->Count() < 2 || args->Count() > 3)
+		return SFN_ERROR_NUM_ARGS;
+
 	sint32 player = 0;
 	if(!args->GetPlayer(0, player))
 		return SFN_ERROR_TYPE_ARGS;
@@ -8398,7 +8401,6 @@ SFN_ERROR Slic_ClearEffectRules::Call(SlicArgList *args)
 		return SFN_ERROR_NUM_ARGS;
 
 	ReqEffectEvaluator::Instance().Clear();
->>>>>>> 342fcb2ee (feat(eng-4): requirement-vector effect modifier evaluator and SLIC query builtins)
 	m_result.m_int = 1;
 	return SFN_ERROR_OK;
 }
