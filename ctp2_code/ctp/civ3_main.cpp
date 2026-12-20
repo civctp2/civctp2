@@ -726,10 +726,12 @@ void ui_HandleMouseWheel(sint16 delta)
 	{
 		// Finish any pending zoom correction before moving the map horizontally.
 		if (horizontal) ui_FlushPendingZoomRedraw();
+		// Two staggered rows make one tile height. Scroll two tiles vertically.
+		const sint32 step = scroll * g_theProfileDB->GetMapWheelScrollSteps();
 		bool isMapScrolled =
 		    g_civApp->IsGameLoaded() &&
 		    g_tiledMap &&
-		    g_tiledMap->ScrollMap(horizontal ? scroll : 0, horizontal ? 0 : 2 * scroll);
+		    g_tiledMap->ScrollMap(horizontal ? step : 0, horizontal ? 0 : 4 * step);
 
 		if (isMapScrolled)
 		{

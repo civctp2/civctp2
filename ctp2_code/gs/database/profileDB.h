@@ -322,6 +322,7 @@ private:
     sint32 m_mouseScrollIntervalMs;
     sint32 m_keyboardScrollSteps;
     sint32 m_wheelScrollLines;
+    sint32 m_mapWheelScrollSteps;
     sint32 m_recordReplay;
 
     static const sint32 k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS = 20;
@@ -848,6 +849,10 @@ public:
     sint32 GetWheelScrollLines() const
     {
         return m_wheelScrollLines >= 1 && m_wheelScrollLines <= 10 ? m_wheelScrollLines : 1;
+    }
+    sint32 GetMapWheelScrollSteps() const
+    {
+        return m_mapWheelScrollSteps >= 1 && m_mapWheelScrollSteps <= 10 ? m_mapWheelScrollSteps : 1;
     }
     sint32 GetKeyboardScrollSteps() const
     {
