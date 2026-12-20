@@ -95,6 +95,8 @@ str_ldl_No_item_selected_in_list	"清单中未选取特产！"
 str_ldl_Foreign_Attitude	"外国态度"
 str_ldl_Local	"本地"
 str_ldl_mp_dbase_out_of_synch	"数据库出问题。回到大厅。" # Needs update
+str_ldl_mp_player_data_mismatch		"以下玩家的游戏数据与主机不同"
+str_ldl_mp_host_data_mismatch		"你的游戏数据与主机不同。"
 
 ##This is the latest batch from Add_str.txt 02-26-99##
 

@@ -95,6 +95,8 @@ str_ldl_No_item_selected_in_list		"Pas d'élément sélectionné dans la liste !"
 str_ldl_Foreign_Attitude			"Attitude nations étrangères"
 str_ldl_Local					"Local"
 str_ldl_mp_dbase_out_of_synch			"Base de données ou code de slic non synchro. Retour à la salle d'attente." # Needs to be checked by native
+str_ldl_mp_player_data_mismatch		"Données de jeu différentes pour le joueur"
+str_ldl_mp_host_data_mismatch		"Vos données de jeu diffèrent de celles de l'hôte."
 
 ##This is the latest batch from Add_str.txt 02-26-99##
 

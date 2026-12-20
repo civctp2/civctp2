@@ -214,6 +214,9 @@
 #include "netshell.h"
 #include "netshell_game.h"
 #include "network.h"
+#include "LobbyData.h"
+#include <fstream>
+#include <zlib.h>
 #include "optionswindow.h"
 #include "optionwarningscreen.h"
 #include "OrderRecord.h"
@@ -680,6 +683,186 @@ void print_dip_details(FILE *dipFile, const DiplomacyProposalRecord::StrengthStr
 sint32 CivApp::InitializeAppDB(CivArchive & /* archive */)
 {
 	return InitializeAppDB() ? TRUE : FALSE;
+}
+
+// Hash gameplay sources independently of translated strings, artwork and audio.
+// The index is the wire identifier. Always append new entries at the end.
+namespace LobbyData
+{
+namespace
+{
+	struct Source
+	{
+		C3DIR directory;
+		const char *file;
+	};
+
+	template<class Buffer>
+	void AppendCRC(Buffer &buffer, uint32 crc)
+	{
+		for (unsigned i = 0; i < 4; ++i)
+			buffer.push_back(static_cast<uint8>(crc >> (8 * i)));
+	}
+
+	const Source sources[] = {
+		{ C3DIR_GAMEDATA, g_constdb_filename },
+		{ C3DIR_GAMEDATA, g_specialattackinfodb_filename },
+		{ C3DIR_GAMEDATA, g_branchdb_filename },
+		{ C3DIR_GAMEDATA, g_advancedb_filename },
+		{ C3DIR_GAMEDATA, g_government_filename },
+		{ C3DIR_GAMEDATA, g_unitdb_filename },
+		{ C3DIR_GAMEDATA, g_difficultydb_filename },
+		{ C3DIR_GAMEDATA, g_agedb_filename },
+		{ C3DIR_GAMEDATA, g_tileimprovementdb_filename },
+		{ C3DIR_GAMEDATA, g_goods_filename },
+		{ C3DIR_GAMEDATA, g_terrain_filename },
+		{ C3DIR_GAMEDATA, g_improve_filename },
+		{ C3DIR_GAMEDATA, g_pollution_filename },
+		{ C3DIR_GAMEDATA, g_global_warming_filename },
+		{ C3DIR_GAMEDATA, g_civilisation_filename },
+		{ C3DIR_GAMEDATA, g_wonder_filename },
+		{ C3DIR_GAMEDATA, g_risk_filename },
+		{ C3DIR_GAMEDATA, g_mapdb_filename },
+		{ C3DIR_GAMEDATA, g_orderdb_filename },
+		{ C3DIR_GAMEDATA, g_featdb_filename },
+		{ C3DIR_GAMEDATA, g_endgameobject_filename },
+		{ C3DIR_AIDATA, g_goal_db_filename },
+		{ C3DIR_AIDATA, g_personality_db_filename },
+		{ C3DIR_AIDATA, g_unit_buildlist_db_filename },
+		{ C3DIR_AIDATA, g_wonder_buildlist_db_filename },
+		{ C3DIR_AIDATA, g_building_buildlist_db_filename },
+		{ C3DIR_AIDATA, g_improvement_list_db_filename },
+		{ C3DIR_AIDATA, g_strategy_db_filename },
+		{ C3DIR_AIDATA, g_buildlist_sequence_db_filename },
+		{ C3DIR_AIDATA, g_diplomacy_db_filename },
+		{ C3DIR_AIDATA, g_diplomacy_proposal_filename },
+		{ C3DIR_AIDATA, g_diplomacy_threat_filename },
+		{ C3DIR_AIDATA, g_advance_list_db_filename },
+		{ C3DIR_GAMEDATA, g_city_style_db_filename },
+		{ C3DIR_GAMEDATA, g_age_city_style_db_filename },
+		{ C3DIR_GAMEDATA, g_citysize_filename },
+		{ C3DIR_GAMEDATA, g_pop_filename },
+		{ C3DIR_GAMEDATA, g_ozone_filename },
+		{ C3DIR_GAMEDATA, g_slic_filename },
+	};
+
+	std::string PathOrEmpty(const char *p) { return p ? p : ""; }
+
+	// The loading code selects citysize0.txt and permits a direct Const.txt.
+	std::string FileName(const Source &source)
+	{
+		std::string file = source.file;
+		if (source.file == g_citysize_filename)
+		{
+			const size_t dot = file.find_last_of('.');
+			file.insert(dot == std::string::npos ? file.size() : dot, "0");
+		}
+		return file;
+	}
+
+	// Ignore comments, indentation and differences between DOS and Unix lines.
+	// Keep quoted values intact. SLIC includes use the game's scenario search.
+	uint32 FileCRC(C3DIR directory, const std::string &name, bool script, unsigned &remaining)
+	{
+		MBCHAR path[_MAX_PATH];
+		if (remaining == 0 || name.empty() || name.size() >= _MAX_PATH ||
+		    !g_civPaths->FindFile(directory, name.c_str(), path, true, false))
+			return 0;
+
+		--remaining;
+		std::ifstream in(path, std::ios::binary);
+		if (!in) return 0;
+
+		std::string line, data;
+		while (std::getline(in, line))
+		{
+			if (script && line.compare(0, 8, "#include") == 0)
+			{
+				size_t first = line.find('"');
+				size_t last = line.find('"', first + 1);
+				if (first != std::string::npos && last != std::string::npos)
+				{
+					const std::string include = line.substr(first + 1, last - first - 1);
+					const uint32 child = FileCRC(C3DIR_GAMEDATA, include, true, remaining);
+					AppendCRC(data, child);
+					continue;
+				}
+			}
+
+			// Cosmetic references in otherwise gameplay-relevant records.
+			const size_t key = line.find_first_not_of(" \t");
+			if (!script && key != std::string::npos)
+			{
+				const size_t end = line.find_first_of(" \t", key);
+				const std::string field = line.substr(key, end - key);
+				if (field == "DefaultIcon" || field == "DefaultSprite" || field == "Description" ||
+				    field == "Icon" || field == "Sound" || field == "Movie" ||
+				    (field.compare(0, 5, "Sound") == 0 && line.find("SOUND_", end) != std::string::npos))
+					continue;
+			}
+
+			bool quoted = false;
+			bool space = false;
+			for (size_t i = 0; i < line.size(); ++i)
+			{
+				const char ch = line[i];
+				if (!quoted)
+				{
+					if ((!script && ch == '#') || (ch == '/' && line[i+1] == '/'))
+						break;
+					if (ch == ' ' || ch == '\t' || ch == '\r')
+					{
+						space = true;
+						continue;
+					}
+					if (space && !data.empty() && data.back() != '\n')
+						data.push_back(' ');
+				}
+				space = false;
+				data.push_back(ch);
+				if (quoted && ch == '\\' && i+1 < line.size())
+					data.push_back(line[++i]);
+				else if (ch == '"')
+					quoted = !quoted;
+			}
+			if (!data.empty() && data.back() != '\n')
+				data.push_back('\n');
+		}
+		return crc32(0, reinterpret_cast<const Bytef *>(data.data()), static_cast<uInt>(data.size()));
+	}
+
+	Snapshot cached;
+	std::string scenario, pack;
+
+	void Rebuild()
+	{
+		scenario = PathOrEmpty(g_civPaths->GetCurScenarioPath());
+		pack = PathOrEmpty(g_civPaths->GetCurScenarioPackPath());
+		cached.files.clear();
+		cached.checksums.clear();
+		for (const Source &source : sources)
+		{
+			const std::string file = FileName(source);
+			C3DIR dir = source.directory;
+			if (source.file == g_constdb_filename && c3files_getfilesize(C3DIR_DIRECT, source.file) > 0)
+				dir = C3DIR_DIRECT;
+
+			cached.files.push_back(file);
+			unsigned remaining = 128; // Bound work even for cyclic includes.
+			AppendCRC(cached.checksums, FileCRC(dir, file, source.file == g_slic_filename, remaining));
+		}
+		cached.summary = crc32(0, cached.checksums.data(), static_cast<uInt>(cached.checksums.size()));
+	}
+}
+
+const Snapshot & Current()
+{
+	if (cached.files.empty() || scenario != PathOrEmpty(g_civPaths->GetCurScenarioPath()) ||
+	    pack != PathOrEmpty(g_civPaths->GetCurScenarioPackPath()))
+		Rebuild();
+
+	return cached;
+}
 }
 
 /// Initialize databases
@@ -1260,6 +1443,7 @@ bool CivApp::InitializeAppDB(void)
 #endif
 	ProgressWindow::EndProgress( g_theProgressWindow );
 
+	LobbyData::Rebuild();
 	m_dbLoaded = true;
 
 	return true;

@@ -20033,6 +20033,7 @@
     <ClInclude Include="..\gs\world\worldutils.h" />
     <ClInclude Include="..\libs\miles\MSS.H" />
     <ClInclude Include="..\net\general\chatlist.h" />
+    <ClInclude Include="..\net\general\LobbyData.h" />
     <ClInclude Include="..\net\general\network.h" />
     <ClInclude Include="..\net\general\networkevent.h" />
     <ClInclude Include="..\net\general\net_achievement.h" />

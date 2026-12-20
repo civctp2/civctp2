@@ -94,6 +94,7 @@
 #include "spnewgamerulesscreen.h"
 #include "spnewgametribescreen.h"
 #include "spnewgamewindow.h"
+#include "LobbyData.h"
 #include "StrDB.h"                         // g_theStringDB
 #include "textradio.h"
 #include "textswitch.h"
@@ -209,6 +210,9 @@ AUI_ERRCODE AllinoneWindow::InitCommon( void )
 	m_shouldUpdateAIPlayer = false;
 	m_shouldAddAIPlayer = 0;
 	m_joinedGame = false;
+	m_sentDataCRC = false;
+	m_lastDataCRC = 0;
+	m_dataHost = dp_ID_NONE;
 
 	m_tickGame = m_tickPlayer = m_tickAIPlayer = GetTickCount();
 
@@ -1582,6 +1586,56 @@ BOOL AllinoneWindow::AssignTribe(
 	return TRUE;
 }
 
+namespace
+{
+	// A matching join only adds one uint32 to the existing tribe request.
+	// Exchange file checksums privately on mismatch, never filenames or paths.
+	void SendChecksums(dpid_t to, CustomCode code)
+	{
+		std::vector<uint8> payload = LobbyData::Current().checksums;
+		NETFunc::Message message((NETFunc::Message::Code)code, payload.data(), payload.size());
+		g_netfunc->Send(g_netfunc->GetDP(), &message, to);
+	}
+
+	void CheckSummary(NETFunc::Message *message, size_t offset)
+	{
+		if (message->GetBodySize() != offset + sizeof(uint32)) return;
+
+		uint32 remote;
+		memcpy(&remote, static_cast<const uint8 *>(message->GetBody()) + offset, sizeof(remote));
+		if (remote != LobbyData::Current().summary)
+			SendChecksums(message->GetSender(), CUSTOMCODE_HOSTCHECKSUMS);
+	}
+
+	void ShowDifferences(NETFunc::Message *message, const char *player)
+	{
+		const LobbyData::Snapshot &local = LobbyData::Current();
+		const uint8 *other = static_cast<const uint8 *>(message->GetBody());
+		const bool sameSize = message->GetBodySize() == local.checksums.size();
+		if (sameSize && !memcmp(other, local.checksums.data(), local.checksums.size()))
+			return;
+
+		const char *key = player ? "str_ldl_mp_player_data_mismatch" : "str_ldl_mp_host_data_mismatch";
+		const char *text = g_theStringDB->GetNameStr(key);
+		if (!text) text = player ? "Different game data for player" : "Your game data differs from the host's";
+		char line[256];
+		snprintf(line, sizeof(line), "%s %s", text, player ? player : "");
+		g_netfunc->PushChatMessage(line);
+		if (!sameSize) return;
+
+		for (size_t i = 0; i < local.files.size(); ++i)
+		{
+			if (memcmp(other + i*4, &local.checksums[i*4], 4))
+			{
+				const std::string &file = local.files[i];
+				size_t start = file.find_last_of("/\\");
+				snprintf(line, sizeof(line), " - %s", file.c_str() + (start == std::string::npos ? 0 : start+1));
+				g_netfunc->PushChatMessage(line);
+			}
+		}
+	}
+}
+
 void AllinoneWindow::RequestTribe( sint32 index )
 {
 	Assert( index != 1 );
@@ -1592,16 +1646,23 @@ void AllinoneWindow::RequestTribe( sint32 index )
 	Assert( !g_netfunc->IsHost() );
 	if ( g_netfunc->IsHost() ) return;
 
-	NETFunc::Message message = NETFunc::Message(
+	const uint32 crc = LobbyData::Current().summary;
+	uint32 request[] = { static_cast<uint32>(index), crc };
+	const bool sendCRC = !m_sentDataCRC || m_lastDataCRC != crc;
+	NETFunc::Message message(
 		(NETFunc::Message::Code)CUSTOMCODE_REQUESTTRIBE,
-		&index,
-		sizeof( index ) );
+		request, sendCRC ? sizeof(request) : sizeof(index));
 
 	NETFunc::STATUS err = g_netfunc->Send(
 		g_netfunc->GetDP(),
 		&message,
 		0 );
 	Assert( err == NETFunc::OK );
+	if (err == NETFunc::OK)
+	{
+		m_sentDataCRC = true;
+		m_lastDataCRC = crc;
+	}
 }
 
 BOOL AllinoneWindow::LoadGUIDs(SaveInfo *info)
@@ -1822,7 +1883,17 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 						TRUE );
 					Assert( success );
 				}
-				else if ( m->GetCode() == (NETFunc::Message::Code)CUSTOMCODE_REQUESTTRIBE )
+				else if (m->GetCode() == (NETFunc::Message::Code)CUSTOMCODE_PLAYERCHECKSUMS)
+				{
+					ns_HPlayerItem *item = GetHPlayerFromId(m->GetSender());
+					if (item)
+						ShowDifferences(m, item->GetPlayer()->GetName());
+				}
+				else if (m->GetCode() == (NETFunc::Message::Code)CUSTOMCODE_SCENARIOCRC)
+				{
+					CheckSummary(m, 0);
+				}
+				else if ( m->GetCode() == (NETFunc::Message::Code)CUSTOMCODE_REQUESTTRIBE && m->GetBodySize() >= sizeof(sint32) )
 				{
 					ns_HPlayerItem *hplayer = GetHPlayerFromId( m->GetSender() );
 					Assert( hplayer != NULL );
@@ -1830,7 +1901,9 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 					{
 						uint16 key = *(uint16 *)hplayer->GetPlayer()->GetKey()->m_buf;
 
-						sint32 index = *(sint32 *)m->GetBody();
+						sint32 index;
+						memcpy(&index, m->GetBody(), sizeof(index));
+						CheckSummary(m, sizeof(index));
 
 						if ( index == 0 )
 						{
@@ -2177,7 +2250,15 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 					break;
 				}
 
-				if ( m->GetCode() ==
+				if (m->GetCode() == (NETFunc::Message::Code)CUSTOMCODE_HOSTCHECKSUMS)
+				{
+					if (m->GetSender() == m_dataHost && m_sentDataCRC)
+					{
+						ShowDifferences(m, NULL);
+						SendChecksums(m->GetSender(), CUSTOMCODE_PLAYERCHECKSUMS);
+					}
+				}
+				else if ( m->GetCode() ==
 					 (NETFunc::Message::Code)CUSTOMCODE_REQUESTDENIED )
 				{
 					g_netfunc->PushChatMessage(m_messageRequestDenied->GetString());
@@ -2242,6 +2323,18 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 							g_scenarioName[0] = 0;
 						}
 
+						// Scenario metadata can arrive after the initial tribe request.
+						if (m_sentDataCRC && !dontHaveScenario)
+						{
+							uint32 crc = LobbyData::Current().summary;
+							if (crc != m_lastDataCRC)
+							{
+								NETFunc::Message update((NETFunc::Message::Code)CUSTOMCODE_SCENARIOCRC, &crc, sizeof(crc));
+								if (g_netfunc->Send(g_netfunc->GetDP(), &update, 0) == NETFunc::OK)
+									m_lastDataCRC = crc;
+							}
+						}
+
 						dpSetPlayerData(
 										g_netfunc->GetDP(),
 										g_netfunc->GetPlayer()->GetId(),
@@ -2260,6 +2353,7 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 					m_joinedGame = joinedgame = true;
 
 					gotpacket = false;
+					m_sentDataCRC = false;
 				}
 				else if ( m->GetCode() == NETFunc::Message::ENTERLOBBY )
 				{
@@ -2290,6 +2384,7 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 					((aui_TextField *)(FindControl(CONTROL_GAMENAMETEXTFIELD)))->
 						SetFieldText(g_gamesetup.GetName());
 				} else if(m->GetCode() == NETFunc::Message::GAMEPACKET) {
+					m_dataHost = m->GetSender();
 					UpdateDisplay();
 					if ( !gotpacket )
 					{

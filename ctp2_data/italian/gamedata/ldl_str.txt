@@ -95,6 +95,8 @@ str_ldl_No_item_selected_in_list		"Nessun oggetto selezionato sulla lista!"
 str_ldl_Foreign_Attitude			"Atteggiamento degli imperi"
 str_ldl_Local					"Locale"
 str_ldl_mp_dbase_out_of_synch			"Il database non è sincronizzato. Torna all'atrio" # Needs update
+str_ldl_mp_player_data_mismatch		"Dati di gioco diversi per il giocatore"
+str_ldl_mp_host_data_mismatch		"I tuoi dati di gioco sono diversi da quelli dell'host."
 
 ##This is the latest batch from Add_str.txt 02-26-99##
 

@@ -83,6 +83,9 @@ public:
 	tech_WLList<nf_AIPlayer *> *m_aiplayerList;
 
 	bool m_receivedGuids;
+	bool m_sentDataCRC;
+	uint32 m_lastDataCRC;
+	dpid_t m_dataHost;
 	CivGuid m_civGuids[k_MAX_PLAYERS];
 
 

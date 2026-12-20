@@ -3466,6 +3466,9 @@
     <ClInclude Include="..\net\general\chatlist.h">
       <Filter>net\general</Filter>
     </ClInclude>
+    <ClInclude Include="..\net\general\LobbyData.h">
+      <Filter>net\general</Filter>
+    </ClInclude>
     <ClInclude Include="..\net\general\net_achievement.h">
       <Filter>net\general</Filter>
     </ClInclude>

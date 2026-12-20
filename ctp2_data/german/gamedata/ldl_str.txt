@@ -95,6 +95,8 @@ str_ldl_No_item_selected_in_list		"Kein Objekt in der Liste gewählt!"
 str_ldl_Foreign_Attitude			"Gesinnung"
 str_ldl_Local					"Lokal"
 str_ldl_mp_dbase_out_of_synch			"Datenbanken oder Slic-Code sind nicht synchron. Kehre zur Lobby zurück."
+str_ldl_mp_player_data_mismatch		"Abweichende Spieldaten bei Spieler"
+str_ldl_mp_host_data_mismatch		"Deine Spieldaten weichen von denen des Hosts ab."
 
 ##This is the latest batch from Add_str.txt 02-26-99##
 

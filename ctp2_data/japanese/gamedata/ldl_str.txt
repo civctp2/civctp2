@@ -101,6 +101,8 @@ str_ldl_Foreign_Attitude	"排外主義"
 str_ldl_Local	"ローカル"
 str_ldl_Neutral	"中立"
 str_ldl_mp_dbase_out_of_synch	"データベースの同期が取られていません｡ロビーに戻ってください｡" # Needs update
+str_ldl_mp_player_data_mismatch		"ゲームデータが異なるプレイヤー"
+str_ldl_mp_host_data_mismatch		"ゲームデータがホストと異なります。"
 
 ##Add_str.txtの最新バッチです｡99/02/26##
 

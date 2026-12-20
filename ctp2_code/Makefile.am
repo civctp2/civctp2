@@ -110,6 +110,7 @@ ctp_ctp2_SOURCES = \
 	ctp/display.cpp \
 	ctp/cifm.cpp \
 	gfx/layers/citylayer.cpp \
+	net/general/LobbyData.h \
 	net/general/net_achievement.cpp \
 	net/general/net_action.cpp \
 	net/general/net_agreement.cpp \
