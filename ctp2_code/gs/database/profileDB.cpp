@@ -440,7 +440,7 @@ ProfileDB::ProfileDB()
 	Var("FairStarts"                 , PV_BOOL  , &m_fairStarts                 , NULL);
 	Var("MapFullResolution"          , PV_BOOL  , &m_mapFullResolution          , NULL);
 	Var("MouseScrollIntervalMs"      , PV_NUM   , &m_mouseScrollIntervalMs      , NULL, false);
-	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL, false);
+	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL);
 	Var("RecordReplay"               , PV_BOOL  , &m_recordReplay               , NULL);
 
 	Var("AutoSwitchTabs"             , PV_BOOL  , &m_autoSwitchTabs             , NULL);
