@@ -215,7 +215,7 @@ ProfileDB::ProfileDB()
     m_mapFullResolution                 (FALSE),
     m_mouseScrollIntervalMs             (k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS),
     m_keyboardScrollSteps              (k_DEFAULT_KEYBOARD_SCROLL_STEPS),
-    m_recordReplay                      (TRUE),
+    m_recordReplay                      (FALSE),
     m_autoRenameCities                  (FALSE),
     m_autoOpenCityWindow                (TRUE),
     m_endTurnSound                      (TRUE),
