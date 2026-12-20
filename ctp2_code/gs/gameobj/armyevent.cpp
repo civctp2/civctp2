@@ -222,6 +222,15 @@ STDEHANDLER(ArmySleepOrderEvent)
 	return GEV_HD_Continue;
 }
 
+STDEHANDLER(ArmyAutoExploreOrderEvent)
+{
+	Army a;
+	if(!args->GetArmy(0, a)) return GEV_HD_Continue;
+
+	a->AddOrders(UNIT_ORDER_AUTO_EXPLORE);
+	return GEV_HD_Continue;
+}
+
 STDEHANDLER(ArmyMoveUnloadOrderEvent)
 {
 	Army a;
@@ -1687,6 +1696,7 @@ void armyevent_Initialize()
 
 	g_gevManager->AddCallback(GEV_UnloadOrder, GEV_PRI_Primary, &s_ArmyUnloadOrderEvent);
 	g_gevManager->AddCallback(GEV_SleepOrder, GEV_PRI_Primary, &s_ArmySleepOrderEvent);
+	g_gevManager->AddCallback(GEV_AutoExploreOrder, GEV_PRI_Primary, &s_ArmyAutoExploreOrderEvent);
 	g_gevManager->AddCallback(GEV_MoveUnloadOrder, GEV_PRI_Primary, &s_ArmyMoveUnloadOrderEvent);
 	g_gevManager->AddCallback(GEV_EntrenchOrder, GEV_PRI_Primary, &s_ArmyEntrenchOrderEvent);
 	g_gevManager->AddCallback(GEV_DetrenchOrder, GEV_PRI_Primary, &s_ArmyDetrenchOrderEvent);
