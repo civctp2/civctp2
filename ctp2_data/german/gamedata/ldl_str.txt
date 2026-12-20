@@ -2083,6 +2083,7 @@ str_ldl_HOTSEAT					"Hotseat-Spiel"
 str_ldl_EMAIL					"E-Mail-Spiel"
 
 str_tbl_ldl_Toggle_Trade_Routes			"Handelswege ein/aus"
+str_tbl_ldl_Toggle_Tile_Yields                  "Felderträge anzeigen/ausblenden"
 str_tbl_ldl_Execute_Eyepoint			"Fokus"
 
 str_ldl_Segment					"Abschnitt"
@@ -3093,6 +3094,8 @@ str_profile_WheelZoom                           "Mausrad zoomt Karte"
 str_profile_RightClickMove                      "Rechtsklick bewegt ausgewählte Armee"
 str_profile_ContinentsMap                       "Erzeuge Karte mit Kontinenten"                  # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields                      "Felderträge auf der Karte anzeigen"
+str_profile_SpreadStarts                        "Keine fremde Zivilisation direkt neben Eurer starten"
+str_profile_FairStarts                          "Faire Startbedingungen"
 str_profile_MapFullResolution                   "Karte in voller Bildschirmauflösung zeichnen"  # Under an interface enlarged by a smaller game resolution
 str_profile_RecordReplay					"Karten-Zeitraffer aufzeichnen"
 str_ldl_REPLAY_TITLE					"KARTEN-ZEITRAFFER"

@@ -2083,6 +2083,7 @@ str_ldl_HOTSEAT					"Partie hotseat"
 str_ldl_EMAIL					"Partie e-mail"
 
 str_tbl_ldl_Toggle_Trade_Routes			"Voir routes comm."
+str_tbl_ldl_Toggle_Tile_Yields                  "Afficher/Masquer le rendement des cases"
 str_tbl_ldl_Execute_Eyepoint			"Zoom"
 
 str_ldl_Segment					"Segment"
@@ -3093,6 +3094,8 @@ str_profile_WheelZoom                           "Molette souris zoome la carte"
 str_profile_RightClickMove                      "Clic droit déplace l'armée sélectionnée"
 str_profile_ContinentsMap                      "Génère une carte à continents"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields                     "Afficher le rendement des cases sur la carte"
+str_profile_SpreadStarts                        "Ne pas démarrer une civilisation juste à côté de la vôtre"
+str_profile_FairStarts                          "Départs équitables"
 str_profile_MapFullResolution                   "Afficher la carte en pleine résolution d'écran"  # Under an interface enlarged by a smaller game resolution
 str_profile_RecordReplay					"Enregistrer le time-lapse de la carte"
 str_ldl_REPLAY_TITLE					"TIME-LAPSE DE LA CARTE"

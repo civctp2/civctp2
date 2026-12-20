@@ -2083,6 +2083,7 @@ str_ldl_HOTSEAT					"Partita a rotazione"
 str_ldl_EMAIL					"Partita via email"
 
 str_tbl_ldl_Toggle_Trade_Routes			"Mostra rotte commerciali"
+str_tbl_ldl_Toggle_Tile_Yields                  "Mostra/Nascondi la produzione delle caselle"
 str_tbl_ldl_Execute_Eyepoint			"Punto di vista"
 
 str_ldl_Segment					"Segmento"
@@ -3093,6 +3094,8 @@ str_profile_WheelZoom                           "Rotella mouse zooma la mappa"
 str_profile_RightClickMove                      "Clic destro muove l'armata selezionata"
 str_profile_ContinentsMap                      "Genera una mappa con continenti"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields                     "Mostra la produzione delle caselle sulla mappa"
+str_profile_SpreadStarts                        "Non iniziare una civiltà proprio accanto alla tua"
+str_profile_FairStarts                          "Partenze eque"
 str_profile_MapFullResolution                   "Disegna mappa a piena risoluzione schermo"  # Under an interface enlarged by a smaller game resolution
 str_profile_RecordReplay					"Registra il time-lapse della mappa"
 str_ldl_REPLAY_TITLE					"TIME-LAPSE DELLA MAPPA"

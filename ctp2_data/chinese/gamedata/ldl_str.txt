@@ -2083,6 +2083,7 @@ str_ldl_HOTSEAT 			"轮玩游戏"
 str_ldl_EMAIL 				"Email游戏 "
 
 str_tbl_ldl_Toggle_Trade_Routes 	"显示/隐藏贸易路线"
+str_tbl_ldl_Toggle_Tile_Yields 			"显示/隐藏地块产出"
 str_tbl_ldl_Execute_Eyepoint 		"出射点"
 
 str_ldl_Segment 			"片段"
@@ -3093,6 +3094,8 @@ str_profile_WheelZoom 			"鼠标滚轮缩放地图"
 str_profile_RightClickMove 			"右键移动已选中的军队"
 str_profile_ContinentsMap 			"生成含有大陆的地图"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields 			"在地图上显示地块产出"
+str_profile_SpreadStarts 			"不要让文明紧挨着你的文明开局"
+str_profile_FairStarts 			"公平的开局"
 str_profile_MapFullResolution 			"以全屏分辨率绘制地图"  # Under an interface enlarged by a smaller game resolution
 str_profile_RecordReplay					"记录地图延时摄影"
 str_ldl_REPLAY_TITLE					"地图延时摄影"
