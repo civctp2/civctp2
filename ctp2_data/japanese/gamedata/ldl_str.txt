@@ -3343,6 +3343,7 @@ str_profile_CityCaptureOptions                  "City Capture Options"          
 str_profile_DebugCityAstar                      "Debug road build path"
 str_profile_NewCombat                           "New Combat"
 str_profile_WindowedMode                        "Window Mode"
+str_profile_PlayIntroMovie                      "オープニングムービーを再生"
 
 ### Great Libary Strings ###
 
