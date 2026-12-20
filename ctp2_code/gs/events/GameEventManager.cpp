@@ -938,10 +938,10 @@ void GameEventManager::NotifyResync()
 	m_endTurnRequested = false;
 }
 
-void GameEventManager::EndTurnRequest()
+void GameEventManager::EndTurnRequest(bool skipArmyOrders)
 {
 	const PLAYER_INDEX currentPlayer = g_selected_item->GetCurPlayer();
-	if (currentPlayer == g_selected_item->GetVisiblePlayer())
+	if (!skipArmyOrders && currentPlayer == g_selected_item->GetVisiblePlayer())
 	{
 		Player *player = g_player[currentPlayer];
 		if (m_lastTurnPlayer != currentPlayer || m_lastTurnProcessed != player->m_current_round)
@@ -984,7 +984,8 @@ void GameEventManager::RemoveHead()
 			if (player && (!g_network.IsActive() || g_network.IsLocalPlayer(g_selected_item->GetCurPlayer())))
 			{
 				m_endTurnRequested = false;
-				EndTurnRequest();
+				// The initial request already scheduled or deliberately skipped army orders.
+				EndTurnRequest(true);
 			}
 		}
 	}

@@ -167,7 +167,8 @@ static FUNC_TABLE func2key[] = {
 	{ 0, KEY_FUNCTION_CONTROL_BUILD, "CONTROL_BUILD"},
 	{ 0, KEY_FUNCTION_CONTROL_NEXT, "CONTROL_NEXT"},
 	{ 0, KEY_FUNCTION_CONTROL_PREV, "CONTROL_PREV"},
-	{ 0, KEY_FUNCTION_AUTO_EXPLORE, "AUTO_EXPLORE"}
+	{ 0, KEY_FUNCTION_AUTO_EXPLORE, "AUTO_EXPLORE"},
+	{ 0, KEY_FUNCTION_FORCE_END_TURN, "FORCE_END_TURN"}
 };
 
 namespace Shortcut
@@ -330,6 +331,10 @@ KEYMAP::KEYMAP(BOOL useDefault)
         remap_key(KEY_FUNCTION_AUTO_EXPLORE, 'i');
     if (!get_keycode(KEY_FUNCTION_TOGGLE_SPACE) && get_function('v') == KEY_FUNCTION_NOOP)
         remap_key(KEY_FUNCTION_TOGGLE_SPACE, 'v');
+
+    const uint32 code = Shortcut::Parse("Ctrl+Enter");
+    if (!get_keycode(KEY_FUNCTION_FORCE_END_TURN) && get_function(code) == KEY_FUNCTION_NOOP)
+        remap_key(KEY_FUNCTION_FORCE_END_TURN, code);
 }
 
 void KEYMAP::load(FILE *file, bool onlyUnbound)

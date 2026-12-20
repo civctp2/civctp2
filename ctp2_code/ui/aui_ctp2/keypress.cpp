@@ -930,7 +930,11 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 #endif
 
+	case KEY_FUNCTION_FORCE_END_TURN:
 	case KEY_FUNCTION_NEXT_ROUND:
+		if (kf == KEY_FUNCTION_FORCE_END_TURN && (!isMyTurn || g_modalMessage || g_utilityTextMessage))
+			break;
+
 		if(g_modalMessage)
 		{
 			Message *msg = g_modalMessage->GetMessage();
@@ -955,7 +959,7 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			{
 				DPRINTF(k_DBG_GAMESTATE, ("Keypress end turn, %d\n", g_selected_item->GetCurPlayer()));
 				g_selected_item->RegisterManualEndTurn();
-				g_gevManager->EndTurnRequest();
+				g_gevManager->EndTurnRequest(kf == KEY_FUNCTION_FORCE_END_TURN);
 			}
 			else
 			{
@@ -1692,6 +1696,7 @@ bool keypress_IsGameFunction(KEY_FUNCTION kf)
 		case KEY_FUNCTION_EXPEL:
 		case KEY_FUNCTION_SLEEP:
 		case KEY_FUNCTION_END_UNIT_TURN:
+		case KEY_FUNCTION_FORCE_END_TURN:
 		case KEY_FUNCTION_NEXT_ROUND:
 		case KEY_FUNCTION_ENDTURN:
 		case KEY_FUNCTION_PARADROP:
