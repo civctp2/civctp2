@@ -698,11 +698,15 @@ void ui_HandleMouseWheel(sint16 delta)
 		return;
 
 #if defined(__AUI_USE_SDL__)
-	const bool horizontal = (SDL_GetModState() & KMOD_SHIFT) != 0;
+	const Uint16 modifiers = SDL_GetModState();
+	const bool horizontal = (modifiers & KMOD_SHIFT) != 0;
+	const bool ctrl = (modifiers & KMOD_CTRL) != 0;
 #else
 	const bool horizontal = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+	const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
 #endif
-	if (!horizontal && g_theProfileDB->IsWheelZoom())
+	const bool wheelZoom = g_theProfileDB->IsWheelZoom() != FALSE;
+	if (!horizontal && wheelZoom != ctrl)
 	{
 		// Zoom main map, keeping the tile under the mouse in place
 		if (!g_civApp->IsGameLoaded() || !g_tiledMap)
@@ -724,8 +728,8 @@ void ui_HandleMouseWheel(sint16 delta)
 	}
 	else
 	{
-		// Finish any pending zoom correction before moving the map horizontally.
-		if (horizontal) ui_FlushPendingZoomRedraw();
+		// Finish any pending zoom correction before scrolling with a changed modifier.
+		ui_FlushPendingZoomRedraw();
 		// Two staggered rows make one tile height. Scroll two tiles vertically.
 		const sint32 step = scroll * g_theProfileDB->GetMapWheelScrollSteps();
 		bool isMapScrolled =
