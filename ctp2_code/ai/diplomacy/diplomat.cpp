@@ -195,6 +195,9 @@ sint32 ProposalAutoExpiryTurn
 	}
 }
 
+// (receiver, sender) -> reason noted by a proposal response handler
+std::map<std::pair<PLAYER_INDEX, PLAYER_INDEX>, StringId> s_rejectReasons;
+
 } // namespace
 
 AiState Diplomat::s_badAiState;
@@ -264,6 +267,11 @@ void Diplomat::CleanupAll()
 
 	s_theDiplomats.clear();
 	DiplomatVector().swap(s_theDiplomats);
+
+	// Keyed only by player index, so a stale entry from a previous game in
+	// the same process would otherwise show a wrong rejection reason for
+	// whichever new player ends up at that index.
+	s_rejectReasons.clear();
 }
 
 void Diplomat::InitializeAll()
@@ -3615,12 +3623,6 @@ void Diplomat::ExecuteNewProposal( const PLAYER_INDEX & receiver )
 	                       GEA_Player, m_playerId,
 	                       GEA_Player, receiver,
 	                       GEA_End);
-}
-
-namespace
-{
-	// (receiver, sender) -> reason noted by a proposal response handler
-	std::map<std::pair<PLAYER_INDEX, PLAYER_INDEX>, StringId> s_rejectReasons;
 }
 
 void Diplomat::NoteRejectReason(const PLAYER_INDEX sender, const MBCHAR * reasonName)

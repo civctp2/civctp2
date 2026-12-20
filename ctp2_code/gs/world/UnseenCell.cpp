@@ -602,7 +602,7 @@ sint32 UnseenCell::GetFoodFromTerrain(bool withGood) const
 sint32 UnseenCell::GetFoodProduced(sint32 viewer) const
 {
 	sint32 good = 0;
-	bool const hasGood = g_theWorld->GetGood(m_point, good) && terrainutil_CanPlayerSeeGood(good, viewer);
+	bool const hasGood = GetGood(good) && terrainutil_CanPlayerSeeGood(good, viewer);
 	sint32 food = GetFoodFromTerrain(hasGood);
 
 	PointerList<UnseenImprovementInfo>::Walker walker =
@@ -691,7 +691,7 @@ sint32 UnseenCell::GetShieldsFromTerrain(bool withGood) const
 sint32 UnseenCell::GetShieldsProduced(sint32 viewer) const
 {
 	sint32 good = 0;
-	bool const hasGood = g_theWorld->GetGood(m_point, good) && terrainutil_CanPlayerSeeGood(good, viewer);
+	bool const hasGood = GetGood(good) && terrainutil_CanPlayerSeeGood(good, viewer);
 	sint32 shield = GetShieldsFromTerrain(hasGood);
 
 	PointerList<UnseenImprovementInfo>::Walker walker =
@@ -779,7 +779,7 @@ sint32 UnseenCell::GetGoldFromTerrain(bool withGood) const
 sint32 UnseenCell::GetGoldProduced(sint32 viewer) const
 {
 	sint32 good = 0;
-	bool const hasGood = g_theWorld->GetGood(m_point, good) && terrainutil_CanPlayerSeeGood(good, viewer);
+	bool const hasGood = GetGood(good) && terrainutil_CanPlayerSeeGood(good, viewer);
 	sint32 gold = GetGoldFromTerrain(hasGood);
 
 	PointerList<UnseenImprovementInfo>::Walker walker =
