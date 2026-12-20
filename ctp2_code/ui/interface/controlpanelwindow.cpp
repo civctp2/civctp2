@@ -1427,10 +1427,15 @@ void ControlPanelWindow::BuildStatsMenu()
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_OPEN_INFO_SCREEN)),(void *)CP_MENU_ITEM_2);
 	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_tbl_ldl_Open_Wonders"),
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_TIMELINE)),(void *)CP_MENU_ITEM_3);
-	m_mainMenuBar->AddMenuItem(menu, (g_theStringDB->GetNameStr("str_ldl_Graphs") ? g_theStringDB->GetNameStr("str_ldl_Graphs") : "Graphs"),
-		"",(void *)CP_MENU_ITEM_4);
-	m_mainMenuBar->AddMenuItem(menu, (g_theStringDB->GetNameStr("str_ldl_Timelapse") ? g_theStringDB->GetNameStr("str_ldl_Timelapse") : "Map Timelapse"),
-		"",(void *)CP_MENU_ITEM_5);
+
+	// Not mature yet - only offer them when there is a replay to show.
+	if (g_theProfileDB->IsRecordReplay())
+	{
+		m_mainMenuBar->AddMenuItem(menu, (g_theStringDB->GetNameStr("str_ldl_Graphs") ? g_theStringDB->GetNameStr("str_ldl_Graphs") : "Graphs"),
+			"",(void *)CP_MENU_ITEM_4);
+		m_mainMenuBar->AddMenuItem(menu, (g_theStringDB->GetNameStr("str_ldl_Timelapse") ? g_theStringDB->GetNameStr("str_ldl_Timelapse") : "Map Timelapse"),
+			"",(void *)CP_MENU_ITEM_5);
+	}
 }
 
 void ControlPanelWindow::BuildOptionsMenu()

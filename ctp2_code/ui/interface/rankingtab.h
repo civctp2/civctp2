@@ -57,6 +57,8 @@ public:
 
 	void LoadData();
 
+	void ApplyReplayButtonVisibility();
+
 private:
 
 	static RankingTab * s_current_ranking_tab;
@@ -111,6 +113,9 @@ private:
 		uint32 action, uint32 data, Cookie cookie);
 
 	static void LargeGraphButtonActionCallback(aui_Control *control,
+		uint32 action, uint32 data, Cookie cookie);
+
+	static void TabActivatedCallback(aui_Control *control,
 		uint32 action, uint32 data, Cookie cookie);
 
 };
