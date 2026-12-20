@@ -263,8 +263,10 @@ void helptile_displayData(const MapPoint & pos)
 	}
 
 	char name[256];
-	strcpy(name, (tileVisible ? g_theWorld->GetTerrainName(pos)
-			: g_theStringDB->GetNameStr(g_theTerrainDB->Get(ucell.m_unseenCell->GetTerrainType())->GetName())));
+	sint32 const rawTerrainType = tileVisible ? tile->GetTerrainType()
+			: ucell.m_unseenCell->GetTerrainType();
+	sint32 const shownTerrainType = TileInfo::DisplayTerrainType(rawTerrainType);
+	strcpy(name, g_theStringDB->GetNameStr(g_theTerrainDB->Get(shownTerrainType)->GetName()));
 	sint32 const viewer    = TileInfo::GoodViewer();   // a good it can't see yet adds nothing
 	sint32 foodProduced    = tileVisible ? tile->GetFoodProduced(viewer)    : ucell.m_unseenCell->GetFoodProduced(viewer);
 	sint32 shieldsProduced = tileVisible ? tile->GetShieldsProduced(viewer) : ucell.m_unseenCell->GetShieldsProduced(viewer);
