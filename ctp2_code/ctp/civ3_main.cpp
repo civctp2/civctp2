@@ -122,6 +122,7 @@
 #include "initialplaywindow.h"
 #include <iomanip>                      // std::setfill, std::setw
 #include "keypress.h"
+#include "keymap.h"
 #include "MainControlPanel.h"
 #include "messagewin.h"
 #include "network.h"
@@ -272,6 +273,44 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 Network g_network;
 
 BOOL g_letUIProcess = FALSE;
+
+static bool HandleShortcut(uint32 scan, uint32 modifiers, bool repeat)
+{
+	const uint32 code = ui_GetShortcut(scan, modifiers);
+	if (!code) return false;
+	if (!repeat) ui_HandleKeypress(code, 0);
+	return true;
+}
+
+#if defined(__AUI_USE_SDL__)
+static uint32 ShortcutModifiers(Uint16 mod)
+{
+	if (mod & (KMOD_RALT | KMOD_MODE | KMOD_GUI)) return 0;
+	return ((mod & KMOD_CTRL)  ? Shortcut::Ctrl  : 0)
+	     | ((mod & KMOD_SHIFT) ? Shortcut::Shift : 0)
+	     | ((mod & KMOD_LALT)  ? Shortcut::Alt   : 0);
+}
+#elif defined(__AUI_USE_DIRECTX__)
+static uint32 ShortcutModifiers()
+{
+	if (GetKeyState(VK_RMENU) < 0 || GetKeyState(VK_LWIN) < 0 || GetKeyState(VK_RWIN) < 0)
+		return 0;
+	return (GetKeyState(VK_CONTROL) < 0 ? Shortcut::Ctrl  : 0)
+	     | (GetKeyState(VK_SHIFT)   < 0 ? Shortcut::Shift : 0)
+	     | (GetKeyState(VK_LMENU)   < 0 ? Shortcut::Alt   : 0);
+}
+
+static bool HandleShortcutMessage(const MSG &msg)
+{
+	if (msg.hwnd != gHwnd || (msg.message != WM_KEYDOWN && msg.message != WM_SYSKEYDOWN))
+		return false;
+
+	// DirectInput uses the high bit for extended keys (e.g. End vs NumPad1).
+	const uint32 scan = ((msg.lParam >> 16) & 0x7f) | ((msg.lParam >> 17) & 0x80);
+	return HandleShortcut(scan, ShortcutModifiers(), (msg.lParam & (1L << 30)) != 0);
+}
+#endif
+
 BOOL g_useDDBlit = TRUE;
 BOOL g_powerPointsMode = FALSE;
 
@@ -553,15 +592,18 @@ static bool ui_IsMouseOverMap(sint32 x, sint32 y)
 static bool ui_GetKeyboardScrollDelta(sint32 &deltaX, sint32 &deltaY)
 {
 	const Uint8 *keys = SDL_GetKeyboardState(NULL);
-	bool wasd = g_theProfileDB->IsWASDScroll()
-	         && !(SDL_GetModState() & (KMOD_SHIFT | KMOD_CTRL | KMOD_ALT | KMOD_GUI));
+	const Uint16 mod = SDL_GetModState();
+	const bool wasd = g_theProfileDB->IsWASDScroll()
+	               && !(mod & (KMOD_SHIFT | KMOD_CTRL | KMOD_ALT | KMOD_GUI));
+	const auto held = [keys, mod](SDL_Keycode key) {
+		const SDL_Scancode scan = SDL_GetScancodeFromKey(key);
+		return keys[scan] && !ui_GetShortcut(scan, ShortcutModifiers(mod));
+	};
 
-#define HELD(key) (keys[SDL_GetScancodeFromKey(key)] != 0)
-	bool up    = HELD(SDLK_UP)    || (wasd && HELD(SDLK_w));
-	bool down  = HELD(SDLK_DOWN)  || (wasd && HELD(SDLK_s));
-	bool left  = HELD(SDLK_LEFT)  || (wasd && HELD(SDLK_a));
-	bool right = HELD(SDLK_RIGHT) || (wasd && HELD(SDLK_d));
-#undef HELD
+	bool up    = held(SDLK_UP)    || (wasd && held(SDLK_w));
+	bool down  = held(SDLK_DOWN)  || (wasd && held(SDLK_s));
+	bool left  = held(SDLK_LEFT)  || (wasd && held(SDLK_a));
+	bool right = held(SDLK_RIGHT) || (wasd && held(SDLK_d));
 
 	deltaX = (right ? 1 : 0) - (left ? 1 : 0);
 	deltaY = (down  ? 1 : 0) - (up   ? 1 : 0);
@@ -830,6 +872,7 @@ bool ui_CheckForScroll(void)
 		scrolled = true;
 #else
 	if (g_civApp->IsKeyboardScrolling() &&
+	    !ui_GetShortcut(g_civApp->GetKeyboardScrollingKey(), ShortcutModifiers()) &&
 		(!g_c3ui->TopWindow() || !g_c3ui->TopWindow()->GetFocusControl()))
 	{
 		switch(g_civApp->GetKeyboardScrollingKey())
@@ -2203,7 +2246,7 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 			{
 				gDone = TRUE;
 			}
-			else
+			else if (!HandleShortcutMessage(msg))
 			{
 				TranslateMessage(&msg);
 				DispatchMessage(&msg);
@@ -2273,18 +2316,23 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 	// Merge into WndProc with keycode converter and
 	// unchanged ui_HandleKeypress(wParam, lParam)
 
-	static bool swallowNextChar = false;
+	static bool shortcutHandled = false;
 	static char pendingKpDigit = '\0';
 
 	switch(event->type)
 	{
 	case SDL_KEYDOWN:
 		{
-			// TODO: Determine what the 'swallowNextChar' variable
-			// is for, and, if necessary, implement appropriate
-			// code in the SDL sections to perform the same function.
 			SDL_Keycode key = event->key.keysym.sym;
 			Uint16 mod = event->key.keysym.mod;
+			shortcutHandled = HandleShortcut(event->key.keysym.scancode, ShortcutModifiers(mod),
+			                                 event->key.repeat != 0);
+			if (shortcutHandled)
+			{
+				pendingKpDigit = 0;
+				break;
+			}
+
 			char kpDigit = '\0';
 			WPARAM wp = '\0';
 			switch (key) {
@@ -2399,9 +2447,9 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 				break;
 			} // end of switch (key)
 			pendingKpDigit = kpDigit;
-			// SDL may emit both KEYDOWN and TEXTINPUT. Let active text entry use
-			// its existing route so one physical digit cannot be dispatched twice.
-			if (SDL_IsTextInputActive() && wp >= '0' && wp <= '9') {
+			// Leave digits to TEXTINPUT when active. An unbound Ctrl+digit
+			// must not move a unit or select a numbered response.
+			if (wp >= '0' && wp <= '9' && (SDL_IsTextInputActive() || (mod & KMOD_CTRL))) {
 				wp = '\0';
 			}
 			if (wp != '\0') {
@@ -2434,8 +2482,13 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 		}
 
 		break;
+	case SDL_KEYUP:
+		shortcutHandled = false;
+		break;
 	case SDL_TEXTINPUT:
 	{
+		// A handled shortcut must not also type a character or trigger zoom.
+		if (shortcutHandled) break;
 		// Ignore the text event that duplicates a keypad digit handled above.
 		if (pendingKpDigit != '\0'
 		    && event->text.text[0] == pendingKpDigit

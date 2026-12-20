@@ -563,9 +563,7 @@ sint32 km_screen_remapKey( WPARAM wParam, LPARAM lParam )
 	if ( !item ) return 0;
 
 	KEY_FUNCTION keyFunc = KEY_FUNCTION(item->GetKey());
-	uint32 keycode = item->GetKeycode();
-
-	theKeyMap->remap_key( keyFunc, static_cast<uint32>(wParam), keycode );
+	theKeyMap->remap_key(keyFunc, static_cast<uint32>(wParam));
 	item->UpdateKey( theKeyMap->get_keycode(keyFunc) );
 
 
@@ -640,6 +638,13 @@ const MBCHAR * km_GetKeyName(uint32 code)
 {
 	static MBCHAR str[_MAX_PATH];
 	const char *ctrl = g_theStringDB->GetNameStr("str_control_key");
+
+	if (Shortcut::IsShortcut(code))
+	{
+		static std::string name;
+		name = Shortcut::Name(code, ctrl ? ctrl : "Ctrl");
+		return name.c_str();
+	}
 
 	switch(code) {
 		case '\t' + 128: strcpy(str, g_theStringDB->GetNameStr("KEY_NAME_TAB")); break;

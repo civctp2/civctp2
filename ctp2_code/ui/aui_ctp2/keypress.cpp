@@ -47,6 +47,7 @@
 #include "aui.h"
 #include "c3ui.h"
 #include "aui_window.h"
+#include "aui_textfield.h"
 #include "radarwindow.h"
 #include "statuswindow.h"
 #include "primitives.h"
@@ -271,6 +272,25 @@ sint32 g_keypress_stop_player;
 
 BOOL	commandMode = FALSE;
 
+uint32 ui_GetShortcut(uint32 scan, uint32 modifiers)
+{
+	if (!modifiers || !theKeyMap) return 0;
+
+	const uint32 code = Shortcut::FromScan(scan, modifiers);
+	if (g_isKMScreen) return code;
+
+	// Unbound Shift+= still produces '+' for zoom. An explicit binding
+	// consumes the keystroke so zoom does not fire as a second action.
+	if (!code || theKeyMap->get_function(code) == KEY_FUNCTION_NOOP) return 0;
+
+	// Leave editing shortcuts and text composition to the focused control.
+	if (commandMode || (g_chatBox && g_chatBox->IsActive())
+	    || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus()))
+		return 0;
+
+	return code;
+}
+
 sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 {
 	WORLD_DIRECTION d;
@@ -428,7 +448,8 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 
 	if (!theKeyMap) return 0;
 
-	if (g_slicEngine && g_slicEngine->RunKeyboardTrigger(static_cast<char>(wParam)))
+	if (!Shortcut::IsShortcut(static_cast<uint32>(wParam)) && g_slicEngine
+	    && g_slicEngine->RunKeyboardTrigger(static_cast<char>(wParam)))
 	{
 		return 0;
 	}
