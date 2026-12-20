@@ -1115,7 +1115,7 @@ ORDER_AUTO_EXPLORE {
   Range 0
 
   CPIcon "upsi26.tga"
-  ButtonLocation 7
+  ButtonLocation 10
   DefaultIcon ICON_ORDER_MOVE
   Cursor 28
   InvalidCursor 29
