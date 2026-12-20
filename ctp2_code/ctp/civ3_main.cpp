@@ -2524,6 +2524,10 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 		{
 			ui_HandleMouseWheel((sint16)-1);
 		}
+		else if (event->wheel.x && g_ui)
+		{
+			g_ui->HandleMouseWheel(event->wheel.x, true);
+		}
 		break;
 	}
 	case SDL_QUIT:
@@ -2650,6 +2654,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 			}
 		}
 		break;
+#ifdef WM_MOUSEHWHEEL
+	case WM_MOUSEHWHEEL:
+		if (g_ui) g_ui->HandleMouseWheel(static_cast<sint16>(HIWORD(wParam)), true);
+		break;
+#endif
 	case WM_MOUSEWHEEL:
 		ui_HandleMouseWheel((sint16)HIWORD(wParam));
 		break;
