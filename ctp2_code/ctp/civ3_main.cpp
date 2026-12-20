@@ -697,7 +697,12 @@ void ui_HandleMouseWheel(sint16 delta)
 	if (!g_ui || g_ui->HandleMouseWheel(scroll * lines) != g_background || !g_background)
 		return;
 
-	if (g_theProfileDB->IsWheelZoom())
+#if defined(__AUI_USE_SDL__)
+	const bool horizontal = (SDL_GetModState() & KMOD_SHIFT) != 0;
+#else
+	const bool horizontal = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+#endif
+	if (!horizontal && g_theProfileDB->IsWheelZoom())
 	{
 		// Zoom main map, keeping the tile under the mouse in place
 		if (!g_civApp->IsGameLoaded() || !g_tiledMap)
@@ -719,11 +724,12 @@ void ui_HandleMouseWheel(sint16 delta)
 	}
 	else
 	{
-		// Only the uncovered map receives an event not consumed by an AUI control.
+		// Finish any pending zoom correction before moving the map horizontally.
+		if (horizontal) ui_FlushPendingZoomRedraw();
 		bool isMapScrolled =
 		    g_civApp->IsGameLoaded() &&
 		    g_tiledMap &&
-		    g_tiledMap->ScrollMap(0, 2 * scroll);
+		    g_tiledMap->ScrollMap(horizontal ? scroll : 0, horizontal ? 0 : 2 * scroll);
 
 		if (isMapScrolled)
 		{
