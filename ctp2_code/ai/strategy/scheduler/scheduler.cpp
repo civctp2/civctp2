@@ -1104,9 +1104,18 @@ void Scheduler::Queue_Execute_Orders_For_Goal(const Goal_ptr & goal_ptr)
 	const Agent_List & agents = goal_ptr->Get_Agents();
 	for(Agent_List::const_iterator agent_iter = agents.begin(); agent_iter != agents.end(); ++agent_iter)
 	{
-		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
-		                       GEA_Army, (*agent_iter)->Get_Army().m_id,
-		                       GEA_End);
+		// Execute_Task() may already have destroyed this agent's Army as
+		// part of giving its order (e.g. a settler's GOAL_SETTLE finishes
+		// synchronously and the army becomes a city) - queuing the event
+		// anyway just means GameEventArgument::NotifyArgIsInvalid logs a
+		// "Missing object id" line for every such agent, and pops a
+		// blocking messagebox when Debug SLIC Events is on.
+		if ((*agent_iter)->Get_Army().IsValid())
+		{
+			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
+			                       GEA_Army, (*agent_iter)->Get_Army().m_id,
+			                       GEA_End);
+		}
 
 		// See Agent::Get_Order_Given()'s own comment: this call is what
 		// now defeats NumOrders() > 0 as a disband-safety check for
