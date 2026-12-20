@@ -693,7 +693,8 @@ void ui_HandleMouseWheel(sint16 delta)
 	// below used to work around - confirmed via reading its own comment
 	// ("Never fall through to a sibling, a covered window or a stale
 	// focus."). Only the uncovered map (g_background) reaches here.
-	if (!g_ui || g_ui->HandleMouseWheel(scroll) != g_background || !g_background)
+	const sint32 lines = g_theProfileDB ? g_theProfileDB->GetWheelScrollLines() : 1;
+	if (!g_ui || g_ui->HandleMouseWheel(scroll * lines) != g_background || !g_background)
 		return;
 
 	if (g_theProfileDB->IsWheelZoom())
