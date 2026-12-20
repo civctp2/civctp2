@@ -1380,8 +1380,8 @@ aui_Window *aui_UI::HandleMouseWheel(sint32 deltaY)
 			if (!ranger) continue;
 			if (!region->IsDisabled() && !ranger->IsDisabled())
 			{
-				if (deltaY < 0) ranger->IncrementDownY();
-				else ranger->IncrementUpY();
+				// Lists step in rows, hypertext in pixels. SetValue clamps once per event.
+				ranger->SetValue(ranger->GetValueX(), ranger->GetValueY() + deltaY * ranger->GetIncrementY());
 			}
 			// A list owns its event even when short, disabled or at either end.
 			// Its existing ranger callback preserves selection and keyboard focus.
