@@ -1013,7 +1013,7 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_GetEffectValue);
 	m_functionHash->Add(new Slic_AddEffectRule);
 	m_functionHash->Add(new Slic_ClearEffectRules);
-	// Player magic state accessors (ENG-2)
+	// Player resource state accessors (ENG-2)
 	m_functionHash->Add(new Slic_GetPlayerMana);
 	m_functionHash->Add(new Slic_SetPlayerMana);
 	m_functionHash->Add(new Slic_AddPlayerMana);

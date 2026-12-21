@@ -234,7 +234,7 @@ public:
 	static PointerList<GameMapInfo> *BuildSaveMapList(C3SAVEDIR dir);
 };
 
-#define k_SAVE_VERSION_MAGIC_STATE 68
+#define k_SAVE_VERSION_RESOURCE_STATE 68
 
 extern sint32 g_saveFileVersion;
 
