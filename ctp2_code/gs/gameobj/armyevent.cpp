@@ -1130,7 +1130,8 @@ STDEHANDLER(BattleEvent)
 	// not a bug - so skip the call entirely here instead, same outcome
 	// (no fight happened, no move cost deducted) without the assert.
 	// See armydata_fight_empty_defender_race memory.
-	bool const  i_died = defender.Num() < 1 || !army.AccessData()->Fight(defender);
+	bool const  i_died = defender.Num() < 1 || defender.GetOwner() == army.GetOwner()
+	    || !army.AccessData()->Fight(defender);
 	if (!i_died)
 	{
 		for (sint32 k = 0; k < army.Num(); k++) {
