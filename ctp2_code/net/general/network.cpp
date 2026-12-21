@@ -1437,8 +1437,9 @@ void Network::SetReady(uint16 id)
 
 			chunkPackets.AddTail(new NetUnit(unitData));
 
-			chunkPackets.AddTail(new NetCity(unitData, TRUE));
+			// NetCity can snapshot the city while updating vision. Its name must already be available.
 			chunkPackets.AddTail(new NetCityName(unitData->GetCityData()));
+			chunkPackets.AddTail(new NetCity(unitData, TRUE));
 			chunkPackets.AddTail(new NetCity2(unitData->GetCityData(), TRUE));
 			chunkPackets.AddTail(new NetCityBuildQueue(unitData->GetCityData()));
 			chunkPackets.AddTail(
