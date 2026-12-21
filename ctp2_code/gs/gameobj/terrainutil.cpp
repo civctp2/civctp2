@@ -1649,7 +1649,7 @@ void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intR
 	g_tiledMap->Refresh();
 }
 
-void terrainutil_RegenerateBordersAround(const MapPoint &center)
+void terrainutil_RegenerateBordersAround(const MapPoint &center, sint32 maxSquaredDistance)
 {
 	// Companion to the border release in Installation::RemoveAllReferences():
 	// a destroyed fort frees the tiles inside its own claim, but those tiles
@@ -1666,11 +1666,11 @@ void terrainutil_RegenerateBordersAround(const MapPoint &center)
 	// of the fort, and a city can claim within BORDER_INT_RADIUS (4) of
 	// itself, so any city that can reach a freed tile is within Chebyshev 6
 	// of the fort - i.e. squared euclidean distance <= 6*6 + 6*6 = 72.
-	// Fort-to-fort overlap (2 + 2) is well inside the same bound. Calls for
-	// claimants that cannot actually reach anything are harmless:
+	// Fort-to-fort overlap (2 + 2) is well inside the same bound. Callers
+	// that release a wider area (city capture) pass a larger bound. Calls
+	// for claimants that cannot actually reach anything are harmless:
 	// GenerateBorders() only claims unowned cells and stops at cells owned
 	// by another player.
-	const sint32 maxSquaredDistance = 72;
 
 	for(sint32 pl = 0; pl < k_MAX_PLAYERS; pl++)
 	{
