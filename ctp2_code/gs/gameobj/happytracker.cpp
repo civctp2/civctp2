@@ -112,8 +112,10 @@ void HappyTracker::Serialize(CivArchive &archive)
 	        }
 		    m_happinessAmounts[HAPPY_REASON_FEATS] = 0.0;
         }
-        else if (g_saveFileVersion <= 66)
+        else
         {
+            // Versions 65 and up (including 67+) all use this same layout:
+            // the write side above always stores exactly this many entries.
             archive.Load((uint8*) m_happinessAmounts,
                          sizeof(double) * HAPPY_REASON_MAX_VERSION_66
                         );

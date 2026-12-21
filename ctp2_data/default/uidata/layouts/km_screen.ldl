@@ -362,7 +362,8 @@ KeylistStrings {
 	string	string91	"str_tbl_ldl_Rand_Test"			#02 new (Only _PLAYTEST)
 	string	string92	"str_tbl_ldl_Command_Enter"		#02 new (Only _PLAYTEST)
 	string	string93	"str_tbl_ldl_Command_Enter_Alternate"	#02 new (Only _PLAYTEST)
-	string	string94	"str_tbl_ldl_Toggle_Space"		#02 new
+	string	string94	"str_tbl_ldl_Toggle_Tile_Yields"		#new (tile yields patch)
+	string	string95	"str_tbl_ldl_Toggle_Space"		#02 new
 #### END MAP CONTROLS ####	
 
 }

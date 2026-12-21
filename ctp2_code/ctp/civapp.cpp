@@ -188,6 +188,8 @@
 #include "InfoBar.h"
 #include "infowin.h"
 #include "infowindow.h"                 // Info Window cleanup
+#include "ReplayWindow.h"                // Replay Window cleanup
+#include "GraphWindow.h"                 // Graph Window cleanup
 #include "initialplaywindow.h"
 #include "intelligencewindow.h"
 #include "IntroMovieWin.h"
@@ -2298,6 +2300,8 @@ void CivApp::CleanupGameUI(void)
 
 	InfoBar::Cleanup();
 	InfoWindow::Cleanup();
+	ReplayWindow::Cleanup();
+	GraphWindow::Cleanup();
 	ScienceVictoryDialog::Cleanup();
 
 	sci_advancescreen_Cleanup();

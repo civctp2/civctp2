@@ -5764,12 +5764,12 @@ Throughout the 21st and 22nd centuries, crowding in arcologies and megaburbia er
 食物: 10
 生产力: 10
 贸易: 10
-[END]
 
 Goods:
 <L:DATABASE_RESOURCE,TERRAIN_WATER_BEACH_GOOD_ONE>Crabs<e>
 <L:DATABASE_RESOURCE,TERRAIN_WATER_BEACH_GOOD_TWO>Fish<e> 
 <L:DATABASE_RESOURCE,TERRAIN_WATER_BEACH_GOOD_THREE>Dye<e>
+[END]
 
 [TERRAIN_WATER_BEACH_STATISTICS]
 机动力: 1
@@ -5791,13 +5791,13 @@ Goods:
 食物: 5
 生产力: 10
 贸易: 5
-[END]
 
 Goods:
 <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e>
 <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Pearls<e> 
 <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e>
 <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e> 
+[END]
 
 [TERRAIN_WATER_SHELF_STATISTICS]
 机动力: 1
@@ -11028,5 +11028,109 @@ Improvements in bow design give the Longbowman a stronger offense and defense th
 
 [UNIT_LONGBOWMAN_HISTORICAL]
 The English longbow was originally developed in Wales during the early Medieval period. By increasing the length of the bow to around six feet and using high quality yew the longbow was able to have a range of up around 200m and a rate of up to 20 aimed shots per minute. An army of longbowmen could thus create a cloud of arrows, inflicting massive casualty rates on their targets. This tactic was most famously used by the English against French at Crecy, Poitiers and Agincourt during the Hundred Years' War and the longbow became one of the most feared weapons of the period. To become effective, however, a longbowman needed years of training leading to its being replaced in the 16th century by the less effective, but easier to use, musket.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_PREREQ]
+位置：
+
+<L:DATABASE_TERRAIN,TERRAIN_TUNDRA>冻原<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>食物<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>生产力<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>贸易<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_GAMEPLAY]
+石油同样埋藏在冰封的<L:DATABASE_TERRAIN,TERRAIN_TUNDRA>冻原<e>之下，开采艰难又远离市场，却依然是燃料与原材料的宝贵来源。冻原石油带来的<L:DATABASE_CONCEPTS,CONCEPT_FOOD>食物<e>产出高于<L:DATABASE_RESOURCE,TERRAIN_DESERT_GOOD_TWO>石油（沙漠）<e>，但<L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>贸易<e>产出却低得多。
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_HISTORICAL]
+北美最大的油田——阿拉斯加北极海岸的普拉德霍湾油田，于1968年在冰封的冻原之下被发现。要将这里的石油运往市场，就必须建造全长约800英里（1290公里）的阿拉斯加输油管道，该管道于1977年完工，其中大部分路段架设在支架之上，以免温热的原油融化下方的永久冻土。西西伯利亚的油气田横跨大片冻原与沼泽，在20世纪六七十年代成为苏联石油工业的核心，至今仍是俄罗斯最主要的产油区。北极地区的钻探作业困难且成本高昂，泄漏的原油在严寒中分解极为缓慢，因此新项目始终饱受争议。
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_PREREQ]
+位置：
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>食物<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>生产力<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>贸易<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_GAMEPLAY]
+珠母贝同样生长在<L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>地块附近的避风水域，潜水者可以在近岸处采集贝床。海滩珍珠带来的<L:DATABASE_CONCEPTS,CONCEPT_FOOD>食物<e>与<L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>生产力<e>产出高于<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>珍珠（浅滩）<e>，但<L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>贸易<e>产出较低。
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_HISTORICAL]
+在人工养殖珍珠出现之前，每一颗珍珠都得靠人工寻找，而且大多来自近岸的贝床。波斯湾、红海以及印度与斯里兰卡之间的马纳尔湾的潜水者，世代在同样的贝床上作业长达数千年，每次潜水要憋气一分钟甚至更久，撬开成千上万只贝壳才能找到一颗上品珍珠。采珠业曾为巴林、科威特等海湾城镇带来巨额财富，这些城镇的船队每年夏天都会出海采珠。到20世纪二三十年代，廉价的日本养殖珍珠充斥市场，天然珍珠贸易随之崩溃。
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_PREREQ]
+位置：
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelfs<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Beds<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_STATISTICS]
++5 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>食物<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>生产力<e>
++35 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>贸易<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_GAMEPLAY]
+海龟栖息于<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelfs<e>、<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Beds<e>和<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>的温暖水域中觅食。它们的肉和蛋可供食用，但真正的价值在于龟壳：玳瑁是一种奢侈品，在贸易中能卖出极高的价格。
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_HISTORICAL]
+海龟已在海洋中遨游了超过一亿年，它们会返回自己出生的海滩产卵。对水手而言，海龟是难得的鲜肉来源，因为一只海龟可以在船上活着存放数周之久，而龟汤在18、19世纪的欧洲一度成为时髦的佳肴。玳瑁龟那斑纹斑斓的龟甲被称为"玳瑁"，从古罗马到日本都曾被雕刻成梳子、首饰和镶嵌饰品，在日本这项工艺被称为"鳖甲"（bekko），并由此远销世界各地。捕猎、拾蛋与渔网的误捕使大多数海龟物种一度濒临灭绝，自20世纪70年代末以来，《濒危野生动植物种国际贸易公约》（CITES）已禁止了大部分的海龟国际贸易。
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_PREREQ]
+位置：
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelfs<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>食物<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>生产力<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>贸易<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_GAMEPLAY]
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelfs<e>较深的水域中栖息着帝王蟹、雪蟹等大型螃蟹，渔民用沉入海底的重型蟹笼捕捞它们。它们带来的<L:DATABASE_CONCEPTS,CONCEPT_FOOD>食物<e>与<L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>生产力<e>产出与<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e>相同，但<L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>贸易<e>产出较低。
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_HISTORICAL]
+体型最大的螃蟹产自寒冷北方海域的大陆架。北太平洋的红色帝王蟹两足之间的跨度可达1.8米（6英尺），第二次世界大战后兴起的阿拉斯加帝王蟹渔业，一度成为世界上最赚钱、也最危险的渔业之一，直到20世纪80年代初蟹群数量崩溃。雪蟹的渔场从阿拉斯加延伸到纽芬兰和日本。20世纪60年代，苏联科学家将帝王蟹引入巴伦支海，此后它们已沿挪威北部海岸不断扩散。
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_PREREQ]
+位置：
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelfs<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Beds<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>食物<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>生产力<e>
++20 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>贸易<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_GAMEPLAY]
+章鱼藏身于<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelfs<e>、<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Beds<e>和<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>中的岩石与水草之间。在地中海沿岸和东亚，章鱼都是备受珍视的食材，渔民用笼具和陷阱捕捉它们，能在市场上卖出不错的价钱。
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_HISTORICAL]
+章鱼是一种软体动物，与蜗牛和蛤蜊同属一类，长有八条布满吸盘的腕足，拥有三颗心脏和以铜为基础的蓝色血液。作为无脊椎动物，它的智力出奇地高，能打开罐子、走出迷宫，还能在瞬间改变皮肤的颜色与质感以躲避捕食者。三千五百多年前的米诺斯陶器上就已绘有章鱼的图案，亚里士多德曾详细描述过它们的习性，而希腊、意大利、西班牙、日本和韩国的人们食用章鱼的历史也已有数千年之久。渔民长期以来都用沉入海底的陶罐捕捉章鱼——章鱼会把陶罐当作巢穴藏身其中，这种方法至今仍在使用。
 [END]
 

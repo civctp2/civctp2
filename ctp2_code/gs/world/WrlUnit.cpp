@@ -115,6 +115,17 @@ sint32 World::GetEmptyTransports(const MapPoint pos, CellUnitList &transports, c
 		// check a foreign unit sharing the tile could get silently
 		// auto-boarded onto our transport by CanCarry()'s pure type check -
 		// see army_list_desync_boardtransport memory.
+		//
+		// Validity check added: this cell's m_unit_army (same underlying
+		// CellUnitList Happy::CalcMartialLaw hit) can carry a stale id for
+		// a unit already removed from the pool - see
+		// github_issue_480_unitdead_trigger_revalidate memory. GetOwner()
+		// -> GetData()->GetOwner() dereferences NULL for such an id.
+		if (!ptr->AccessUnit(i).IsValid())
+		{
+			continue;
+		}
+
 		if (ptr->AccessUnit(i).GetOwner() == owner &&
 		    0 < ptr->AccessUnit(i).GetCargoCapacity())
 		{

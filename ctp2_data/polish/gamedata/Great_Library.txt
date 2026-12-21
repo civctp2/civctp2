@@ -4067,7 +4067,7 @@ Silver is a precious metal that is found on <L:DATABASE_TERRAIN,TERRAIN_BROWN_MO
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_TWO_HISTORICAL]
-Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.[END]
+Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_THREE_PREREQ]
@@ -11125,5 +11125,109 @@ Improvements in bow design give the Longbowman a stronger offense and defense th
 
 [UNIT_LONGBOWMAN_HISTORICAL]
 The English longbow was originally developed in Wales during the early Medieval period. By increasing the length of the bow to around six feet and using high quality yew the longbow was able to have a range of up around 200m and a rate of up to 20 aimed shots per minute. An army of longbowmen could thus create a cloud of arrows, inflicting massive casualty rates on their targets. This tactic was most famously used by the English against French at Crecy, Poitiers and Agincourt during the Hundred Years' War and the longbow became one of the most feared weapons of the period. To become effective, however, a longbowman needed years of training leading to its being replaced in the 16th century by the less effective, but easier to use, musket.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Zywnosc<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produkcje<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Dochod<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_GAMEPLAY]
+Ropa zalega rowniez pod zamarznieta <L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e>, gdzie jej wydobycie jest trudne, a rynki sa odlegle, lecz wciaz stanowi ona wartosciowe zrodlo paliwa i surowcow.  Ropa z tundry zwieksza <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Zywnosc<e> silniej, lecz <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Dochod<e> znacznie slabiej, niz <L:DATABASE_RESOURCE,TERRAIN_DESERT_GOOD_TWO>Oil<e>.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_HISTORICAL]
+Najwieksze pole naftowe Ameryki Polnocnej, Prudhoe Bay na arktycznym wybrzezu Alaski, odkryto w 1968 roku pod zamarznieta tundra. Dostarczenie tej ropy na rynek wymagalo budowy Ropociagu Trans-Alaska, majacego okolo 1290 kilometrow dlugosci i zakonczonego w 1977 roku, przy czym wiele jego odcinkow postawiono na podporach, aby ciepla ropa nie roztopila wiecznej zmarzliny. Pola naftowe i gazowe zachodniej Syberii, lezace pod ogromnymi obszarami tundry i bagien, staly sie w latach 60. i 70. XX wieku sercem sowieckiego przemyslu naftowego i pozostaja glownym regionem wydobywczym Rosji. Wiercenia w Arktyce sa trudne i kosztowne, a rozlana ropa rozklada sie w zimnym klimacie bardzo wolno, dlatego nowe projekty wciaz wzbudzaja kontrowersje.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Zywnosc<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produkcje<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Dochod<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_GAMEPLAY]
+Ostrygi perlowe zyja rowniez w oslonietych wodach wokol pol typu <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>, gdzie nurkowie moga pracowac na lowiskach blisko brzegu.  Perly z plazy zwiekszaja <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Zywnosc<e> i <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produkcje<e> silniej, lecz <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Dochod<e> slabiej, niz <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Pearls<e>.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_HISTORICAL]
+Zanim nauczono sie hodowac perly, kazda z nich musiala zostac znaleziona recznie, a wiekszosc pochodzila z lowisk ostryg blisko brzegu. Nurkowie w Zatoce Perskiej, na Morzu Czerwonym i w Zatoce Mannaru miedzy Indiami a Sri Lanka pracowali na tych samych lowiskach przez tysiace lat, wstrzymujac oddech na minute lub dluzej przy kazdym zanurzeniu i otwierajac tysiace muszli, aby znalezc jedna piekna perle. Poszukiwanie perel przynioslo fortuny miastom Zatoki Perskiej, takim jak Bahrajn i Kuwejt, ktorych flotylle wyplywaly na morze kazdego lata. Handel naturalnymi perlami upadl w latach dwudziestych i trzydziestych XX wieku, gdy rynek zalaly tansze, hodowane perly japonskie.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_STATISTICS]
++5 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Zywnosc<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produkcje<e>
++35 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Dochod<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_GAMEPLAY]
+Zolwie morskie zywia sie w cieplych wodach terenow <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>, <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e> i <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>.  Ich mieso i jaja sa jadane, lecz prawdziwa wartosc tkwi w skorupach: szylkret jest towarem luksusowym, osiagajacym bardzo wysokie ceny w handlu.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_HISTORICAL]
+Zolwie morskie plywaja po oceanach od ponad 100 milionow lat, wracajac na plaze, na ktorych sie wykluly, aby zlozyc jaja. Dla zeglarzy byly mile widzianym zrodlem swiezego miesa, gdyz zolwia mozna bylo trzymac zywego na pokladzie przez wiele tygodni, a zupa zolwiowa stala sie modnym daniem w XVIII i XIX wieku w Europie. Nakrapiana skorupa zolwia szylkretowego, zwana szylkretem, byla rzezbiona na grzebienie, ozdoby i inkrustacje od czasow starozytnego Rzymu po Japonie, gdzie te sztuke nazywa sie bekko, i byla przedmiotem handlu na calym swiecie. Polowania, zbieranie jaj i sieci rybackie doprowadzily wiekszosc gatunkow na granice wyginiecia, dlatego od konca lat 70. XX wieku wiekszosc miedzynarodowego handlu zolwiami morskimi jest zakazana na podstawie konwencji CITES.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Zywnosc<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produkcje<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Dochod<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_GAMEPLAY]
+Glebsze wody <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e> kryja wielkie kraby, takie jak krab krolewski i krab sniezny, lowione w ciezkich pulapkach zastawianych na dnie morskim.  Daja taka sama <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Zywnosc<e> i <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produkcje<e> jak <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e>, lecz mniejszy <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Dochod<e>.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_HISTORICAL]
+Najwieksze kraby lowione sa na szelfach kontynentalnych chlodnych morz polnocnych. Krab krolewski czerwony z polnocnego Pacyfiku moze mierzyc 1,8 metra od konca jednej nogi do konca drugiej, a lowisko kraba krolewskiego na Alasce, ktore rozwinelo sie po drugiej wojnie swiatowej, stalo sie jednym z najbardziej dochodowych, a zarazem najbardziej niebezpiecznych lowisk na swiecie, az do upadku populacji na poczatku lat 80. XX wieku. Krab sniezny jest lowiony od Alaski po Nowa Fundlandie i Japonie. W latach 60. XX wieku sowieccy naukowcy wpuscili kraby krolewskie do Morza Barentsa, skad od tego czasu rozprzestrzenily sie wzdluz wybrzeza polnocnej Norwegii.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Zywnosc<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produkcje<e>
++20 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Dochod<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_GAMEPLAY]
+Osmiornice kryja sie wsrod skal i wodorostow terenow <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>, <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e> i <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>.  Cenione jako pozywienie w basenie Morza Srodziemnego i w Azji Wschodniej, lowione sa w pulapki i sieci, osiagajac dobra cene na rynku.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_HISTORICAL]
+Osmiornica jest mieczakiem, spokrewnionym ze slimakiem i malzem, posiadajacym osiem ramion pokrytych przyssawkami, trzy serca i niebieska krew oparta na miedzi. Zaskakujaco inteligentna dla bezkregowca, umie otwierac sloiki, znajdowac droge w labiryntach i w jednej chwili zmieniac kolor oraz teksture skory, aby ukryc sie przed drapieznikami. Osmiornice malowano na minojskiej ceramice ponad 3500 lat temu, Arystoteles szczegolowo opisywal ich zwyczaje, a w Grecji, Wloszech, Hiszpanii, Japonii i Korei sa jadane od tysiacleci. Rybacy od dawna lowia je za pomoca glinianych garnkow opuszczanych na dno morskie, ktore osmiornica traktuje jak schronienie - metoda ta jest uzywana do dzis.
 [END]
 

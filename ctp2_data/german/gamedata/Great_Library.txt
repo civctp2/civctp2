@@ -4191,6 +4191,7 @@ Fundorte:
 
 [TERRAIN_WATER_BEACH_GOOD_TWO_GAMEPLAY]
 Fische sind Wasserwirbeltiere mit Flossen, innerem Kiemen, und schuppiger Haut. Sie werden normalerweise in Fülle an <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Stränden<e> gefunden.
+[END]
 
 [TERRAIN_WATER_BEACH_GOOD_TWO_HISTORICAL]
 Die meisten Fische sind wechselwarme Wasserwirbeltiere, die mit einem glitschigen Sekret bedeckt sind um die Reibung zu vermindern. Der meisten Fische haben Schuppen. Ein typischer Fisch entspricht der Torpedoform, der Kopf enthält das Gehirn und weitere Sinnesorgane, ein kräftiger Rumpf enthält die inneren Organe, und ein muskulöser Schwanz bildet den Abschluss. Die meisten Fische schwimmen in wellenförmigen Bewegungen durchs Wasser und kontrollieren die Richtung mit ihren Flossen. Obwohl einige Fische, wie zum Beispiel Haie, lebende Junge gebären, werden die meisten Fischeier im Wasser befruchtet und und ausgebrütet. Es gibt über 20.000 Fischarten, die in drei Klassen eingeteilt werden: Agnatha, die ursprünglichsten Fische, kiefernlos und ohne gepaarten Brust- und Bauchflossen (wie zum Beispiel der Lampenfisch); Chondrichthyes, Knorpelfische, mit einem Knorpelskelett aber ohne Schwimmblase oder Lungen (wie zum Beispiel der Hai und der Rochen); und Osteichthyes, die Knochenfische, die am weitestens entwickelt sind. Knochenfische haben Knochenskelett und Schwimmblasen oder Lungen. Man unterscheidet zwischen den Fleischflossern (wie zum Beispiel dem Lappenflosser und dem Lungenfisch) und den Strahlflossern (wie zum Beispiel der Barsch). Der größte Fisch, der Riesenhai (Rhincodon typus), erreicht 15 Meter Länge und wird weltweit in tropischen Meeren angetroffen. Das kleinste ist der 1,3 Zentimeter große Gubbie (Familie Gobiidae) der Philippinen. 
@@ -11205,5 +11206,109 @@ Improvements in bow design give the Longbowman a stronger offense and defense th
 
 [UNIT_LONGBOWMAN_HISTORICAL]
 The English longbow was originally developed in Wales during the early Medieval period. By increasing the length of the bow to around six feet and using high quality yew the longbow was able to have a range of up around 200m and a rate of up to 20 aimed shots per minute. An army of longbowmen could thus create a cloud of arrows, inflicting massive casualty rates on their targets. This tactic was most famously used by the English against French at Crecy, Poitiers and Agincourt during the Hundred Years' War and the longbow became one of the most feared weapons of the period. To become effective, however, a longbowman needed years of training leading to its being replaced in the 16th century by the less effective, but easier to use, musket.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_PREREQ]
+Fundort:
+
+<L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktion<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_GAMEPLAY]
+Öl lagert auch unter der gefrorenen <L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e>, wo es nur schwer zu fördern und weit von den Märkten entfernt ist, aber trotzdem eine wertvolle Quelle für Brennstoff und Rohstoffe bleibt.  Tundra-Öl liefert mehr <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>, aber deutlich weniger <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e> als <L:DATABASE_RESOURCE,TERRAIN_DESERT_GOOD_TWO>Öl (Wüste)<e>.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_HISTORICAL]
+Das größte Ölfeld Nordamerikas, Prudhoe Bay an der arktischen Küste Alaskas, wurde 1968 unter der gefrorenen Tundra entdeckt. Um das Öl auf den Markt zu bringen, war die rund 1.290 Kilometer lange Trans-Alaska-Pipeline nötig, die 1977 fertiggestellt wurde und größtenteils auf Stützen verläuft, damit das warme Öl den Permafrost nicht auftaut. Die Öl- und Gasfelder Westsibiriens, die sich unter weiten Flächen von Tundra und Moor erstrecken, wurden in den 1960er und 1970er Jahren zum Herzstück der sowjetischen Ölindustrie und sind bis heute Russlands wichtigste Fördergebiete. Bohrungen in der Arktis sind schwierig und teuer, und ausgelaufenes Öl baut sich in der Kälte nur sehr langsam ab, weshalb neue Projekte umstritten bleiben.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_PREREQ]
+Fundort:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Strand<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktion<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_GAMEPLAY]
+Perlenaustern leben auch in den geschützten Gewässern vor <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Stränden<e>, wo Taucher die Austernbänke nahe der Küste bearbeiten können.  Strandperlen liefern mehr <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e> und <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktion<e>, aber weniger <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e> als <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Perlen (Flachwasser)<e>.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_HISTORICAL]
+Bevor man Perlen züchten konnte, musste jede einzelne von Hand gefunden werden, und die meisten stammten aus Austernbänken nahe der Küste. Taucher im Persischen Golf, im Roten Meer und im Golf von Mannar zwischen Indien und Sri Lanka befischten dieselben Bänke seit Jahrtausenden, hielten bei jedem Tauchgang eine Minute oder länger die Luft an und öffneten Tausende von Schalen, um eine einzige feine Perle zu finden. Die Perlenfischerei begründete den Reichtum von Golfstädten wie Bahrain und Kuwait, deren Flotten jeden Sommer in See stachen. Der Handel mit Naturperlen brach in den 1920er und 1930er Jahren zusammen, als billigere japanische Zuchtperlen den Markt überschwemmten.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_PREREQ]
+Fundorte:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriff<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Korallenriff<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriff<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_STATISTICS]
++5 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktion<e>
++35 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_GAMEPLAY]
+Meeresschildkröten ernähren sich in den warmen Gewässern von <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriffen<e>, <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriffen<e> und <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Korallenriffen<e>.  Ihr Fleisch und ihre Eier werden gegessen, doch ihr eigentlicher Wert liegt in ihrem Panzer: Schildpatt ist ein Luxusgut, das im Handel sehr hohe Preise erzielt.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_HISTORICAL]
+Meeresschildkröten durchschwimmen die Ozeane seit mehr als 100 Millionen Jahren und kehren zum Eierlegen stets an den Strand zurück, an dem sie selbst geschlüpft sind. Für Seeleute waren sie eine willkommene Quelle für frisches Fleisch, da eine Schildkröte wochenlang lebend an Bord gehalten werden konnte, und Schildkrötensuppe wurde im Europa des 18. und 19. Jahrhunderts zu einem modischen Gericht. Der gefleckte Panzer der Echten Karettschildkröte, bekannt als Schildpatt, wurde vom antiken Rom bis nach Japan, wo das Handwerk Bekko genannt wird, zu Kämmen, Schmuck und Einlegearbeiten verarbeitet und weltweit gehandelt. Jagd, Eiersammeln und Fischernetze brachten die meisten Arten an den Rand der Ausrottung, und der internationale Handel mit Meeresschildkröten ist seit den späten 1970er Jahren größtenteils durch das CITES-Abkommen verboten.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_PREREQ]
+Fundort:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriff<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktion<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_GAMEPLAY]
+In den tieferen Gewässern des <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriffs<e> leben große Krebse wie die Königskrabbe und die Schneekrabbe, die mit schweren Reusen am Meeresboden gefangen werden.  Sie liefern dieselbe Menge <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e> und <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktion<e> wie <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Krebse (Flachwasser)<e>, aber weniger <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_HISTORICAL]
+Die größten Krebse werden auf den Felsenriffen kalter nördlicher Meere gefangen. Die Rote Königskrabbe des Nordpazifiks kann von Beinspitze zu Beinspitze 1,8 Meter messen, und die nach dem Zweiten Weltkrieg entstandene alaskische Königskrabbenfischerei wurde zu einer der wertvollsten und gefährlichsten Fischereien der Welt, bis die Bestände Anfang der 1980er Jahre zusammenbrachen. Schneekrabben werden von Alaska bis nach Neufundland und Japan gefischt. In den 1960er Jahren setzten sowjetische Wissenschaftler Königskrabben in der Barentssee aus, wo sie sich seither entlang der Küste Nordnorwegens ausgebreitet haben.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_PREREQ]
+Fundorte:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriff<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Korallenriff<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriff<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktion<e>
++20 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_GAMEPLAY]
+Kraken verbergen sich zwischen den Felsen und Algen der <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriffe<e>, <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriffe<e> und <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Korallenriffe<e>.  Rund um das Mittelmeer und in Ostasien als Speise geschätzt, werden sie mit Töpfen und Fallen gefangen und erzielen auf dem Markt gute Preise.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_HISTORICAL]
+Der Krake ist ein Weichtier, verwandt mit Schnecken und Muscheln, mit acht mit Saugnäpfen besetzten Armen, drei Herzen und blauem, kupferbasiertem Blut. Für ein wirbelloses Tier erstaunlich intelligent, kann er Gläser öffnen, sich durch Labyrinthe den Weg bahnen und Farbe und Beschaffenheit seiner Haut augenblicklich verändern, um sich vor Fressfeinden zu verstecken. Kraken wurden schon vor mehr als 3.500 Jahren auf minoischer Keramik dargestellt, Aristoteles beschrieb ihre Gewohnheiten ausführlich, und sie werden seit Jahrtausenden in Griechenland, Italien, Spanien, Japan und Korea gegessen. Fischer fangen sie seit langem mit Tonkrügen, die auf den Meeresboden abgesenkt werden, was der Krake für eine Höhle hält, eine Methode, die noch heute angewendet wird.
 [END]
 

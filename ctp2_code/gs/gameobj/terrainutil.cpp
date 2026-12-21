@@ -63,6 +63,7 @@
 #include "terrainutil.h"
 
 #include "TerrainRecord.h"
+#include "ResourceRecord.h"                 // g_theResourceDB
 #ifndef __TILETOOL__
 #include "MapPoint.h"
 #include "World.h"
@@ -377,6 +378,129 @@ const TerrainImprovementRecord *terrainutil_GetBestFort(sint32 player, const Map
 sint32 terrainutil_GetTimeToBuild(const MapPoint &pos, sint32 fromType, sint32 toType)
 {
 	return 10;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : terrainutil_CanPlayerSeeGood
+//
+// Description: Whether a player can see a good, and so take its yield and
+//              collect it: a good with a VisibleAdvance (goods.txt) is hidden
+//              from a player without that advance.
+//
+// Parameters : good   : the good
+//              player : the player; -1 (nobody in particular) sees every good
+//
+//----------------------------------------------------------------------------
+bool terrainutil_CanPlayerSeeGood(sint32 good, sint32 player)
+{
+	if (player < 0 || player >= k_MAX_PLAYERS || !g_player[player])
+		return true;
+
+	if (good < 0 || good >= g_theResourceDB->NumRecords())
+		return false;
+
+	// HasAdvance is true for -1, a good without a VisibleAdvance
+	return g_player[player]->HasAdvance(g_theResourceDB->Get(good)->GetVisibleAdvanceIndex());
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : terrainutil_GetPlacementBonus
+//
+// Description: The extra yield an improvement's effect gives for where it is:
+//              RiverBonus* on a river, GoodBonus* on one of its BonusGood.
+//
+// Parameters : effect : the improvement's effect for the tile's terrain
+//              yield  : food, production or gold
+//              river  : the tile has a river
+//              hasGood, good: the tile's good, if any
+//
+// Returns    : sint32 : added to the effect's BonusFood/Production/Gold
+//
+//----------------------------------------------------------------------------
+sint32 terrainutil_GetPlacementBonus(const TerrainImprovementRecord::Effect *effect, TERRAINUTIL_YIELD yield,
+                                     bool river, bool hasGood, sint32 good)
+{
+	if (!effect)
+		return 0;
+
+	sint32 total = 0;
+	sint32 bonus = 0;
+	if (river)
+	{
+		if (    (yield == TERRAINUTIL_FOOD       && effect->GetRiverBonusFood(bonus))
+		     || (yield == TERRAINUTIL_PRODUCTION && effect->GetRiverBonusProduction(bonus))
+		     || (yield == TERRAINUTIL_GOLD       && effect->GetRiverBonusGold(bonus))
+		   )
+		{
+			total += bonus;
+		}
+	}
+
+	if (hasGood)
+	{
+		for (sint32 i = 0; i < effect->GetNumBonusGood(); ++i)
+		{
+			if (effect->GetBonusGoodIndex(i) != good)
+				continue;
+
+			if (    (yield == TERRAINUTIL_FOOD       && effect->GetGoodBonusFood(bonus))
+			     || (yield == TERRAINUTIL_PRODUCTION && effect->GetGoodBonusProduction(bonus))
+			     || (yield == TERRAINUTIL_GOLD       && effect->GetGoodBonusGold(bonus))
+			   )
+			{
+				total += bonus;
+			}
+			break;
+		}
+	}
+
+	return total;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : terrainutil_GetEffectBonus
+//
+// Description: An improvement effect's food, production or gold bonus at pos,
+//              with its river and good bonuses.
+//
+// Returns    : bool : whether the effect gives any such bonus there; bonus is
+//                     left as it was when not
+//
+//----------------------------------------------------------------------------
+bool terrainutil_GetEffectBonus(const TerrainImprovementRecord::Effect *effect, TERRAINUTIL_YIELD yield,
+                                const MapPoint &pos, sint32 &bonus)
+{
+	if (!effect)
+		return false;
+
+	sint32 base = 0;
+	bool hasBase = false;
+	if (yield == TERRAINUTIL_FOOD)
+	{
+		hasBase = effect->HasBonusFood();
+		base = effect->GetBonusFood();
+	}
+	else if (yield == TERRAINUTIL_PRODUCTION)
+	{
+		hasBase = effect->HasBonusProduction();
+		base = effect->GetBonusProduction();
+	}
+	else if (yield == TERRAINUTIL_GOLD)
+	{
+		hasBase = effect->HasBonusGold();
+		base = effect->GetBonusGold();
+	}
+	sint32 good = 0;
+	bool const   hasGood   = g_theWorld->GetGood(pos, good);
+	sint32 const placement = terrainutil_GetPlacementBonus(effect, yield, g_theWorld->GetCell(pos)->HasRiver(), hasGood, good);
+	if (!hasBase && placement == 0)
+		return false;
+
+	bonus = base + placement;
+	return true;
 }
 
 const TerrainImprovementRecord::Effect *terrainutil_GetTerrainEffect(const TerrainImprovementRecord *rec,
@@ -1466,7 +1590,12 @@ bool terrainutil_GetSomethingOwnsCell(MapPoint const & pos, sint32 owner, Unit i
 
 void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intRad, sint32 sqRad, Unit ignoreCity, bool regenerate)
 {
-	if(!g_player[owner]) return;
+	// owner comes straight from Cell::GetOwner() at some call sites
+	// (e.g. World::CutImprovements), which is PLAYER_UNASSIGNED (-1) for
+	// unowned ground - g_player is a Player**, so g_player[-1] reads
+	// whatever happens to sit just before the array rather than failing
+	// the null check below.
+	if(owner < 0 || !g_player[owner]) return;
 
 	RadiusIterator it(center, intRad, sqRad);
 

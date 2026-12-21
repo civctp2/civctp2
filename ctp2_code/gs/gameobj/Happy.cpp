@@ -453,7 +453,15 @@ double Happy::CalcMartialLaw(CityData &cd, Player *p)
 		{
 			sint32 n = a->Num();
 			for (sint32 i = 0; i < n; i++) {
-				if ((*a)[i].ExertsMartialLaw()) {
+				// A city cell's army list can retain a stale id for a
+				// unit already removed from the pool - RecalculateZOC
+				// only purges stale ids from cells without a city (see
+				// github_issue_480_unitdead_trigger_revalidate memory).
+				// ExertsMartialLaw() -> GetDBRec() -> GetData()->
+				// GetDBRec() dereferences NULL for such an id, so check
+				// validity first, same as the established fix for
+				// CellUnitList::GetOwner's equivalent stale-id crash.
+				if ((*a)[i].IsValid() && (*a)[i].ExertsMartialLaw()) {
 					count++;
 				}
 			}

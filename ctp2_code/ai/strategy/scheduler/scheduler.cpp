@@ -1104,9 +1104,18 @@ void Scheduler::Queue_Execute_Orders_For_Goal(const Goal_ptr & goal_ptr)
 	const Agent_List & agents = goal_ptr->Get_Agents();
 	for(Agent_List::const_iterator agent_iter = agents.begin(); agent_iter != agents.end(); ++agent_iter)
 	{
-		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
-		                       GEA_Army, (*agent_iter)->Get_Army().m_id,
-		                       GEA_End);
+		// Execute_Task() may already have destroyed this agent's Army as
+		// part of giving its order (e.g. a settler's GOAL_SETTLE finishes
+		// synchronously and the army becomes a city) - queuing the event
+		// anyway just means GameEventArgument::NotifyArgIsInvalid logs a
+		// "Missing object id" line for every such agent, and pops a
+		// blocking messagebox when Debug SLIC Events is on.
+		if ((*agent_iter)->Get_Army().IsValid())
+		{
+			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
+			                       GEA_Army, (*agent_iter)->Get_Army().m_id,
+			                       GEA_End);
+		}
 
 		// See Agent::Get_Order_Given()'s own comment: this call is what
 		// now defeats NumOrders() > 0 as a disband-safety check for
@@ -1929,7 +1938,24 @@ Scheduler::Sorted_Goal_Iter Scheduler::Remove_Goal(const Scheduler::Sorted_Goal_
 	{
 		if (*(*goal_iter) == (*sorted_goal_iter->second))
 		{
-			m_goals.erase(goal_iter);
+			// m_goal_iter is a Scheduler member now, parked mid-chain across
+			// separate GEV_ProcessGoal event dispatches for this same
+			// player (see scheduler_process_cycles_replacement_idea
+			// memory) - if some other queued event prunes/removes exactly
+			// the goal m_goal_iter is sitting on before that chain resumes,
+			// a plain erase() here left it dangling at a freed list node,
+			// and the next Process_Goal_Match() dereferenced the already-
+			// deleted Goal below. Confirmed via a playtest core dump:
+			// SIGBUS in Goal::Remove_Dead_Agents with m_matches/m_agents
+			// full of unrelated reused-heap garbage.
+			if (goal_iter == m_goal_iter)
+			{
+				m_goal_iter = m_goals.erase(goal_iter);
+			}
+			else
+			{
+				m_goals.erase(goal_iter);
+			}
 			break;
 		}
 	}
@@ -2511,7 +2537,7 @@ void Scheduler::Add_New_Matches_For_Goal
 		  )
 			continue;
 
-		goal_ptr->Add_Match(agent, update_match_value);
+		goal_ptr->Add_Match(agent, update_match_value, false, "Add_New_Matches_For_Goal");
 	}
 }
 
@@ -2563,7 +2589,7 @@ void Scheduler::Add_New_Matches_For_Agent
 			if(goal_iter->second->IsInvalid())
 				continue;
 
-			goal_iter->second->Add_Match(agent);
+			goal_iter->second->Add_Match(agent, true, false, "Add_New_Matches_For_Agent");
 		}
 	}
 }

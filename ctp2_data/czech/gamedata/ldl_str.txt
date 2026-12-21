@@ -2083,6 +2083,7 @@ str_ldl_HOTSEAT 			"Hotseat Game"
 str_ldl_EMAIL 				"Email Game"
 
 str_tbl_ldl_Toggle_Trade_Routes 	"Zobraz/Skryj Obchodní Stezky"
+str_tbl_ldl_Toggle_Tile_Yields 			"Zobrazit/Skrýt výnosy polí"
 str_tbl_ldl_Execute_Eyepoint 		"Eyepoint"
 
 str_ldl_Segment 			"Segment"
@@ -3092,7 +3093,30 @@ str_profile_WASDScroll 			"Klávesy W/A/S/D posouvají mapu"  # Replaces their key
 str_profile_DragScroll 			"Tažení prostøedním tlaèítkem posouvá mapu"
 str_profile_WheelZoom 			"Koleèko myši pøibližuje/oddaluje mapu"
 str_profile_RightClickMove 			"Pravé tlaèítko pøesune vybranou armádu"
+str_profile_ContinentsMap 			"Generuje mapu s kontinenty"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ShowTileYields 			"Zobrazit výnosy polí na mapì"
+str_profile_SpreadStarts 			"Nezaèínat civilizaci hned vedle té tvé"
+str_profile_FairStarts 			"Spravedlivé starty"
 str_profile_MapFullResolution 			"Vykreslovat mapu v plném rozlišení obrazovky"  # Under an interface enlarged by a smaller game resolution
+str_profile_RecordReplay					"Nahrávat historii mapy"
+str_ldl_REPLAY_TITLE					"HISTORIE MAPY"
+str_ldl_REPLAY_BUTTON					"Historie mapy"
+str_ldl_REPLAY_PLAY					"Pøehrát"
+str_ldl_REPLAY_PAUSE					"Pauza"
+str_ldl_REPLAY_BACK					"<"
+str_ldl_REPLAY_FORWARD					">"
+str_ldl_REPLAY_ROUND					"Kolo %d / %d"
+str_ldl_REPLAY_CIVS					"Øíše"
+str_ldl_REPLAY_CITIES					"Mìsta"
+str_ldl_REPLAY_NONE					"Pro tuto hru zatím nebyla nahrána žádná historie mapy (Nahrávat historii mapy, Ctrl+P)."
+str_ldl_Timelapse					"Historie mapy"
+str_ldl_Graphs					"Grafy"
+str_ldl_GRAPH_TITLE					"GRAFY"
+str_ldl_GRAPH_BUTTON					"Velký graf"
+str_ldl_GRAPH_TURN					"Kolo %d"
+str_ldl_GRAPH_NONE					"Není co zobrazit pøed koncem prvního kola."
+str_ldl_GRAPH_SCORE					"Skóre"
+str_ldl_GRAPH_NO_SCORES					"Zatím žádná historie skóre: zaznamenává se spolu s historií mapy (Ctrl+P)."
 str_profile_AutoSwitchTabs 			"Auto-Switch Control Panel Tab"
 str_profile_AutoRenameCities 			"Moznost Prejmenovat Mìsto pøi jeho vytvorení"
 str_profile_AutoOpenCityWindow 			"Open Build Manager When Creating City"
@@ -3135,6 +3159,7 @@ str_profile_DebugCityAstar                      "Debug road build path"
 str_profile_NewCombat                           "New Combat"
 str_profile_WindowedMode                        "Windowed Mode"                                 # Run the game in a Window, only available in SDL builds
 str_profile_SleepingUnitsBoard                  "Sentineling units board automatically"         # Sleeping units in cities and on airfields board autoatically, if a transporter passes. This setting is ignored by the AI.
+str_profile_PlayIntroMovie                      "Pøehrát úvodní video"
 str_profile_RightClickClose   "Pravé tlaèítko zavírá okna"
 
 # Added for extended keyboard mapping options keys 6/2004 L. Hirth
@@ -3239,3 +3264,6 @@ str_tbl_ldl_BarbarianCities_On			"Entrenched Barbarians settle cities - On"	# En
 str_tbl_ldl_BarbarianCamps_On			"Entrenched Barbarians create Tile Imps - On"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI ships don't sink"				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
+# ctp2-redux: diplomatic advisor (diplomacy window)
+str_ldl_DiplomaticAdvisor	"DIPLOMATICKÝ PORADCE"
+str_ldl_DiplomaticAdvisorNone	"V tuto chvíli pro vás nemám žádnou diplomatickou radu."

@@ -4066,7 +4066,7 @@ Silver is a precious metal that is found on <L:DATABASE_TERRAIN,TERRAIN_BROWN_MO
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_TWO_HISTORICAL]
-Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.[END]
+Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_THREE_PREREQ]
@@ -7803,7 +7803,7 @@ Food Hunger: {UnitDB(UnitRecord[0]).FoodHunger}
 
 [UNIT_ECO_TERRORIST_SUMMARY]
 <L:DATABASE_ORDERS,ORDER_ASSASSINATE>Perpètre des attentats<e>
-<L:DATABASE_ORDERS,ORDER_NANO_INFECT>Lance des nano-attaques<e>[END]
+<L:DATABASE_ORDERS,ORDER_NANO_INFECT>Lance des nano-attaques<e>
 <L:DATABASE_CONCEPTS,CONCEPT_STEALTH_UNITS>Stealth Unit<e>
 [END]
 
@@ -9061,7 +9061,7 @@ Food Hunger: {UnitDB(UnitRecord[0]).FoodHunger}
 
 [UNIT_SPACE_PLANE_SUMMARY]
 Lancement suborbital
-<L:DATABASE_ORDERS,ORDER_BOARD_TRANSPORT>Transporter<e> jusqu'à cinq unités [END]
+<L:DATABASE_ORDERS,ORDER_BOARD_TRANSPORT>Transporter<e> jusqu'à cinq unités
 [END]
 
 [UNIT_SPACE_PLANE_GAMEPLAY]
@@ -11123,5 +11123,109 @@ Improvements in bow design give the Longbowman a stronger offense and defense th
 
 [UNIT_LONGBOWMAN_HISTORICAL]
 The English longbow was originally developed in Wales during the early Medieval period. By increasing the length of the bow to around six feet and using high quality yew the longbow was able to have a range of up around 200m and a rate of up to 20 aimed shots per minute. An army of longbowmen could thus create a cloud of arrows, inflicting massive casualty rates on their targets. This tactic was most famously used by the English against French at Crecy, Poitiers and Agincourt during the Hundred Years' War and the longbow became one of the most feared weapons of the period. To become effective, however, a longbowman needed years of training leading to its being replaced in the 16th century by the less effective, but easier to use, musket.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_GAMEPLAY]
+Du pétrole se trouve également sous la <L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e> gelée, où il est difficile à extraire et loin des marchés, mais reste une source précieuse de carburant et de matières premières. Le pétrole de la tundra procure plus de <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e> mais beaucoup moins de <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e> que le <L:DATABASE_RESOURCE,TERRAIN_DESERT_GOOD_TWO>pétrole (désert)<e>.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_HISTORICAL]
+Le plus grand champ pétrolifère d'Amérique du Nord, Prudhoe Bay, sur la côte arctique de l'Alaska, a été découvert en 1968 sous la toundra gelée. Pour acheminer son pétrole jusqu'aux marchés, il a fallu construire le pipeline Trans-Alaska, long d'environ 800 miles (1 290 kilomètres) et achevé en 1977, en grande partie surélevé sur des pilotis afin que la chaleur du pétrole ne fasse pas fondre le pergélisol. Les champs de pétrole et de gaz de Sibérie occidentale, qui s'étendent sous de vastes étendues de toundra et de marécages, sont devenus le cœur de l'industrie pétrolière soviétique dans les années 1960 et 1970 et restent la principale région productrice de Russie. Forer dans l'Arctique est difficile et coûteux, et le pétrole déversé se dégrade très lentement dans le froid, ce qui rend les nouveaux projets toujours controversés.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_GAMEPLAY]
+Les huîtres perlières vivent également dans les eaux abritées au large des cases de <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>, où les plongeurs peuvent exploiter les bancs près du rivage. Les perles de plage procurent plus de <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e> et de <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e> mais moins de <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e> que les <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>perles (eaux peu profondes)<e>.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_HISTORICAL]
+Avant que les perles ne puissent être cultivées, chacune devait être trouvée à la main, et la plupart provenaient de bancs d'huîtres proches du rivage. Des plongeurs du golfe Persique, de la mer Rouge et du golfe de Mannar, entre l'Inde et le Sri Lanka, exploitaient les mêmes bancs depuis des milliers d'années, retenant leur souffle une minute ou plus à chaque plongée et ouvrant des milliers de coquilles pour trouver une seule belle perle. La pêche aux perles a fait la fortune de villes du Golfe comme Bahreïn et le Koweït, dont les flottes prenaient la mer chaque été. Le commerce des perles naturelles s'est effondré dans les années 1920 et 1930, lorsque des perles de culture japonaises, moins chères, ont envahi le marché.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_STATISTICS]
++5 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e>
++35 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_GAMEPLAY]
+Les tortues marines se nourrissent dans les eaux chaudes des <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelves<e>, des <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Beds<e> et des <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reefs<e>. Leur chair et leurs œufs sont consommés, mais leur véritable valeur réside dans leur carapace : l'écaille de tortue est un produit de luxe qui atteint des prix très élevés sur le marché.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_HISTORICAL]
+Les tortues marines sillonnent les océans depuis plus de 100 millions d'années, revenant sur les plages où elles sont nées pour y pondre leurs œufs. Pour les marins, elles constituaient une source appréciée de viande fraîche, car une tortue pouvait rester en vie à bord d'un navire pendant des semaines, et la soupe de tortue devint un plat à la mode dans l'Europe des XVIIIe et XIXe siècles. La carapace tachetée de la tortue imbriquée, appelée écaille de tortue, était sculptée en peignes, bijoux et incrustations de la Rome antique jusqu'au Japon, où cet artisanat est appelé bekko, et faisait l'objet d'un commerce mondial. La chasse, la collecte des œufs et les filets de pêche ont mené la plupart des espèces au bord de l'extinction, et le commerce international des tortues marines est, pour l'essentiel, interdit par la convention CITES depuis la fin des années 1970.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_GAMEPLAY]
+Les eaux plus profondes du <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e> abritent de grands crabes tels que le crabe royal et le crabe des neiges, capturés dans de lourds casiers posés sur le fond marin. Ils procurent autant de <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e> et de <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e> que le <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crab (Shallow Water)<e>, mais moins de <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e>.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_HISTORICAL]
+Les plus grands crabes sont pêchés sur les plateaux continentaux des mers froides du nord. Le crabe royal rouge du Pacifique Nord peut mesurer 1,8 mètre (6 pieds) d'une pointe de patte à l'autre, et la pêche au crabe royal d'Alaska, qui s'est développée après la Seconde Guerre mondiale, est devenue l'une des pêcheries les plus lucratives, et les plus dangereuses, du monde, jusqu'à l'effondrement des stocks au début des années 1980. Le crabe des neiges est pêché de l'Alaska à Terre-Neuve et au Japon. Dans les années 1960, des scientifiques soviétiques ont introduit des crabes royaux dans la mer de Barents, où ils se sont depuis répandus le long de la côte du nord de la Norvège.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e>
++20 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_GAMEPLAY]
+Les poulpes se cachent parmi les rochers et les algues des <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelves<e>, des <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Beds<e> et des <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reefs<e>. Appréciés comme nourriture autour de la Méditerranée et en Asie de l'Est, ils sont capturés dans des pots et des nasses et se vendent bien sur les marchés.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_HISTORICAL]
+Le poulpe est un mollusque, apparenté à l'escargot et à la palourde, doté de huit bras bordés de ventouses, de trois cœurs et d'un sang bleu à base de cuivre. Remarquablement intelligent pour un invertébré, il est capable d'ouvrir des bocaux, de se frayer un chemin dans des labyrinthes et de changer en un instant la couleur et la texture de sa peau pour échapper aux prédateurs. Des poulpes étaient peints sur des poteries minoennes il y a plus de 3 500 ans, Aristote décrivit leurs mœurs en détail, et ils sont consommés depuis des millénaires en Grèce, en Italie, en Espagne, au Japon et en Corée. Les pêcheurs les capturent depuis longtemps à l'aide de pots d'argile posés sur le fond marin, que le poulpe prend pour un abri, une méthode encore utilisée aujourd'hui.
 [END]
 

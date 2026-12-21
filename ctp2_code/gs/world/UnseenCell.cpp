@@ -559,7 +559,7 @@ bool UnseenCell::GetGood(sint32 &good) const
 	return good >= 0 && good < g_theResourceDB->NumRecords();
 }
 
-sint32 UnseenCell::GetFoodFromTerrain() const
+sint32 UnseenCell::GetFoodFromTerrain(bool withGood) const
 {
 	const TerrainRecord *rec = g_theTerrainDB->Get(m_terrain_type);
 
@@ -574,7 +574,7 @@ sint32 UnseenCell::GetFoodFromTerrain() const
 	}
 
 	sint32 good;
-	if(GetGood(good)){
+	if(withGood && GetGood(good)){
 		food += g_theResourceDB->Get(good)->GetFood();
 	}
 
@@ -599,9 +599,11 @@ sint32 UnseenCell::GetFoodFromTerrain() const
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-sint32 UnseenCell::GetFoodProduced() const
+sint32 UnseenCell::GetFoodProduced(sint32 viewer) const
 {
-	sint32 food = GetFoodFromTerrain();
+	sint32 good = 0;
+	bool const hasGood = GetGood(good) && terrainutil_CanPlayerSeeGood(good, viewer);
+	sint32 food = GetFoodFromTerrain(hasGood);
 
 	PointerList<UnseenImprovementInfo>::Walker walker =
 			PointerList<UnseenImprovementInfo>::Walker(m_improvements);
@@ -623,6 +625,7 @@ sint32 UnseenCell::GetFoodProduced() const
 		{
 			food += effect->GetBonusFood();
 		}
+		food += terrainutil_GetPlacementBonus(effect, TERRAINUTIL_FOOD, HasRiver(), hasGood, good);
 	}
 
 	return food;
@@ -645,7 +648,7 @@ sint32 UnseenCell::GetFoodProduced() const
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-sint32 UnseenCell::GetShieldsFromTerrain() const
+sint32 UnseenCell::GetShieldsFromTerrain(bool withGood) const
 {
 	const TerrainRecord *rec = g_theTerrainDB->Get(m_terrain_type);
 
@@ -660,7 +663,7 @@ sint32 UnseenCell::GetShieldsFromTerrain() const
 	}
 
 	sint32 good;
-	if(GetGood(good)){
+	if(withGood && GetGood(good)){
 		shield += g_theResourceDB->Get(good)->GetProduction();
 	}
 
@@ -685,9 +688,11 @@ sint32 UnseenCell::GetShieldsFromTerrain() const
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-sint32 UnseenCell::GetShieldsProduced() const
+sint32 UnseenCell::GetShieldsProduced(sint32 viewer) const
 {
-	sint32 shield = GetShieldsFromTerrain();
+	sint32 good = 0;
+	bool const hasGood = GetGood(good) && terrainutil_CanPlayerSeeGood(good, viewer);
+	sint32 shield = GetShieldsFromTerrain(hasGood);
 
 	PointerList<UnseenImprovementInfo>::Walker walker =
 			PointerList<UnseenImprovementInfo>::Walker(m_improvements);
@@ -708,6 +713,7 @@ sint32 UnseenCell::GetShieldsProduced() const
 		{
 			shield += effect->GetBonusProduction();
 		}
+		shield += terrainutil_GetPlacementBonus(effect, TERRAINUTIL_PRODUCTION, HasRiver(), hasGood, good);
 	}
 
 	return shield;
@@ -730,7 +736,7 @@ sint32 UnseenCell::GetShieldsProduced() const
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-sint32 UnseenCell::GetGoldFromTerrain() const
+sint32 UnseenCell::GetGoldFromTerrain(bool withGood) const
 {
 	const TerrainRecord *rec = g_theTerrainDB->Get(m_terrain_type);
 
@@ -745,7 +751,7 @@ sint32 UnseenCell::GetGoldFromTerrain() const
 	}
 
 	sint32 good;
-	if(GetGood(good)){
+	if(withGood && GetGood(good)){
 		gold += g_theResourceDB->Get(good)->GetGold();
 	}
 
@@ -770,9 +776,11 @@ sint32 UnseenCell::GetGoldFromTerrain() const
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-sint32 UnseenCell::GetGoldProduced() const
+sint32 UnseenCell::GetGoldProduced(sint32 viewer) const
 {
-	sint32 gold = GetGoldFromTerrain();
+	sint32 good = 0;
+	bool const hasGood = GetGood(good) && terrainutil_CanPlayerSeeGood(good, viewer);
+	sint32 gold = GetGoldFromTerrain(hasGood);
 
 	PointerList<UnseenImprovementInfo>::Walker walker =
 			PointerList<UnseenImprovementInfo>::Walker(m_improvements);
@@ -792,6 +800,7 @@ sint32 UnseenCell::GetGoldProduced() const
 		if(effect) {
 			gold += effect->GetBonusGold();
 		}
+		gold += terrainutil_GetPlacementBonus(effect, TERRAINUTIL_GOLD, HasRiver(), hasGood, good);
 	}
 
 	return gold;

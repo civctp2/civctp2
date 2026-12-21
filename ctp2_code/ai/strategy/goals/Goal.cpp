@@ -1164,9 +1164,25 @@ void Goal::Set_Matching_Value(Utility combinedUtility)
 	m_combinedUtility = combinedUtility;
 }
 
-bool Goal::Add_Match(const Agent_ptr & agent, const bool update_match_value, const bool needsCargo)
+bool Goal::Add_Match(const Agent_ptr & agent, const bool update_match_value, const bool needsCargo, const char * caller)
 {
-#if defined(_DEBUG) || defined(USE_LOGGING)
+	// Was debug/logging-only diagnosis (DUPEMATCHDIAG) that let the
+	// duplicate through regardless - every one of 200+ hits across several
+	// playtests still fell through to the unconditional push_back below,
+	// so m_matches kept gaining a genuine second Plan for the same agent
+	// every time this fired, in every build (release included, just with
+	// no diagnostic to see it happening). b367e406d only ever fixed
+	// cleanup (Remove_Match erasing every Plan for an agent, not just the
+	// first) - it never stopped a duplicate from being added in the first
+	// place. Root cause (which caller double-adds) still unconfirmed -
+	// strong suspects are Add_New_Matches_For_Goal's full agent rescan
+	// (whenever Get_Matches_Num() drops to 0, e.g. right after a
+	// Rollback_Agent) racing a brand-new agent that's already been added
+	// via the transfer-goal-from hint or Add_New_Matches_For_Agent, most
+	// often following an ArmyData::Split/UngroupUnits army split - but
+	// regardless of which caller it is, adding the same agent twice was
+	// never correct, so skip it here instead of just asserting past it.
+	// See transfergoalfrom_stale_agent_pointer memory.
 	for
 	   (
 	    Plan_List::iterator   plan_test_iter  = m_matches.begin();
@@ -1174,32 +1190,27 @@ bool Goal::Add_Match(const Agent_ptr & agent, const bool update_match_value, con
 	                        ++plan_test_iter
 	   )
 	{
-		// TEMP DIAGNOSTIC (2026-12-05) - a fresh Windows playtest hit this
-		// 141 times, always for a just-constructed Agent (per the
-		// Agent::Agent "created" trace right before it in the log) whose
-		// address never appeared anywhere earlier in the whole log, so
-		// simple pointer-reuse-from-a-dead-Agent doesn't explain it on its
-		// own. Dump what's actually sitting in m_matches at the colliding
-		// slot so the next log can show whether it's a real duplicate
-		// Plan for this agent, a stale/corrupted node, or something else -
-		// see transfergoalfrom_stale_agent_pointer memory.
 		if (plan_test_iter->Get_Agent() == agent)
 		{
+#if defined(_DEBUG) || defined(USE_LOGGING)
 			DPRINTF(k_DBG_SCHEDULER,
-			    ("DUPEMATCHDIAG goal %x (%s) target %s: Add_Match called for agent %x army 0x%lx player %d, already present in m_matches (size %zu), agent dead %d, agent has goal %d\n",
+			    ("DUPEMATCHDIAG goal %x (%s) target %s: Add_Match called by %s for agent %x army 0x%lx player %d, already present in m_matches (size %zu, first added by %s), agent dead %d, agent has goal %d\n",
 			     this, g_theGoalDB->Get(m_goal_type)->GetNameText(), GetTargetName(),
+			     caller,
 			     agent, agent->Get_Army().m_id, m_playerId,
 			     m_matches.size(),
+			     plan_test_iter->Get_Added_By() ? plan_test_iter->Get_Added_By() : "unknown",
 			     agent->Get_Is_Dead(),
 			     agent->Has_Any_Goal()));
-		}
-		Assert(plan_test_iter->Get_Agent() != agent);
-	}
+			Assert(plan_test_iter->Get_Agent() != agent);
 #endif
+			return false;
+		}
+	}
 
 	if(!agent->Get_Is_Dead())
 	{
-		Plan the_match(agent, needsCargo);
+		Plan the_match(agent, needsCargo, caller);
 
 		Utility matchingValue = Goal::BAD_UTILITY;
 
