@@ -2422,37 +2422,33 @@ Network::ProcessNewPlayer(uint16 id)
 
 void Network::AddChatText(MBCHAR *str, uint8 from, BOOL priv)
 {
-	if(!priv)
-		sprintf(m_chatStr, "[%s] ",
-				((from == 0) ? g_theStringDB->GetNameStr("NETWORK_SENDER_SYSTEM") :
-				 (g_player[from] ? (g_player[from]->m_civilisation->GetLeaderName()) : ".")));
-	else
-		sprintf(m_chatStr, "[P] (%s) ", ((from == 0) ?
-										 (g_theStringDB->GetNameStr("NETWORK_SENDER_SYSTEM")) :
-										 (g_player[from] ?
-										  (g_player[from]->m_civilisation->GetLeaderName()) :
-										  ("."))));
-
-	strcat(m_chatStr, str);
+	if (!str || from >= k_MAX_PLAYERS) return;
+	const MBCHAR *sender = from == 0 ? g_theStringDB->GetNameStr("NETWORK_SENDER_SYSTEM") :
+		(g_player[from] && g_player[from]->m_civilisation && g_theCivilisationPool &&
+		 g_theCivilisationPool->IsValid(*g_player[from]->m_civilisation) ?
+		 g_player[from]->m_civilisation->GetLeaderName() : ".");
+	m_chatStr = priv ? "[P] (" : "[";
+	m_chatStr += sender;
+	m_chatStr += priv ? ") " : "] ";
+	m_chatStr += str;
 
 	if (g_chatBox) {
-		MBCHAR *c;
-
-		for(c = m_chatStr; *c; c++) {
-			if(*c == '<')
-				*c = '(';
-			else if(*c == '>')
-				*c = ')';
+		for (size_t i = 0; i < m_chatStr.size(); ++i) {
+			if(m_chatStr[i] == '<')
+				m_chatStr[i] = '(';
+			else if(m_chatStr[i] == '>')
+				m_chatStr[i] = ')';
 		}
 
-		g_chatBox->AddLine(from, m_chatStr);
+		g_chatBox->AddLine(from, m_chatStr.c_str());
 	}
 
-	m_chatList->AddLine((sint32)from, m_chatStr);
+	m_chatList->AddLine((sint32)from, m_chatStr.c_str());
 }
 
 void Network::SendChatText(MBCHAR *str, size_t len)
 {
+	if (!str || len > k_MAX_CHAT_LEN || strlen(str) != len) return;
 	if(str[0] == '/') {
 		if(stricmp(str, "/rules") == 0) {
 			char buf[1024];
@@ -2647,7 +2643,7 @@ void Network::DisplayChat(aui_Surface *surf)
 							buf, 0, 0);
 	}
 
-	primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE, m_chatStr, 0, 0);
+	primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE, m_chatStr.c_str(), 0, 0);
 }
 #endif
 

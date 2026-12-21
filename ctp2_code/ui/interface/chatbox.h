@@ -4,6 +4,8 @@
 #ifndef __CHATBOX_H__
 #define __CHATBOX_H__
 
+#include <string>
+
 #include "primitives.h"
 #include "colorset.h"
 #include "c3window.h"
@@ -62,7 +64,7 @@ public:
 	C3TextField	*       GetTextField(void) const { return m_textField; }
 	ChatBox	*           GetChatBox(void) const { return m_chatBox; }
 
-	void				ColorizeString(MBCHAR *destString, const MBCHAR *srcString, COLORREF colorRef);
+	std::string ColorizeString(const MBCHAR *srcString, COLORREF colorRef);
 
 	static void ChatCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie) ;
 
