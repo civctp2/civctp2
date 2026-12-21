@@ -1112,10 +1112,12 @@ bool terrainutil_CanPlayerBuildAt(const TerrainImprovementRecord *rec, sint32 pl
 		// for PrerequisiteTileImp
 		if(rec->GetNumPrerequisiteTileImp() > 0) {
 			bool hasCorrectImp = false;
-			for(i = 0; i < rec->GetNumPrerequisiteTileImp(); i++) {
-				if(rec->GetPrerequisiteTileImpIndex(i) == cell->GetBuiltImprovementType(i)) {
+			for(i = 0; i < rec->GetNumPrerequisiteTileImp() && !hasCorrectImp; i++) {
+				for(sint32 improvement = 0; improvement < cell->GetNumBuiltImprovementTypes(); improvement++) {
+					if(rec->GetPrerequisiteTileImpIndex(i) == cell->GetBuiltImprovementType(improvement)) {
 						hasCorrectImp = true;
 						break;
+					}
 				}
 			}
 			if(!hasCorrectImp)
