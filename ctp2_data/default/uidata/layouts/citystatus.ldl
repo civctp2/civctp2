@@ -112,19 +112,22 @@ NationalSpecialistListItem:CTP2_LIST_ITEM {
 # Item for use in city status list.
 NationalStatusListItem:CTP2_LIST_ITEM {
 	column0:CITY_LIST_COLUMN {
-		int		widthpix	149
+		int		widthpix	111
 	}
 	column1:CITY_LIST_COLUMN {
 		int		widthpix	50
 	}
 	column2:CITY_LIST_COLUMN {
-		int		widthpix	90
+		int		widthpix	60
 	}
 	column3:CITY_LIST_COLUMN {
-		int		widthpix	90
+		int		widthpix	120
 	}
 	column4:CITY_LIST_COLUMN {
-		int		widthpix	90
+		int		widthpix	72
+	}
+	column5:CITY_LIST_COLUMN {
+		int		widthpix	56
 	}
 }
 
@@ -474,13 +477,13 @@ CityStatusWin:CTP2_3TAB_DIALOG_WINDOW {
 					int heightpix 210
 
 					# Number of columns this list box is expected to have.
-					#int		columns		5
+					#int		columns		6
 
 					# Column headers, here is the fun part, these need to
 					# match the item widths in order to appear correctly.
 					header {
 						switch0:CITY_STATUS_HEADER {
-							int		widthpix	149
+							int		widthpix	111
 							string	text		"str_ldl_ND_STL_CITY_NAME"
 							# Tooltip
 							string	tipwindow	"TOOLTIP_CITYMAN_NATL_SUMM_SORTCITY_BUTTON"
@@ -508,11 +511,19 @@ CityStatusWin:CTP2_3TAB_DIALOG_WINDOW {
 							string statustext "STATUSBAR_CITYMAN_NATL_SUMM_SORTBILD_BUTTON"
 						}
 						switch4:CITY_STATUS_HEADER {
-							int		widthpix	90
+							int		widthpix	72
 							string	text		"str_ldl_ND_STL_TIME"
 							# Tooltip
 							string	tipwindow	"TOOLTIP_CITYMAN_NATL_SUMM_SORTTIME_BUTTON"
 							string	statustext	"STATUSBAR_CITYMAN_NATL_SUMM_SORTTIME_BUTTON"
+						}
+						switch5:CITY_STATUS_HEADER {
+							int widthpix 56
+							string image0 "upic09.tga"
+							string image1 "upic09.tga"
+							string image2 "upic09.tga"
+							string tipwindow "TOOLTIP_CITYMAN_MAIN_RUSHCOST_DISPLAY"
+							string statustext "STATUSBAR_CITYMAN_MAIN_RUSHCOST_DISPLAY"
 						}
 					}
 				}
