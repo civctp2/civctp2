@@ -9667,6 +9667,9 @@ void CityData::AddSellBuilding(sint32 building)
 //----------------------------------------------------------------------------
 bool CityData::PayForBuyFront()
 {
+	if (!m_build_queue.GetHead())
+		return false;
+
 	Player *		player	= g_player[m_owner];
 	sint32 const	cost	= GetOvertimeCost();
 
