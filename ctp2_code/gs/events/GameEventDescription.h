@@ -351,6 +351,7 @@ GameEventDescription g_eventDescriptions[] =
 	EVENT(AiBeginMapAnalysis,         "Begin a player's turn Ai map analysis", "%P")
 
 	EVENT(CompleteUnload,             "Place the surviving passengers after a landing", "%a%l")
+	EVENT(AutoExploreOrder,           "Put an army on auto-explore", "%a")
 
 	EVENT(MAX,                        "This is not a real event, it marks the end of the list", "")
 };
