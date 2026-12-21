@@ -6257,6 +6257,10 @@ void Player::RemoveWonder(sint32 which, bool destroyed)
 {
 	m_builtWonders &= ~((uint64)1 << which);
 
+	// Drop the old support discount before the empire view or AI reads it.
+	if (wonderutil_GetReadinessCostReduction(uint64(1) << which) > 0)
+		m_readiness->RecalcCost();
+
 	if (!wonderutil_IsObsolete(which)) {
 		/// @todo Find out what was supposed to happen here: this is doing nothing
 		sint32 increaseRegard = wonderutil_GetIncreaseRegard((uint64)1 << which);
