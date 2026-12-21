@@ -1543,14 +1543,22 @@ void NationalManagementDialog::TabActionCallback(aui_Control *control,
 
 	NationalManagementDialog *dialog = static_cast<NationalManagementDialog*>(cookie.m_voidPtr);
 
-	if(dialog->m_resourceTab == (ctp2_Tab *)control) {
-		dialog->UpdateMainButtons(dialog->m_resourceList);
-	} else if(dialog->m_statusTab == (ctp2_Tab *)control)
-	{
+	ctp2_ListBox *list = NULL;
+	if (control == dialog->m_resourceTab) {
+		list = dialog->m_resourceList;
+	} else if (control == dialog->m_statusTab) {
 		dialog->UpdateRushBuy();
-		dialog->UpdateMainButtons(dialog->m_statusList);
-	} else if(dialog->m_specialistTab == (ctp2_Tab *)control) {
-		dialog->UpdateMainButtons(dialog->m_specialistList);
+		list = dialog->m_statusList;
+	} else if (control == dialog->m_specialistTab) {
+		list = dialog->m_specialistList;
+	}
+
+	if (list) {
+		dialog->UpdateMainButtons(list);
+		// Each tab can place the same city on a different page.
+		if (list->GetSelectedList()->L() == 1) {
+			list->EnsureItemVisible(list->GetSelectedItemIndex());
+		}
 	}
 }
 
