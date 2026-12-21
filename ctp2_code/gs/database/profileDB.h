@@ -324,7 +324,8 @@ private:
     sint32 m_recordReplay;
 
     static const sint32 k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS = 20;
-    static const sint32 k_DEFAULT_KEYBOARD_SCROLL_STEPS = 5;
+    // For DirectX, set KeyboardScrollSteps=8 in userprofile.txt for smoother scrolling.
+    static const sint32 k_DEFAULT_KEYBOARD_SCROLL_STEPS = 1;
     static const sint32 k_MAX_KEYBOARD_SCROLL_STEPS = 8;
 
     sint32 m_autoRenameCities;
