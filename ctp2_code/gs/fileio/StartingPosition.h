@@ -72,6 +72,16 @@ inline void StartingPosition_FromDisk(StartingPosition * dest, StartingPositionD
 	}
 }
 
+inline void StartingPosition_ToDiskV66(StartingPositionDiskV66 * dest, StartingPosition const * src, size_t count)
+{
+	for (size_t i = 0; i < count; ++i)
+	{
+		dest[i].x        = src[i].point.x;
+		dest[i].y        = src[i].point.y;
+		dest[i].civIndex = src[i].civIndex;
+	}
+}
+
 inline void StartingPosition_FromDiskV66(StartingPosition * dest, StartingPositionDiskV66 const * src, size_t count)
 {
 	for (size_t i = 0; i < count; ++i)

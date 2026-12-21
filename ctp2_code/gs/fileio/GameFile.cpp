@@ -123,7 +123,11 @@ extern sint32                       g_isGridOn;
 extern ProgressWindow *             g_theProgressWindow;
 extern PointerList<Player> *        g_deadPlayer;
 
-#define k_GAME_MAGIC_VALUE		"CTP0071"
+#if USE_FORMAT_67
+#define k_GAME_MAGIC_VALUE		"CTP0067"
+#else
+#define k_GAME_MAGIC_VALUE		"CTP0066"
+#endif
 
 struct MagicValue
 {
@@ -132,9 +136,9 @@ struct MagicValue
 };
 
 #if USE_FORMAT_67
-#define k_NUM_MAGIC_VALUES 23
+#define k_NUM_MAGIC_VALUES 19
 #else
-#define k_NUM_MAGIC_VALUES 22
+#define k_NUM_MAGIC_VALUES 18
 #endif
 MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 {
@@ -159,12 +163,8 @@ MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 	{ "CTP0066", 66},   // Activision CTP2 patched
 	{ "CTP0067", 67},   // Apolyton
 #else
-	{ "CTP0066", 66},
+	{ "CTP0066", 66}
 #endif
-	{ "CTP0068", 68},   // Map plane coordinate
-	{ "CTP0069", 69},   // One cell grid per map plane (k_SAVE_VERSION_PLANE_GRIDS)
-	{ "CTP0070", 70},   // One vision grid per map plane (k_SAVE_VERSION_PLANE_VISION)
-	{ "CTP0071", 71}    // Plane coordinates in saved event arguments
 };
 
 sint32 gamefile_CurrentVersion()
@@ -1042,7 +1042,7 @@ bool GameFile::LoadExtendedGameInfo(FILE *saveFile, SaveInfo *info)
 		return false;
 	}
 
-	if (g_saveFileVersion < k_SAVE_VERSION_MAP_PLANE)
+	if (g_saveFileVersion < 67)
 	{
 		StartingPositionDiskV66 legacy[k_MAX_START_POINTS];
 		n = c3files_fread(legacy, sizeof(StartingPositionDiskV66), k_MAX_START_POINTS, saveFile);
@@ -1449,9 +1449,15 @@ void GameFile::SaveExtendedGameInfo(FILE *saveFile, SaveInfo *info)
 		return;
 	}
 
+#if USE_FORMAT_67
 	StartingPositionDisk positionsOnDisk[k_MAX_START_POINTS];
 	StartingPosition_ToDisk(positionsOnDisk, info->positions, k_MAX_START_POINTS);
 	n = c3files_fwrite(positionsOnDisk, sizeof(StartingPositionDisk), k_MAX_START_POINTS, saveFile);
+#else
+	StartingPositionDiskV66 positionsOnDisk[k_MAX_START_POINTS];
+	StartingPosition_ToDiskV66(positionsOnDisk, info->positions, k_MAX_START_POINTS);
+	n = c3files_fwrite(positionsOnDisk, sizeof(StartingPositionDiskV66), k_MAX_START_POINTS, saveFile);
+#endif
 	if(n != k_MAX_START_POINTS)
 	{
 		c3errors_FatalDialog(functionName, errorString);
@@ -2024,8 +2030,12 @@ GameMapInfo::GameMapInfo()
 // coordinate but one grid carry CTPMAP68; files from before carry CTPMAP__ and hold
 // positions without the plane. All three headers have the same length.
 // Spec: specs/ctp2-dual-maps.spec.md, DM-ENG-REQ-005, DM-ENG-REQ-006 and DM-ENG-REQ-013.
-#define k_GAMEMAP_MAGIC_VALUE		"CTPMAP69"
-#define k_GAMEMAP_MAGIC_VALUE_V68	"CTPMAP68"
+#if USE_FORMAT_67
+#define k_GAMEMAP_MAGIC_VALUE		"CTPMAP67"
+#else
+#define k_GAMEMAP_MAGIC_VALUE		"CTPMAP__"
+#endif
+#define k_GAMEMAP_MAGIC_VALUE_F67	"CTPMAP67"
 #define k_GAMEMAP_MAGIC_VALUE_LEGACY	"CTPMAP__"
 
 void GameMapFile::RestoreGameMap(const MBCHAR *filename)
@@ -2137,19 +2147,12 @@ uint32 GameMapFile::Restore(const MBCHAR *filepath)
 		return GAMEFILE_ERR_LOAD_FAILED;
 	}
 
-	if (0 == strcmp(sHeader, k_GAMEMAP_MAGIC_VALUE))
+	if (0 == strcmp(sHeader, k_GAMEMAP_MAGIC_VALUE_F67))
 	{
-		g_saveFileVersion = gamefile_CurrentVersion();
-	}
-	else if (0 == strcmp(sHeader, k_GAMEMAP_MAGIC_VALUE_V68))
-	{
-		// Plane coordinate in positions, one cell grid.
-		g_saveFileVersion = k_SAVE_VERSION_MAP_PLANE;
+		g_saveFileVersion = 67;
 	}
 	else if (0 == strcmp(sHeader, k_GAMEMAP_MAGIC_VALUE_LEGACY))
 	{
-		// Version 66 (CTP0066) is the last format before the plane coordinate:
-		// positions are x and y only. Version 67 is reserved for USE_FORMAT_67.
 		g_saveFileVersion = 66;
 	}
 	else
@@ -2329,8 +2332,7 @@ bool GameMapFile::ValidateGameMapFile(MBCHAR const * path, SaveMapInfo *info)
 		return false;
 	}
 
-	if (strcmp(header, k_GAMEMAP_MAGIC_VALUE)
-	 && strcmp(header, k_GAMEMAP_MAGIC_VALUE_V68)
+	if (strcmp(header, k_GAMEMAP_MAGIC_VALUE_F67)
 	 && strcmp(header, k_GAMEMAP_MAGIC_VALUE_LEGACY)) {
 		c3files_fclose(saveFile);
 		return false;

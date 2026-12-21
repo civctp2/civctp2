@@ -3115,8 +3115,7 @@ void World::Serialize(CivArchive &archive)
 		archive << m_land_continent_max;
 		m_size.Serialize(archive) ;
 
-		// Format 69: the plane count, then each plane's tile information and
-		// cells in plane order (DM-ENG-REQ-013). Plane 0 keeps the old layout.
+#if USE_FORMAT_67
 		archive.PutSINT32(m_numPlanes);
 
 		sint32 const    w   = GetWidth();
@@ -3139,12 +3138,37 @@ void World::Serialize(CivArchive &archive)
 				}
 			}
 		}
+#else
+		sint32 const    w   = GetWidth();
+		sint32 const    h   = GetHeight();
+		sint32 const	len = w * h;
+		TileInfo * tileInfo = m_planes[0].tileInfo;
+		for (sint32 i = 0; i < len; ++i)
+		{
+			tileInfo[i].Serialize(archive);
+		}
+
+		CellXarray map = m_planes[0].map;
+		for (sint32 x = 0; x < w; ++x)
+		{
+			for (sint32 y = 0; y < h; ++y)
+			{
+				map[x][y]->Serialize(archive);
+			}
+		}
+#endif
 
 		archive << m_num_civ_starts;
 		{
+#if USE_FORMAT_67
 			StartingPositionDisk civStartsOnDisk[k_MAX_START_POINTS];
 			StartingPosition_ToDisk(civStartsOnDisk, m_civ_starts, k_MAX_START_POINTS);
 			archive.Store((uint8*)civStartsOnDisk, sizeof(civStartsOnDisk));
+#else
+			StartingPositionDiskV66 civStartsOnDisk[k_MAX_START_POINTS];
+			StartingPosition_ToDiskV66(civStartsOnDisk, m_civ_starts, k_MAX_START_POINTS);
+			archive.Store((uint8*)civStartsOnDisk, sizeof(civStartsOnDisk));
+#endif
 		}
 
 		archive << g_theResourceDB->NumRecords();
@@ -3164,9 +3188,11 @@ void World::Serialize(CivArchive &archive)
 
 		m_size.Serialize(archive) ;
 
-		// Files before format 69 hold one plane; in-memory archives (version
-		// below 0) always carry the count, as for MapPoint (DM-ENG-REQ-013).
-		if (g_saveFileVersion < 0 || g_saveFileVersion >= k_SAVE_VERSION_PLANE_GRIDS)
+#if USE_FORMAT_67
+		if (g_saveFileVersion < 0 || g_saveFileVersion >= 67)
+#else
+		if (g_saveFileVersion >= 67)
+#endif
 		{
 			m_numPlanes = archive.GetSINT32();
 			// A count outside 1..k_MAX_MAP_PLANES means a corrupt file; clamp so
@@ -3204,8 +3230,11 @@ void World::Serialize(CivArchive &archive)
 		}
 
 		archive >> m_num_civ_starts;
-		// In-memory archives (version below 0) carry the plane layout, as for MapPoint.
-		if (0 <= g_saveFileVersion && g_saveFileVersion < k_SAVE_VERSION_MAP_PLANE)
+#if USE_FORMAT_67
+		if (0 <= g_saveFileVersion && g_saveFileVersion < 67)
+#else
+		if (g_saveFileVersion < 67)
+#endif
 		{
 			StartingPositionDiskV66 civStartsLegacy[k_MAX_START_POINTS];
 			archive.Load((uint8*)civStartsLegacy, sizeof(civStartsLegacy));

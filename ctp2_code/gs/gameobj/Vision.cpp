@@ -804,6 +804,7 @@ void Vision::Serialize(CivArchive &archive)
 		tmp = static_cast<sint32>(m_amOnScreen);
 		archive.PutSINT32(tmp);
 
+#if USE_FORMAT_67
 		archive.PutSINT32(GetNumPlanes());
 		for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
 		{
@@ -812,6 +813,12 @@ void Vision::Serialize(CivArchive &archive)
 				archive.Store((uint8 *)m_planeArray[plane][x], sizeof(uint16) * m_height) ;
 			}
 		}
+#else
+		for (sint32 x = 0; x < m_width; x++)
+		{
+			archive.Store((uint8 *)m_planeArray[0][x], sizeof(uint16) * m_height) ;
+		}
+#endif
 
 		DynamicArray<UnseenCellCarton> array;
 		for (sint32 plane = 0; plane < GetNumPlanes(); ++plane)
@@ -843,7 +850,11 @@ void Vision::Serialize(CivArchive &archive)
 
 		// In-memory archives (version below 0) carry the count, as for MapPoint.
 		sint32 storedPlanes = 1;
-		if (g_saveFileVersion < 0 || g_saveFileVersion >= k_SAVE_VERSION_PLANE_VISION)
+#if USE_FORMAT_67
+		if (g_saveFileVersion < 0 || g_saveFileVersion >= 67)
+#else
+		if (g_saveFileVersion >= 67)
+#endif
 		{
 			storedPlanes = archive.GetSINT32();
 			// A count outside 1..k_MAX_MAP_PLANES means a corrupt file; clamp so

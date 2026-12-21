@@ -92,7 +92,7 @@ void GameEventArgument::Serialize(CivArchive &archive)
 			default:
 				archive.Load((uint8*)&m_data, sizeof(m_data));
 				if (m_type == GEA_MapPoint && g_saveFileVersion >= 0 &&
-				    g_saveFileVersion < k_SAVE_VERSION_EVENT_PLANE)
+				    g_saveFileVersion < 67)
 					m_data.m_pos.z = 0;
 				break;
 		}

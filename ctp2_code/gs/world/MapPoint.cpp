@@ -125,15 +125,19 @@ void MapPoint::Serialize(CivArchive &archive)
 		{
 		archive<<x;
 		archive<<y;
+#if USE_FORMAT_67
 		archive<<z;
+#endif
 		}
 	else
 		{
 		archive>>x;
 		archive>>y;
-		// Files older than the plane format hold x and y only; a negative
-		// version means an in-memory archive, which always carries the plane.
-		if ((g_saveFileVersion < 0) || (g_saveFileVersion >= k_SAVE_VERSION_MAP_PLANE))
+#if USE_FORMAT_67
+		if ((g_saveFileVersion < 0) || (g_saveFileVersion >= 67))
+#else
+		if (g_saveFileVersion >= 67)
+#endif
 			{
 			archive >> z;
 			}
