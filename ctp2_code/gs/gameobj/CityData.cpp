@@ -5910,10 +5910,8 @@ void CityData::NewGovernment(sint32 government_type)
 {
 	m_build_queue.RemoveIllegalItems(true);
 
-	if (government_type == g_player[m_owner]->m_government_type)
-		return;
-
-	// Recalculation of resources?
+	// The owner can still be using the old government while its cities update.
+	buildingutil_GetDefendersBonus(GetEffectiveBuildings(), m_defensiveBonus, m_owner, government_type);
 }
 
 double CityData::GetDefendersBonus() const

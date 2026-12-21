@@ -145,14 +145,20 @@ bool buildingutil_GetDesignatesCapitol(const uint64 built_improvements, const si
 }
 
 void buildingutil_GetDefendersBonus(const uint64 built_improvements,
-     double &bonus, const sint32 owner)
+                                    double &bonus, const sint32 owner, sint32 government)
 {
 	bonus = 0.0;
-	FOREACH_BUILT(HasDefendersPercent, owner)
+	uint64 remaining = built_improvements;
+	for (sint32 building = 0; remaining != 0; ++building, remaining >>= 1)
 	{
-		double b;
-		rec->GetDefendersPercent(b);
-		bonus += b;
+		if (!(remaining & 1))
+			continue;
+
+		const BuildingRecord *rec = government < 0 ? buildingutil_Get(building, owner)
+		                                          : g_theBuildingDB->Get(building, government);
+		double defense;
+		if (rec->GetDefendersPercent(defense))
+			bonus += defense;
 	}
 }
 
