@@ -234,18 +234,7 @@ public:
 	static PointerList<GameMapInfo> *BuildSaveMapList(C3SAVEDIR dir);
 };
 
-#define k_SAVE_VERSION_RESOURCE_STATE 68
-
 extern sint32 g_saveFileVersion;
-
-inline bool gamefile_HasWideSpriteIndices()
-{
-#if USE_FORMAT_67
-	return g_saveFileVersion >= 67;
-#else
-	return g_saveFileVersion == 67;
-#endif
-}
 extern sint32 g_startInfoType;
 extern sint32 g_isScenario;
 extern sint32 g_useScenarioCivs;
