@@ -124,6 +124,7 @@ m_governorDropDown(static_cast<ctp2_DropDown*>(
 	Assert(m_buildItemIconButton);
 	Assert(m_buildItemTurnButton);
 	Assert(m_buildRushBuy);
+	m_rushBuyColor = m_rushBuyCost->GetTextColor();
 	Assert(m_cityListPreviousButton);
 	Assert(m_cityListDropDown);
 	Assert(m_cityListNextButton);
@@ -438,6 +439,7 @@ void CityControlPanel::UpdateBuildItem()
 	sint32 const cost          = head ? cityData->GetOvertimeCost() : 0;
 	bool const   isMyTurn      = visiblePlayer == g_selected_item->GetCurPlayer();
 
+	m_rushBuyCost->SetTextColor(m_rushBuyColor);
 	// Do update the rush buy button, even when the production has not changed.
 	if ((cost <= 0) ||
 	    cityData->AlreadyBoughtFront() ||
@@ -452,6 +454,8 @@ void CityControlPanel::UpdateBuildItem()
 	{
 		char buf[20];
 		sprintf(buf, "%d", cost);
+		if (head && cost > player->GetGold())
+			m_rushBuyCost->SetTextColor(g_colorSet->GetColorRef(COLOR_RED));
 		m_rushBuyCost->SetText(buf);
 		m_buildRushBuy->Enable(isMyTurn && (cost <= player->GetGold()));
 	}
@@ -541,6 +545,7 @@ void CityControlPanel::ClearBuildItem()
 		m_buildItemIconButton->SetText("");
 		m_buildItemTurnButton->SetText("");
 
+		m_rushBuyCost->SetTextColor(m_rushBuyColor);
 		m_buildItemIconButton->Enable(false);
 		m_buildItemTurnButton->Enable(false);
 		m_buildRushBuy->Enable(false);

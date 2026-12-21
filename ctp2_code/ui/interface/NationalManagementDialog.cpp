@@ -260,6 +260,7 @@ m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 
 	Assert(m_rushBuyButton);
 	Assert(m_rushBuyValue);
+	m_rushBuyColor = m_rushBuyValue->GetTextColor();
 	Assert(m_buildQueueButton);
 	Assert(m_disbandButton);
 
@@ -597,6 +598,8 @@ void NationalManagementDialog::UpdateRushBuy()
 			&& (rushBuyTotal <= g_player[player]->GetGold())
 			&& (player == g_selected_item->GetCurPlayer()));
 
+	m_rushBuyValue->SetTextColor(rushBuyTotal > 0 && rushBuyTotal > g_player[player]->GetGold()
+		? g_colorSet->GetColorRef(COLOR_RED) : m_rushBuyColor);
 	if (rushBuyTotal <= 0)
 	{
 		m_rushBuyValue->SetText("---");

@@ -396,6 +396,8 @@ CityWindow::CityWindow(AUI_ERRCODE *err)
 	m_happinessList->SetAbsorbancy(FALSE);
 
 	m_rushBuyButton = (ctp2_Button *)aui_Ldl::GetObject(s_cityWindowBlock, "ProductionSection.RushBuyButton");
+	m_rushBuyColor = static_cast<ctp2_Static *>(aui_Ldl::GetObject(
+		s_cityWindowBlock, "ProductionSection.CostsValue"))->GetTextColor();
 	m_sellButton = (ctp2_Button *)aui_Ldl::GetObject(s_cityWindowBlock, "InventorySection.SellButton");
 
 	aui_Ldl::SetActionFuncAndCookie(s_cityWindowBlock, "GarrisonSection", BuildTabCallback, (void *)CW_PANEL_GARRISON);
@@ -1046,6 +1048,7 @@ void CityWindow::UpdateCostsGives()
 	ctp2_Static *costsValue = (ctp2_Static *)aui_Ldl::GetObject(s_cityWindowBlock, "ProductionSection.CostsValue");
 	ctp2_Static *givesValue = (ctp2_Static *)aui_Ldl::GetObject(s_cityWindowBlock, "InventorySection.GivesValue");
 	Assert(costsValue);
+	costsValue->SetTextColor(m_rushBuyColor);
 	Assert(givesValue);
 
 	if(cityData->GetBuildQueue()->GetLen() < 1
@@ -1059,7 +1062,10 @@ void CityWindow::UpdateCostsGives()
 		costsValue->SetText("---");
 	} else {
 		MBCHAR buf[20];
-		sprintf(buf, "%d", cityData->GetOvertimeCost());
+		sint32 const cost = cityData->GetOvertimeCost();
+		if (cost > g_player[g_selected_item->GetVisiblePlayer()]->GetGold())
+			costsValue->SetTextColor(g_colorSet->GetColorRef(COLOR_RED));
+		sprintf(buf, "%d", cost);
 		costsValue->SetText(buf);
 	}
 
