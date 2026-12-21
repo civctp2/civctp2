@@ -1414,21 +1414,21 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 
 				if (!legal) return false;
 
-				TileInfo *  ti      = GetTileInfo(pos);
-				sint32      which   = ti->GetTransform() % k_MAX_TRANSFORM_TO_LIST;
+				const sint32 start = GetTileInfo(pos)->GetTransform() % k_MAX_TRANSFORM_TO_LIST;
+				sint32 which = start;
 
 				do {
-					xform = (sint16)GetTileSetForPlane(pos.z)->GetTransform((uint16)i, (uint16)(k_TRANSFORM_TO_LIST_FIRST + which));
-					which--;
-					if(which < 0) {
-						which = k_MAX_TRANSFORM_TO_LIST;
+					xform = GetTileSetForPlane(pos.z)->GetTransform(i, k_TRANSFORM_TO_LIST_FIRST + which);
+					if (xform != k_TRANSFORM_TO_LIST_ID && GetTileSetForPlane(pos.z)->GetBaseTile(xform) != NULL) {
+						*newIndex = xform;
+						return true;
 					}
-					if(which == ti->GetTransform() % k_MAX_TRANSFORM_TO_LIST) {
-						return false;
+					if (--which < 0) {
+						which = k_MAX_TRANSFORM_TO_LIST - 1;
 					}
-				} while (xform == k_TRANSFORM_TO_LIST_ID || GetTileSetForPlane(pos.z)->GetBaseTile(xform) == NULL);
+				} while (which != start);
 
-				*newIndex = xform;
+				return false;
 			} else {
 
 				*newIndex = tNew;
