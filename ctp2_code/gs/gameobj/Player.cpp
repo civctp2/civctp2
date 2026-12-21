@@ -6769,7 +6769,7 @@ bool Player::SetGovernmentType(sint32 type)
 		return false;
 
 	Assert(type >= 0 && type < g_theGovernmentDB->NumRecords());
-	if(type < 0 || type > g_theGovernmentDB->NumRecords())
+	if(type < 0 || type >= g_theGovernmentDB->NumRecords())
 		return false;
 
 	sint32 sci_id = g_theGovernmentDB->Get(type)->GetEnableAdvanceIndex();
@@ -6829,6 +6829,9 @@ void Player::ForceTemporaryAnarchy()
 
 bool Player::ActuallySetGovernment(sint32 type)
 {
+	if(type < 0 || type >= g_theGovernmentDB->NumRecords())
+		return false;
+
 	if(m_government_type == type) {
 		return true;
 	}
