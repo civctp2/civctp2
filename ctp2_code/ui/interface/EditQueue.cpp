@@ -1566,6 +1566,7 @@ void EditQueue::Remove(bool confirmedSwitch)
 	sint32 buildIndex = m_queueList->GetSelectedItemIndex();
 	if (buildIndex >= 0)
 	{
+		sint32 const topIndex = m_queueList->GetVerticalRanger()->GetValueY();
 		CityData * cityData = m_city.IsValid() ? m_city.GetCityData() : NULL;
 		if (cityData)
 		{
@@ -1619,6 +1620,8 @@ void EditQueue::Remove(bool confirmedSwitch)
 				buildIndex = m_queueList->NumItems() - 1;
 			}
 			m_queueList->SelectItem(buildIndex);
+			m_queueList->GetVerticalRanger()->SetValue(0, topIndex);
+			m_queueList->EnsureItemVisible(buildIndex);
 		}
 	}
 }
