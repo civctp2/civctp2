@@ -440,6 +440,13 @@ private:
     BOOL m_loadedFromTutorial;
     BOOL m_dontSave;
 
+	// Like strcpy, but skips copying when dst == src because
+	// strcpy does not support it.
+	static char* safe_strcpy(char * dst, const char * src) {
+		if (dst == src) return dst + strlen(dst);
+		return strcpy(dst, src);
+	}
+
 public:
     ProfileDB();
     ~ProfileDB();
@@ -473,12 +480,12 @@ public:
     //Added by Martin Gühmann to avoid an assert if NumPlayer is under the maximum supported players.
     void SetNPlayers(uint32 n)                          { Assert((n > 1) && (n <= k_MAX_PLAYERS)); m_nPlayers = n; }
 
-    void SetLeaderName(MBCHAR const *name)              { strcpy(m_leaderName, name); }
-    void SetCivName(MBCHAR const *name)                 { strcpy(m_civName, name); }
-    void SetSaveNote(MBCHAR const * note)               { strcpy(m_saveNote, note); }
+    void SetLeaderName(MBCHAR const *name)              { safe_strcpy(m_leaderName, name); }
+    void SetCivName(MBCHAR const *name)                 { safe_strcpy(m_civName, name); }
+    void SetSaveNote(MBCHAR const * note)               { safe_strcpy(m_saveNote, note); }
     void SetIsSaved(BOOL isSaved)                       { m_isSaved = isSaved; }
-    void SetGameName(MBCHAR const * name)               { strcpy(m_gameName, name); }
-    void SetLanguageDirectory(MBCHAR const * lanDir)    { strcpy(m_LanguageDirectory, lanDir); }
+    void SetGameName(MBCHAR const * name)               { safe_strcpy(m_gameName, name); }
+    void SetLanguageDirectory(MBCHAR const * lanDir)    { safe_strcpy(m_LanguageDirectory, lanDir); }
 
     void SetCivIndex(sint32 civ)                        { m_civIndex = civ; }
     void SetPlayerIndex(PLAYER_INDEX index)             { m_playerNumber = index; }
@@ -554,7 +561,7 @@ public:
 
     void SetAttackEveryone(BOOL on)                     { m_attackEveryone = on; }
     void SetAutoSelectFirstUnit(BOOL on)                { m_autoSelectFirstUnit = on; }
-    void SetGameWatchDirectory(MBCHAR *dir)             { strcpy(m_gameWatchDirectory, dir); }
+    void SetGameWatchDirectory(MBCHAR *dir)             { safe_strcpy(m_gameWatchDirectory, dir); }
     void SetAutoTurnCycle(BOOL on)                      { m_autoTurnCycle = on; }
     void SetNonRandomCivs(BOOL on)                      { m_nonRandomCivs = on; } //2
 
