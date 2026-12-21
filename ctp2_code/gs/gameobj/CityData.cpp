@@ -7014,7 +7014,9 @@ void CityData::ResetCityOwner(sint32 owner)
 	// reclaim pass: the captured city has not been added to its new owner's
 	// city list yet, so run the reclaim only after the owner switch and the
 	// city's own GenerateBorders below, letting it place its claim first.
+	g_network.Block(owner);
 	RemoveBorders(false);
+	g_network.Unblock(owner);
 
 	if (m_owner != owner)
 	{
