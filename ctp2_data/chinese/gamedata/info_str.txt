@@ -644,3 +644,7 @@ ACCEPT					"½ÓÊÜ"
 REJECT					"¾Ü¾ø"
 YES					"ÊÇ"
 NO 					"·ñ"
+
+# Border policy
+BORDER_SETTLING_BLOCKED		"We cannot found a city inside the borders of a nation with which we have a treaty."
+BORDER_INCURSION_WARNING		"Foreign troops have entered our borders."

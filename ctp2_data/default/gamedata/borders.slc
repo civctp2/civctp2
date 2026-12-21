@@ -1,0 +1,34 @@
+//----------------------------------------------------------------------------
+//
+// Project      : Call To Power 2
+// File type    : SLIC source
+// Description  : Border policy: warn the owner when foreign troops enter,
+//                and refuse a city founded inside a treaty partner's border.
+//
+//----------------------------------------------------------------------------
+
+alertbox 'BorderIncursionWarning' {
+	Show();
+	Text(ID_BORDER_INCURSION_WARNING);
+	MessageType("DIPLOMACY");
+	Button(ID_BUTTON_CLOSE) {
+		Kill();
+	}
+}
+
+alertbox 'BorderSettlingBlocked' {
+	Show();
+	Text(ID_BORDER_SETTLING_BLOCKED);
+	MessageType("DIPLOMACY");
+	Button(ID_BUTTON_CLOSE) {
+		Kill();
+	}
+}
+
+// player[0] = owner of the border, player[1] = owner of the entering army.
+HandleEvent(BorderIncursion) 'BorderIncursionWarningEvent' pre {
+	if(IsHumanPlayer(player[0])) {
+		Message(player[0], 'BorderIncursionWarning');
+	}
+}
+
