@@ -123,6 +123,8 @@ public:
 	ctp2_Button	*Ok( void ) const { return m_ok; }
 
 	virtual void    kh_Close();
+	virtual aui_Control * GetCloseControl( void );
+
 	virtual void    PatternInfoRestore(void);
 	virtual void    PatternInfoSave(void);
 

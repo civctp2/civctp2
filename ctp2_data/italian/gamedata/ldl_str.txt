@@ -3159,6 +3159,7 @@ str_profile_NewCombat                           "New Combat"
 str_profile_WindowedMode                        "Windowed Mode"                                 # Run the game in a Window, only available in SDL builds
 str_profile_SleepingUnitsBoard                  "Sentineling units board automatically"         # Sleeping units in cities and on airfields board autoatically, if a transporter passes. This setting is ignored by the AI.
 str_profile_PlayIntroMovie                      "Riproduci il video introduttivo"
+str_profile_RightClickClose                     "Clic destro chiude le finestre"
 
 # Added for extended keyboard mapping options keys 6/2004 L. Hirth
 str_tbl_ldl_Music_Options				"Musicoptions"

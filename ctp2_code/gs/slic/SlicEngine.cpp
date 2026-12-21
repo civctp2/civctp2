@@ -1003,6 +1003,12 @@ void SlicEngine::AddBuiltinFunctions()
 	// Script-driven targeting
 	m_functionHash->Add(new Slic_BeginTargetMode);
 	m_functionHash->Add(new Slic_IsTargetModeActive);
+	m_functionHash->Add(new Slic_BeginTargetModeEx);
+	m_functionHash->Add(new Slic_CancelTargetMode);
+	m_functionHash->Add(new Slic_TeleportUnit);
+	m_functionHash->Add(new Slic_ChangeTerrain);
+	m_functionHash->Add(new Slic_CreateUnitFull);
+	m_functionHash->Add(new Slic_TransferCity);
 
 }
 
@@ -2115,11 +2121,11 @@ void SlicEngine::RunUITriggers(const MBCHAR *controlName)
 	}
 }
 
-void SlicEngine::RunHelpTriggers(const MBCHAR *helpName)
+bool SlicEngine::RunHelpTriggers(const MBCHAR *helpName)
 {
 	DPRINTF(k_DBG_UI, ("SLIC: help for component %s requested\n", helpName));
 	if(!helpName)
-		return;
+		return false;
 
 	SlicSegment *seg = m_segmentHash->Access(helpName);
 	if(seg && seg->IsEnabled()) {
@@ -2127,7 +2133,10 @@ void SlicEngine::RunHelpTriggers(const MBCHAR *helpName)
 		if (g_selected_item)
 			obj->AddRecipient(g_selected_item->GetVisiblePlayer());
 		Execute(obj);
+		return true;
 	}
+
+	return false;
 }
 
 void SlicEngine::RunPopMovedOffGoodTriggers(const Unit &city)

@@ -320,6 +320,10 @@ void SelectedItem::Init()
 	m_gotClick                  = false;
 	m_rightDrag                 = RIGHT_DRAG_NONE;
 	m_rightDragReleasedFrames   = 0;
+	m_rightPressTick            = 0;
+	m_rightPressPos             = MapPoint(0, 0);
+	m_rightPressPlayer          = 0;
+	m_rightContextFunc          = NULL;
 
 	SetupClickFunctions();
 

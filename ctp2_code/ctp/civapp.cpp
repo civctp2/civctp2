@@ -1872,6 +1872,58 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 				GEA_Int, g_player[g_selected_item->GetCurPlayer()]->m_current_round,
 				GEA_End);
 		}
+		else if (!g_turn->IsHotSeat() && !g_turn->IsEmail() && g_selected_item)
+		{
+			// Recover single-player saves captured mid-AI-turn by advancing past robot turns.
+			PLAYER_INDEX curPlayer = g_selected_item->GetCurPlayer();
+			if (curPlayer >= 0 && curPlayer < k_MAX_PLAYERS &&
+				g_player[curPlayer] && g_player[curPlayer]->IsRobot())
+			{
+				PLAYER_INDEX humanPlayer = -1;
+				for (PLAYER_INDEX p = 0; p < k_MAX_PLAYERS; ++p)
+				{
+					if (g_player[p] && g_player[p]->IsHuman() && !g_player[p]->IsDead())
+					{
+						humanPlayer = p;
+						break;
+					}
+				}
+				if (humanPlayer >= 0)
+				{
+					// Resume the normal turn chain where the save left off,
+					// instead of driving TurnCount::EndThisTurnBeginNewTurn()
+					// by hand: that bypasses Player::BeginTurn/EndTurn's own
+					// round bookkeeping and instead advances TurnCount's own
+					// m_round, which is never restored from a save (always 0
+					// on load, see TurnCnt.cpp's deserializer comment) and
+					// then gets written back into the human's m_current_round
+					// via the GEV_BeginTurn handler, resetting the turn
+					// counter. Queuing GEV_BeginTurn for the robot already in
+					// progress and letting the usual AI/end-turn machinery
+					// run (ai/ctpai.cpp's post-turn handler auto-requests
+					// EndTurn for every player except NewTurnCount's stop
+					// player) walks forward through the remaining robots
+					// exactly as ordinary play would, and NewTurnCount::
+					// StartNextPlayer() sets the visible player and copies
+					// vision itself once it reaches the stop player.
+					NewTurnCount::SetStopPlayer(humanPlayer);
+					g_gevManager->AddEvent(GEV_INSERT_Tail,
+						GEV_BeginTurn,
+						GEA_Player, curPlayer,
+						GEA_Int, g_player[curPlayer]->m_current_round,
+						GEA_End);
+					g_gevManager->Process();
+					if (g_selected_item->GetCurPlayer() == humanPlayer)
+					{
+						if (g_player[humanPlayer]->m_all_units->Num() > 0)
+							g_selected_item->SetSelectUnit(g_player[humanPlayer]->m_all_units->Access(0));
+						else if (g_player[humanPlayer]->m_all_cities->Num() > 0)
+							g_selected_item->SetSelectCity(g_player[humanPlayer]->m_all_cities->Access(0));
+						g_selected_item->Refresh();
+					}
+				}
+			}
+		}
 	}
 
 	g_theProgressWindow->StartCountingTo( 720 );

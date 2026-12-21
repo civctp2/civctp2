@@ -90,6 +90,11 @@ public:
 	}
 	static uint32 m_windowClassId;
 
+	// Control that closes this window, if the window creates it in code and it
+	// therefore has no LDL block name to look up.
+	virtual aui_Control * GetCloseControl( void ) { return NULL; }
+
+
 protected:
 	class WindowAttribute
 	{
@@ -213,6 +218,12 @@ public:
 
 	BOOL IsDragging() { return m_isDragging; }
 
+	// A window that is opened by a right-click (the tile info popup) must not
+	// be closed by that same click, so the game layer can grant a short grace
+	// period right after showing it.
+	void SuppressRightClickCloseFor( uint32 milliseconds );
+	bool IsRightClickCloseSuppressed( void );
+
 	void SetStencilFromImage(const MBCHAR *imageFileName);
 	aui_Stencil *GetStencil() { return m_stencil; }
 
@@ -238,6 +249,9 @@ protected:
 	aui_DirtyList *m_dirtyList;
 
 	BOOL		m_isDragging;
+	BOOL		m_rightClickCloseGuardActive;
+	uint32		m_rightClickCloseGuardStart;
+	uint32		m_rightClickCloseGuardMs;
 	POINT		m_grabPoint;
 	aui_Region	*m_grabRegion;
 
@@ -258,6 +272,7 @@ protected:
 	virtual void	MouseLGrabOutside(aui_MouseEvent * mouseData);
 	virtual void	MouseLDropInside(aui_MouseEvent * mouseData);
 	virtual void	MouseLDropOutside(aui_MouseEvent * mouseData);
+	virtual void	MouseRDropInside(aui_MouseEvent * mouseData);
 
 	friend class aui_UI;
 };

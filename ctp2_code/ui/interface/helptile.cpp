@@ -343,6 +343,10 @@ void helptile_displayData(const MapPoint & pos)
 		s_tileImage->SetMouseTile(pos);
 	}
 
+	// The window is opened by a right-click, so ignore that click and its
+	// release: otherwise the window would close again right away.
+	g_helpTileWindow->SuppressRightClickCloseFor(400);
+
 	if (g_c3ui->GetWindow(g_helpTileWindow->Id())) {
 		g_helpTileWindow->ShouldDraw();
 	}

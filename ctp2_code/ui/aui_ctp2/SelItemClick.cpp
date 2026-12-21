@@ -42,6 +42,7 @@
 #include "armymanagerwindow.h"
 #include "aui.h"
 #include "aui_mouse.h"
+#include "aui_ui.h"
 #include "aui_uniqueid.h"
 #include "Cell.h"
 #include "citywindow.h"
@@ -957,33 +958,47 @@ void SelectedItem::NewRegisterClick(const MapPoint &pos, const aui_MouseEvent *d
 	if(button == SELECT_BUTTON_MAX)
 		return;
 
-	// RightClickMove: a right press starts a drag that shows the path to
-	// the tile under the mouse, and the release moves the selected army
-	// there (EndRightDrag). Right-clicking the army itself still opens its
-	// context menu.
-	if(mode == SELECT_MODE_CTP2 &&
-	   button == SELECT_BUTTON_RIGHT &&
-	   g_theProfileDB->IsRightClickMove() &&
-	   m_select_state[vPlayer] == SELECT_TYPE_LOCAL_ARMY &&
-	   m_selected_army[vPlayer].IsValid())
-	{
-		MapPoint army_pos;
-		m_selected_army[vPlayer].GetPos(army_pos);
-		if(army_pos != pos)
-		{
-			m_rightDrag = RIGHT_DRAG_ACTIVE;
-			m_rightDragReleasedFrames = 0;
-			MapPoint dest = pos;
-			SetDrawablePathDest(dest, true);
-			return;
-		}
-	}
-
 	ClickFunctionPtr func = m_clickFunc
 		[m_select_state[vPlayer]]
 		[clickedThing]
 		[button]
 		[mode];
+
+	// RightClickMove: a right press starts a drag that shows the path to
+	// the tile under the mouse, and releasing it moves the selected army
+	// there (EndRightDrag). Holding the button instead turns the gesture
+	// into a context menu request for the pressed tile (see
+	// CheckRightDragReleased), so the press is deferred either way: the
+	// press itself never opens the tile info popup, only a long press
+	// opens the context menu for the pressed tile.
+	// With no army selected there is nothing to drag, so keep the normal
+	// immediate right-click (tile info etc.) instead of deferring it: a
+	// short press must not be swallowed.
+	if(mode == SELECT_MODE_CTP2 &&
+	   button == SELECT_BUTTON_RIGHT &&
+	   g_theProfileDB->IsRightClickMove() &&
+	   m_selected_army[vPlayer].IsValid() &&
+	   m_select_state[vPlayer] == SELECT_TYPE_LOCAL_ARMY)
+	{
+		m_rightPressTick = GetTickCount();
+		m_rightPressPos = pos;
+		m_rightPressPlayer = vPlayer;
+		m_rightContextFunc = func;
+		m_rightDragReleasedFrames = 0;
+
+		MapPoint army_pos;
+		m_selected_army[vPlayer].GetPos(army_pos);
+		if(army_pos != pos)
+		{
+			m_rightDrag = RIGHT_DRAG_ACTIVE;
+			MapPoint dest = pos;
+			SetDrawablePathDest(dest, true);
+			return;
+		}
+
+		m_rightDrag = RIGHT_DRAG_PENDING_MENU;
+		return;
+	}
 
 	(this->*func)(pos, data, doubleClick);
 }
@@ -1348,23 +1363,112 @@ void SelectedItem::RightMoveClick(const MapPoint &pos, const aui_MouseEvent *dat
 	MoveArmyClick(pos, data, doubleClick);
 }
 
+// RightClickMove: how long the right button has to be held to count as a
+// context menu request instead of a move.
+static const uint32 k_RIGHT_CLICK_LONG_PRESS_MS = 500;
+
 /// Escape during a right drag: hide the path; the release then does nothing
 bool SelectedItem::CancelRightDrag()
 {
-	if(m_rightDrag != RIGHT_DRAG_ACTIVE)
-		return false;
+	if(m_rightDrag == RIGHT_DRAG_ACTIVE)
+	{
+		m_rightDrag  = RIGHT_DRAG_CANCELLED;
+		m_is_pathing = false;
+		m_rightContextFunc = NULL;
+		return true;
+	}
 
-	m_rightDrag  = RIGHT_DRAG_CANCELLED;
-	m_is_pathing = false;
-	return true;
+	if(m_rightDrag == RIGHT_DRAG_MENU || m_rightDrag == RIGHT_DRAG_PENDING_MENU)
+	{
+		m_rightDrag = RIGHT_DRAG_NONE;
+		m_rightContextFunc = NULL;
+		return true;
+	}
+
+	return false;
 }
 
 /// Right button released at pos (NULL: off the map). Moves the selected
-/// army there, unless the drag was cancelled or ends on the army itself.
+/// army there, unless the drag was cancelled, ends on the army itself or
+/// was held long enough to be a context menu request.
+namespace
+{
+	// True once the right button has been held long enough to be a context
+	// menu request rather than a move (unsigned math handles tick wrap).
+	bool IsRightLongPress(uint32 pressTick)
+	{
+		return (uint32)(GetTickCount() - pressTick) >= k_RIGHT_CLICK_LONG_PRESS_MS;
+	}
+
+	// RightClickMove long press: opens the context menu for the pressed tile.
+	// Deferred until the release event has finished dispatching, so that the
+	// release cannot cancel (or select from) the menu it just opened.
+	class RightDragMenuAction : public aui_Action
+	{
+	public:
+		RightDragMenuAction(SelectedItem *item, MapPoint pos,
+		                    SelectedItem::ClickFunctionPtr func, const aui_MouseEvent *data)
+		:	aui_Action(),
+			m_item (item),
+			m_pos (pos),
+			m_func (func),
+			m_event (*data)
+		{ }
+
+		virtual void Execute(aui_Control *, uint32, uint32)
+		{
+			if (m_item && m_func)
+				(m_item->*m_func)(m_pos, &m_event, false);
+		}
+
+	private:
+		SelectedItem *m_item;
+		MapPoint m_pos;
+		SelectedItem::ClickFunctionPtr m_func;
+		aui_MouseEvent m_event;
+	};
+}
+
 void SelectedItem::EndRightDrag(const MapPoint *pos, const aui_MouseEvent *data)
 {
+	if(m_rightDrag != RIGHT_DRAG_NONE &&
+	   m_rightPressPlayer != GetVisiblePlayer())
+	{
+		// The visible player changed while the gesture was held (turn end):
+		// drop it rather than moving or opening a menu for the wrong player.
+		m_rightDrag = RIGHT_DRAG_NONE;
+		m_rightContextFunc = NULL;
+		m_is_pathing = false;
+		return;
+	}
+
+	// A slow frame may not have polled the button since it passed the long
+	// press threshold, so check the hold time here as well: holding the
+	// button and then letting go must never turn into a move order.
+	if((m_rightDrag == RIGHT_DRAG_ACTIVE || m_rightDrag == RIGHT_DRAG_PENDING_MENU) &&
+	   IsRightLongPress(m_rightPressTick) &&
+	   m_rightContextFunc)
+	{
+		m_rightDrag  = RIGHT_DRAG_MENU;
+		m_is_pathing = false;
+	}
+
+	if(m_rightDrag == RIGHT_DRAG_MENU)
+	{
+		// Held long enough: this was a menu request, not a move. Open it once
+		// this release event has been dispatched.
+		m_rightDrag = RIGHT_DRAG_NONE;
+		ClickFunctionPtr func = m_rightContextFunc;
+		MapPoint menuPos = m_rightPressPos;
+		m_rightContextFunc = NULL;
+		if(func && g_ui)
+			g_ui->AddAction(new RightDragMenuAction(this, menuPos, func, data));
+		return;
+	}
+
 	bool active = m_rightDrag == RIGHT_DRAG_ACTIVE;
 	m_rightDrag = RIGHT_DRAG_NONE;
+	m_rightContextFunc = NULL;
 	if(!active)
 		return;
 
@@ -1387,15 +1491,67 @@ void SelectedItem::EndRightDrag(const MapPoint *pos, const aui_MouseEvent *data)
 /// map (e.g. let go over a window), once the button has been up for a while.
 void SelectedItem::CheckRightDragReleased(bool buttonDown)
 {
+	if(m_rightDrag != RIGHT_DRAG_NONE &&
+	   m_rightPressPlayer != GetVisiblePlayer())
+	{
+		// The visible player changed while the gesture was held.
+		m_rightDrag = RIGHT_DRAG_NONE;
+		m_rightContextFunc = NULL;
+		m_is_pathing = false;
+		m_rightDragReleasedFrames = 0;
+		return;
+	}
+
+	// A right button held for a while is a menu request, not a move: cancel
+	// the drag (and its path preview) so the release can open the menu.
+	if(buttonDown &&
+	   (m_rightDrag == RIGHT_DRAG_ACTIVE || m_rightDrag == RIGHT_DRAG_PENDING_MENU) &&
+	   IsRightLongPress(m_rightPressTick) &&
+	   m_rightContextFunc)
+	{
+		m_rightDrag   = RIGHT_DRAG_MENU;
+		m_is_pathing  = false;
+	}
+
 	if(m_rightDrag == RIGHT_DRAG_NONE || buttonDown)
 	{
 		m_rightDragReleasedFrames = 0;
 		return;
 	}
 
-	if(++m_rightDragReleasedFrames > 15)
+	if(m_rightDrag == RIGHT_DRAG_PENDING_MENU)
+	{
+		// Released quickly without a drag: a short right-click does nothing
+		// while RightClickMove is on (in particular, no tile info popup).
+		m_rightDrag = RIGHT_DRAG_NONE;
+		m_rightContextFunc = NULL;
+		m_rightDragReleasedFrames = 0;
+		return;
+	}
+
+	m_rightDragReleasedFrames++;
+
+	// The release never reached the map (e.g. let go over a window): if this
+	// was a long-press menu request, open the menu now rather than dropping it.
+	if(m_rightDrag == RIGHT_DRAG_MENU && m_rightDragReleasedFrames > 3)
+	{
+		m_rightDrag = RIGHT_DRAG_NONE;
+		ClickFunctionPtr func = m_rightContextFunc;
+		MapPoint menuPos = m_rightPressPos;
+		m_rightContextFunc = NULL;
+		if(func && g_ui)
+		{
+			aui_MouseEvent event;
+			memset(&event, 0, sizeof(event));
+			g_ui->AddAction(new RightDragMenuAction(this, menuPos, func, &event));
+		}
+		return;
+	}
+
+	if(m_rightDragReleasedFrames > 15)
 	{
 		m_rightDrag  = RIGHT_DRAG_NONE;
+		m_rightContextFunc = NULL;
 		m_is_pathing = false;
 	}
 }

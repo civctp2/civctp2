@@ -657,5 +657,11 @@ SLICFUNC(SFR_INT, HealUnit)
 // Script-driven map targeting builtins
 SLICFUNC(SFR_VOID, BeginTargetMode)
 SLICFUNC(SFR_INT, IsTargetModeActive)
+SLICFUNC(SFR_VOID, BeginTargetModeEx)
+SLICFUNC(SFR_VOID, CancelTargetMode)
+SLICFUNC(SFR_INT, TeleportUnit)
+SLICFUNC(SFR_INT, ChangeTerrain)
+SLICFUNC(SFR_INT, CreateUnitFull)
+SLICFUNC(SFR_INT, TransferCity)
 
 #endif // __SLICFUNC_H__

@@ -331,6 +331,7 @@ private:
     sint32 m_autoOpenCityWindow;
 
     sint32 m_endTurnSound;
+    sint32 m_rightClickClose;
 
     sint32 m_enableLogs;
 
@@ -849,6 +850,9 @@ public:
     BOOL GetAutoRenameCities()                  { return m_autoRenameCities; }
     BOOL GetAutoOpenCityWindow()                { return m_autoOpenCityWindow; }
     BOOL GetEndTurnSound()                      { return m_endTurnSound; }
+
+    BOOL GetRightClickClose()                   { return m_rightClickClose; }
+    void SetRightClickClose(BOOL on)            { m_rightClickClose = on; }
 
     BOOL GetDisplayUnits()                      { return m_displayUnits; }
     BOOL GetDisplayCities()                     { return m_displayCities; }
