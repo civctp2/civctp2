@@ -652,18 +652,13 @@ bool FeatTracker::PlayerHasFeat(sint32 type, sint32 player) const
 	while(walk.IsValid())
 	{
 		Feat *feat = walk.GetObj();
-		if(feat->GetPlayer() != player)
+		if(feat->GetPlayer() == player && feat->GetType() == type)
 		{
-			return false;
+			return true;
 		}
-
-		if(feat->GetType() != type )
-		{
-			return false;
-		}
+		walk.Next();
 	}
-
-	return true;
+	return false;
 }
 
 //----------------------------------------------------------------------------
