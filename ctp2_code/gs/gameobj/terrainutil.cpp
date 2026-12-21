@@ -1088,8 +1088,11 @@ bool terrainutil_CanPlayerBuildAt(const TerrainImprovementRecord *rec, sint32 pl
 		if(eff->GetNumIsWonder() > 0)
 		{
 			Unit cellcity = cell->GetCityOwner();
+			if (!cellcity.IsValid() || cellcity.GetOwner() != pl)
+				return false;
+
 			CityData *wondercity = cellcity.GetData()->GetCityData();
-			if (cellcity.GetOwner() != pl)
+			if (!wondercity)
 				return false;
 
 			bool canBuild = false;
