@@ -148,11 +148,7 @@ STDEHANDLER(PeaceMovementEvent)
 	                                                        *g_player[player]->m_all_cities);
 
 
-	if(p->m_assasinationTimer > 0) {
-		p->m_assasinationTimer--;
-		if(p->m_assasinationTimer <= 0)
-			p->m_assasinationModifier = 0;
-	}
+	p->AdvanceAssassinationTimer();
 
 	return GEV_HD_Continue;
 }

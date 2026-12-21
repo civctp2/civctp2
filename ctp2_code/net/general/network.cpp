@@ -3558,6 +3558,15 @@ void Network::SetAllPlayersReady()
 		}
 		NewTurnCount::ClientStartNewYear();
 
+		// Adding cities during the snapshot can recalculate their happiness
+		// before the whole empire is available. Refresh after the last city.
+		if (IsClient())
+		{
+			for (sint32 i = 0; i < k_MAX_PLAYERS; ++i)
+				if (g_player[i] && g_player[i]->GetTimedHappiness() != 0)
+					g_player[i]->CalcAllHappiness();
+		}
+
 		c3_RemoveAbortMessage();
 		SetReadyToStart(TRUE);
 	}

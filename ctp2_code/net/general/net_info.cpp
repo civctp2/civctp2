@@ -1626,7 +1626,14 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		{
 			DPRINTF(k_DBG_NET, ("Server says it's round %d for player %d\n", m_data2, m_data));
 			if(g_player[m_data]) {
-				g_player[m_data]->m_current_round = m_data2;
+				Player *player = g_player[m_data];
+				// Other clients skip this player's PeaceMovement event.
+				// A repeated round announcement must not cost another turn.
+				if (!g_network.IsLocalPlayer(m_data) &&
+				    player->m_current_round < static_cast<sint32>(m_data2))
+					player->AdvanceAssassinationTimer();
+
+				player->m_current_round = m_data2;
 			}
 			break;
 		}

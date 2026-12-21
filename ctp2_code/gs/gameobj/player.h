@@ -890,6 +890,11 @@ public:
 	void   RefreshAssassinationEffects();
 	sint32 GetTimedHappiness();
 	void   AssasinateRuler();
+	void   AdvanceAssassinationTimer()
+	{
+		if (m_assasinationTimer > 0 && --m_assasinationTimer == 0)
+			m_assasinationModifier = 0;
+	}
 
 	void   EstablishEmbassy(sint32 player);
 	void   CloseEmbassy(sint32 player);
