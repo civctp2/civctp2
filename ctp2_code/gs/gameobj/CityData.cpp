@@ -10320,6 +10320,9 @@ void CityData::CalcGoldLoss(const bool projectedOnly, sint32 &gold, sint32 &conv
 //----------------------------------------------------------------------------
 sint32 CityData::GetProjectedScience()
 {
+	if (m_population <= 0)
+		return 0;
+
 	// Resource bonuses are derived and are not restored from a save or NetCity.
 	PreResourceCalculation();
 #if defined(NEW_RESOURCE_PROCESS)

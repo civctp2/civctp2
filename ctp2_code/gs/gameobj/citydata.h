@@ -700,7 +700,8 @@ public:
 	sint32 GetHappinessAttackedBy() const { return m_happinessAttackedBy;}
 	void IndicateTerrainPolluted(void) { m_terrainWasPolluted = true; }
 	bool WasTerrainPolluted(void) const { return m_terrainWasPolluted; }
-	sint32 GetScience(void) const { return m_science; }
+	// A city can remain in the player's list until its queued KillCity runs.
+	sint32 GetScience(void) const { return m_population > 0 ? m_science : 0; }
 	sint32 GetScienceFromCommerce(void) const;
 	bool CanBuildUnit(sint32 type) const;
 	bool CanBuildBuilding(sint32 type) const;
