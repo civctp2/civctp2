@@ -7020,6 +7020,9 @@ bool Player::ActuallySetGovernment(sint32 type)
 		{
 			m_all_cities->Access(i).GetCityData()->RefreshGovernmentHappiness();
 		}
+
+		// Research partners can take their turns before these cities produce again.
+		RefreshCityResources(m_owner);
 	}
 
 	g_slicEngine->RunGovernmentChangedTriggers(m_owner);
