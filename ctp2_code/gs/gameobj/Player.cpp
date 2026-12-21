@@ -901,13 +901,19 @@ void Player::Serialize(CivArchive &archive)
 		m_radarMapOffset.Serialize(archive);
 	}
 
-	if (archive.IsStoring()) {
-		m_resourceState.Serialize(archive);
-	} else if (g_saveFileVersion < 0 || g_saveFileVersion >= k_SAVE_VERSION_RESOURCE_STATE) {
+#if USE_FORMAT_67
+	if (archive.IsStoring() || g_saveFileVersion < 0 || g_saveFileVersion >= 67) {
 		m_resourceState.Serialize(archive);
 	} else {
 		m_resourceState.Reset();
 	}
+#else
+	if (!archive.IsStoring() && g_saveFileVersion >= 67) {
+		m_resourceState.Serialize(archive);
+	} else if (!archive.IsStoring()) {
+		m_resourceState.Reset();
+	}
+#endif
 }
 
 Unit Player::CreateUnitNoPosition(const sint32 t,

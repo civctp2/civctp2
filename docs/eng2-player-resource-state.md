@@ -10,8 +10,8 @@ Adds an engine-owned `PlayerResourceState` struct directly onto `Player` (`m_res
 - `uint32 known_spell_bits[8]` (256-spell bitset)
 
 ## Save Compatibility
-- Defines `k_SAVE_VERSION_RESOURCE_STATE = 68` in `gamefile.h` and registers `CTP0068` in `GameFile.cpp`.
-- `Player::Serialize` writes `m_resourceState` on save, reads it when `g_saveFileVersion < 0 || g_saveFileVersion >= k_SAVE_VERSION_RESOURCE_STATE`, and resets it on older saves (`< 68`).
+- Uses format `67` guarded by `USE_FORMAT_67` (no separate save version bump).
+- `Player::Serialize` writes `m_resourceState` when `USE_FORMAT_67` is enabled, reads it when `g_saveFileVersion >= 67` (or `< 0` when `USE_FORMAT_67` is enabled), and resets it on older saves (`< 67`).
 
 ## SLIC Accessors
 - `GetPlayerMana(player)`, `SetPlayerMana(player, value)`, `AddPlayerMana(player, delta)`
