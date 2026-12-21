@@ -41,6 +41,8 @@
 #include "netfunc.h"
 #include "c3files.h"
 #include "profileDB.h"
+#include "StrDB.h"
+#include <set>
 #include <algorithm>
 
 #if defined(_DEBUG)
@@ -55,8 +57,6 @@
 #if defined(WIN32)
 #include <ras.h>
 #endif
-
-#include <algorithm>
 
 namespace
 {
@@ -721,6 +721,30 @@ NETFunc::STATUS NETFunc::Transport::SetPort(Port *p) {
 
 NETFunc::STATUS NETFunc::Transport::SetContact(Contact *c) {
 	return BADSETUP;
+}
+
+namespace
+{
+	// Bump the protocol only for incompatible LAN packet or simulation changes.
+	// Keep OS, language, release dates and build numbers out of this identifier.
+	const uint8 k_LAN_PROTOCOL = 3; // Extended chat payloads with the standard roster.
+	const uint8 k_LAN_TAG[] = { 'A', 'E', k_LAN_PROTOCOL };
+	// Player setup can arrive several times before a rejected peer leaves.
+	std::set<dpid_t> s_rejectedPlayers;
+	const size_t k_PLAYER_FIELDS = 3 * sizeof(sint32); // Tribe, civ points, public works.
+	static_assert(1 + k_PLAYER_FIELDS + sizeof(k_LAN_TAG) <= dp_MAX_PLAYERBLOB_LEN,
+		"The LAN protocol tag must fit in the existing player record");
+
+	bool HasLanTag(const void *field)
+	{
+		return memcmp(field, k_LAN_TAG, sizeof(k_LAN_TAG)) == 0;
+	}
+
+	bool CompatiblePlayer(NETFunc::Player &player)
+	{
+		return player.GetBlobLen() >= k_PLAYER_FIELDS + sizeof(k_LAN_TAG)
+			&& HasLanTag(player.GetBlob() + k_PLAYER_FIELDS);
+	}
 }
 
 // The transport is reported as "wudplan.dll" on Windows and plain "wudplan" on Linux,
@@ -2099,7 +2123,8 @@ bool NETFunc::Players::ReadyToLaunch(void) {
 
 
 	for(i = begin(); i!=end(); i++)
-		if(!((*i)->IsReadyToLaunch()))
+		if (!(*i)->IsReadyToLaunch()
+			|| (s_game && s_theHost && SupportsDirectIP() && !CompatiblePlayer(**i)))
 			return false;
 	return true;
 };
@@ -2461,7 +2486,14 @@ NETFunc::STATUS NETFunc::SetPlayerSetupPlayer(PlayerSetup *p) {
 		return ERR;
 	p->m_player.id = s_player.m_player.id;
 	s_player.m_player = p->m_player;
-	if(dpSetPlayerBlob(s_dp, s_player.GetId(), p->m_player.blob, p->m_player.bloblen) != dp_RES_OK)
+	// Advertise in the unused tail of the outgoing blob, not in the saved profile.
+	dp_playerId_t &local = s_player.m_player;
+	if (SupportsDirectIP() && local.bloblen >= 1 + k_PLAYER_FIELDS)
+	{
+		memcpy(local.blob + 1 + k_PLAYER_FIELDS, k_LAN_TAG, sizeof(k_LAN_TAG));
+		local.bloblen = static_cast<uint8>(1 + k_PLAYER_FIELDS + sizeof(k_LAN_TAG));
+	}
+	if(dpSetPlayerBlob(s_dp, s_player.GetId(), local.blob, local.bloblen) != dp_RES_OK)
 		return ERR;
 	s_setplayer = false;
 	return OK;
@@ -2568,6 +2600,7 @@ NETFunc::STATUS NETFunc::SetGameSetupPacket(GameSetup *g) {
 }
 
 NETFunc::STATUS NETFunc::SetGameSetupSession(GameSetup *g) {
+	if (SupportsDirectIP()) memcpy(g->GetUserField(), k_LAN_TAG, sizeof(k_LAN_TAG));
 	gameSetup = *g;
 	s_setgame = true;
 	if(!gameSetup.IsSyncLaunch())
@@ -2940,7 +2973,7 @@ NETFunc::STATUS NETFunc::Reset() {
 	return OK;
 }
 
-bool NETFunc::SupportsDirectIP() const
+bool NETFunc::SupportsDirectIP()
 {
 	return s_transport && IsLanTransport(s_transport->GetTransport()->fname);
 }
@@ -3016,6 +3049,10 @@ NETFunc::STATUS NETFunc::Join(Game *g, const char *password) {
 
 	if(s_status == OK) {
 
+		if (SupportsDirectIP() && !HasLanTag(g->GetUserField()))
+			return memcmp(g->GetUserField(), k_LAN_TAG, 2) == 0
+				? LAN_VERSION_MISMATCH : LAN_VERSION_UNKNOWN;
+
 		if(strlen(g->GetPassword()) != strlen(password) || strncmp(g->GetPassword(), password, dp_SNAMELEN)) {
 
 			return BADPASSWORD;
@@ -3071,6 +3108,8 @@ NETFunc::STATUS NETFunc::Create(GameSetup *g) {
 
 	if(s_status == OK) {
 		Close();
+		// Bytes 4..7 carry the saved game ID. Only use the reserved prefix.
+		if (SupportsDirectIP()) memcpy(g->GetUserField(), k_LAN_TAG, sizeof(k_LAN_TAG));
 		g->SetLaunched(false);
 		gameSetup = *g;
 		s_theHost = true;
@@ -3292,6 +3331,7 @@ bool NETFunc::Handle(Message *m) {
 				if((m_session.m_session.flags & dp_OBJECTDELTA_FLAG_INOPENSESS) == 0) {
 					p->flags |= dp_OBJECTDELTA_FLAG_INOPENSESS;
 					s_mutes.Clr();
+					s_rejectedPlayers.clear();
 					players.Clr();
 				}
 				s.m_flags |= dp_OBJECTDELTA_FLAG_INOPENSESS;
@@ -3330,7 +3370,28 @@ bool NETFunc::Handle(Message *m) {
 
 			if(p->flags & dp_OBJECTDELTA_FLAG_INOPENSESS) {
 				if(p->status == dp_RES_DELETED)
+				{
 					s_mutes.Del(&t);
+					s_rejectedPlayers.erase(t.GetId());
+				}
+
+				// An older client can enter without checking the room advertisement.
+				// Wait for its actual setup, not the initial empty player notification.
+				if (s_game && s_theHost && SupportsDirectIP() && !t.IsMe()
+					&& p->status != dp_RES_DELETED && t.GetBlobLen() >= k_PLAYER_FIELDS
+					&& !CompatiblePlayer(t))
+				{
+					s_canlaunch = false;
+					if (!s_rejectedPlayers.count(t.GetId()) && Kick(&t) == OK)
+					{
+						s_rejectedPlayers.insert(t.GetId());
+						const char *text = g_theStringDB->GetNameStr("str_ldl_lan_peer_version");
+						char message[256];
+						snprintf(message, sizeof(message), "%s %s", text ? text : "Incompatible LAN client:", t.GetName());
+						PushChatMessage(message);
+					}
+					return true;
+				}
 
 				if(s_theHost && gameSetup.IsSyncLaunch()) {
 
@@ -3605,6 +3666,7 @@ NETFunc::STATUS NETFunc::Close(void) {
 
 
 		s_mutes.Clr();
+		s_rejectedPlayers.clear();
 		players.Clr();
 		s_status = CLOSE;
 		return OK;

@@ -861,6 +861,8 @@ void LobbyWindow::PasswordScreenDone( const MBCHAR *password )
 			{
 				switch (status)
 				{
+				case NETFunc::LAN_VERSION_UNKNOWN:  m_joinError = "str_ldl_lan_unversioned"; break;
+				case NETFunc::LAN_VERSION_MISMATCH: m_joinError = "str_ldl_lan_version"; break;
 				case NETFunc::BADPASSWORD: m_joinError = "str_ldl_lan_password"; break;
 				case NETFunc::ROOM_CLOSED:
 					m_joinError = g->IsLaunched() ? "str_ldl_lan_started" : "str_ldl_lan_closed";

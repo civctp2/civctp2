@@ -121,7 +121,9 @@ enum STATUS
 	RESET,
 	ROOM_CLOSED,
 	ROOM_FULL,
-	ROOM_DENIED
+	ROOM_DENIED,
+	LAN_VERSION_UNKNOWN,
+	LAN_VERSION_MISMATCH
 };
 
 static void StringMix(sint32 c, char *mix, const char *msg, ...);
@@ -1399,7 +1401,7 @@ public:
 
 	STATUS Connect(const char *file);
 
-	bool SupportsDirectIP() const;
+	static bool SupportsDirectIP();
 	bool GetLanHostAddress(char *address, size_t size) const;
 	STATUS RequestHost(const char *address, bool start);
 
