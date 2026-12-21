@@ -879,6 +879,8 @@ public:
 	// not its one-time completion effects (PollutersToParks, FreeSlaves, etc.),
 	// which must fire only once, when the wonder is actually completed.
 	void   AddWonder(sint32 wonder, Unit &city, bool newConstruction = true);
+	void   SetFullHappinessTurns(sint32 turns);
+	void   RestoreFullHappinessTurns();
 	void   RemoveWonder(sint32 wonder, bool destroyed);
 	void   GiveActualBuildingEverywhereWonders(Unit &city);
 	bool   HasWonder(sint32 wonder) const;

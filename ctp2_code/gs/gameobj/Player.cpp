@@ -1602,17 +1602,6 @@ void Player::CalcAllHappiness()
 
 bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 {
-	sint32 fullHappinessTurns = 0;
-	if(wonderutil_GetTemporaryFullHappiness(m_builtWonders) > 0)
-	{
-		// Only existing cities can supply the empire's remaining celebration.
-		for(sint32 i = 0; i < m_all_cities->Num(); ++i)
-		{
-			Happy *happy = m_all_cities->Access(i).CD()->GetHappy();
-			fullHappinessTurns = std::max(fullHappinessTurns, happy->GetFullHappinessTurns());
-		}
-	}
-
 	m_all_cities->Insert(u);
 
 	// Covers every way a city can join this player - settling, conquest,
@@ -1622,12 +1611,6 @@ bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 	GiveActualBuildingEverywhereWonders(u);
 
 	u.CalcHappiness(true);
-	if(fullHappinessTurns > 0)
-	{
-		// Joining the empire must not consume a turn or restart the effect.
-		u.SetFullHappinessTurns(fullHappinessTurns);
-		u.CalcHappiness(false);
-	}
 	CalcAllHappiness();
 
 	MapPoint pos;
@@ -1899,6 +1882,11 @@ void Player::BeginTurnScience()
 //Added a PW and Gold export improvement
 void Player::BeginTurnProduction()
 {
+	// All cities have checked for riots. This turn's wonders have yet to finish.
+	const sint32 turns = m_global_happiness->GetFullHappinessTurns();
+	if (turns > 0)
+		SetFullHappinessTurns(turns - 1);
+
 	sint32 n = m_all_cities->Num();
 	sint32 i;
 	sint32 mil_total=0;
@@ -5982,6 +5970,50 @@ void Player::BuildEndGame(sint32 type, Unit city)
 	Assert(b);
 }
 
+void Player::RestoreFullHappinessTurns()
+{
+	// Older saves have only city timers. Keep the time shared by all cities.
+	if (m_global_happiness->GetFullHappinessTurns() != 0)
+		return;
+
+	bool hasCityTimer = false;
+	sint32 sharedTurns = 0;
+	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+	{
+		Unit city = m_all_cities->Access(i);
+		const sint32 turns = city.IsValid() && city.IsCity()
+			? city.CD()->GetHappy()->GetFullHappinessTurns() : 0;
+		hasCityTimer |= turns > 0;
+		sharedTurns = i == 0 ? turns : std::min(sharedTurns, turns);
+	}
+
+	if (hasCityTimer)
+	{
+		// A transferred city can still show full happiness even when the shared time is zero.
+		m_global_happiness->m_fullHappinessTurns = std::max<sint32>(0, sharedTurns);
+		CalcAllHappiness();
+	}
+}
+
+void Player::SetFullHappinessTurns(sint32 turns)
+{
+	m_global_happiness->m_fullHappinessTurns = turns;
+
+	if (turns > 0)
+	{
+		for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+			m_all_cities->Access(i).SetFullHappinessTurns(turns);
+	}
+	else
+	{
+		// Clearing the timer alone would leave cities at 100 until their next update.
+		CalcAllHappiness();
+	}
+
+	if (g_network.IsHost())
+		g_network.Enqueue((uint8)m_owner, m_global_happiness);
+}
+
 void Player::AddWonder(sint32 wonder, Unit &city, bool newConstruction)
 {
 	DPRINTF(k_DBG_GAMESTATE, ("Player %d built wonder %d\n", m_owner, wonder));
@@ -6078,14 +6110,10 @@ void Player::AddWonder(sint32 wonder, Unit &city, bool newConstruction)
 		}
 	}
 
-	sint32 fullHappinessTurns = wonderutil_GetTemporaryFullHappiness(
-		((uint64)1 << wonder));
-	if(fullHappinessTurns > 0) {
-		sint32 i, n = m_all_cities->Num();
-		for(i = 0; i < n; i++) {
-			m_all_cities->Access(i).SetFullHappinessTurns(fullHappinessTurns);
-		}
-	}
+	// A future rule could transfer the remaining turns to the new owner and clear them for the builder.
+	const sint32 turns = wonderutil_GetTemporaryFullHappiness(uint64(1) << wonder);
+	if (turns > m_global_happiness->GetFullHappinessTurns())
+		SetFullHappinessTurns(turns);
 
 	if(wonderutil_GetNukesEliminated((uint64) 1 << wonder)) {
 		sint32 i, p;

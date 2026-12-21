@@ -2610,6 +2610,7 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 	if(archive && loadEverything) {
 		for(i = 0; i < k_MAX_PLAYERS; i++) {
 			if(g_player[i]) {
+				g_player[i]->RestoreFullHappinessTurns();
 				g_player[i]->ResetVision();
 
 				if (g_player[i]->m_isDead &&
