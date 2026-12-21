@@ -2617,6 +2617,10 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 					g_player[i]->m_all_cities->Num() > 0) {
 					g_player[i]->m_isDead = FALSE;
 				}
+
+				// Earlier saves can contain city totals from before the assassination.
+				if (g_player[i]->GetTimedHappiness() != 0)
+					g_player[i]->RefreshAssassinationEffects();
 			}
 		}
 	}

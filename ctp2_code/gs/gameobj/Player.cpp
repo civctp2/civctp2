@@ -7064,6 +7064,21 @@ void Player::AssasinateRuler()
 {
 	m_assasinationModifier = g_theConstDB->Get(0)->GetAssasinationHappinessEffect();
 	m_assasinationTimer = g_theConstDB->Get(0)->GetAssasinationHappinessEffectTimer();
+
+	// Entering anarchy refreshed happiness before this penalty was set.
+	// If we were already in anarchy there was no government change at all.
+	RefreshAssassinationEffects();
+}
+
+void Player::RefreshAssassinationEffects()
+{
+	// Refresh crime-dependent yields without advancing timers or checking riots.
+	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+	{
+		Unit city = m_all_cities->Access(i);
+		if (city.IsValid() && city.IsCity() && city.PopCount() > 0)
+			city.CD()->ProcessAllResources();
+	}
 }
 
 sint32 Player::GetTimedHappiness()

@@ -887,6 +887,7 @@ public:
 	uint64 GetBuiltWonders();
 	uint64 GetWonderBuildings();
 
+	void   RefreshAssassinationEffects();
 	sint32 GetTimedHappiness();
 	void   AssasinateRuler();
 
