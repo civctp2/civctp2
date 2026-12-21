@@ -753,7 +753,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		if ( !g_modalWindow )
 		{
 			InfoWindow::SelectScoreTab();
-			InfoWindow::Open();
 		}
 		break;
 	case KEY_FUNCTION_OPEN_GREAT_LIBRARY:
@@ -1522,7 +1521,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		if(!g_modalWindow)
 		{
 			InfoWindow::SelectWonderTab();
-			InfoWindow::Open();
 		}
 		break;
 
@@ -1530,7 +1528,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		if(!g_modalWindow)
 		{
 			InfoWindow::SelectRankingTab();
-			InfoWindow::Open();
 		}
 		break;
 

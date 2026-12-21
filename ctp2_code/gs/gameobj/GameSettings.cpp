@@ -33,6 +33,9 @@
 
 #include "profileDB.h"
 #include "civarchive.h"
+#include "Civilisation.h"
+#include "ObjPool.h"
+#include <algorithm>
 #include "network.h"
 #include "player.h"
 #include "AgeRecord.h"          // g_theAgeDB
@@ -141,6 +144,25 @@ void GameSettings::Serialize(CivArchive &archive)
 	} else {
 		archive.LoadChunk((uint8*)&m_difficulty, (uint8*)&m_flags2 + sizeof(m_flags2));
 	}
+}
+
+// Civilisation keys increase even when a new empire reuses a player slot.
+// This word is already saved and sent to clients with the game settings.
+void GameSettings::RecordStartingCivilisations()
+{
+	uint32 last = 0;
+	for (sint32 i = 1; i < k_MAX_PLAYERS; ++i)
+	{
+		if (g_player[i] && g_player[i]->GetCivilisation())
+			last = std::max(last, g_player[i]->GetCivilisation()->m_id & k_ID_KEY_MASK);
+	}
+
+	m_flags0 = (m_flags0 & ~(k_ID_KEY_MASK << 1)) | (last << 1);
+}
+
+uint32 GameSettings::LastStartingCivilisationKey() const
+{
+	return (static_cast<uint32>(m_flags0) >> 1) & k_ID_KEY_MASK;
 }
 
 void GameSettings::SaveToProfile() const
