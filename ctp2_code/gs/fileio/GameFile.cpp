@@ -161,7 +161,7 @@ MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 #else
 	{ "CTP0066", 66},
 #endif
-	{ "CTP0068", 68}    // MoM player state (k_SAVE_VERSION_MOM_STATE)
+	{ "CTP0068", 68}    // Player magic state (k_SAVE_VERSION_MAGIC_STATE)
 };
 
 sint32 gamefile_CurrentVersion()
