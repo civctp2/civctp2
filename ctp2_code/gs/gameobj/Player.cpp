@@ -135,6 +135,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include <memory>
 #include "player.h"
 
 #include "AchievementTracker.h"
@@ -1814,8 +1815,8 @@ void Player::BeginTurnScience()
 
 		sint32 i, j;
 
-		uint8 *mergedCanGet = new uint8[g_theAdvanceDB->NumRecords()];
-		memset(mergedCanGet, 0, g_theAdvanceDB->NumRecords());
+		std::unique_ptr<uint8[]> mergedCanGet(new uint8[g_theAdvanceDB->NumRecords()]);
+		memset(mergedCanGet.get(), 0, g_theAdvanceDB->NumRecords());
 		sint32 num;
 		for(i = 0; i < k_MAX_PLAYERS; i++) {
 			if(g_player[i]) {
