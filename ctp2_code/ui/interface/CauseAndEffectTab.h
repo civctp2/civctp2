@@ -48,7 +48,7 @@ class CauseAndEffectTab {
 public:
 	CauseAndEffectTab(const MBCHAR *ldlBlock);
 
-	void Update();
+	void Update(bool recalculateCities = true);
 
 	void DisplayDetails(bool flag = true);
 

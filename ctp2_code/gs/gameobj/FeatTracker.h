@@ -135,7 +135,6 @@ class FeatTracker {
 	static void CleanupEvents();
 
   private:
-	void RefreshPlayerCities(sint32 player);
 	bool IsFeatExcluded(const FeatRecord *rec, sint32 type, sint32 player) const;
 
 	PointerList<Feat> *m_activeList;

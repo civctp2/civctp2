@@ -45,9 +45,6 @@
 #include "BuildingRecord.h"
 #include "UnitDynArr.h"
 #include "citydata.h"
-#include "citywindow.h"
-#include "DomesticManagementDialog.h"
-#include "SelItem.h"
 
 #include "Events.h"
 #include "GameEventUser.h"
@@ -374,7 +371,7 @@ void FeatTracker::AddFeat(sint32 type, sint32 player, sint32 round)
 	m_activeList->AddTail(theFeat);
 
 	AddFeatToEffectLists(theFeat);
-	RefreshPlayerCities(player);
+	Player::RefreshCityResources(player);
 
 	if (g_network.IsHost())
 	{
@@ -496,29 +493,6 @@ sint32 FeatTracker::GetMaxEffect(FEAT_EFFECT effect, sint32 player)
 	return GetEffect(effect, player, false);
 }
 
-// Refresh derived city values only after the complete effect list has changed.
-// This is deliberately independent of feat names and effect flags: modded feats
-// using city effects receive the same refresh, without a second allow-list.
-// ProcessAllResources projects yields; it does not grant production, gold,
-// science, population or another turn. Unit movement and HP keep their rules.
-void FeatTracker::RefreshPlayerCities(sint32 player)
-{
-	if(player < 0 || player >= k_MAX_PLAYERS || !g_player[player]) return;
-
-	UnitDynamicArray *cities = g_player[player]->m_all_cities;
-	for(sint32 i = 0; i < cities->Num(); i++)
-	{
-		Unit city = cities->Access(i);
-		city.CD()->ProcessAllResources();
-		city.CD()->UpdateSprite();
-		CityWindow::NotifyResourceChange(city);
-	}
-
-	// Refresh an already open empire summary as well as the city model.
-	if(g_selected_item && g_selected_item->GetVisiblePlayer() == player)
-		DomesticManagementDialog::NotifyResourceChange();
-}
-
 void FeatTracker::BeginTurn(sint32 player)
 {
 	bool effectsChanged = false;
@@ -543,7 +517,7 @@ void FeatTracker::BeginTurn(sint32 player)
 	}
 
 	// Expiring several feats in one turn needs one refresh with all removed.
-	if(effectsChanged) RefreshPlayerCities(player);
+	if(effectsChanged) Player::RefreshCityResources(player);
 }
 
 void FeatTracker::FindBuildingFeats()

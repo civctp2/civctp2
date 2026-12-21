@@ -905,12 +905,13 @@ m_summaryCommerceConversionsGold(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ld
 	m_tab->SetActionFuncAndCookie(CauseAndEffectTabActionCallback, this);
 }
 
-void CauseAndEffectTab::Update()
+void CauseAndEffectTab::Update(bool recalculateCities)
 {
 	if(g_network.GetSensitiveUIBlocked())
 		return;
 
-	UpdateCities();
+	if (recalculateCities)
+		UpdateCities();
 
 	UpdateGeneral();
 

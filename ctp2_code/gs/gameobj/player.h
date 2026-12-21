@@ -794,6 +794,7 @@ public:
 	void   DisplayWWR();
 
 	void   CalcAllHappiness();
+	static void RefreshCityResources(PLAYER_INDEX owner, PLAYER_INDEX otherOwner = PLAYER_UNASSIGNED);
 	sint32 GetAverageHappiness();
 	void   RegisterProfessionalChange(bool on, Unit &u);
 

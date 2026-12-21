@@ -165,6 +165,7 @@
 #include "cellunitlist.h"
 #include "CityAstar.h"
 #include "citydata.h"
+#include "citywindow.h"
 #include "CityInfluenceIterator.h"
 #include "civapp.h"
 #include "civarchive.h"
@@ -185,6 +186,7 @@
 #include "DiplomaticRequestData.h"
 #include "DiplomaticRequestPool.h"      // g_theDiplomaticRequestPool
 #include "director.h"
+#include "DomesticManagementDialog.h"
 #include "EndGame.h"
 #include "EndgameWindow.h"
 #include "EventTracker.h"
@@ -246,6 +248,7 @@
 #include "soundmanager.h"               // g_soundManager
 #endif
 #include "sci_advancescreen.h"
+#include "ScienceManagementDialog.h"
 #include "sciencewin.h"
 #include "screenutils.h"
 #include "statswindow.h"
@@ -1547,6 +1550,40 @@ Unit Player::CreateCity(
 	                       GEA_End);
 
 	return u;
+}
+
+// Refresh after a complete change in empire-wide effects. Projecting city
+// yields does not pay income, advance timers or roll for riots.
+void Player::RefreshCityResources(PLAYER_INDEX owner, PLAYER_INDEX otherOwner)
+{
+	const PLAYER_INDEX owners[] = { owner, otherOwner };
+	for (PLAYER_INDEX index : owners)
+	{
+		if (index < 0 || index >= k_MAX_PLAYERS || !g_player[index])
+			continue;
+
+		UnitDynamicArray *cities = g_player[index]->m_all_cities;
+		for (sint32 i = 0; i < cities->Num(); ++i)
+		{
+			Unit city = cities->Access(i);
+			if (city.PopCount() <= 0)
+				continue; // A captured city may be awaiting removal.
+
+			city.CD()->ProcessAllResources();
+			city.CD()->UpdateSprite();
+			CityWindow::NotifyResourceChange(city);
+		}
+	}
+
+	if (g_selected_item)
+	{
+		const PLAYER_INDEX visible = g_selected_item->GetVisiblePlayer();
+		if (visible == owner || visible == otherOwner)
+			DomesticManagementDialog::NotifyResourceChange();
+
+		// A third player can have research pacts with either or both sides.
+		ScienceManagementDialog::RefreshForecast();
+	}
 }
 
 void Player::CalcAllHappiness()
