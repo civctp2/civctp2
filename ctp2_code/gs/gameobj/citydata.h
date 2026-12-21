@@ -71,6 +71,8 @@
 
 class CityData;
 
+#include <array>
+
 #include "Unit.h"
 
 #include "BldQue.h"
@@ -103,6 +105,9 @@ union Cookie;
 
 class CityData : public CityRadiusCallback
 {
+public:
+	typedef std::array<uint16, k_MAX_PLAYERS> SlaveOrigins;
+
 private:
 
 //----------------------------------------------------------------------------
@@ -198,7 +203,7 @@ private:
 	MapPoint          m_pos;
 	Unit              m_home_city;
 	PLAYER_INDEX      m_owner;
-	uint32            m_slaveBits;
+	uint32            m_legacySlaveBits; // Display only, until the slave population changes.
 
 	sint32            m_accumulated_food;
 	sint32            m_shieldstore;
@@ -303,6 +308,7 @@ private:
 	Resources         m_buyingResources;
 #endif
 	sint16            m_numSpecialists[POP_MAX];
+	SlaveOrigins      m_slaveOrigins = {};
 	sint32            m_specialistDBIndex[POP_MAX];
 
 //----------------------------------------------------------------------------
@@ -747,8 +753,11 @@ public:
 
 	void Disband();
 
-	void AddSlaveBit(sint32 player);
-	uint32 GetSlaveBits();
+	uint32 GetSlaveBits() const;
+	bool HasUnknownSlaves() const;
+	const SlaveOrigins &GetSlaveOrigins() const { return m_slaveOrigins; }
+	bool NeedsSlaveOrigins() const;
+	bool RestoreSlaveOrigins(const SlaveOrigins &origins);
 
 	sint32 GetTurnFounded() const { return m_turnFounded; }
 
@@ -829,7 +838,7 @@ public:
 		bool m_pending = false;
 	};
 
-	void ChangeSpecialists(POP_TYPE type, sint32 delta);
+	void ChangeSpecialists(POP_TYPE type, sint32 delta, PLAYER_INDEX origin = PLAYER_INDEX_INVALID);
 	void ChangePopulation(sint32 delta);
 	void FindBestSpecialists();
 
@@ -1023,6 +1032,9 @@ public:
 private:
 	SpecialistUpdateBatch *m_specialistUpdateBatch = nullptr;
 	void SendSpecialistUpdate();
+	void RestoreSlaveBits(uint32 bits);
+	void ChangeSlaveOrigins(sint32 delta, PLAYER_INDEX origin);
+	sint32 UnknownSlaveCount() const;
 
 	void    SetNameLocal(const MBCHAR *name);
 	bool    IsBankrupting(void) const;
@@ -1035,7 +1047,7 @@ private:
 		DPRINTF(k_DBG_AI, ("Size of CityData class:\n"));
 		DPRINTF(k_DBG_AI, ("CityData: %d\n", sizeof(CityData)));
 		DPRINTF(k_DBG_AI, ("m_owner: %d\n", sizeof(m_owner)));
-		DPRINTF(k_DBG_AI, ("m_slaveBits: %d\n", sizeof(m_slaveBits)));
+		DPRINTF(k_DBG_AI, ("m_slaveBits: %d\n", sizeof(m_legacySlaveBits) + sizeof(m_slaveOrigins)));
 		DPRINTF(k_DBG_AI, ("m_accumulated_food: %d\n", sizeof(m_accumulated_food)));
 		DPRINTF(k_DBG_AI, ("m_shieldstore: %d\n", sizeof(m_shieldstore)));
 		DPRINTF(k_DBG_AI, ("m_shieldstore_at_begin_turn: %d\n", sizeof(m_shieldstore_at_begin_turn)));
@@ -1172,7 +1184,7 @@ private:
 		DPRINTF(k_DBG_AI, ("\n"));
 		DPRINTF(k_DBG_AI, ("Data of CityData class:\n"));
 		DPRINTF(k_DBG_AI, ("m_owner: %d\n", m_owner));
-		DPRINTF(k_DBG_AI, ("m_slaveBits: %d\n", m_slaveBits));
+		DPRINTF(k_DBG_AI, ("m_slaveBits: %d\n", GetSlaveBits()));
 		DPRINTF(k_DBG_AI, ("m_accumulated_food: %d\n", m_accumulated_food));
 		DPRINTF(k_DBG_AI, ("m_shieldstore: %d\n", m_shieldstore));
 		DPRINTF(k_DBG_AI, ("m_shieldstore_at_begin_turn: %d\n", m_shieldstore_at_begin_turn));

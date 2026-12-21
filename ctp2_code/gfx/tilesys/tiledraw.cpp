@@ -3613,7 +3613,6 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 	sint32 showCityProd = g_theProfileDB->IsShowCityProduction();
 
 	bool		fog;
-	uint32		slaveBits = 0;
 
 	sint32 surfWidth = surf->Width();
 	sint32 surfHeight = surf->Height();
@@ -3633,6 +3632,8 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 
 			if(m_localVision->IsExplored(pos) || g_fog_toggle || g_god) {
 
+				uint32  slaveBits            = 0;
+				bool    unknownSlaves        = false;
 				bool    drawCity             = false;
 				bool    drawOurCity          = false;
 				bool    drawQueueEmpty       = false;
@@ -3709,6 +3710,7 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 					happinessAttackOwner = ucell.m_unseenCell->GetHappinessAttackOwner();
 
 					slaveBits            = ucell.m_unseenCell->GetSlaveBits();
+					unknownSlaves        = ucell.m_unseenCell->HasUnknownSlaves();
 					isCapitol            = ucell.m_unseenCell->IsCapitol(); //emod
 					hasReligionIcon      = ucell.m_unseenCell->IsReligionIcon(); //emod
 					hasSpecialIcon       = ucell.m_unseenCell->IsSpecialIcon(); //emod
@@ -3795,6 +3797,7 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 							injoinedOwner        = cityData->InjoinedBy();
 							happinessAttackOwner = cityData->GetHappinessAttackedBy();
 							slaveBits            = cityData->GetSlaveBits();
+							unknownSlaves        = cityData->HasUnknownSlaves();
 							isRioting            = cityData->GetIsRioting();
 							hasAirport           = cityData->HasAirport();
 
@@ -3912,7 +3915,7 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 						}
 						AddDirtyRectToMix(cityIconsRect);
 
-						RECT cityEnslavedRect = DrawCityEnslaved(*surf, outerCityNameRect, owner, slaveBits, alpha);
+						RECT cityEnslavedRect = DrawCityEnslaved(*surf, outerCityNameRect, slaveBits, unknownSlaves, alpha);
 						if (fog) {
 							primitives_ClippedShadowRect16(*surf, cityEnslavedRect);
 						}
@@ -4371,7 +4374,7 @@ RECT TiledMap::DrawCityIcons(aui_Surface & surf, sint32 owner, bool fog, const R
 	return outerRect;
 }
 
-RECT TiledMap::DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, sint32 owner, uint32 slaveBits,
+RECT TiledMap::DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, uint32 slaveBits, bool unknown,
 		uint8 alpha)
 {
 	static const MAPICON slave = MAPICON_SLAVE;
@@ -4379,23 +4382,21 @@ RECT TiledMap::DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, 
 	Assert(icon);
 	if (icon)
 	{
-		Pixel16 playerColor = GetPlayerColor(owner);
-		uint32 bits = slaveBits;
 		POINT dimensions = GetTileSet()->GetMapIconDimensions(slave);
 		RECT outerRect = { outerCityRect.right-1, outerCityRect.top+1, outerCityRect.right-1, outerCityRect.top+1};
-		for (sint32 i = 0; i < k_MAX_PLAYERS; i++)
+		auto drawIcon = [&](Pixel16 color)
 		{
-			if (bits & 1)
-			{
-				outerRect.left -= dimensions.x;
-				outerRect.top = outerRect.bottom - dimensions.y;
-				DrawClippedColorizedOverlay(icon, surf, outerRect.left, outerRect.top, GetPlayerColor(i), alpha);
-				primitives_ClippedFrame16(surf, outerRect.left, outerRect.top, dimensions.x, dimensions.y,
-						GetPlayerColor(i), alpha);
-			}
-
-			bits >>= 1;
-		}
+			outerRect.left -= dimensions.x;
+			outerRect.top = outerRect.bottom - dimensions.y;
+			DrawClippedColorizedOverlay(icon, surf, outerRect.left, outerRect.top, color, alpha);
+			primitives_ClippedFrame16(surf, outerRect.left, outerRect.top, dimensions.x, dimensions.y,
+					color, alpha);
+		};
+		for (sint32 i = 0; slaveBits; ++i, slaveBits >>= 1)
+			if (slaveBits & 1)
+				drawIcon(GetPlayerColor(i));
+		if (unknown)
+			drawIcon(GetColor(COLOR_GRAY));
 		return outerRect;
 	}
 	return outerCityRect;

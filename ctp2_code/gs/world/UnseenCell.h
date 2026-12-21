@@ -77,7 +77,7 @@ class UnseenInstallationInfo;
 #define k_UCF_IS_RELIGION_ICON          0x1000
 #define k_UCF_IS_SPECIAL_ICON           0x2000
 #define k_UCF_IS_POLLUTION_RISK         0x4000
-//#define k_UCF_BIT_16_UNUSED           0x8000
+#define k_UCF_UNKNOWN_SLAVES            0x8000
 
 //----------------------------------------------------------------------------
 // Project imports
@@ -265,6 +265,7 @@ public:
 	bool    HasRiver() const { return (m_env & k_MASK_ENV_RIV_CUR) != 0; }
 
 	uint32  GetSlaveBits(void) const { return m_slaveBits; }
+	bool    HasUnknownSlaves() const { return (m_flags & k_UCF_UNKNOWN_SLAVES) != 0; }
 
 	// viewer: as Cell's (a good the viewer can't see counts for nothing)
 	sint32  GetFoodFromTerrain     (bool withGood = true) const;

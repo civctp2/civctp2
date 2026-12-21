@@ -514,8 +514,7 @@ STDEHANDLER(MakePopEvent)
 
 	city.CD()->ChangePopulation(1);
 	if (origPlayer >= 0) {
-		city.CD()->AddSlaveBit(origPlayer);
-		city.CD()->ChangeSpecialists(POP_SLAVE, 1);
+		city.CD()->ChangeSpecialists(POP_SLAVE, 1, origPlayer);
 	}
 
 	return GEV_HD_Continue;

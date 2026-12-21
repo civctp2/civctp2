@@ -2394,6 +2394,7 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 		SPLASH_STRING("Load AI data elements...");
 
 		CtpAi::Load(*archive);
+		GameFile::LoadSlaveOrigins(*archive);
 		g_eventTracker->LoadWonderBuilderNames(*archive);
 		createRobotInterface = false;
 		if(!g_theProfileDB->IsAIOn()) {

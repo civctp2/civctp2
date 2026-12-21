@@ -224,6 +224,8 @@ UnseenCell::UnseenCell(const MapPoint & point)
 			m_injoinedOwner = (sint8)cityData->InjoinedBy();
 			m_happinessAttackOwner = (sint8)cityData->GetHappinessAttackedBy();
 			m_slaveBits = cityData->GetSlaveBits();
+			if (cityData->HasUnknownSlaves())
+				m_flags |= k_UCF_UNKNOWN_SLAVES;
 			SetIsSpecialIcon(cityData->HasSpecialIcon()); //emod
 
 		    sint32 pollution = cityData->GetPollution();

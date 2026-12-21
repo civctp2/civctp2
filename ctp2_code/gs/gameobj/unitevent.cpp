@@ -268,7 +268,8 @@ STDEHANDLER(UndergroundRailwayUnitEvent)
 	if(!args->GetUnit(0, u)) return GEV_HD_Continue;
 	if(!args->GetCity(0, c)) return GEV_HD_Continue;
 
-	c.RemoveOneSlave(u.GetOwner());
+	// An earlier event may have freed the last slave.
+	if (c.CountSlaves() <= 0) return GEV_HD_Continue;
 
 	Unit hc;
 	sint32 r = g_player[u.GetOwner()]->GetSlaveCity(u.RetPos(), hc); // use GetSlaveCity instead of GetNearestCity to include randomness for determining the target city (to avoid accumulation in border cities)
@@ -282,8 +283,7 @@ STDEHANDLER(UndergroundRailwayUnitEvent)
 		return GEV_HD_Continue;
 	}
 
-	MapPoint cpos;
-	hc.GetPos(cpos);
+	c.RemoveOneSlave(u.GetOwner());
 	g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_MakePop,
 						   GEA_City, hc.m_id,
 						   GEA_End);
