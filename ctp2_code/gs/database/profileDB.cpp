@@ -96,6 +96,15 @@ sint32 const                USE_UNKNOWN                 = 0;
 sint32 ProfileDB::s_networkPortOverride = 0;
 
 // Anet2 UDP default: 0x52A1 + commapi_NET_PORTOFFSET (3) + 1.
+void ProfileDB::SetLastLanAddress(const MBCHAR *address)
+{
+	if (strlen(address) >= sizeof(m_lastLanAddress) || !strcmp(address, m_lastLanAddress))
+		return;
+
+	strcpy(m_lastLanAddress, address);
+	Save();
+}
+
 sint32 ProfileDB::GetNetworkPort() const
 {
 	if (s_networkPortOverride > 0 && s_networkPortOverride <= 65535)
@@ -303,6 +312,7 @@ ProfileDB::ProfileDB()
 		m_ai_personality[player][0] = 0;
 	}
 
+	m_lastLanAddress[0] = 0;
 	m_gameName[0]           = 0;
 	m_leaderName[0]         = 0;
 	m_civName[0]            = 0;
@@ -489,6 +499,7 @@ ProfileDB::ProfileDB()
 	Var("EndTurnWithEmptyBuildQueues", PV_BOOL  , &m_endTurnWithEmptyBuildQueues, NULL, false);
 	Var("RunInBackground"            , PV_BOOL  , &m_runInBackground            , NULL);
 	Var("NetPort"                    , PV_NUM   , &m_networkPort                , NULL, false);
+	Var("LastLanAddress"             , PV_STRING, NULL, m_lastLanAddress             , false);
 	Var("AutoExpireTreatyBase"       , PV_NUM   , &m_autoExpireTreatyTurn       , NULL, false);   //
 	Var("CityCaptureOptions"         , PV_BOOL  , &m_cityCaptureOptions         , NULL, false);   //
 	/// @todo Move this to the scenario editor

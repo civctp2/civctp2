@@ -449,6 +449,7 @@ private:
 
 	/// UDP port for LAN discovery and game traffic; the launch override is not saved.
 	sint32 m_networkPort;
+	MBCHAR m_lastLanAddress[k_MAX_NAME_LEN];
 	static sint32 s_networkPortOverride;
 
     PointerList<ProfileVar> *m_vars;
@@ -915,6 +916,8 @@ public:
     double PercentHomogenous()                  { return m_homogenous; }
     sint32 PercentRichness()                    { return m_richness; }
 	sint32 GetNetworkPort() const;
+	const MBCHAR *GetLastLanAddress() const { return m_lastLanAddress; }
+	void SetLastLanAddress(const MBCHAR *address);
 	static void SetNetworkPortOverride(sint32 port) { s_networkPortOverride = port; }
 
     BOOL    IsRunInBackground()                 { return m_runInBackground; }
