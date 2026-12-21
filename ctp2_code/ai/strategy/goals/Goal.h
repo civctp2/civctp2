@@ -165,8 +165,8 @@ public:
     const char* GetTargetName() const { return GetTargetName(Get_Target_Pos()); }
     static const char* GetTargetName(const MapPoint & pos);
 
-    bool Add_Match(const Agent_ptr & agent, const bool update_match_value = true, const bool needsCargo = false);
-    bool Add_Transport_Match(const Agent_ptr & agent) { return Add_Match(agent, true, true); };
+    bool Add_Match(const Agent_ptr & agent, const bool update_match_value = true, const bool needsCargo = false, const char * caller = "unknown");
+    bool Add_Transport_Match(const Agent_ptr & agent) { return Add_Match(agent, true, true, "Add_Transport_Match"); };
 
     bool CanGoalBeReevaluated() const;
     bool Commited_Agents_Need_Orders() const;

@@ -135,6 +135,7 @@ class GaiaController {
 	static sint32 sm_mainframeBuildingIndex;
 
 	sint32 ScoreTowerPosition(MapPoint & pos, const MapPoint empire_center, MapPoint_List & towers, sint32 radius) const;
+	bool IsBorderTile(const MapPoint & pos) const;
 
 	void ComputeTowerCandidates(Scored_MapPoint_List & candidates) const;
 	void GetTowerPositions(MapPoint_List & towers) const;

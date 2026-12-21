@@ -150,6 +150,12 @@ void InfoWindow::Show()
 {
     UpdateData();
     m_window->Show();
+
+    // m_window->Show() recursively re-shows every control in the whole
+    // window (aui_Region::ShowChildren), including the Ranking tab's
+    // Timelapse/Large Graph buttons regardless of which tab is active -
+    // re-apply their replay-option gating every time the window opens.
+    m_ranking_tab->ApplyReplayButtonVisibility();
 }
 
 void InfoWindow::Hide()

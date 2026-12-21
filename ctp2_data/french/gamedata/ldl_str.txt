@@ -2083,6 +2083,7 @@ str_ldl_HOTSEAT					"Partie hotseat"
 str_ldl_EMAIL					"Partie e-mail"
 
 str_tbl_ldl_Toggle_Trade_Routes			"Voir routes comm."
+str_tbl_ldl_Toggle_Tile_Yields                  "Afficher/Masquer le rendement des cases"
 str_tbl_ldl_Execute_Eyepoint			"Zoom"
 
 str_ldl_Segment					"Segment"
@@ -3092,7 +3093,30 @@ str_profile_WASDScroll                          "Touches W/A/S/D font défiler la
 str_profile_DragScroll                          "Glisser-bouton central fait défiler la carte"
 str_profile_WheelZoom                           "Molette souris zoome la carte"
 str_profile_RightClickMove                      "Clic droit déplace l'armée sélectionnée"
+str_profile_ContinentsMap                      "Génère une carte à continents"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ShowTileYields                     "Afficher le rendement des cases sur la carte"
+str_profile_SpreadStarts                        "Ne pas démarrer une civilisation juste à côté de la vôtre"
+str_profile_FairStarts                          "Départs équitables"
 str_profile_MapFullResolution                   "Afficher la carte en pleine résolution d'écran"  # Under an interface enlarged by a smaller game resolution
+str_profile_RecordReplay					"Enregistrer le time-lapse de la carte"
+str_ldl_REPLAY_TITLE					"TIME-LAPSE DE LA CARTE"
+str_ldl_REPLAY_BUTTON					"Time-lapse"
+str_ldl_REPLAY_PLAY					"Lecture"
+str_ldl_REPLAY_PAUSE					"Pause"
+str_ldl_REPLAY_BACK					"<"
+str_ldl_REPLAY_FORWARD					">"
+str_ldl_REPLAY_ROUND					"Tour %d / %d"
+str_ldl_REPLAY_CIVS					"Empire"
+str_ldl_REPLAY_CITIES					"Villes"
+str_ldl_REPLAY_NONE					"Aucun time-lapse enregistré pour cette partie (Enregistrer le time-lapse de la carte, Ctrl+P)."
+str_ldl_Timelapse					"Time-lapse de la carte"
+str_ldl_Graphs					"Graphiques"
+str_ldl_GRAPH_TITLE					"GRAPHIQUES"
+str_ldl_GRAPH_BUTTON					"Grand graphique"
+str_ldl_GRAPH_TURN					"Tour %d"
+str_ldl_GRAPH_NONE					"Rien à afficher avant la fin du premier tour."
+str_ldl_GRAPH_SCORE					"Score"
+str_ldl_GRAPH_NO_SCORES					"Pas encore d'historique de score : il est enregistré avec le time-lapse de la carte (Ctrl+P)."
 str_profile_AutoSwitchTabs                      "Basculer autom. panneau contrôle"
 str_profile_AutoRenameCities                    "Nommer autom. ville créée"
 str_profile_AutoOpenCityWindow                  "Ouvrir Gest. de construction qd ville créée"
@@ -3135,6 +3159,7 @@ str_profile_DebugCityAstar                      "Débogage du tracé du réseau rou
 str_profile_NewCombat                           "New Combat"
 str_profile_WindowedMode                        "Windowed Mode"                                 # Run the game in a Window, only available in SDL builds
 str_profile_SleepingUnitsBoard                  "Sentineling units board automatically"         # Sleeping units in cities and on airfields board autoatically, if a transporter passes. This setting is ignored by the AI.
+str_profile_PlayIntroMovie                      "Lire la vidéo d'intro"
 str_profile_RightClickClose                     "Clic droit ferme les fenêtres"
 
 # Added for extended keyboard mapping options keys 6/2004 L. Hirth
@@ -3239,3 +3264,6 @@ str_tbl_ldl_BarbarianCities_On			"Barbares retranchés créent villes - Activé"	# 
 str_tbl_ldl_BarbarianCamps_On			"Barbares retranchés créent amén. cases - Activé"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"Les navires AI ne coulent pas"			# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"Les navires AI peuvent couler"			# AI ships don't sink
+# ctp2-redux: diplomatic advisor (diplomacy window)
+str_ldl_DiplomaticAdvisor	"CONSEILLER DIPLOMATIQUE"
+str_ldl_DiplomaticAdvisorNone	"Je n'ai aucun conseil diplomatique à vous donner pour le moment."

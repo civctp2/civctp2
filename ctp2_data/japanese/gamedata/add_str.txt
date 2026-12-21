@@ -448,3 +448,5 @@ NETWORK_ACTIVENET_LOST "サーバーの接続が切れましたので､ロビーに戻ります｡"
 
 str_ldl_MusicHotKey "ctl+m"
 str_ldl_LanguageHotKey "Ctrl+j"
+# ctp2-redux: diplomatic advisor (diplomacy window)
+STATUSBAR_DIPMAN_ADVICE_DISPLAY	"外交顧問からのアドバイス。全体、または選択した国家についてのもの。"

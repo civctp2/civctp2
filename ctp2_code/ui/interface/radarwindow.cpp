@@ -198,6 +198,18 @@ void RelationsToggleButtonActionCallback(aui_Control *control,
 	}
 }
 
+// Not a persistent toggle: clicking it performs the reset immediately,
+// then the switch snaps back off (GitHub #429).
+void ResetCenterButtonActionCallback(aui_Control *control,
+	uint32 action, uint32 data, Cookie cookie)
+{
+	if (action == AUI_SWITCH_ACTION_ON)
+	{
+		g_radarMap->ResetDisplayOffset();
+		static_cast<ctp2_Switch *>(control)->SetState(false);
+	}
+}
+
 sint32 radarwindow_Initialize()
 {
 
@@ -293,6 +305,8 @@ sint32 radarwindow_Initialize()
 		"RadarWindow.TopBorder.Button8"));
 	ctp2_Switch *relationsButton = static_cast<ctp2_Switch *>(aui_Ldl::GetObject(
 		"RadarWindow.TopBorder.Button9"));
+	ctp2_Switch *resetCenterButton = static_cast<ctp2_Switch *>(aui_Ldl::GetObject(
+		"RadarWindow.TopBorder.Button10"));
 
 	minimizeButton->Move(topBorder->Width() - minimizeButton->Width() - 15, minimizeButton->Y());
 
@@ -308,6 +322,7 @@ sint32 radarwindow_Initialize()
 	politicalButton->SetState( g_radarMap->IsDisplayPolitical());
 	capitolsButton->SetState( g_radarMap->IsDisplayCapitols());
 	relationsButton->SetState( g_radarMap->IsDisplayRelations());
+	resetCenterButton->SetState( false ); // One-shot action, not a persisted toggle.
 
 	unitsButton->SetActionFuncAndCookie(UnitsToggleButtonActionCallback, nullptr);
 	citiesButton->SetActionFuncAndCookie(CitiesToggleButtonActionCallback, nullptr);
@@ -318,6 +333,7 @@ sint32 radarwindow_Initialize()
 	politicalButton->SetActionFuncAndCookie(PoliticalToggleButtonActionCallback, nullptr);
 	capitolsButton->SetActionFuncAndCookie(CapitolsToggleButtonActionCallback, nullptr);
 	relationsButton->SetActionFuncAndCookie(RelationsToggleButtonActionCallback, nullptr);
+	resetCenterButton->SetActionFuncAndCookie(ResetCenterButtonActionCallback, nullptr);
 
 	g_c3ui->AddWindow(g_radarWindow);
 

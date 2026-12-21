@@ -92,7 +92,7 @@ void TileControl::SetMouseTile(const MapPoint & pos)
 	m_currentTile = pos;
 
 	sint32 goodIndex = 0;
-	if (g_theWorld->GetGood(pos, goodIndex))
+	if (g_theWorld->GetGood(pos, goodIndex) && !TileInfo::IsHiddenGood(pos))
 	{
 		m_goodActor = new GoodActor(g_theResourceDB->Get(goodIndex)->GetSpriteID(), pos);
 		if (g_theProfileDB->IsGoodAnim()) {
@@ -136,7 +136,7 @@ bool TileControl::DrawTile(aui_Surface * surface, sint32 x, sint32 y)
 		return false;
 	}
 
-	BaseTile * baseTile = g_tiledMap->GetTileSet()->GetBaseTile(tileInfo->GetTileNum());
+	BaseTile * baseTile = g_tiledMap->GetTileSet()->GetBaseTile(tileInfo->GetDisplayTileNum());
 	if (!baseTile) {
 		return false;
 	}

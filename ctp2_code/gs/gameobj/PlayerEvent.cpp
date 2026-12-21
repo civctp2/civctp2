@@ -88,6 +88,8 @@
 
 // Propagate PW each turn update
 #include "MaterialPool.h"
+#include "newturncount.h"               // NewTurnCount::GetStopPlayer
+#include "Replay.h"
 
 extern TurnCount *g_turn;
 extern CivApp *g_civApp;
@@ -348,6 +350,12 @@ STDEHANDLER(FinishBeginTurnEvent)
 		p->m_strengths->Calculate();
 	}
 
+	// Once a round, at the turn of the player playing (or watching)
+	if (p->m_owner == NewTurnCount::GetStopPlayer())
+	{
+		replay_RecordRound(p->GetCurRound());
+	}
+
 	if ( p->m_owner == g_selected_item->GetVisiblePlayer() )
 	{
 		g_c3ui->AddAction( new SW_UpdateAction );
@@ -468,6 +476,43 @@ STDEHANDLER(CreateCityEvent)
 
 	if(g_player[player])
 	{
+		// Unlike UnitData::Settle(), Player::CreateCity only rejects a tile
+		// that already has a city on it or directly adjacent to it
+		// (World::IsNextToCity) - it has no notion of a city's wider
+		// collection radius. A regular settler is screened by Settle()'s own
+		// GetCityOwner() check first, but a goody-hut city is created
+		// straight from here, so without this check it could appear right
+		// inside - or, since the new city's own radius would then directly
+		// touch the existing one with no gap, right next to - another
+		// city's collection border.
+		if(cause == CAUSE_NEW_CITY_GOODY_HUT)
+		{
+			bool tooClose = g_theWorld->GetCell(pos)->GetCityOwner().IsValid();
+
+			static const WORLD_DIRECTION k_neighborDirs[8] =
+			{
+				NORTH, NORTHEAST, EAST, SOUTHEAST,
+				SOUTH, SOUTHWEST, WEST, NORTHWEST
+			};
+			for(sint32 d = 0; !tooClose && d < 8; d++)
+			{
+				MapPoint n;
+				if(pos.GetNeighborPosition(k_neighborDirs[d], n) &&
+				   g_theWorld->GetCell(n)->GetCityOwner().IsValid())
+				{
+					tooClose = true;
+				}
+			}
+
+			if(tooClose)
+			{
+				SlicObject *so = new SlicObject("93BesetByNothing");
+				so->AddRecipient(player);
+				g_slicEngine->Execute(so);
+				return GEV_HD_Continue;
+			}
+		}
+
 		sint32 cityType = unitutil_GetCityTypeFor(pos);
 		Unit city = g_player[player]->CreateCity(cityType, pos, (CAUSE_NEW_CITY)cause, NULL, unitType);
 		if(city.IsValid())

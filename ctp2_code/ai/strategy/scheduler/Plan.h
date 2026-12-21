@@ -53,7 +53,7 @@ class Plan
 private:
 	Plan();
 public:
-	Plan(Agent_ptr agent, bool needsCargo);
+	Plan(Agent_ptr agent, bool needsCargo, char const * addedBy);
 	Plan(const Plan &plan);
 
 	~Plan();
@@ -71,6 +71,12 @@ public:
 	Utility Get_Matching_Value() const { return m_matching_value; };
 
 	Agent_ptr Get_Agent() const { return m_the_agent; };
+
+	// Which Add_Match caller first added this Plan - diagnostic only, so
+	// a later duplicate-add attempt (Goal::Add_Match's own guard) can
+	// report who got there first, not just who's asking again. See
+	// transfergoalfrom_stale_agent_pointer memory.
+	char const * Get_Added_By() const { return m_added_by; };
 
 	void Commit_Agent_Common(Goal_ptr goal_ptr);
 
@@ -96,6 +102,7 @@ protected:
 	bool             m_needs_cargo;
 	bool             m_needs_transporter;
 	bool             m_cannot_be_used;
+	char const *     m_added_by;
 };
 
 #endif // PLAN_H__

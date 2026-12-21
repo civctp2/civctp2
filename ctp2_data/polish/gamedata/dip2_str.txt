@@ -74,6 +74,7 @@ REGARD_EVENT_HOLD_RECEPTION "Wladze {player[0].civ_name_plural} sa ciagle pod po
 REGARD_EVENT_VIOLATE_TRADE_PACT "Embargo nalozone na ta nacje bylo naruszeniem naszych umow.  Ale zostalo to nam juz wybaczone."
 REGARD_EVENT_VIOLATED_MILITARY_PACT "Odmowa przestrzegania paktu wojskowego pogorszyla stosunki miedzy naszymi nacjami."
 REGARD_EVENT_VIOLATED_POLLUTION_PACT "Odmowa przestrzegania paktu wojskowego ekologicznego rozwscieczyla ta nacje."
+REGARD_EVENT_VIOLATED_RESEARCH_PACT "Odmowa przestrzegania paktu naukowego rozwscieczyla ta nacje."
 REGARD_EVENT_STEAL_TECHNOLOGY "{player[0].country_name} jest na nas wsciekla z powodu kradziezy ich technologi."
 REGARD_EVENT_ENEMY_INCITED_REVOLUTION "Podburzanie do rebeli w miastach {player[0].civ_name_plural} nie podniesie ich zaufania do nas."
 REGARD_EVENT_ENEMY_ASSASSINATED_RULER "{player[0].civ_name_singular} sa oburzeni dokonaniem przez nas zamachu na osoby publiczne."
@@ -90,10 +91,10 @@ REGARD_EVENT_ENEMY_BIO_INFECTED_CITY "Wykorzystanie przez nas broni biologicznej
 REGARD_EVENT_ENEMY_PLAGUED_CITY "Wywolanie zarazy w miescie {player[0].civ_name_plural} rozpetalo trudna do opanowania burze dyplomatyczna."
 REGARD_EVENT_ENEMY_NANO_INFECTED_CITY "Nasze podstepne uzycie nanotechnologii do ataku miast {player[0].civ_name_plural} nie zostalo zapomniane."
 REGARD_EVENT_ENEMY_CREATED_PARK "Z powodu dokonania przez nas eko-zaglady, {player[0].civ_name_singular} stracili do nas zaufanie."
-REGARD_EVENT_ENEMY_INJOINED_CITY "Our use of injunctions to thwart productivity in {player[0].civ_name_singular} cities is a source of friction between our nations."
+REGARD_EVENT_ENEMY_INJOINED_CITY "Stosowanie przez nas nakazow sadowych, ktore ograniczaja produktywnosc miast {player[0].civ_name_singular}, jest zrodlem napiecia miedzy naszymi narodami."
 REGARD_EVENT_ENEMY_PILLAGED "Oni gniewaja sie za to, ze nasze jednostki zniszczyly im udoskonalenia segmentow."
-REGARD_EVENT_UNITS_GIFTED				"Your generosity has not been forgotten."
-REGARD_EVENT_WONDER "The {player[0].civ_name_plural} are impressed by the amazing wonders our nation possessess."
+REGARD_EVENT_UNITS_GIFTED				"Nie zapomnielismy Twojej hojnosci."
+REGARD_EVENT_WONDER "{player[0].civ_name_plural} sa pod wrazeniem niezwyklych cudow, ktore posiada nasz narod."
 
 ##
 ## Motivations
@@ -103,7 +104,7 @@ MOTIVATION_ENLIST_FRIENDS_ADVICE			"Powinnismy poprosic naszych sojusznikow o po
 MOTIVATION_FEAR_SCIENCE_ADVICE				"Nasze zacofanie technologiczne odbija sie niekorzystnie na sile armi.  Powinnismy przeznaczyc wiecej srodkow na badania naukowe bo inaczej nasze wojska beda zawsze ponosic kleske."
 MOTIVATION_FEAR_MILITARY_ADVICE				"Nasze wojska sa zbyt slabe i moga nie byc w stanie odeprzec ataku nieprzyjaciela.  Powinnismy wejsc w jakis sojusz aby umocnic nasza pozycje."
 MOTIVATION_FEAR_TRADE_ADVICE				"Aby moc rywalizowac z innymi nacjami, powinnismy ozywic nasza ekonomie.  Poszerzajac szlaki i podpisujac pakty handlowe zdobedziemy tak potrzebne nam zloto."
-MOTIVATION_FEAR_TECHNOLOGY_ADVICE			"If we do not continue our research, our troops will be soon at the end of their tether."
+MOTIVATION_FEAR_TECHNOLOGY_ADVICE			"Jesli nie bedziemy kontynuowac naszych badan, nasze wojska wkrotce znajda sie u kresu swoich mozliwosci."
 MOTIVATION_STOP_PIRACY_ADVICE				"Nasze szlaki handlowe sa obrabowywane przez nieznanych rozbojnikow.  Powinnismy podjac jakas akcje dyplomatyczna w celu usuniecia tego problemu."
 MOTIVATION_MAKE_FRIEND_ADVICE				"Powinnismy wejsc w sojusz z jakims silnym panstwem aby moc jeszcze latwiej dazyc do realizacji naszych celow."
 MOTIVATION_DESIRE_SCIENCE_ADVICE			"Obawiam sie, ze nasi rywale sa bardziej rozinieci technologicznie niz my.  Powinnismy poszykac dyplomatycznych sposobow poszerzenia naszej wiedzy."
@@ -130,7 +131,7 @@ DIP_GREETING_FIRST_FOREIGN_4 "{player[0].leader_name}, genialny przywodca potezn
 ##
 ## Proposal names
 ##
-DIP_NONE "NONE"
+DIP_NONE "BRAK"
 DIP_OFFER_GIVE_CITY " Zaproponuj miasto..."
 DIP_REQUEST_GIVE_CITY " Prosba o miasto..."
 DIP_OFFER_WITHDRAW_TROOPS " Zaproponuj wycofanie sie"
@@ -179,16 +180,16 @@ DIP_TREATY_ALLIANCE " Sojusz"
 ##
 ## Proposal Details
 ##
-DIP_DETAILS_NONE_0 "NONE (Tone 0)"
-DIP_DETAILS_NONE_1 "NONE (Tone 1)"
-DIP_DETAILS_NONE_2 "NONE (Tone 2)"
-DIP_DETAILS_NONE_3 "NONE (Tone 3)"
-DIP_DETAILS_NONE_4 "NONE (Tone 4)"
-DIP_DETAILS_NONE_EX_0 "In exchange, NONE (Tone 0)"
-DIP_DETAILS_NONE_EX_1 "In exchange, NONE (Tone 1)"
-DIP_DETAILS_NONE_EX_2 "In exchange, NONE (Tone 2)"
-DIP_DETAILS_NONE_EX_3 "In exchange, NONE (Tone 3)"
-DIP_DETAILS_NONE_EX_4 "In exchange, NONE (Tone 4)"
+DIP_DETAILS_NONE_0 "BRAK (Ton 0)"
+DIP_DETAILS_NONE_1 "BRAK (Ton 1)"
+DIP_DETAILS_NONE_2 "BRAK (Ton 2)"
+DIP_DETAILS_NONE_3 "BRAK (Ton 3)"
+DIP_DETAILS_NONE_4 "BRAK (Ton 4)"
+DIP_DETAILS_NONE_EX_0 "W zamian, BRAK (Ton 0)"
+DIP_DETAILS_NONE_EX_1 "W zamian, BRAK (Ton 1)"
+DIP_DETAILS_NONE_EX_2 "W zamian, BRAK (Ton 2)"
+DIP_DETAILS_NONE_EX_3 "W zamian, BRAK (Ton 3)"
+DIP_DETAILS_NONE_EX_4 "W zamian, BRAK (Ton 4)"
 
 DIP_DETAILS_OFFER_GIVE_CITY_0 "Dla tak cenionej nacji jak Wasza, proponujemy nasze miasto {city[0].name}."
 DIP_DETAILS_OFFER_GIVE_CITY_1 "W duchu naszej przyjazni, proponujemy Wam nasze miasto {city[0].name}."
@@ -656,8 +657,8 @@ DIP_DETAILS_TREATY_ALLIANCE_EX_2 "W zamian blagamy Cie abys zgodzil sie zawrzec 
 DIP_DETAILS_TREATY_ALLIANCE_EX_3 "W zamian nalegamy abys zawarl sojusz z Nasza wspaniala nacja.  Tylko glupiec mogl by odmowic."
 DIP_DETAILS_TREATY_ALLIANCE_EX_4 "W zamian zadamy abys zawarl sojusz z Nami."
 
-DIP_THREAT_NONE "NONE"
-DIP_DETAILS_THREAT_NONE "This message should not be seen (DIP_DETAILS_THREAT_NONE)"
+DIP_THREAT_NONE "BRAK"
+DIP_DETAILS_THREAT_NONE "Jesli widzisz ten komunikat, zglos to do Joe Rumseya. To blad."
 DIP_THREAT_MASS_TROOPS "Zebranie sil"
 DIP_DETAILS_THREAT_MASS_TROOPS "Tracimy do ciebie cierpliwosc.  Jesli nie spelnisz naszych zadan, zgromadzimy nasze wojska pod twoimi granicami."
 DIP_THREAT_INVADE "Inwazja"
@@ -689,12 +690,12 @@ DIP_DETAILS_THREAT_DECLARE_WAR "Jesli sie nie zgodzisz, wypowiemy tobie wojne!"
 
 
 str_ldl_ChooseAmount "Ustal wysokosc"
-str_dip_ChooseCivFirst "Choose recipient empire first."
-str_dip_CounterProposalHeader "Counter proposal: "
-str_dip_ResponseAccept "Proposal accepted."
-str_dip_ResponseReject "Proposal rejected."
+str_dip_ChooseCivFirst "Najpierw wybierz imperium odbiorcy."
+str_dip_CounterProposalHeader "Kontrpropozycja: "
+str_dip_ResponseAccept "Propozycja zaakceptowana."
+str_dip_ResponseReject "Propozycja odrzucona."
 str_ldl_DipThreaten "Grozba"
-str_ldl_MakeThreat "Make Threat"
+str_ldl_MakeThreat "Wystosuj grozbe"
 
 ##
 ##	Pop-up Messages
@@ -702,6 +703,32 @@ str_ldl_MakeThreat "Make Threat"
 POPUP_GENERIC_ACCEPT "{player[1].civ_name_singular} zgodzili sie na wszystkie Nasze warunki i propozycje."
 POPUP_GENERIC_REJECT "{player[1].civ_name_singular} odrzucili nasze propozycje."
 POPUP_GENERIC_THREAT_REJECT "The {player[1].civ_name_singular} odrzycili nasze grozby."
+
+##
+## Why the AI rejected a proposal (shown under the proposal in the response window)
+##
+DIP_REJECT_REASON_GENERIC "Nie widza w tym zadnej korzysci dla siebie."
+DIP_REJECT_REASON_REGARD "Nie maja o nas wystarczajaco dobrej opinii."
+DIP_REJECT_REASON_TRUST "Nie wierza, ze dotrzymamy slowa."
+DIP_REJECT_REASON_RECENT_WAR "Nie zapomnieli naszych niedawnych atakow na nich."
+DIP_REJECT_REASON_WANT_WAR "Chca z nami wojny, nie pokoju."
+DIP_REJECT_REASON_INCURSION "Nasze wojska znajduja sie na ich terytorium."
+DIP_REJECT_REASON_ALLIES "Nasze przymierza sa w konflikcie z ich wlasnymi."
+DIP_REJECT_REASON_CITY "Nie boja sie nas na tyle, by oddac miasto."
+DIP_REJECT_REASON_CANT_AFFORD "Nie moga sobie pozwolic na taka kwote."
+DIP_REJECT_REASON_NOTHING_WANTED "Nie mamy nic, czego by chcieli w zamian."
+DIP_REJECT_REASON_VALUE "Te warunki kosztowalyby ich za duzo."
+DIP_REJECT_REASON_WANT_MORE "Chca od nas wiecej w zamian."
+DIP_REJECT_REASON_RECENT_MAP "Niedawno widzieli nasza mape, a nasza oferta jest za mala."
+DIP_REJECT_REASON_NO_PIRACY "Nie napadaja na nasze szlaki handlowe."
+DIP_REJECT_REASON_NO_EMBARGO "Nie maja embarga wobec nas."
+DIP_REJECT_REASON_RESEARCH "Nie przerwa tych badan."
+DIP_REJECT_REASON_WEAPONS "Nie zrezygnuja z tej broni."
+DIP_REJECT_REASON_POLLUTION "Zanieczyszczamy znacznie bardziej niz oni."
+DIP_REJECT_REASON_POLLUTION_TERMS "To wiecej, niz na co sie zgodzili."
+DIP_REJECT_REASON_NO_PEACE "Chca najpierw traktatu pokojowego z nami."
+DIP_REJECT_REASON_ENEMY_STRONG "Nie beda walczyc z tak silnym wrogiem."
+DIP_REJECT_REASON_TOO_MANY_CITIES "Maja juz wiecej miast, niz chca zarzadzac."
 POPUP_DECLARE_WAR_ANNC "Wasza wysokosc, {player[1].civ_name_singular} wypowiedzieli Nam wojne!"
 
 ##

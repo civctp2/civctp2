@@ -3174,19 +3174,21 @@ RadarWindow {
 			string	tipwindow	"TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON"
 			string	statustext	"STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON"
 		}
-#		Button10:RADARWINDOW_TOGGLE_BUTTON {
-#			# Location.
-#			int		xpix			58
-#			int		ypix			14
-#			# Label.
-#			string	text			"str_ldl_RADAR_MAP_FILTER"
-#			# Icon for button
-#			string 	image0 		"upcb23u.tga"
-#			string 	image1 		"upcb23.tga"
-#			# Tooltip
-#			string	tipwindow	"TOOLTIP_MINIMAP_SHOW_FILTER_BUTTON"
-#			string	statustext	"STATUSBAR_MINIMAP_SHOW_FILTER_BUTTON"
-#		}
+		# Reset radar map recentering (GitHub #429). Reuses the
+		# never-implemented Filter button's icon pair; those are the
+		# original Activision icons (upcb20-27 live in pic555.zfs/
+		# pic565.zfs, not as loose files in this repo).
+		Button10:RADARWINDOW_TOGGLE_BUTTON {
+			# Location.
+			int		xpix			58
+			int		ypix			14
+			# Icon for button
+			string 	image0 		"upcb23u.tga"
+			string 	image1 		"upcb23.tga"
+			# Tooltip
+			string	tipwindow	"TOOLTIP_MINIMAP_RESET_CENTER_BUTTON"
+			string	statustext	"STATUSBAR_MINIMAP_RESET_CENTER_BUTTON"
+		}
 	}
 	LeftBorder:CTP2_STATIC_BACKGROUND {	
 		# Image layout.

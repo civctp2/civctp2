@@ -1056,6 +1056,30 @@ void GaiaController::GetTowerPositions(MapPoint_List & towers) const
 	}
 }
 
+// A tile facing outward (any neighbor not owned by this player) sits at
+// the edge of already-claimed territory, so its own huge coverage circle
+// (radius 5-16, see EndGameObjects.txt) extends mostly into fresh,
+// not-yet-covered ground. An interior tile's circle mostly re-covers
+// what a neighboring tower (or this same city's own prior tower) already
+// reaches, since the whole-map coverage target counts only genuinely new
+// tiles. Preferring border tiles keeps a city from piling redundant
+// towers on top of each other before it has even covered its own
+// frontier.
+bool GaiaController::IsBorderTile(const MapPoint & pos) const
+{
+	for(sint32 dd = 0; dd < (sint32)NOWHERE; dd++)
+	{
+		MapPoint npos;
+		if(pos.GetNeighborPosition((WORLD_DIRECTION)dd, npos)
+		&& g_theWorld->GetCell(npos)->GetOwner() != m_playerId)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void GaiaController::ComputeTowerPositions()
 {
 	MapPoint_List towers;
@@ -1101,6 +1125,16 @@ void GaiaController::ComputeTowerPositions()
 			if(candidate_iter->first > 0)
 			{
 				candidate_iter->first += ScoreTowerPosition(candidate_iter->second, empire_pos, towers, radius);
+
+				// Outranks any realistic AddsCoverage()+ScoreTowerPosition()
+				// combination (bounded by the map-sized radius circle, a few
+				// thousand at most) - a border tile is tried before any
+				// interior one as long as a border candidate still remains.
+				if(IsBorderTile(candidate_iter->second))
+				{
+					candidate_iter->first += 1000000;
+				}
+
 				candidate_iter++;
 			}
 			else

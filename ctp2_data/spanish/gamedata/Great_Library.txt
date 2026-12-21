@@ -4049,7 +4049,7 @@ Silver is a precious metal that is found on <L:DATABASE_TERRAIN,TERRAIN_BROWN_MO
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_TWO_HISTORICAL]
-Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.[END]
+Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_THREE_PREREQ]
@@ -5341,7 +5341,7 @@ Upkeep: {BuildingDB(Building[0]).Upkeep} <L:DATABASE_CONCEPTS,CONCEPT_GOLD>Gold<
 
 [IMPROVE_MATTER_DECOMPILER_STATISTICS]
 Da:
-{BuildingDB(Building[0]).ProductionPollutionPercent}% <L:DATABASE_CONCEPTS,CONCEPT_POLLUTION>Contaminación<e> (de la producción) [END]
+{BuildingDB(Building[0]).ProductionPollutionPercent}% <L:DATABASE_CONCEPTS,CONCEPT_POLLUTION>Contaminación<e> (de la producción)
 [END]
 
 [IMPROVE_MATTER_DECOMPILER_GAMEPLAY]
@@ -11096,5 +11096,109 @@ Improvements in bow design give the Longbowman a stronger offense and defense th
 
 [UNIT_LONGBOWMAN_HISTORICAL]
 The English longbow was originally developed in Wales during the early Medieval period. By increasing the length of the bow to around six feet and using high quality yew the longbow was able to have a range of up around 200m and a rate of up to 20 aimed shots per minute. An army of longbowmen could thus create a cloud of arrows, inflicting massive casualty rates on their targets. This tactic was most famously used by the English against French at Crecy, Poitiers and Agincourt during the Hundred Years' War and the longbow became one of the most feared weapons of the period. To become effective, however, a longbowman needed years of training leading to its being replaced in the 16th century by the less effective, but easier to use, musket.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_GAMEPLAY]
+El petróleo también se encuentra bajo la helada <L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e>, donde resulta difícil de extraer y queda lejos de los mercados, pero sigue siendo una valiosa fuente de combustible y materias primas.  El petróleo de la tundra produce más <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e> pero mucho menos <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e> que el <L:DATABASE_RESOURCE,TERRAIN_DESERT_GOOD_TWO>petróleo (desierto)<e>.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_HISTORICAL]
+El mayor yacimiento petrolífero de América del Norte, Prudhoe Bay, en la costa ártica de Alaska, fue descubierto en 1968 bajo la tundra helada. Para llevar su petróleo al mercado fue necesario construir el oleoducto Trans-Alaska, de unos 1.290 kilómetros (800 millas) de longitud y terminado en 1977, buena parte del cual se elevó sobre soportes para que el petróleo caliente no derritiera el permafrost. Los yacimientos de petróleo y gas de Siberia Occidental, que se extienden bajo enormes zonas de tundra y ciénagas, se convirtieron en el corazón de la industria petrolera soviética en las décadas de 1960 y 1970 y siguen siendo la principal región productora de Rusia. Perforar en el Ártico es difícil y costoso, y el petróleo derramado se degrada muy lentamente en el frío, por lo que los nuevos proyectos siguen siendo controvertidos.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_GAMEPLAY]
+Las ostras perlíferas también viven en las aguas resguardadas junto a las casillas de <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>, donde los buceadores pueden trabajar los bancos cerca de la costa.  Las perlas de playa producen más <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e> y <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> pero menos <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e> que las <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>perlas (aguas poco profundas)<e>.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_HISTORICAL]
+Antes de que se pudieran cultivar perlas, cada una debía encontrarse a mano, y la mayoría procedía de bancos de ostras cercanos a la costa. Los buceadores del golfo Pérsico, el mar Rojo y el golfo de Mannar, entre India y Sri Lanka, trabajaron los mismos bancos durante miles de años, conteniendo la respiración durante un minuto o más en cada inmersión y abriendo miles de conchas para encontrar una sola perla fina. La pesca de perlas hizo la fortuna de ciudades del Golfo como Bahréin y Kuwait, cuyas flotas salían a la mar cada verano. El comercio de perlas naturales se derrumbó en las décadas de 1920 y 1930, cuando las perlas cultivadas japonesas, más baratas, inundaron el mercado.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_STATISTICS]
++5 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e>
++35 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_GAMEPLAY]
+Las tortugas marinas se alimentan en las cálidas aguas de las <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelves<e>, los <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Beds<e> y los <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reefs<e>.  Se comen su carne y sus huevos, pero su verdadero valor está en su caparazón: el carey es un bien de lujo que alcanza precios muy altos en el comercio.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_HISTORICAL]
+Las tortugas marinas han surcado los océanos durante más de 100 millones de años, regresando a las playas donde nacieron para poner sus huevos. Para los marineros eran una bienvenida fuente de carne fresca, ya que una tortuga podía mantenerse viva a bordo durante semanas, y la sopa de tortuga se convirtió en un plato de moda en la Europa de los siglos XVIII y XIX. El caparazón moteado de la tortuga carey, conocido como carey, se talló en peines, joyas e incrustaciones desde la antigua Roma hasta Japón, donde esta artesanía se llama bekko, y se comerció por todo el mundo. La caza, la recolección de huevos y las redes de pesca llevaron a la mayoría de las especies al borde de la extinción, y la mayor parte del comercio internacional de tortugas marinas está prohibido desde finales de la década de 1970 por el tratado CITES.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_GAMEPLAY]
+Las aguas más profundas de la <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e> albergan grandes cangrejos, como el cangrejo real y el cangrejo de las nieves, que se capturan con pesadas nasas colocadas en el fondo marino.  Producen los mismos <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e> y <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> que el <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crab (Shallow Water)<e> pero menos <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_HISTORICAL]
+Los cangrejos más grandes se capturan en las plataformas continentales de los mares fríos del norte. El cangrejo real rojo del Pacífico Norte puede medir 1,8 metros (6 pies) de punta a punta de sus patas, y la pesca del cangrejo real de Alaska, que creció tras la Segunda Guerra Mundial, se convirtió en una de las pesquerías más valiosas, y más peligrosas, del mundo, hasta que las poblaciones se derrumbaron a principios de la década de 1980. El cangrejo de las nieves se pesca desde Alaska hasta Terranova y Japón. En la década de 1960, científicos soviéticos liberaron cangrejos reales en el mar de Barents, desde donde se han extendido desde entonces por la costa del norte de Noruega.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e>
++20 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_GAMEPLAY]
+Los pulpos se esconden entre las rocas y las algas de las <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelves<e>, los <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Beds<e> y los <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reefs<e>.  Apreciados como alimento en el Mediterráneo y en el este de Asia, se capturan con nasas y trampas y alcanzan buen precio en el mercado.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_HISTORICAL]
+El pulpo es un molusco, pariente del caracol y la almeja, con ocho brazos recubiertos de ventosas, tres corazones y sangre azul a base de cobre. Notablemente inteligente para un invertebrado, es capaz de abrir frascos, encontrar el camino en laberintos y cambiar el color y la textura de su piel en un instante para esconderse de los depredadores. Los pulpos se pintaron en la cerámica minoica hace más de 3.500 años, Aristóteles describió sus costumbres en detalle, y se han comido durante milenios en Grecia, Italia, España, Japón y Corea. Los pescadores los capturan desde hace mucho tiempo con vasijas de barro bajadas al fondo del mar, que el pulpo confunde con una guarida, un método que todavía se usa hoy.
 [END]
 

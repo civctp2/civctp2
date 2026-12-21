@@ -74,6 +74,9 @@
 #include "CivPaths.h"           // g_civPaths
 #include "SelItem.h"
 #include "linegraph.h"
+#include "GraphWindow.h"
+#include "profileDB.h"          // g_theProfileDB, IsRecordReplay
+#include "ReplayWindow.h"
 #include "TurnCnt.h"
 #include "Score.h"
 
@@ -109,6 +112,8 @@ static HighScoreWindowPopup     *s_highScoreWin;
 static LineGraph                *s_graph;
 static ctp2_ListBox             *s_graphList;
 static ctp2_Button              *s_lineOrZeroSumButton;
+static ctp2_Button              *s_timelapseButton;
+static ctp2_Button              *s_largeGraphButton;
 static BOOL                     s_lineGraph;
 static ctp2_ListBox             *s_scoreList;
 
@@ -145,6 +150,34 @@ void LineOrZeroSumButtonActionCallback(aui_Control *control, uint32 action, uint
 
 	s_graph->RenderGraph();
 	g_victoryWindow->m_window->Draw();
+}
+
+// The map timelapse and the large graph windows, as from the Ranking tab
+void TimelapseButtonActionCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (action != static_cast<uint32>(AUI_BUTTON_ACTION_EXECUTE)) return;
+
+	ReplayWindow::Open();
+}
+
+void LargeGraphButtonActionCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (action != static_cast<uint32>(AUI_BUTTON_ACTION_EXECUTE)) return;
+
+	GraphWindow::Open(-1);
+}
+
+// ctp2_Tab::Activate() always re-shows every child of the tab panel
+// (aui_Region::ShowChildren) after firing ACTION_ACTIVATED - re-hide the
+// two buttons here, after that Show(), when there is no replay to show.
+void PowerTabActivatedCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (action != static_cast<uint32>(ctp2_Tab::ACTION_ACTIVATED)) return;
+
+	if (g_theProfileDB->IsRecordReplay()) return;
+
+	if (s_timelapseButton) s_timelapseButton->Hide();
+	if (s_largeGraphButton) s_largeGraphButton->Hide();
 }
 
 void HighScoreWinButtonActionCallback( aui_Control *control, uint32 action, uint32 data, Cookie cookie )
@@ -391,6 +424,26 @@ sint32 victorywin_Init_Controls(const MBCHAR *windowBlock )
 	s_lineOrZeroSumButton = (ctp2_Button *)aui_Ldl::GetObject(windowBlock, controlBlock);
 	s_lineOrZeroSumButton->SetActionFuncAndCookie(LineOrZeroSumButtonActionCallback, nullptr);
 
+	sprintf(controlBlock, "%s.%s", tabBlock, "Timelapse");
+	s_timelapseButton = (ctp2_Button *)aui_Ldl::GetObject(windowBlock, controlBlock);
+	if (s_timelapseButton)
+	{
+		s_timelapseButton->SetActionFuncAndCookie(TimelapseButtonActionCallback, nullptr);
+		// Not mature yet - only offer it when there is a replay to show.
+		if (!g_theProfileDB->IsRecordReplay())
+			s_timelapseButton->Hide();
+	}
+
+	sprintf(controlBlock, "%s.%s", tabBlock, "LargeGraph");
+	s_largeGraphButton = (ctp2_Button *)aui_Ldl::GetObject(windowBlock, controlBlock);
+	if (s_largeGraphButton)
+	{
+		s_largeGraphButton->SetActionFuncAndCookie(LargeGraphButtonActionCallback, nullptr);
+		// Not mature yet - only offer it when there is a replay to show.
+		if (!g_theProfileDB->IsRecordReplay())
+			s_largeGraphButton->Hide();
+	}
+
 	victorywin_SetLineGraph( false );
 	s_graph->EnableYNumber(FALSE);
 	s_graph->EnablePrecision(FALSE);
@@ -400,6 +453,13 @@ sint32 victorywin_Init_Controls(const MBCHAR *windowBlock )
 
 	sprintf(controlBlock, "%s.%s", windowBlock, "TabGroup");
 	ctp2_TabGroup *tabGroup = (ctp2_TabGroup *)aui_Ldl::GetObject(controlBlock);
+
+	strcat(controlBlock, ".Tab3");
+	ctp2_Tab * tab3 = (ctp2_Tab *)aui_Ldl::GetObject(controlBlock);
+	if (tab3)
+		tab3->SetActionFuncAndCookie(PowerTabActivatedCallback, nullptr);
+
+	sprintf(controlBlock, "%s.%s", windowBlock, "TabGroup");
 	strcat(controlBlock, ".Tab2");
 	tabGroup->SelectTab((ctp2_Tab *)aui_Ldl::GetObject(controlBlock));
 

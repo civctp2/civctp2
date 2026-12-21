@@ -4067,7 +4067,7 @@ Silver is a precious metal that is found on <L:DATABASE_TERRAIN,TERRAIN_BROWN_MO
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_TWO_HISTORICAL]
-Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.[END]
+Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_THREE_PREREQ]
@@ -11128,5 +11128,109 @@ Improvements in bow design give the Longbowman a stronger offense and defense th
 
 [UNIT_LONGBOWMAN_HISTORICAL]
 The English longbow was originally developed in Wales during the early Medieval period. By increasing the length of the bow to around six feet and using high quality yew the longbow was able to have a range of up around 200m and a rate of up to 20 aimed shots per minute. An army of longbowmen could thus create a cloud of arrows, inflicting massive casualty rates on their targets. This tactic was most famously used by the English against French at Crecy, Poitiers and Agincourt during the Hundred Years' War and the longbow became one of the most feared weapons of the period. To become effective, however, a longbowman needed years of training leading to its being replaced in the 16th century by the less effective, but easier to use, musket.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_PREREQ]
+Umístìní:
+
+<L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Vıroba<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_GAMEPLAY]
+Nafta se skrıvá i pod zmrzlou <L:DATABASE_TERRAIN,TERRAIN_TUNDRA>tundrou<e>, kde se obtínì tìí a je daleko od trhù, ale pøesto jde o cennı zdroj paliva a surovin.  Nalezištì v tundøe poskytují více <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídla<e>, ale mnohem ménì <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchodu<e> ne <L:DATABASE_RESOURCE,TERRAIN_DESERT_GOOD_TWO>nafta (pouš)<e>.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_HISTORICAL]
+Nejvìtší nalezištì nafty v Severní Americe, Prudhoe Bay na arktickém pobøeí Aljašky, bylo objeveno v roce 1968 pod zmrzlou tundrou. Aby se nafta dostala na trh, bylo nutné postavit Trans-aljašskı ropovod, dlouhı pøiblinì 800 mil (1 290 kilometrù) a dokonèenı v roce 1977 – velká èást potrubí byla vyvıšena na podpìrách, aby teplá nafta neroztávala permafrost. Naftová a plynová loiska západní Sibiøe, rozkládající se pod rozlehlımi plánìmi tundry a bain, se v 60. a 70. letech 20. století staly srdcem sovìtského naftaøského prùmyslu a zùstávají hlavní produkèní oblastí Ruska. Vrty v Arktidì jsou nároèné a nákladné a rozlitá nafta se v chladu rozkládá jen velmi pomalu, take nové projekty zùstávají kontroverzní.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_PREREQ]
+Umístìní:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Plá<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Vıroba<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_GAMEPLAY]
+Perlotvorné ústøice ijí také v chránìnıch vodách u polí typu <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>plá<e>, kde mohou potápìèi pracovat na lovištích blízko pobøeí.  Perly z pláí poskytují více <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídla<e> a <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Vıroby<e>, ale ménì <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchodu<e> ne <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>perly (mìlké vody)<e>.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_HISTORICAL]
+Dokud nebylo moné perly umìle kultivovat, musela se kadá najít ruènì, a vìtšina pocházela z ústøicovıch loviš blízko pobøeí. Potápìèi v Perském zálivu, v Rudém moøi a v Mannárském zálivu mezi Indií a Srí Lankou lovili na stejnıch lovištích po tisíce let – pøi kadém ponoru vydreli bez dechu minutu i déle a otevøeli tisíce schránek, aby našli jedinou kvalitní perlu. Lov perel vynesl jmìní mìstùm v Zálivu, jako byly Bahrajn a Kuvajt, jejich flotily vyplouvaly na moøe kadé léto. Obchod s pøírodními perlami se zhroutil ve 20. a 30. letech 20. století, kdy trh zaplavily levnìjší japonské kultivované perly.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_PREREQ]
+Umístìní:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Kontinentální šelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Korálovı útes<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Chaluhovı porost<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_STATISTICS]
++5 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Vıroba<e>
++35 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_GAMEPLAY]
+Moøské elvy se iví v teplıch vodách <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>kontinentálních šelfù<e>, <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>chaluhovıch porostù<e> a <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>korálovıch útesù<e>.  Jejich maso a vejce se jedí, ale skuteèná hodnota se skrıvá v jejich krunıøi: elvovina je luxusním zboím, které v obchodì dosahuje velmi vysokıch cen.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_HISTORICAL]
+Moøské elvy plují oceány u více ne 100 milionù let a ke kladení vajec se vracejí na pláe, kde se samy vylíhly. Pro námoøníky byly vítanım zdrojem èerstvého masa, protoe elvu bylo moné udret ivou na palubì lodi i nìkolik tıdnù, a elví polévka se ve 18. a 19. století stala v Evropì módním pokrmem. Skvrnitı krunıø karety obecné, známı jako elvovina, se od starovìkého Øíma a po Japonsko, kde se toto øemeslo nazıvá bekko, vyøezával do høebenù, šperkù a vykládanıch ozdob a obchodovalo se s ním po celém svìtì. Lov, sbìr vajec a rybáøské sítì pøivedly vìtšinu druhù na pokraj vyhynutí, a od konce 70. let 20. století je mezinárodní obchod s moøskımi elvami z vìtší èásti zakázán úmluvou CITES.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_PREREQ]
+Umístìní:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Kontinentální šelf<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Vıroba<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_GAMEPLAY]
+Hlubší vody <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>kontinentálního šelfu<e> hostí velké kraby, jako je královskı krab a snìnı krab, kteøí se loví do tìkıch klecí spouštìnıch na moøské dno.  Poskytují stejné mnoství <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídla<e> a <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Vıroby<e> jako <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>krab (mìlké vody)<e>, ale ménì <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchodu<e>.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_HISTORICAL]
+Nejvìtší krabi se loví na kontinentálních šelfech chladnıch severních moøí. Èervenı královskı krab ze severního Pacifiku mùe mít rozpìtí nohou a 1,8 metru (6 stop) a aljašskı lov královskıch krabù, kterı se rozvinul po druhé svìtové válce, se stal jedním z nejcennìjších, ale i nejnebezpeènìjších rybolovù svìta – dokud se na poèátku 80. let 20. století populace nezhroutila. Snìní krabi se loví od Aljašky po Newfoundland a Japonsko. V 60. letech 20. století vypustili sovìtští vìdci královské kraby do Barentsova moøe, odkud se od té doby rozšíøili podél pobøeí severního Norska.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_PREREQ]
+Umístìní:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Kontinentální šelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Korálovı útes<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Chaluhovı porost<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Vıroba<e>
++20 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_GAMEPLAY]
+Chobotnice se skrıvají mezi skalami a porosty <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>kontinentálních šelfù<e>, <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>chaluhovıch porostù<e> a <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>korálovıch útesù<e>.  Jsou vyhledávanou pochoutkou ve Støedomoøí i ve vıchodní Asii, loví se do hlinìnıch nádob a sítí a na trhu dosahují dobré ceny.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_HISTORICAL]
+Chobotnice je mìkkıš, pøíbuznı plù a mlù, s osmi chapadly osazenımi pøísavkami, tøemi srdci a modrou krví na bázi mìdi. Je nápadnì inteligentní na bezobratlého ivoèicha – dokáe otevírat sklenice, najít cestu bludištìm a v okamiku zmìnit barvu i strukturu kùe, aby se skryla pøed predátory. Chobotnice byly zobrazovány na minojské keramice u pøed více ne 3 500 lety, Aristotelés podrobnì popsal jejich zvyky a po tisíciletí se jedí v Øecku, Itálii, Španìlsku, Japonsku i Koreji. Rybáøi je od nepamìti lovili do hlinìnıch nádob spouštìnıch na moøské dno, které si chobotnice pletou s úkrytem – tato metoda se pouívá dodnes.
 [END]
 

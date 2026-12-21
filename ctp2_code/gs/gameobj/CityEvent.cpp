@@ -920,9 +920,13 @@ STDEHANDLER(KillTileEvent)
 
 	Cell *cell = g_theWorld->GetCell(pos);
 	if(cell->GetCanDie()) {
-		cell->Kill();
-
+		// Same ordering fix as CityData.cpp's RADIUS_OP_KILL_TILE and
+		// World::GWPhase (see terrainutil_visionrange_dead_terrain memory):
+		// CutImprovements() kills installations synchronously, and that
+		// lookup needs the terrain this cell still had, not TERRAIN_DEAD.
 		g_theWorld->CutImprovements(pos);
+
+		cell->Kill();
 
 		cell->CalcTerrainMoveCost();
 		g_tiledMap->PostProcessTile(pos, g_theWorld->GetTileInfo(pos));

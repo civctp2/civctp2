@@ -2054,7 +2054,10 @@ void UnitData::ResetCityOwner(const Unit &me, const PLAYER_INDEX newo,
 		if(wonders & ((uint64)1 << w)) {
 			Unit me(m_id);
 			g_player[m_owner]->RemoveWonder(w, false);
-			g_player[newo]->AddWonder(w, me);
+			// false: the city already had this wonder, ownership is just
+			// changing hands - don't replay its one-time completion effects
+			// (e.g. the Eden Project would destroy 3 more cities).
+			g_player[newo]->AddWonder(w, me, false);
 		}
 	}
 
@@ -4579,7 +4582,11 @@ ORDER_RESULT UnitData::AssassinateRuler(Unit c)
 	}
 
 	DPRINTF(k_DBG_GAMESTATE, ("assasination succeeded\n"));
-	g_player[c.GetOwner()]->SetGovernmentType(0);
+	// Not SetGovernmentType(0): that would also schedule Anarchy itself as
+	// the government to recover to afterwards, permanently stranding the
+	// victim (confirmed via playtest - a victim assassinated repeatedly
+	// stayed in Anarchy for the rest of the game).
+	g_player[c.GetOwner()]->ForceTemporaryAnarchy();
 	g_player[c.GetOwner()]->AssasinateRuler();
 
 	return SpecialCityAttackResult(ORDER_RESULT_SUCCEEDED, SPECATTACK_BOMBCABINET, c);

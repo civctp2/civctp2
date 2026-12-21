@@ -75,6 +75,7 @@
 #include "UnseenCell.h"         // Unseen cell info is needed
 #include "gfx_options.h"        // g_graphicsOptions
 #include "profileDB.h"          // g_theProfileDB
+#include "TileInfo.h"           // TileInfo::GoodViewer, IsHiddenGood
 
 extern sint32		g_fog_toggle;
 extern sint32		g_god;
@@ -382,19 +383,19 @@ void InfoBar::SetTextFromMap(const MapPoint &point)
 				// Use the values from the hidden info if the tile is hidden
 				// (Reminder: Goods don't change once seen. If we want to allow goods to be discovered or run out,
 				//we'll have to add a member to UnseenCell.)
-				food = ucell.m_unseenCell->GetFoodProduced();
-				prod = ucell.m_unseenCell->GetShieldsProduced();
-				gold = ucell.m_unseenCell->GetGoldProduced();
+				food = ucell.m_unseenCell->GetFoodProduced(TileInfo::GoodViewer());
+				prod = ucell.m_unseenCell->GetShieldsProduced(TileInfo::GoodViewer());
+				gold = ucell.m_unseenCell->GetGoldProduced(TileInfo::GoodViewer());
 			}
 			else{
-				food = cell->GetFoodProduced();
-				prod = cell->GetShieldsProduced();
-				gold = cell->GetGoldProduced();
+				food = cell->GetFoodProduced(TileInfo::GoodViewer());
+				prod = cell->GetShieldsProduced(TileInfo::GoodViewer());
+				gold = cell->GetGoldProduced(TileInfo::GoodViewer());
 			}
 			//include good values if present. PFT 05 Mar 05
 			StringId	goodStrID = 0;
 
-			if(g_theWorld->IsGood(point)) {
+			if(g_theWorld->IsGood(point) && !TileInfo::IsHiddenGood(point)) {
 				sint32 goods;
 				cell->GetGoodsIndex(goods);
 

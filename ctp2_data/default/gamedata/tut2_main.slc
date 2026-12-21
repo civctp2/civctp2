@@ -210,20 +210,27 @@ HandleEvent(ArmyDeselected) 'TLostUnit' post {
 	}
 }
 
+// FIRST_UNIT is only set once the first unit was selected (TSelectUnit):
+// a unit moved before that (tap to move) compared an unset unit, a Slic
+// error ("noname: is not an integer") in CheckForUnit.
 HandleEvent(MoveUnits) 'TMovedFirstUnit' post {
-	if(CheckForUnit(army[0], FIRST_UNIT)) {
-		MOVED_UNIT_ONCE_FLAG = 1;
-		DisableTrigger('TLostUnit');
-		DisableTrigger('TMovedFirstUnit');
+	if(FIRST_UNIT.valid) {
+		if(CheckForUnit(army[0], FIRST_UNIT)) {
+			MOVED_UNIT_ONCE_FLAG = 1;
+			DisableTrigger('TLostUnit');
+			DisableTrigger('TMovedFirstUnit');
+		}
 	}
 }	
 
 //remind the player to keep exploring
 
 HandleEvent(MoveUnits) 'TKeepMovingFirstUnit' post {
-	if(CheckForUnit(army[0], FIRST_UNIT) && FIRST_UNIT.valid && MOVED_UNIT_ONCE_FLAG) {
-		Message(g.player, 'TMKeepMoving');
-		DisableTrigger('TKeepMovingFirstUnit');
+	if(FIRST_UNIT.valid && MOVED_UNIT_ONCE_FLAG) {
+		if(CheckForUnit(army[0], FIRST_UNIT)) {
+			Message(g.player, 'TMKeepMoving');
+			DisableTrigger('TKeepMovingFirstUnit');
+		}
 	}
 }		
 

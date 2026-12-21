@@ -4069,7 +4069,7 @@ Silver is a precious metal that is found on <L:DATABASE_TERRAIN,TERRAIN_BROWN_MO
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_TWO_HISTORICAL]
-Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.[END]
+Silver (Ag) is a metallic element, one of the first metals used by humans. Pure silver is nearly white, lustrous, soft, very ductile, malleable, and an excellent conductor of heat and electricity. It is used in mirrors, coins, utensils, antiseptics, jewelry, and for electrolytic plating of tableware. Silver nitrate is its most important compound. Silver reacts with hydrogen sulfide in air to form silver sulfide (tarnish). Photographic emulsions contain silver halides, which are sensitive to light. Silver alloys are used in dentistry and electrical contacts. Sterling silver contains 92.5 percent silver and 7.5 percent copper. Silver is obtained from the ores argentite, cerarygrite, pyrargyrite, stephanite, and proustite.
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_THREE_PREREQ]
@@ -11097,5 +11097,110 @@ Improvements in bow design give the Longbowman a stronger offense and defense th
 
 [UNIT_LONGBOWMAN_HISTORICAL]
 The English longbow was originally developed in Wales during the early Medieval period. By increasing the length of the bow to around six feet and using high quality yew the longbow was able to have a range of up around 200m and a rate of up to 20 aimed shots per minute. An army of longbowmen could thus create a cloud of arrows, inflicting massive casualty rates on their targets. This tactic was most famously used by the English against French at Crecy, Poitiers and Agincourt during the Hundred Years' War and the longbow became one of the most feared weapons of the period. To become effective, however, a longbowman needed years of training leading to its being replaced in the 16th century by the less effective, but easier to use, musket.
+[END]
+
+
+[TERRAIN_TUNDRA_GOOD_TWO_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>cibo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>produzione<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commercio<e>
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_GAMEPLAY]
+Il petrolio si trova anche sotto la <L:DATABASE_TERRAIN,TERRAIN_TUNDRA>Tundra<e> gelata, dove è difficile da estrarre e lontano dai mercati, ma resta comunque una preziosa fonte di combustibile e materie prime.  Il petrolio della tundra offre più <L:DATABASE_CONCEPTS,CONCEPT_FOOD>cibo<e> ma molto meno <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commercio<e> rispetto al <L:DATABASE_RESOURCE,TERRAIN_DESERT_GOOD_TWO>petrolio (deserto)<e>.
+[END]
+
+[TERRAIN_TUNDRA_GOOD_TWO_HISTORICAL]
+Il più grande giacimento petrolifero del Nord America, Prudhoe Bay, sulla costa artica dell'Alaska, fu scoperto nel 1968 sotto la tundra gelata. Per portare il petrolio sul mercato fu necessario costruire il Trans-Alaska Pipeline, lungo circa 1.290 chilometri (800 miglia) e completato nel 1977, in gran parte sostenuto da piloni affinché il petrolio caldo non sciogliesse il permafrost. I giacimenti di petrolio e gas della Siberia occidentale, che si estendono sotto vaste distese di tundra e paludi, divennero il cuore dell'industria petrolifera sovietica negli anni '60 e '70 e restano ancora oggi la principale regione produttrice della Russia. Le perforazioni nell'Artico sono difficili e costose, e il petrolio versato si degrada molto lentamente nel freddo, per cui i nuovi progetti restano controversi.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>cibo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>produzione<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commercio<e>
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_GAMEPLAY]
+Le ostriche perlifere vivono anche nelle acque riparate al largo delle tessere di <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beach<e>, dove i tuffatori possono lavorare i banchi vicino alla costa.  Le perle di spiaggia offrono più <L:DATABASE_CONCEPTS,CONCEPT_FOOD>cibo<e> e <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>produzione<e> ma meno <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commercio<e> rispetto alle <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>perle (acque poco profonde)<e>.
+[END]
+
+[TERRAIN_WATER_BEACH_GOOD_FOUR_HISTORICAL]
+Prima che si imparasse a coltivare le perle, ognuna di esse doveva essere trovata a mano, e la maggior parte proveniva da banchi di ostriche vicino alla costa. I tuffatori del Golfo Persico, del Mar Rosso e del Golfo di Mannar, tra India e Sri Lanka, lavorarono gli stessi banchi per migliaia di anni, trattenendo il respiro per un minuto o più a ogni immersione e aprendo migliaia di conchiglie per trovare una sola perla di pregio. La raccolta delle perle fece la fortuna di città del Golfo come Bahrein e Kuwait, le cui flotte uscivano in mare ogni estate. Il commercio delle perle naturali crollò negli anni '20 e '30, quando le più economiche perle coltivate giapponesi invasero il mercato.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_STATISTICS]
++5 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>cibo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>produzione<e>
++35 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commercio<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_GAMEPLAY]
+Le tartarughe marine si nutrono nelle acque calde delle <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>, dei <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e> e delle <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>.  La loro carne e le loro uova vengono mangiate, ma il loro vero valore risiede nel guscio: la tartaruga, come si chiama questo materiale pregiato, è un bene di lusso che raggiunge prezzi molto elevati nel commercio.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_FOUR_HISTORICAL]
+Le tartarughe marine nuotano negli oceani da più di 100 milioni di anni, tornando sulle spiagge dove sono nate per depositare le proprie uova. Per i marinai erano una fonte di carne fresca molto apprezzata, poiché una tartaruga poteva essere tenuta in vita a bordo per settimane, e la zuppa di tartaruga divenne un piatto alla moda nell'Europa del XVIII e XIX secolo. Il guscio screziato della tartaruga embricata, noto come tartaruga, veniva intagliato per creare pettini, gioielli e intarsi dall'antica Roma al Giappone, dove quest'arte è chiamata bekko, ed era commerciato in tutto il mondo. La caccia, la raccolta delle uova e le reti da pesca portarono la maggior parte delle specie sull'orlo dell'estinzione, e dalla fine degli anni '70 la maggior parte del commercio internazionale di tartarughe marine è stata vietata dal trattato CITES.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>cibo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>produzione<e>
++1 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commercio<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_GAMEPLAY]
+Le acque più profonde della <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e> ospitano granchi di grandi dimensioni, come il granchio reale e il granchio delle nevi, catturati con pesanti nasse calate sul fondale marino.  Offrono lo stesso <L:DATABASE_CONCEPTS,CONCEPT_FOOD>cibo<e> e la stessa <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>produzione<e> dei <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs (acque poco profonde)<e>, ma meno <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commercio<e>.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_THREE_HISTORICAL]
+I granchi più grandi vengono pescati sulle piattaforme continentali dei mari freddi del nord. Il granchio reale rosso del Pacifico settentrionale può misurare 1,8 metri (6 piedi) da una zampa all'altra, e la pesca del granchio reale dell'Alaska, sviluppatasi dopo la Seconda guerra mondiale, divenne una delle attività di pesca più lucrative, e più pericolose, al mondo, finché gli stock non collassarono nei primi anni '80. Il granchio delle nevi viene pescato dall'Alaska a Terranova e al Giappone. Negli anni '60 gli scienziati sovietici introdussero granchi reali nel Mar di Barents, dove da allora si sono diffusi lungo la costa della Norvegia settentrionale.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_PREREQ]
+Location:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>cibo<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>produzione<e>
++20 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commercio<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_GAMEPLAY]
+I polpi si nascondono tra le rocce e le alghe delle <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>, dei <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e> e delle <L:DATABASE_TERRAIN,TERRAIN_WATER_REEF>Coral Reef<e>.  Apprezzati come cibo nel Mediterraneo e in Asia orientale, vengono catturati con nasse e trappole e raggiungono buoni prezzi al mercato.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_TWO_HISTORICAL]
+Il polpo è un mollusco, parente della chiocciola e della vongola, con otto braccia ricoperte di ventose, tre cuori e sangue blu a base di rame. Sorprendentemente intelligente per un invertebrato, è capace di aprire vasetti, trovare la via d'uscita da un labirinto e cambiare in un istante il colore e la consistenza della propria pelle per nascondersi dai predatori. I polpi venivano dipinti sulla ceramica minoica più di 3.500 anni fa, Aristotele ne descrisse in dettaglio le abitudini, e vengono mangiati da millenni in Grecia, Italia, Spagna, Giappone e Corea. I pescatori li catturano da sempre con vasi di argilla calati sul fondale marino, che il polpo scambia per una tana, un metodo ancora usato oggi.
 [END]
 

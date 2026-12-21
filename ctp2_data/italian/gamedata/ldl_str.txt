@@ -2083,6 +2083,7 @@ str_ldl_HOTSEAT					"Partita a rotazione"
 str_ldl_EMAIL					"Partita via email"
 
 str_tbl_ldl_Toggle_Trade_Routes			"Mostra rotte commerciali"
+str_tbl_ldl_Toggle_Tile_Yields                  "Mostra/Nascondi la produzione delle caselle"
 str_tbl_ldl_Execute_Eyepoint			"Punto di vista"
 
 str_ldl_Segment					"Segmento"
@@ -3092,7 +3093,30 @@ str_profile_WASDScroll                          "Tasti W/A/S/D scorrono la mappa
 str_profile_DragScroll                          "Trascina con tasto centrale scorre mappa"
 str_profile_WheelZoom                           "Rotella mouse zooma la mappa"
 str_profile_RightClickMove                      "Clic destro muove l'armata selezionata"
+str_profile_ContinentsMap                      "Genera una mappa con continenti"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ShowTileYields                     "Mostra la produzione delle caselle sulla mappa"
+str_profile_SpreadStarts                        "Non iniziare una civiltà proprio accanto alla tua"
+str_profile_FairStarts                          "Partenze eque"
 str_profile_MapFullResolution                   "Disegna mappa a piena risoluzione schermo"  # Under an interface enlarged by a smaller game resolution
+str_profile_RecordReplay					"Registra il time-lapse della mappa"
+str_ldl_REPLAY_TITLE					"TIME-LAPSE DELLA MAPPA"
+str_ldl_REPLAY_BUTTON					"Time-lapse"
+str_ldl_REPLAY_PLAY					"Riproduci"
+str_ldl_REPLAY_PAUSE					"Pausa"
+str_ldl_REPLAY_BACK					"<"
+str_ldl_REPLAY_FORWARD					">"
+str_ldl_REPLAY_ROUND					"Turno %d / %d"
+str_ldl_REPLAY_CIVS					"Impero"
+str_ldl_REPLAY_CITIES					"Città"
+str_ldl_REPLAY_NONE					"Nessun time-lapse registrato per questa partita (Registra il time-lapse della mappa, Ctrl+P)."
+str_ldl_Timelapse					"Time-lapse della mappa"
+str_ldl_Graphs					"Grafici"
+str_ldl_GRAPH_TITLE					"GRAFICI"
+str_ldl_GRAPH_BUTTON					"Grafico grande"
+str_ldl_GRAPH_TURN					"Turno %d"
+str_ldl_GRAPH_NONE					"Niente da mostrare prima della fine del primo turno."
+str_ldl_GRAPH_SCORE					"Punti"
+str_ldl_GRAPH_NO_SCORES					"Nessuno storico dei punti ancora: viene registrato insieme al time-lapse della mappa (Ctrl+P)."
 str_profile_AutoSwitchTabs                      "Attivazione automatica pannello di controllo"
 str_profile_AutoRenameCities                    "Consent rinomina automatica durante creazione città"
 str_profile_AutoOpenCityWindow                  "Gestione produzione durante creazione città"
@@ -3135,6 +3159,7 @@ str_profile_DebugCityAstar                      "Debug road build path"
 str_profile_NewCombat                           "New Combat"
 str_profile_WindowedMode                        "Windowed Mode"                                 # Run the game in a Window, only available in SDL builds
 str_profile_SleepingUnitsBoard                  "Sentineling units board automatically"         # Sleeping units in cities and on airfields board autoatically, if a transporter passes. This setting is ignored by the AI.
+str_profile_PlayIntroMovie                      "Riproduci il video introduttivo"
 str_profile_RightClickClose                     "Clic destro chiude le finestre"
 
 # Added for extended keyboard mapping options keys 6/2004 L. Hirth
@@ -3239,3 +3264,6 @@ str_tbl_ldl_BarbarianCities_On			"Entrenched Barbarians settle cities - On"	# En
 str_tbl_ldl_BarbarianCamps_On			"Entrenched Barbarians create Tile Imps - On"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI ships don't sink"				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
+# ctp2-redux: diplomatic advisor (diplomacy window)
+str_ldl_DiplomaticAdvisor	"CONSIGLIERE DIPLOMATICO"
+str_ldl_DiplomaticAdvisorNone	"Al momento non ho consigli diplomatici da darti."

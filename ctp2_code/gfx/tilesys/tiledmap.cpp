@@ -1966,7 +1966,7 @@ sint32 TiledMap::CalculateWrap
 	TileInfo * tileInfo = GetTileInfo(pos);
 	if (tileInfo == NULL) return -1;
 
-	BaseTile * baseTile = m_tileSet->GetBaseTile(tileInfo->GetTileNum());
+	BaseTile * baseTile = m_tileSet->GetBaseTile(tileInfo->GetDisplayTileNum());
 	if (baseTile == NULL) return -1;
 
 	bool      fog = !m_localVision->IsVisible(tempPos);
@@ -2100,7 +2100,7 @@ sint32 TiledMap::CalculateWrapClipped(
 	if (tileInfo == NULL)
 		return -1;
 
-	BaseTile *baseTile = m_tileSet->GetBaseTile(tileInfo->GetTileNum());
+	BaseTile *baseTile = m_tileSet->GetBaseTile(tileInfo->GetDisplayTileNum());
 
 	if (baseTile == NULL)
 		return -1;
@@ -2951,7 +2951,7 @@ sint32 TiledMap::RepaintLayerSprites(const RECT & paintRect, sint32 layer)
 			}
 #endif
 
-			if (g_theWorld->IsGood(pos) && m_localVision->IsExplored(pos))
+			if (g_theWorld->IsGood(pos) && m_localVision->IsExplored(pos) && !TileInfo::IsHiddenGood(pos))
 			{
 				TileInfo *curTileInfo = GetTileInfo(pos);
 				Assert(curTileInfo);
@@ -3220,7 +3220,7 @@ void TiledMap::ProcessLayerSprites(const RECT & paintRect, sint32 layer)
 
 			CurrentCell = g_theWorld->GetCell(pos);
 
-			if(g_theWorld->IsGood(pos) && m_localVision->IsExplored(pos))
+			if(g_theWorld->IsGood(pos) && m_localVision->IsExplored(pos) && !TileInfo::IsHiddenGood(pos))
 			{
 				if(curTileInfo && curTileInfo->HasGoodActor())
 				{
@@ -3317,7 +3317,7 @@ sint32 TiledMap::OffsetLayerSprites(const RECT & paintRect, sint32 deltaX, sint3
 			TileInfo *curTileInfo = GetTileInfo(pos);
 			Assert(curTileInfo != NULL);
 
-			if(g_theWorld->IsGood(pos) && m_localVision->IsExplored(pos)) {
+			if(g_theWorld->IsGood(pos) && m_localVision->IsExplored(pos) && !TileInfo::IsHiddenGood(pos)) {
 				GoodActor *curGoodActor;
 				if(curTileInfo && curTileInfo->HasGoodActor()) {
 					curGoodActor = curTileInfo->GetGoodActor();
@@ -3428,6 +3428,11 @@ sint32 TiledMap::RepaintSprites(aui_Surface *surf, const RECT & paintRect, bool 
 	}
 
 	g_screenManager->UnlockSurface();
+
+	if (g_theProfileDB->IsShowTileYields())
+	{
+		g_tiledMap->DrawTileYields(surf);
+	}
 
 	if (g_theProfileDB->GetShowCityNameAlpha() != pixelutils_TRANSPARENT)
 	{
@@ -5578,7 +5583,7 @@ TiledMap::DrawTransitionTileClipped(aui_Surface *surface, MapPoint &pos, sint32 
 	if (tileInfo == NULL)
 		return;
 
-	uint16 index = tileInfo->GetTileNum();
+	uint16 index = tileInfo->GetDisplayTileNum();
 
 	BaseTile * baseTile = m_tileSet->GetBaseTile(index);
 	if (baseTile == NULL)
@@ -5589,10 +5594,10 @@ TiledMap::DrawTransitionTileClipped(aui_Surface *surface, MapPoint &pos, sint32 
 	Pixel16	*t[4];
 	Pixel16  defaults[4];
 
-	t[0] = m_tileSet->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(0), 0);
-	t[1] = m_tileSet->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(1), 1);
-	t[2] = m_tileSet->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(2), 2);
-	t[3] = m_tileSet->GetTransitionData(tileInfo->GetTerrainType(), tileInfo->GetTransition(3), 3);
+	t[0] = m_tileSet->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(0), 0);
+	t[1] = m_tileSet->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(1), 1);
+	t[2] = m_tileSet->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(2), 2);
+	t[3] = m_tileSet->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(3), 3);
 
 	defaults[0] = 0xF800;
 	defaults[1] = 0x07E0;

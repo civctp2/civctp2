@@ -2083,6 +2083,7 @@ str_ldl_HOTSEAT 			"轮玩游戏"
 str_ldl_EMAIL 				"Email游戏 "
 
 str_tbl_ldl_Toggle_Trade_Routes 	"显示/隐藏贸易路线"
+str_tbl_ldl_Toggle_Tile_Yields 			"显示/隐藏地块产出"
 str_tbl_ldl_Execute_Eyepoint 		"出射点"
 
 str_ldl_Segment 			"片段"
@@ -3092,7 +3093,30 @@ str_profile_WASDScroll 			"W/A/S/D键滚动地图"  # Replaces their keymap functions
 str_profile_DragScroll 			"中键拖动滚动地图"
 str_profile_WheelZoom 			"鼠标滚轮缩放地图"
 str_profile_RightClickMove 			"右键移动已选中的军队"
+str_profile_ContinentsMap 			"生成含有大陆的地图"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
+str_profile_ShowTileYields 			"在地图上显示地块产出"
+str_profile_SpreadStarts 			"不要让文明紧挨着你的文明开局"
+str_profile_FairStarts 			"公平的开局"
 str_profile_MapFullResolution 			"以全屏分辨率绘制地图"  # Under an interface enlarged by a smaller game resolution
+str_profile_RecordReplay					"记录地图延时摄影"
+str_ldl_REPLAY_TITLE					"地图延时摄影"
+str_ldl_REPLAY_BUTTON					"延时摄影"
+str_ldl_REPLAY_PLAY					"播放"
+str_ldl_REPLAY_PAUSE					"暂停"
+str_ldl_REPLAY_BACK					"<"
+str_ldl_REPLAY_FORWARD					">"
+str_ldl_REPLAY_ROUND					"回合 %d / %d"
+str_ldl_REPLAY_CIVS					"文明帝国"
+str_ldl_REPLAY_CITIES					"城市群"
+str_ldl_REPLAY_NONE					"本局游戏尚未记录地图延时摄影（记录地图延时摄影，Ctrl+P）。"
+str_ldl_Timelapse					"地图延时摄影"
+str_ldl_Graphs					"图表"
+str_ldl_GRAPH_TITLE					"图表"
+str_ldl_GRAPH_BUTTON					"大图表"
+str_ldl_GRAPH_TURN					"第 %d 回合"
+str_ldl_GRAPH_NONE					"第一回合结束前没有可显示的内容。"
+str_ldl_GRAPH_SCORE					"积分"
+str_ldl_GRAPH_NO_SCORES					"尚无积分历史记录：它与地图延时摄影一起记录（Ctrl+P）。"
 str_profile_AutoSwitchTabs 			"自动切换控制表页面"
 str_profile_AutoRenameCities 			"城市设立时可重新命名"
 str_profile_AutoOpenCityWindow 			"城市设立时开启建设官"
@@ -3135,6 +3159,7 @@ str_profile_DebugCityAstar                      "调试路径点"
 str_profile_NewCombat                           "新战斗"
 str_profile_WindowedMode                        "Windowed Mode"                                 # Run the game in a Window, only available in SDL builds
 str_profile_SleepingUnitsBoard                  "Sentineling units board automatically"         # Sleeping units in cities and on airfields board autoatically, if a transporter passes. This setting is ignored by the AI.
+str_profile_PlayIntroMovie                      "播放开场动画"
 str_profile_RightClickClose   "右键单击关闭窗口"
 
 # Added for extended keyboard mapping options keys 6/2004 L. Hirth
@@ -3239,3 +3264,6 @@ str_tbl_ldl_BarbarianCities_On			"允许野蛮人移居城市 - 开"	# Entrenched barbaria
 str_tbl_ldl_BarbarianCamps_On			"允许野蛮人建造设施 - 开"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI船只沉没 - 开 "				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI船只沉没 - 关"				# AI ships don't sink
+# ctp2-redux: diplomatic advisor (diplomacy window)
+str_ldl_DiplomaticAdvisor	"外交顾问"
+str_ldl_DiplomaticAdvisorNone	"我目前没有外交方面的建议给你。"

@@ -1154,6 +1154,10 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	case KEY_FUNCTION_TOGGLE_TRADE_ROUTES:
 		g_theProfileDB->SetShowTradeRoutes(!g_theProfileDB->GetShowTradeRoutes());
 		break;
+
+	case KEY_FUNCTION_TOGGLE_TILE_YIELDS:
+		g_theProfileDB->SetShowTileYields(!g_theProfileDB->IsShowTileYields());
+		break;
 //#if 0
 //	case KEY_FUNCTION_TOGGLE_ARMY_NAMES: //emod
 //		g_theProfileDB->SetShowArmyNames(!g_theProfileDB->GetShowArmyNames());

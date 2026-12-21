@@ -87,6 +87,7 @@
 #include <initguid.h>
 #endif
 #include "C3Rand.h"
+#include "ContinentsGen.h"
 #include "IMapGen.h"
 
 extern MapPoint g_mp_size;
@@ -167,7 +168,11 @@ void World::CreateTheWorld(MapPoint player_start_list[k_MAX_PLAYERS],
 
 		worldIsGood = true;
 
-		if(numFound < 3 ||
+		// Fair starts places only the starts the game needs, which can be fewer than 3
+		sint32 const enough = g_theProfileDB->IsFairStarts()
+		                    ? std::min<sint32>(3, std::max<sint32>(1, g_theProfileDB->GetNPlayers() - 1))
+		                    : 3;
+		if(numFound < enough ||
 		   (g_network.IsNetworkLaunch() && g_network.IsLaunchHost() &&
 			numFound < g_network.GetNumHumanPlayers())) {
 			if(g_theProfileDB->IsTutorialAdvice() && !ignoreTutorialRules) {
@@ -468,6 +473,12 @@ void World::AllocateMap()
 void World::GenerateRandMap(MapPoint player_start_list[k_MAX_PLAYERS])
 
 {
+	if (g_theProfileDB->IsContinentsMap())
+	{
+		GenerateContinentsMap();
+		return;
+	}
+
 	IMapGenerator *firstPass = LoadMapPlugin(0);
 	Assert(firstPass);
 	if(!firstPass) {
@@ -827,6 +838,352 @@ void World::GenerateRandMap(MapPoint player_start_list[k_MAX_PLAYERS])
 
 	GenerateGoodyHuts();
 	GenerateGoods();
+}
+
+//----------------------------------------------------------------------------
+// Continents map generator (profile option ContinentsMap): continents parted by
+// deep ocean, linear mountain ranges, rain shadows and rivers that follow the
+// drainage (ContinentsGen.cpp). Then the stock deep-sea features, huts and goods,
+// and some goods found on one continent only.
+//----------------------------------------------------------------------------
+
+namespace
+{
+	sint32 continentsgen_Terrain(int t)
+	{
+		switch (t)
+		{
+		case ContinentsGen::T_DEEP:           return TERRAIN_WATER_DEEP;
+		case ContinentsGen::T_SHELF:          return TERRAIN_WATER_SHELF;
+		case ContinentsGen::T_SHALLOW:        return TERRAIN_WATER_SHALLOW;
+		case ContinentsGen::T_KELP:           return TERRAIN_WATER_KELP;
+		case ContinentsGen::T_REEF:           return TERRAIN_WATER_REEF;
+		case ContinentsGen::T_BEACH:          return TERRAIN_WATER_BEACH;
+		case ContinentsGen::T_GLACIER:        return TERRAIN_GLACIER;
+		case ContinentsGen::T_TUNDRA:         return TERRAIN_TUNDRA;
+		case ContinentsGen::T_DESERT:         return TERRAIN_DESERT;
+		case ContinentsGen::T_PLAINS:         return TERRAIN_PLAINS;
+		case ContinentsGen::T_GRASSLAND:      return TERRAIN_GRASSLAND;
+		case ContinentsGen::T_FOREST:         return TERRAIN_FOREST;
+		case ContinentsGen::T_JUNGLE:         return TERRAIN_JUNGLE;
+		case ContinentsGen::T_SWAMP:          return TERRAIN_SWAMP;
+		case ContinentsGen::T_HILL:           return TERRAIN_HILL;
+		case ContinentsGen::T_BROWN_HILL:     return TERRAIN_BROWN_HILL;
+		case ContinentsGen::T_WHITE_HILL:     return TERRAIN_WHITE_HILL;
+		case ContinentsGen::T_MOUNTAIN:       return TERRAIN_MOUNTAIN;
+		case ContinentsGen::T_BROWN_MOUNTAIN: return TERRAIN_BROWN_MOUNTAIN;
+		default:                              return TERRAIN_WHITE_MOUNTAIN;
+		}
+	}
+
+	// Goods the data repeats on several terrains (AE's Camels, Caribou, ...) count as one
+	bool continentsgen_SameGood(sint32 a, sint32 b)
+	{
+		return a == b
+		    || strcmp(g_theResourceDB->Get(a)->GetNameText(), g_theResourceDB->Get(b)->GetNameText()) == 0;
+	}
+}
+
+void World::GenerateContinentsMap()
+{
+	ContinentsGen::Params p;
+	p.width  = m_size.x;
+	p.height = m_size.y;
+	p.wrapX  = m_isXwrap != FALSE;
+	p.seed   = (static_cast<uint64_t>(s_randomGenerator->Next(0x7fffffff)) << 31)
+	         ^ static_cast<uint64_t>(s_randomGenerator->Next(0x7fffffff));
+	p.land   = g_theProfileDB->PercentLand();
+
+	// the islands/continents slider: from six continents (islands) to two, more on bigger maps
+	double const area      = (double(m_size.x) * m_size.y) / (48.0 * 96.0);
+	double const continent = g_theProfileDB->PercentContinent();
+	p.continents = std::max(2, static_cast<int>(floor((2 + 4 * (1 - continent)) * sqrt(area) + 0.5)));
+	p.oceans     = std::max(1, static_cast<int>(floor(0.6 * p.continents + 0.5)));
+	p.gap        = std::max(4.0, 6.0 * pow(area, 0.25));
+
+	p.mountains = g_theConstDB->Get(0)->GetPercentMountain() / 100.0;
+	p.hills     = g_theConstDB->Get(0)->GetPercentHills() / 100.0;
+	p.desert    = g_theProfileDB->PercentDesert();
+	p.plains    = g_theProfileDB->PercentPlains();
+	p.grass     = g_theProfileDB->PercentGrass();
+	p.forest    = g_theProfileDB->PercentForest();
+	p.swamp     = std::max(0, 100 - p.desert - p.plains - p.grass - p.forest);
+	p.white     = g_theProfileDB->PercentWhite();
+	p.brown     = g_theProfileDB->PercentBrown();
+
+	ContinentsGen::Map m;
+	ContinentsGen::Generate(p, m);
+
+	for (sint32 y = 0; y < m_size.y; y++)
+	{
+		for (sint32 x = 0; x < m_size.x; x++)
+		{
+			MapPoint from(x, y);
+			MapPoint to;
+			FlatToIso(from, to);
+			sint32 const t = m.terrain[y * m_size.x + x];
+			Cell * cell = m_map[to.x][to.y];
+			cell->m_env = 0;
+			cell->m_terrain_type = static_cast<sint16>(continentsgen_Terrain(t));
+			if (t == ContinentsGen::T_DEEP)
+				SetMovementType(to.x, to.y, k_MOVEMENT_TYPE_WATER);
+			else if (ContinentsGen::IsWater(t))
+				SetMovementType(to.x, to.y, k_MOVEMENT_TYPE_WATER | k_MOVEMENT_TYPE_SHALLOW_WATER);
+			else if (t >= ContinentsGen::T_MOUNTAIN)
+				SetMovementType(to.x, to.y, k_MOVEMENT_TYPE_MOUNTAIN);
+			else
+				SetMovementType(to.x, to.y, k_MOVEMENT_TYPE_LAND);
+			if (m.river[y * m_size.x + x])
+				SetRiver(to);
+		}
+	}
+
+	// the stock features of the deep sea only change deep water
+	GenerateDeepWater();
+	GenerateVolcano();
+	GenerateTrenches();
+
+	GenerateGoodyHuts();
+	GenerateGoods();
+	ContinentsMapDump(m, PlaceSignatureGoods(m));
+}
+
+// Continent group of an iso map position
+static sint32 continentsgen_Group(ContinentsGen::Map const & m, sint32 x, sint32 y)
+{
+	sint32 const fx = (x + y / 2) % m.width;
+	return m.group[y * m.width + fx];
+}
+
+std::vector<sint32> World::PlaceSignatureGoods(ContinentsGen::Map const & m)
+{
+	std::vector<sint32> signature;
+	sint32 const numGoods = g_theResourceDB->NumRecords();
+	sint32 const numTerrains = g_theTerrainDB->NumRecords();
+	if (numGoods <= 0 || m.groups <= 0)
+		return signature;
+
+	sint32 totalLand = 0;
+	for (sint32 g = 0; g < m.groups; g++)
+		totalLand += m.groupLand[g];
+
+	// land tiles of each terrain on each continent
+	std::vector<std::vector<sint32> > count(m.groups, std::vector<sint32>(numTerrains, 0));
+	MapPoint pos;
+	for (pos.x = 0; pos.x < m_size.x; pos.x++)
+	{
+		for (pos.y = 0; pos.y < m_size.y; pos.y++)
+		{
+			sint32 const g = continentsgen_Group(m, pos.x, pos.y);
+			if (g >= 0 && IsLand(pos))
+				count[g][GetCell(pos)->GetTerrain()]++;
+		}
+	}
+
+	// Most big continents get one good of their own, the biggest sometimes two:
+	// a land good of a terrain they have plenty of, taken by no other continent.
+	std::vector<sint32> owner(numGoods, -1);
+	for (sint32 g = 0; g < m.groups; g++)
+	{
+		if (m.groupLand[g] < std::max<sint32>(40, totalLand * 6 / 100) || g_rand->Next(100) >= 70)
+			continue;
+
+		sint32 const wanted = (m.groupLand[g] * 5 >= totalLand && g_rand->Next(2)) ? 2 : 1;
+		for (sint32 k = 0; k < wanted; k++)
+		{
+			std::vector<sint32> goods, weights;
+			sint32 total = 0;
+			for (sint32 t = 0; t < numTerrains; t++)
+			{
+				TerrainRecord const * rec = g_theTerrainDB->Get(t);
+				if (count[g][t] < 10 || rec->GetMovementTypeSea() || rec->GetMovementTypeShallowWater())
+					continue;
+				for (sint32 i = 0; i < rec->GetNumResources(); i++)
+				{
+					sint32 const good = rec->GetResourcesIndex(i);
+					bool taken = false;
+					for (sint32 o = 0; o < numGoods && !taken; o++)
+						taken = owner[o] >= 0 && continentsgen_SameGood(o, good);
+					if (taken || rec->GetResources(i)->GetProbability() <= 0)
+						continue;
+					goods.push_back(good);
+					weights.push_back(count[g][t]);
+					total += count[g][t];
+				}
+			}
+			if (total <= 0)
+				break;
+			sint32 pick = g_rand->Next(total);
+			size_t c = 0;
+			while (pick >= weights[c])
+				pick -= weights[c++];
+			for (sint32 o = 0; o < numGoods; o++)
+			{
+				if (continentsgen_SameGood(o, goods[c]))
+					owner[o] = g;
+			}
+			signature.push_back(goods[c]);
+			DPRINTF(k_DBG_GAMESTATE, ("Continents map: %s only on continent %d (%d land tiles)\n",
+			                          g_theResourceDB->Get(goods[c])->GetNameText(), g, m.groupLand[g]));
+		}
+	}
+
+	// elsewhere these goods become another good of the tile, or none
+	for (pos.x = 0; pos.x < m_size.x; pos.x++)
+	{
+		for (pos.y = 0; pos.y < m_size.y; pos.y++)
+		{
+			sint32 good;
+			if (!GetGood(pos, good) || owner[good] < 0 || owner[good] == continentsgen_Group(m, pos.x, pos.y))
+				continue;
+			for (sint32 tries = 0; tries < 6; tries++)
+			{
+				ClearGoods(pos.x, pos.y);
+				SetRandomGood(pos.x, pos.y);
+				if (!GetGood(pos, good) || owner[good] < 0)
+					break;
+			}
+			if (GetGood(pos, good) && owner[good] >= 0)
+				ClearGoods(pos.x, pos.y);
+		}
+	}
+
+	// and on their own continent there are enough of them to trade: a few, spaced out
+	for (size_t s = 0; s < signature.size(); s++)
+	{
+		sint32 const good = signature[s];
+		sint32 const g    = owner[good];
+		std::vector<MapPoint> free;
+		sint32 have = 0;
+		for (pos.x = 0; pos.x < m_size.x; pos.x++)
+		{
+			for (pos.y = 0; pos.y < m_size.y; pos.y++)
+			{
+				if (continentsgen_Group(m, pos.x, pos.y) != g || !IsLand(pos))
+					continue;
+				sint32 other;
+				if (GetGood(pos, other))
+				{
+					have += continentsgen_SameGood(other, good);
+					continue;
+				}
+				TerrainRecord const * rec = g_theTerrainDB->Get(GetCell(pos)->GetTerrain());
+				for (sint32 i = 0; i < rec->GetNumResources(); i++)
+				{
+					if (continentsgen_SameGood(rec->GetResourcesIndex(i), good))
+					{
+						free.push_back(pos);
+						break;
+					}
+				}
+			}
+		}
+
+		sint32 const target = std::max<sint32>(2, m.groupLand[g] / 150);
+		while (have < target && !free.empty())
+		{
+			size_t const k = g_rand->Next(static_cast<sint32>(free.size()));
+			MapPoint const at = free[k];
+			free[k] = free.back();
+			free.pop_back();
+
+			bool crowded = false;
+			RadiusIterator it(at, 2);
+			for (it.Start(); !it.End() && !crowded; it.Next())
+			{
+				sint32 other;
+				crowded = GetGood(it.Pos(), other) && continentsgen_SameGood(other, good);
+			}
+			if (crowded)
+				continue;
+
+			TerrainRecord const * rec = g_theTerrainDB->Get(GetCell(at)->GetTerrain());
+			for (sint32 i = 0; i < rec->GetNumResources(); i++)
+			{
+				if (continentsgen_SameGood(rec->GetResourcesIndex(i), good))
+				{
+					SetGood(at.x, at.y, i + 1);
+					have++;
+					break;
+				}
+			}
+		}
+	}
+
+	ComputeGoodsValues();
+	return signature;
+}
+
+// With CTP2_MAPDUMP=FILE, the finished map for ctp/tools/contgen_render.py (gamedev repo)
+void World::ContinentsMapDump(ContinentsGen::Map const & m, std::vector<sint32> const & signature)
+{
+	char const * path = getenv("CTP2_MAPDUMP");
+	if (!path || !*path)
+		return;
+	FILE * f = fopen(path, "wb");
+	if (!f)
+		return;
+
+	sint32 const n = m_size.x * m_size.y;
+	std::vector<uint8> terrain(n), river(n), good(n, 0);
+	for (sint32 y = 0; y < m_size.y; y++)
+	{
+		for (sint32 x = 0; x < m_size.x; x++)
+		{
+			MapPoint from(x, y);
+			MapPoint to;
+			FlatToIso(from, to);
+			sint32 const i = y * m_size.x + x;
+			sint32 const tt = GetCell(to)->GetTerrain();
+			terrain[i] = ContinentsGen::T_DEEP;   // and rifts, trenches, volcanoes
+			for (int t = 0; t < ContinentsGen::T_COUNT; t++)
+			{
+				if (continentsgen_Terrain(t) == tt)
+					terrain[i] = static_cast<uint8>(t);
+			}
+			river[i] = IsRiver(to) ? 1 : 0;
+			sint32 g;
+			if (GetGood(to, g))
+			{
+				good[i] = 1;
+				for (size_t s = 0; s < signature.size(); s++)
+				{
+					if (continentsgen_SameGood(g, signature[s]))
+						good[i] = 2;
+				}
+			}
+		}
+	}
+
+	fwrite("CGMAP1", 1, 6, f);
+	uint16 const header[4] = { uint16(m_size.x), uint16(m_size.y), uint16(m_isXwrap ? 1 : 0), uint16(m.groups) };
+	fwrite(header, 2, 4, f);
+	fwrite(&terrain[0], 1, n, f);
+	fwrite(&river[0], 1, n, f);
+	fwrite(&m.group[0], 2, n, f);
+	std::vector<float> const * fields[3] = { &m.elevation, &m.rain, &m.temperature };
+	std::vector<uint8> b(n);
+	for (int k = 0; k < 3; k++)
+	{
+		for (sint32 i = 0; i < n; i++)
+			b[i] = uint8(255 * (*fields[k])[i] + 0.5);
+		fwrite(&b[0], 1, n, f);
+	}
+	fwrite(&good[0], 1, n, f);
+	uint16 const ranges = uint16(m.ranges.size());
+	fwrite(&ranges, 2, 1, f);
+	for (size_t r = 0; r < m.ranges.size(); r++)
+	{
+		ContinentsGen::Range const & rg = m.ranges[r];
+		uint16 const h[4] = { uint16(rg.group), uint16(rg.fold), uint16(rg.old), uint16(rg.x.size()) };
+		fwrite(h, 2, 4, f);
+		for (size_t k = 0; k < rg.x.size(); k++)
+		{
+			float const xy[2] = { float(rg.x[k]), float(rg.y[k]) };
+			fwrite(xy, 4, 2, f);
+		}
+	}
+	fclose(f);
 }
 
 void World::GenerateGoods()
@@ -1791,7 +2148,10 @@ BOOL World::FindMaxCumScore(sint32 d, float **cum_score, sint32 &maxx, sint32 &m
 				if(dist < minDist) {
 					dontUse = TRUE;
 				}
-				if(index == 1 && !g_network.IsNetworkLaunch() && !g_network.IsActive()) {
+				// Single player put start 1 within maxDist of start 0, the human's;
+				// SpreadStarts places it like every other start
+				if(index == 1 && !g_network.IsNetworkLaunch() && !g_network.IsActive()
+				&& !g_theProfileDB->IsSpreadStarts()) {
 					if(dist > maxDist) {
 						dontUse = TRUE;
 					}
@@ -1946,7 +2306,11 @@ void World::FindPlayerStart(MapPoint player_start[k_MAX_PLAYERS],
 
     d = g_theProfileDB->SetupRadius() * 2 - 1;
 	numStartsFound = 0;
-    for (i=0; i<k_MAX_PLAYERS; i++) {
+	bool const fair = g_theProfileDB->IsFairStarts()
+	               && !(g_theProfileDB->IsTutorialAdvice() && !ignoreTutorialRules)
+	               && FindFairStarts(player_start, numStartsFound, player_start_score,
+	                                 raw_score, minDistance);
+    for (i=0; !fair && i<k_MAX_PLAYERS; i++) {
         if(!FindMaxCumScore(d, cum_score, maxx, maxy,
 							player_start, i,
 							minDistance, maxDistance,
@@ -1975,6 +2339,285 @@ void World::FindPlayerStart(MapPoint player_start[k_MAX_PLAYERS],
     }
     delete[] cum_score;
     delete[] raw_score;
+}
+
+//----------------------------------------------------------------------------
+//
+// Fair starts (profile option FairStarts), after Civ V's AssignStartingPlots.
+//
+// A tile is worth 2 food + shields + gold, as the terrain database gives them
+// with any river and good; a start is worth the sum over radius 2, the tiles a
+// city works first (distance 1) counted twice. Civs are shared out between
+// continents by the continents' total worth, each going to the one with the
+// most per civ already there (worth / (1 + civs)). On its continent a start
+// goes on a tile worth at least k_FAIR_CANDIDATE of the continent's best, as
+// far from the other starts as it can up to the spacing the land allows, and
+// past that on the best tile. Then starts below the median are topped up with
+// goods in rings 1-2 (Sirian: balance with resources, not terrain), and the
+// starts are shuffled so the human doesn't always take the best.
+//
+// Returns false, leaving the stock placement to run, if it can't place a start
+// for every civ.
+//
+//----------------------------------------------------------------------------
+namespace
+{
+	double const k_FAIR_CANDIDATE   = 0.85; // of the continent's best start
+	sint32 const k_FAIR_MAX_GOODS   = 4;    // goods added to one start
+	sint32 const k_FAIR_PASSES      = 20;   // spreading passes
+
+	// How good a tile is for a start: its distance to the nearest other start, up to the
+	// spacing the land allows, then its value
+	struct FairKey
+	{
+		sint32 dist;
+		sint32 value;
+		bool operator < (FairKey const & o) const
+		{
+			return dist < o.dist || (dist == o.dist && value < o.value);
+		}
+	};
+
+	sint32 fairstarts_TileValue(Cell const * cell)
+	{
+		return 2 * cell->GetFoodFromTerrain() + cell->GetShieldsFromTerrain()
+		         + cell->GetGoldFromTerrain();
+	}
+}
+
+sint32 World::FairStartValue(MapPoint const & start)
+{
+	sint32 value = 0;
+	RadiusIterator it(start, 2);
+	for (it.Start(); !it.End(); it.Next())
+	{
+		sint32 const v = fairstarts_TileValue(GetCell(it.Pos()));
+		value += (start.NormalizedDistance(it.Pos()) <= 1) ? 2 * v : v;
+	}
+	return value;
+}
+
+bool World::FindFairStarts(MapPoint player_start[k_MAX_PLAYERS],
+                           sint32 &numStartsFound,
+                           sint32 player_start_score[k_MAX_PLAYERS],
+                           float **raw_score,
+                           sint32 minDistance)
+{
+	sint32 const wanted = std::min<sint32>(k_MAX_PLAYERS,
+	                          std::max<sint32>(1, g_theProfileDB->GetNPlayers() - 1));
+	sint32 const topY   = m_isYwrap ? 0 : 4;
+	sint32 const botY   = m_isYwrap ? m_size.y : m_size.y - 4;
+	sint32 const numConts = m_land_size->Num();
+
+	// Each continent's worth and best start, and the candidate tiles
+	std::vector<double> contWorth(numConts, 0.0);
+	std::vector<sint32> contBest(numConts, 0);
+	std::vector<sint32> contCivs(numConts, 0);
+	std::vector<bool>   contFull(numConts, false);
+	std::vector<sint32> value(m_size.x * m_size.y, -1);
+	std::vector<sint16> contOf(m_size.x * m_size.y, -1);
+	sint32 landTiles = 0;
+	MapPoint pos;
+	for (pos.x = 0; pos.x < m_size.x; pos.x++)
+	{
+		for (pos.y = 0; pos.y < m_size.y; pos.y++)
+		{
+			sint16 cont;
+			bool   isLand;
+			GetContinent(pos, cont, isLand);
+			if (!isLand || cont < 0 || cont >= numConts)
+				continue;
+
+			Cell const * cell = GetCell(pos);
+			contWorth[cont] += fairstarts_TileValue(cell);
+			landTiles++;
+			if (pos.y < topY || pos.y >= botY
+			||  m_land_size->Access(cont) < s_actualMinContinentStartSize
+			||  cell->GetFoodFromTerrain() <= 0)    // no city on mountains, glaciers, dry desert
+				continue;
+
+			sint32 const v = FairStartValue(pos);
+			value[pos.x * m_size.y + pos.y]  = v;
+			contOf[pos.x * m_size.y + pos.y] = cont;
+			contBest[cont] = std::max(contBest[cont], v);
+		}
+	}
+
+	std::vector<MapPoint> cands;
+	std::vector<sint32>   candValue;
+	std::vector<sint16>   candCont;
+	for (pos.x = 0; pos.x < m_size.x; pos.x++)
+	{
+		for (pos.y = 0; pos.y < m_size.y; pos.y++)
+		{
+			sint32 const i = pos.x * m_size.y + pos.y;
+			if (value[i] > 0 && value[i] >= k_FAIR_CANDIDATE * contBest[contOf[i]])
+			{
+				cands.push_back(pos);
+				candValue.push_back(value[i]);
+				candCont.push_back(contOf[i]);
+			}
+		}
+	}
+
+	// Spacing the land allows: one square of land per civ, never below the stock minimum
+	sint32 const spacing = std::max<sint32>(minDistance,
+	                           sint32(sqrt(double(landTiles) / wanted)));
+
+	std::vector<sint32> start;      // candidate index of each start
+	std::vector<sint16> startCont;
+
+	FairKey key;
+
+	for (sint32 n = 0; n < wanted; )
+	{
+		sint32 cont = -1;
+		double bestShare = 0.0;
+		for (sint32 c = 0; c < numConts; c++)
+		{
+			double const share = contWorth[c] / (1 + contCivs[c]);
+			if (!contFull[c] && contBest[c] > 0 && share > bestShare)
+			{
+				bestShare = share;
+				cont = c;
+			}
+		}
+		if (cont < 0)
+			return false;
+
+		sint32 best = -1;
+		FairKey bestKey = { -1, -1 };
+		for (size_t c = 0; c < cands.size(); c++)
+		{
+			if (candCont[c] != cont)
+				continue;
+			key.dist  = spacing;
+			key.value = candValue[c];
+			for (size_t s = 0; s < start.size(); s++)
+				key.dist = std::min<sint32>(key.dist, cands[start[s]].NormalizedDistance(cands[c]));
+			if (bestKey < key)
+			{
+				bestKey = key;
+				best = sint32(c);
+			}
+		}
+
+		if (best < 0 || bestKey.dist < minDistance)
+		{
+			contFull[cont] = true;      // no room left there: try the next continent
+			continue;
+		}
+		start.push_back(best);
+		startCont.push_back(sint16(cont));
+		contCivs[cont]++;
+		n++;
+	}
+
+	// Spread: move each start to the best candidate on its continent while that improves it
+	for (sint32 pass = 0; pass < k_FAIR_PASSES; pass++)
+	{
+		bool moved = false;
+		for (size_t s = 0; s < start.size(); s++)
+		{
+			FairKey cur = { spacing, candValue[start[s]] };
+			for (size_t o = 0; o < start.size(); o++)
+				if (o != s)
+					cur.dist = std::min<sint32>(cur.dist, cands[start[o]].NormalizedDistance(cands[start[s]]));
+
+			for (size_t c = 0; c < cands.size(); c++)
+			{
+				if (candCont[c] != startCont[s])
+					continue;
+				key.dist  = spacing;
+				key.value = candValue[c];
+				for (size_t o = 0; o < start.size() && key.dist > cur.dist - 1; o++)
+					if (o != s)
+						key.dist = std::min<sint32>(key.dist, cands[start[o]].NormalizedDistance(cands[c]));
+				if (cur < key)
+				{
+					cur = key;
+					start[s] = sint32(c);
+					moved = true;
+				}
+			}
+		}
+		if (!moved)
+			break;
+	}
+
+	// Top up starts below the median with goods, ring 1 first
+	std::vector<sint32> worth(start.size());
+	for (size_t s = 0; s < start.size(); s++)
+		worth[s] = FairStartValue(cands[start[s]]);
+	std::vector<sint32> sorted(worth);
+	std::sort(sorted.begin(), sorted.end());
+	sint32 const median = sorted[sorted.size() / 2];
+
+	bool goodsAdded = false;
+	for (size_t s = 0; s < start.size(); s++)
+	{
+		MapPoint const centre = cands[start[s]];
+		for (sint32 added = 0; added < k_FAIR_MAX_GOODS && worth[s] < median; added++)
+		{
+			MapPoint bestPos;
+			sint32   bestSlot = -1;
+			sint32   bestGain = 0;
+			RadiusIterator it(centre, 2);
+			for (it.Start(); !it.End(); it.Next())
+			{
+				MapPoint const p = it.Pos();
+				sint32 good;
+				if (GetGood(p, good))
+					continue;
+				TerrainRecord const * rec = g_theTerrainDB->Get(GetCell(p)->GetTerrain());
+				for (sint32 g = 0; g < rec->GetNumResources(); g++)
+				{
+					ResourceRecord const * res = rec->GetResources(g);
+					sint32 gain = 2 * res->GetFood() + res->GetProduction() + res->GetGold();
+					if (centre.NormalizedDistance(p) <= 1)
+						gain *= 2;
+					if (gain > bestGain)
+					{
+						bestGain = gain;
+						bestSlot = g;
+						bestPos  = p;
+					}
+				}
+			}
+			if (bestSlot < 0)
+				break;
+			SetGood(bestPos.x, bestPos.y, bestSlot + 1);
+			worth[s] = FairStartValue(centre);
+			goodsAdded = true;
+		}
+	}
+	if (goodsAdded)
+		ComputeGoodsValues();
+
+	// Shuffle, so the human (who takes start HUMAN_START_LOCATION, 0) isn't on the best
+	for (sint32 s = sint32(start.size()) - 1; s > 0; s--)
+		std::swap(start[s], start[g_rand->Next(s + 1)]);
+
+	// The stock score, for the extra settler (EXTRA_SETTLER_CHANCE) and the test-run log
+	for (size_t s = 0; s < start.size(); s++)
+	{
+		MapPoint const centre = cands[start[s]];
+		RadiusIterator it(centre, 2);
+		for (it.Start(); !it.End(); it.Next())
+			CalcRawScore(it.Pos().x, it.Pos().y, raw_score[it.Pos().x][it.Pos().y]);
+	}
+	for (size_t s = 0; s < start.size(); s++)
+	{
+		MapPoint const centre = cands[start[s]];
+		float score;
+		CalcCumScore(2, centre.x, centre.y, score, raw_score);
+		player_start[s]       = centre;
+		player_start_score[s] = sint32(score);
+	}
+	numStartsFound = sint32(start.size());
+	if (numStartsFound < k_MAX_PLAYERS)
+		player_start[numStartsFound].Set(-1, -1);
+	return true;
 }
 
 double World::CalcTerrainFreightCost(const MapPoint &pos)

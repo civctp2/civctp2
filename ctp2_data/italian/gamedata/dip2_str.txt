@@ -74,6 +74,7 @@ REGARD_EVENT_HOLD_RECEPTION				"Gli emissari {player[0].civ_name_plural#PREPOSIT
 REGARD_EVENT_VIOLATE_TRADE_PACT				"Il nostro embargo sulle loro rotte commerciali ha rappresentato una violazione degli accordi, per la quale non ci hanno ancora perdonato."
 REGARD_EVENT_VIOLATED_MILITARY_PACT			"Il nostro rifiuto a tener fede al patto militare ha causato un raffreddamento dei rapporti diplomatici. Si sentono traditi."
 REGARD_EVENT_VIOLATED_POLLUTION_PACT			"Il nostro rifiuto a tenere fede al patto anti-inquinamento ha fatto infuriare questa nazione."
+REGARD_EVENT_VIOLATED_RESEARCH_PACT			"Il nostro rifiuto a tenere fede al patto di ricerca ha fatto infuriare questa nazione."
 REGARD_EVENT_STEAL_TECHNOLOGY				"{player[0].civ_name_plural#ARTICLE_CAP} sono irritati per il furto della loro tecnologia."
 REGARD_EVENT_ENEMY_INCITED_REVOLUTION			"Il nostro recente supporto alle fazioni ribelli nelle città {player[0].country_name#ARTICLED_PREPOSITION} non è passato inosservato."
 REGARD_EVENT_ENEMY_ASSASSINATED_RULER			"Protestano contro il nostro coinvolgimento nell'assassinio di alcuni personaggi pubblici {player[0].country_name#ARTICLED_PREPOSITION}."
@@ -92,7 +93,7 @@ REGARD_EVENT_ENEMY_NANO_INFECTED_CITY			"Il nostro uso sovversivo della nanotecn
 REGARD_EVENT_ENEMY_CREATED_PARK				"Il ricorso alla nanotecnologia ha suscitato odio e timore nei nostri confronti da parte {player[0].civ_name_plural#PREPOSITION}."
 REGARD_EVENT_ENEMY_INJOINED_CITY			"Il nostro ricorso alle ingiunzioni per ostacolare la produzione nelle città {player[0].country_name#ARTICLED_PREPOSITION} è fonte di attrito fra le nostre nazioni."
 REGARD_EVENT_ENEMY_PILLAGED				"Sono irritati per il fatto che le nostre truppe hanno razziato i loro miglioramenti di casella."
-REGARD_EVENT_UNITS_GIFTED				"Your generosity has not been forgotten. TRANSLATE PLEASE."
+REGARD_EVENT_UNITS_GIFTED				"La tua generosità non è stata dimenticata."
 REGARD_EVENT_WONDER					"{player[0].civ_name_plural#ARTICLE_CAP} sono impressionati per le incredibili meraviglie possedute dalla nostra nazione."
 
 ##
@@ -130,7 +131,7 @@ DIP_GREETING_FIRST_FOREIGN_4				"Vi porto i saluti di {player[0].leader_name}, c
 ##
 ## Proposal names
 ##
-DIP_NONE						"NONE"
+DIP_NONE						"NESSUNA"
 DIP_OFFER_GIVE_CITY					"Offri città..."
 DIP_REQUEST_GIVE_CITY					"Richiedi città..."
 DIP_OFFER_WITHDRAW_TROOPS				"Offri di ritirarti "
@@ -179,16 +180,16 @@ DIP_TREATY_ALLIANCE					"Alleanza"
 ##
 ## Proposal Details
 ##
-DIP_DETAILS_NONE_0					"NONE (Tone 0)"
-DIP_DETAILS_NONE_1					"NONE (Tone 1)"
-DIP_DETAILS_NONE_2					"NONE (Tone 2)"
-DIP_DETAILS_NONE_3					"NONE (Tone 3)"
-DIP_DETAILS_NONE_4					"NONE (Tone 4)"
-DIP_DETAILS_NONE_EX_0					"In cambio, NONE (Tone 0)"
-DIP_DETAILS_NONE_EX_1					"In cambio, NONE (Tone 1)"
-DIP_DETAILS_NONE_EX_2					"In cambio, NONE (Tone 2)"
-DIP_DETAILS_NONE_EX_3					"In cambio, NONE (Tone 3)"
-DIP_DETAILS_NONE_EX_4					"In cambio, NONE (Tone 4)"
+DIP_DETAILS_NONE_0					"NESSUNA (Tono 0)"
+DIP_DETAILS_NONE_1					"NESSUNA (Tono 1)"
+DIP_DETAILS_NONE_2					"NESSUNA (Tono 2)"
+DIP_DETAILS_NONE_3					"NESSUNA (Tono 3)"
+DIP_DETAILS_NONE_4					"NESSUNA (Tono 4)"
+DIP_DETAILS_NONE_EX_0					"In cambio, NESSUNA (Tono 0)"
+DIP_DETAILS_NONE_EX_1					"In cambio, NESSUNA (Tono 1)"
+DIP_DETAILS_NONE_EX_2					"In cambio, NESSUNA (Tono 2)"
+DIP_DETAILS_NONE_EX_3					"In cambio, NESSUNA (Tono 3)"
+DIP_DETAILS_NONE_EX_4					"In cambio, NESSUNA (Tono 4)"
 
 DIP_DETAILS_OFFER_GIVE_CITY_0				"Per una nazione stimata come la vostra, offriamo la città di {city[0].name}."
 DIP_DETAILS_OFFER_GIVE_CITY_1				"Come segno della nostra amicizia, vi offriamo il controllo della città di {city[0].name}."
@@ -656,7 +657,7 @@ DIP_DETAILS_TREATY_ALLIANCE_EX_2			"Inoltre, vi imploriamo di accettare un'allea
 DIP_DETAILS_TREATY_ALLIANCE_EX_3			"Inoltre, vi invitiamo ad allearci con la nostra grande nazione. Solo uno sciocco rifiuterebbe un'opportunità del genere."
 DIP_DETAILS_TREATY_ALLIANCE_EX_4			"Inoltre, vi sollecitiamo vivamente a stringere un'alleanza con noi."
 
-DIP_THREAT_NONE						"NONE"
+DIP_THREAT_NONE						"NESSUNA"
 DIP_DETAILS_THREAT_NONE					"Se vedi questo messaggio, prenditela con Joe Rumsey. È un bug."
 DIP_THREAT_MASS_TROOPS					"Concentra le truppe"
 DIP_DETAILS_THREAT_MASS_TROOPS				"Ci state facendo perdere la pazienza. Se non soddisferete le nostre richieste, concentreremo le nostre truppe sui vostri confini."
@@ -702,6 +703,32 @@ str_ldl_MakeThreat					"Fai una minaccia"
 POPUP_GENERIC_ACCEPT					"{player[1].civ_name_plural#ARTICLE_CAP} hanno accettato tutti i termini della tua proposta."
 POPUP_GENERIC_REJECT					"{player[1].civ_name_plural#ARTICLE_CAP} hanno respinto la proposta."
 POPUP_GENERIC_THREAT_REJECT				"{player[1].civ_name_plural#ARTICLE_CAP} hanno resistito alla tua minaccia."
+
+##
+## Why the AI rejected a proposal (shown under the proposal in the response window)
+##
+DIP_REJECT_REASON_GENERIC				"Non ci vedono alcun vantaggio per loro stessi."
+DIP_REJECT_REASON_REGARD				"Non hanno una sufficiente stima di noi."
+DIP_REJECT_REASON_TRUST					"Non si fidano di noi per mantenere la parola data."
+DIP_REJECT_REASON_RECENT_WAR				"I nostri recenti attacchi contro di loro non sono stati dimenticati."
+DIP_REJECT_REASON_WANT_WAR				"Vogliono la guerra con noi, non la pace."
+DIP_REJECT_REASON_INCURSION				"Le nostre truppe si trovano entro i loro confini."
+DIP_REJECT_REASON_ALLIES				"Le nostre alleanze sono in contrasto con le loro."
+DIP_REJECT_REASON_CITY					"Non ci temono abbastanza da cedere una città."
+DIP_REJECT_REASON_CANT_AFFORD				"Non possono permettersi di pagare una cifra così alta."
+DIP_REJECT_REASON_NOTHING_WANTED			"Non abbiamo nulla che desiderino in cambio."
+DIP_REJECT_REASON_VALUE					"Le condizioni costerebbero loro troppo."
+DIP_REJECT_REASON_WANT_MORE				"Vogliono di più da noi in cambio."
+DIP_REJECT_REASON_RECENT_MAP				"Hanno visto la nostra mappa di recente, e la nostra offerta è troppo modesta."
+DIP_REJECT_REASON_NO_PIRACY				"Non stanno saccheggiando le nostre rotte commerciali."
+DIP_REJECT_REASON_NO_EMBARGO				"Non hanno alcun embargo contro di noi."
+DIP_REJECT_REASON_RESEARCH				"Non interromperanno quella ricerca."
+DIP_REJECT_REASON_WEAPONS				"Non rinunceranno a quelle armi."
+DIP_REJECT_REASON_POLLUTION				"Inquiniamo molto più di loro."
+DIP_REJECT_REASON_POLLUTION_TERMS			"È più di quanto avessero accettato."
+DIP_REJECT_REASON_NO_PEACE				"Vogliono prima un trattato di pace con noi."
+DIP_REJECT_REASON_ENEMY_STRONG				"Non combatteranno un nemico così forte."
+DIP_REJECT_REASON_TOO_MANY_CITIES			"Hanno già più città di quante ne vogliano gestire."
 POPUP_DECLARE_WAR_ANNC					"Altezza, {player[1].civ_name_plural#ARTICLE} ci hanno dichiarato guerra!"
 
 ##

@@ -683,6 +683,9 @@
     <ClCompile Include="..\gs\gameobj\Regard.cpp">
       <Filter>gs\gameobj</Filter>
     </ClCompile>
+    <ClCompile Include="..\gs\gameobj\Replay.cpp">
+      <Filter>gs\gameobj</Filter>
+    </ClCompile>
     <ClCompile Include="..\gs\gameobj\Resources.cpp">
       <Filter>gs\gameobj</Filter>
     </ClCompile>
@@ -831,6 +834,9 @@
       <Filter>gs\world</Filter>
     </ClCompile>
     <ClCompile Include="..\gs\world\UnseenCell.cpp">
+      <Filter>gs\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gs\world\ContinentsGen.cpp">
       <Filter>gs\world</Filter>
     </ClCompile>
     <ClCompile Include="..\gs\world\WldGen.cpp">
@@ -2003,6 +2009,9 @@
     <ClCompile Include="..\ui\interface\graphicsscreen.cpp">
       <Filter>ui\interface\Etc</Filter>
     </ClCompile>
+    <ClCompile Include="..\ui\interface\GraphWindow.cpp">
+      <Filter>ui\interface\Etc</Filter>
+    </ClCompile>
     <ClCompile Include="..\ui\interface\greatlibrary.cpp">
       <Filter>ui\interface\Etc</Filter>
     </ClCompile>
@@ -2106,6 +2115,9 @@
       <Filter>ui\interface\Etc</Filter>
     </ClCompile>
     <ClCompile Include="..\ui\interface\radarwindow.cpp">
+      <Filter>ui\interface\Etc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ui\interface\ReplayWindow.cpp">
       <Filter>ui\interface\Etc</Filter>
     </ClCompile>
     <ClCompile Include="..\ui\interface\scenarioeditor.cpp">
@@ -2950,6 +2962,9 @@
     <ClInclude Include="..\gs\gameobj\Regard.h">
       <Filter>gs\gameobj</Filter>
     </ClInclude>
+    <ClInclude Include="..\gs\gameobj\Replay.h">
+      <Filter>gs\gameobj</Filter>
+    </ClInclude>
     <ClInclude Include="..\gs\gameobj\Resources.h">
       <Filter>gs\gameobj</Filter>
     </ClInclude>
@@ -3073,6 +3088,9 @@
     <ClInclude Include="..\gs\utility\NewTurnCount.h">
       <Filter>gs\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\gs\utility\player_mask.h">
+      <Filter>gs\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\gs\utility\PQueue.h">
       <Filter>gs\utility</Filter>
     </ClInclude>
@@ -3113,6 +3131,9 @@
       <Filter>gs\world</Filter>
     </ClInclude>
     <ClInclude Include="..\gs\world\UnseenCell.h">
+      <Filter>gs\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\world\ContinentsGen.h">
       <Filter>gs\world</Filter>
     </ClInclude>
     <ClInclude Include="..\gs\world\UnseenCellQuadTree.h">
@@ -4363,6 +4384,9 @@
     <ClInclude Include="..\ui\interface\graphicsscreen.h">
       <Filter>ui\interface\Etc</Filter>
     </ClInclude>
+    <ClInclude Include="..\ui\interface\GraphWindow.h">
+      <Filter>ui\interface\Etc</Filter>
+    </ClInclude>
     <ClInclude Include="..\ui\interface\greatlibrary.h">
       <Filter>ui\interface\Etc</Filter>
     </ClInclude>
@@ -4451,6 +4475,9 @@
       <Filter>ui\interface\Etc</Filter>
     </ClInclude>
     <ClInclude Include="..\ui\interface\radarwindow.h">
+      <Filter>ui\interface\Etc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ui\interface\ReplayWindow.h">
       <Filter>ui\interface\Etc</Filter>
     </ClInclude>
     <ClInclude Include="..\ui\interface\scenarioeditor.h">

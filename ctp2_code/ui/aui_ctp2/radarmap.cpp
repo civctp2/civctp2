@@ -2296,6 +2296,13 @@ void RadarMap::Setup()
 {
 	CalculateMetrics();
 
+	// Restore each player's own radar map recenter offset (GitHub #429).
+	for (sint32 i = 0; i < k_MAX_PLAYERS; ++i) {
+		if (g_player[i]) {
+			m_displayOffset[i] = g_player[i]->m_radarMapOffset;
+		}
+	}
+
 	RenderMap(m_mapSurface);
 
 	if (g_tiledMap) {
@@ -2510,6 +2517,26 @@ void RadarMap::MouseRGrabInside(aui_MouseEvent * data)
 				+ (m_mapSize->y / 2) + m_mapSize->y + m_displayOffset[nrPlayer].y) % m_mapSize->y;
 	} else {
 		m_displayOffset[nrPlayer].y = 0;
+	}
+
+	// Persist the new offset so it survives a save/load (GitHub #429).
+	if (g_player[nrPlayer]) {
+		g_player[nrPlayer]->m_radarMapOffset = m_displayOffset[nrPlayer];
+	}
+
+	RenderMap(m_mapSurface);
+}
+
+
+//---------------------------------------------------------------------------
+void RadarMap::ResetDisplayOffset()
+{
+	sint32 nrPlayer = g_selected_item->GetVisiblePlayer();
+
+	m_displayOffset[nrPlayer] = MapPoint(0, 0);
+
+	if (g_player[nrPlayer]) {
+		g_player[nrPlayer]->m_radarMapOffset = m_displayOffset[nrPlayer];
 	}
 
 	RenderMap(m_mapSurface);
