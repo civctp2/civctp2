@@ -1904,6 +1904,7 @@ void Player::BeginTurnProduction()
 	sint32 delta;
 	sint32 materialsFromFranchise = 0;
 
+	m_wondersAtProductionStart = m_builtWonders;
 	g_player[m_owner]->PreResourceCalculation();
 
 	m_total_production = 0;
@@ -2189,6 +2190,11 @@ void Player::BeginTurnUnits()
 
 void Player::BeginTurnWonders()
 {
+	// A wonder can finish between city turns. Use the same bonuses for all
+	// cities before crediting science, without rerunning city production.
+	if (m_builtWonders != m_wondersAtProductionStart)
+		RefreshCityResources(m_owner);
+
 	m_gold->AddGold(CalcWonderGold());
 
 	g_theWonderTracker->RecomputeIsBuilding(m_owner);

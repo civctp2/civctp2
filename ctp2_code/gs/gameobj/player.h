@@ -302,6 +302,7 @@ public:
 //----------------------------------------------------------------------------
 
 	bool m_researchEventsPaused; // Transient UI wait, not part of saved player data.
+	uint64 m_wondersAtProductionStart; // Compared within a single turn, never serialized.
 
 	DynamicArray<Army>               *m_all_armies;               // Serialized
 	UnitDynamicArray                 *m_all_cities;               // Serialized

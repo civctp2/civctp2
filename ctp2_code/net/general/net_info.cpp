@@ -1218,6 +1218,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				if(g_player[cd->GetOwner()]) {
 					g_player[cd->GetOwner()]->AddWonder(m_data, city);
 				}
+				Player::RefreshCityResources(cd->GetOwner());
 				cd->GetBuildQueue()->SendMsgWonderComplete(cd, m_data);
 			}
 			break;
