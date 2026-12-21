@@ -6193,15 +6193,24 @@ void Player::AddWonder(sint32 wonder, Unit &city, bool newConstruction)
 	if(wrec->GetBuildingEverywhereIndex(buildingIndex)) {
 		m_wonderBuildings |= ((uint64)1 << buildingIndex);
 	}
-	//EMOD to actually create the wonder building
-
-	sint32 abuildingIndex;
-	if(wrec->GetActualBuildingEverywhereIndex(abuildingIndex)) {
-		for(i = 0; i < m_all_cities->Num(); i++) {
-			if (!m_all_cities->Access(i).GetData()->GetCityData()->HasBuilding(abuildingIndex)) {
-				m_all_cities->Access(i).GetData()->GetCityData()->AddImprovement(abuildingIndex);
+	sint32 building;
+	if (wrec->GetActualBuildingEverywhereIndex(building))
+	{
+		bool granted = false;
+		for (i = 0; i < m_all_cities->Num(); ++i)
+		{
+			CityData *data = m_all_cities->Access(i).CD();
+			if (!data->HasBuilding(building))
+			{
+				data->AddImprovement(building);
+				granted = true;
 			}
 		}
+
+		// Check the completed batch once. A transferred wonder's city
+		// still belongs to the donor here and will join the list below.
+		if (granted && city.GetOwner() == m_owner && !g_network.IsClient())
+			g_featTracker->CheckBuildingFeat(m_owner, building);
 	}
 	//emod to allow for a name change
 
@@ -6225,12 +6234,22 @@ void Player::GiveActualBuildingEverywhereWonders(Unit &city)
 		if(!(m_builtWonders & ((uint64)1 << w)))
 			continue;
 
-		sint32 buildingIndex;
-		if(wonderutil_Get(w, m_owner)->GetActualBuildingEverywhereIndex(buildingIndex) &&
-		   !city.GetData()->GetCityData()->HasBuilding(buildingIndex))
-		{
-			city.GetData()->GetCityData()->AddImprovement(buildingIndex);
-		}
+		sint32 building;
+		if (!wonderutil_Get(w, m_owner)->GetActualBuildingEverywhereIndex(building))
+			continue;
+
+		CityData *data = city.CD();
+		if (!data->HasBuilding(building))
+			data->AddImprovement(building);
+		else if (!data->HasCityWonder(w))
+			continue;
+
+		// The incoming city can carry the wonder and its building. Count
+		// it together with the other cities supplied during the transfer.
+		// Settlers queue their first population after city creation. Only a
+		// transfer at zero population is awaiting removal.
+		if (!g_network.IsClient() && (city.GetOwner() == m_owner || data->PopCount() > 0))
+			g_featTracker->CheckBuildingFeat(m_owner, building);
 	}
 }
 

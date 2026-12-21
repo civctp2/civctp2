@@ -533,7 +533,7 @@ void FeatTracker::FindBuildingFeats()
 	}
 }
 
-void FeatTracker::CheckBuildingFeat(Unit &city, sint32 building)
+void FeatTracker::CheckBuildingFeat(PLAYER_INDEX owner, sint32 building)
 {
 	if(!m_buildingFeat[building]) return;
 
@@ -547,9 +547,9 @@ void FeatTracker::CheckBuildingFeat(Unit &city, sint32 building)
 			if(bf->GetBuildingIndex() == building)
 			{
 				sint32 numCities = 0;
-				for(sint32 c = 0; c < g_player[city.GetOwner()]->m_all_cities->Num(); c++)
+				for(sint32 c = 0; c < g_player[owner]->m_all_cities->Num(); c++)
 				{
-					Unit aCity = g_player[city.GetOwner()]->m_all_cities->Access(c);
+					Unit aCity = g_player[owner]->m_all_cities->Access(c);
 					if(aCity.CD()->HasBuilding(building))
 						numCities++;
 				}
@@ -563,18 +563,18 @@ void FeatTracker::CheckBuildingFeat(Unit &city, sint32 building)
 					{
 						g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_AccomplishFeat,
 											   GEA_Int, f,
-											   GEA_Player, city.GetOwner(),
+											   GEA_Player, owner,
 											   GEA_End);
 					}
 				}
 				else if(bf->GetPercentCities(percent))
 				{
-					sint32 havePercent = (numCities * 100) / g_player[city.GetOwner()]->m_all_cities->Num();
+					sint32 havePercent = (numCities * 100) / g_player[owner]->m_all_cities->Num();
 					if(havePercent >= percent)
 					{
 						g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_AccomplishFeat,
 											   GEA_Int, f,
-											   GEA_Player, city.GetOwner(),
+											   GEA_Player, owner,
 											   GEA_End);
 					}
 				}
@@ -681,7 +681,7 @@ STDEHANDLER(FeatBuildingBuilt)
 	if(!args->GetInt(0, building)) return GEV_HD_Continue;
 	if(!args->GetCity(0, city)) return GEV_HD_Continue;
 
-	g_featTracker->CheckBuildingFeat(city, building);
+	g_featTracker->CheckBuildingFeat(city.GetOwner(), building);
 	return GEV_HD_Continue;
 }
 

@@ -126,7 +126,7 @@ class FeatTracker {
 	void BeginTurn(sint32 player);
 
 	void FindBuildingFeats();
-	void CheckBuildingFeat(Unit &city, sint32 building);
+	void CheckBuildingFeat(PLAYER_INDEX owner, sint32 building);
 	void CheckConquerFeat(sint32 defeated, sint32 defeatedByWhom);
 	bool HasFeat(sint32 type) const;			//EMOD
 	bool PlayerHasFeat(sint32 type, sint32 player) const;			//EMOD
