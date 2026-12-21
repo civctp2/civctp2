@@ -289,6 +289,50 @@ void FeatTracker::RemoveFeatFromEffectLists(Feat *feat)
 	REMOVE_FROM_FEAT_LIST(HasEffectScriptedCity,                FEAT_EFFECT_SCRIPTED_CITY);
 }
 
+bool FeatTracker::IsFeatExcluded(const FeatRecord *rec, sint32 type, sint32 player) const
+{
+	if(rec->GetNumExcludeAdvance() > 0)
+	{
+		for(sint32 a = 0; a < rec->GetNumExcludeAdvance(); a++)
+		{
+			for(sint32 p = 0; p < k_MAX_PLAYERS; p++)
+			{
+				if(g_player[p] && g_player[p]->HasAdvance(rec->GetExcludeAdvanceIndex(a)))
+				{
+					return true;
+				}
+			}
+		}
+	}
+
+	if(rec->GetNumExcludeWonder() > 0)
+	{
+		for(sint32 w = 0; w < rec->GetNumExcludeWonder(); w++)
+		{
+			if(g_theWonderTracker->HasWonderBeenBuilt(rec->GetExcludeWonderIndex(w)))
+				return true;
+		}
+	}
+
+	if(rec->GetNumExcludeFeat() > 0)
+	{
+		for(sint32 f = 0; f < rec->GetNumExcludeFeat(); f++)
+		{
+			if(m_achieved[rec->GetExcludeFeatIndex(f)])
+				return true;
+		}
+	}
+
+	const MBCHAR *slicFunc;
+	if(rec->GetExcludeFunction(slicFunc))
+	{
+		if(g_slicEngine->CallExcludeFunc(slicFunc, type, player))
+			return true;
+	}
+
+	return false;
+}
+
 //----------------------------------------------------------------------------
 //
 // Name       : FeatTracker::AddFeat
@@ -310,53 +354,19 @@ void FeatTracker::RemoveFeatFromEffectLists(Feat *feat)
 //----------------------------------------------------------------------------
 void FeatTracker::AddFeat(sint32 type, sint32 player, sint32 round)
 {
-	const FeatRecord *rec = g_theFeatDB->Get(type);
-	Assert(rec);
-	if(!rec) return;
-
-	if(m_achieved[type])
-	{
+	// Clients record the host's result, including its round. Local events
+	// may run at a different point in the turn sequence.
+	if (g_network.IsClient() && round == USE_CURRENT_ROUND)
 		return;
-	}
 
-	if(rec->GetNumExcludeAdvance() > 0)
-	{
-		for(sint32 a = 0; a < rec->GetNumExcludeAdvance(); a++)
-		{
-			for(sint32 p = 0; p < k_MAX_PLAYERS; p++)
-			{
-				if(g_player[p] && g_player[p]->HasAdvance(rec->GetExcludeAdvanceIndex(a)))
-				{
-					return;
-				}
-			}
-		}
-	}
+	if (type < 0 || type >= g_theFeatDB->NumRecords() ||
+	    player < 0 || player >= k_MAX_PLAYERS || !g_player[player] ||
+	    m_achieved[type])
+		return;
 
-	if(rec->GetNumExcludeWonder() > 0)
-	{
-		for(sint32 w = 0; w < rec->GetNumExcludeWonder(); w++)
-		{
-			if(g_theWonderTracker->HasWonderBeenBuilt(rec->GetExcludeWonderIndex(w)))
-				return;
-		}
-	}
-
-	if(rec->GetNumExcludeFeat() > 0)
-	{
-		for(sint32 f = 0; f < rec->GetNumExcludeFeat(); f++)
-		{
-			if(m_achieved[rec->GetExcludeFeatIndex(f)])
-				return;
-		}
-	}
-
-	const MBCHAR *slicFunc;
-	if(rec->GetExcludeFunction(slicFunc))
-	{
-		if(g_slicEngine->CallExcludeFunc(slicFunc, type, player))
-			return;
-	}
+	const FeatRecord *rec = g_theFeatDB->Get(type);
+	if (!g_network.IsClient() && IsFeatExcluded(rec, type, player))
+		return;
 
 	m_achieved[type] = true;
 
@@ -365,6 +375,13 @@ void FeatTracker::AddFeat(sint32 type, sint32 player, sint32 round)
 
 	AddFeatToEffectLists(theFeat);
 	RefreshPlayerCities(player);
+
+	if (g_network.IsHost())
+	{
+		// Clients no longer predict feats, including the blocked owner.
+		g_network.QueuePacketToAll(new NetInfo(NET_INFO_CODE_ACCOMPLISHED_FEAT,
+		                                      type, player, theFeat->GetRound()), true);
+	}
 
 	const MBCHAR *slicMessage = nullptr;
 	SlicObject *so;
@@ -674,20 +691,6 @@ STDEHANDLER(AccomplishFeat)
 	if(!args->GetPlayer(0, player)) return GEV_HD_Continue;
 
 	g_featTracker->AddFeat(featIndex, player);
-
-	if (g_network.IsHost())
-	{
-		// Propagate the information to the clients.
-		// Remark: g_player[player] has been verified in GetPlayer.
-		g_network.Block(player);
-		g_network.Enqueue(new NetInfo(NET_INFO_CODE_ACCOMPLISHED_FEAT,
-									  featIndex,
-									  player,
-									  g_player[player]->GetCurRound()
-									 )
-						 );
-		g_network.Unblock(player);
-	}
 
 	return GEV_HD_Continue;
 }

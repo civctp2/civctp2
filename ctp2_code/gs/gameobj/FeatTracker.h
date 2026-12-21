@@ -41,6 +41,7 @@
 //----------------------------------------------------------------------------
 
 class	Feat;
+class	FeatRecord;
 class	FeatTracker;
 
 enum	FEAT_EFFECT
@@ -135,6 +136,7 @@ class FeatTracker {
 
   private:
 	void RefreshPlayerCities(sint32 player);
+	bool IsFeatExcluded(const FeatRecord *rec, sint32 type, sint32 player) const;
 
 	PointerList<Feat> *m_activeList;
 	PointerList<Feat> *m_effectList[FEAT_EFFECT_MAX];

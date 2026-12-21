@@ -1747,7 +1747,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 					 m_data2, m_data, m_data3
 					)
 				   );
-			if (g_player[m_data2])
+			if (g_network.IsClient() && g_featTracker && m_data2 < k_MAX_PLAYERS && g_player[m_data2])
 			{
 				g_featTracker->AddFeat(m_data, m_data2, m_data3);
 			}
