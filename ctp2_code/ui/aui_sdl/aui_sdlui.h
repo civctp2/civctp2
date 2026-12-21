@@ -77,6 +77,7 @@ public:
 
 	void SetWidth(sint32 width) { m_width = width; }
 	void SetHeight(sint32 height) { m_height = height; }
+	void ToggleFullscreen(Uint32 windowId);
 	AUI_ERRCODE ChangeSize(sint32 width, sint32 height);
 
 	aui_MovieManager* CreateMovieManager( void );
@@ -94,6 +95,11 @@ protected:
 	bool DrawMapLayer();
 
 	SDL_Window *m_SDLWindow;
+#ifdef SDL_VIDEO_DRIVER_X11
+	SDL_Rect m_windowedBounds = {};
+	bool m_restoreWindow = false;
+	Uint32 m_restoreStart = 0;
+#endif
 	SDL_Renderer *m_SDLRenderer;
 	SDL_Texture *m_SDLTexture;
 

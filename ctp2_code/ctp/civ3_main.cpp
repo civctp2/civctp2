@@ -2219,6 +2219,9 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 				gDone = TRUE;
 			}
 
+			if (event.type == SDL_USEREVENT && event.user.code == aui_SDL::k_ToggleFullscreen && g_c3ui)
+				g_c3ui->ToggleFullscreen(event.user.windowID);
+
 			// If a keyboard event then we must reenqueue it so that aui_sdlkeyboard has a chance to look at it
 			if(event.type == SDL_KEYDOWN || event.type == SDL_KEYUP)
 			{

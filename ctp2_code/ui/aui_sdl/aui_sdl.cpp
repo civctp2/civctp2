@@ -19,6 +19,35 @@ sint32 aui_SDL::m_SDLRefCount = 0;
 //                                */
 int FilterEvents(void* userData, SDL_Event *event)
 {
+	// Both the event watch and AUI handle Return. Consume the entire shortcut
+	// here, including repeats after Alt is released before Return.
+	if (event->type == SDL_KEYDOWN || event->type == SDL_KEYUP) {
+		const SDL_KeyboardEvent &key = event->key;
+		if (key.keysym.sym == SDLK_RETURN || key.keysym.sym == SDLK_KP_ENTER) {
+			static bool captured[2] = {};
+			bool &held = captured[key.keysym.sym == SDLK_KP_ENTER];
+			if (key.type == SDL_KEYUP) {
+				const bool swallow = held;
+				held = false;
+				return !swallow;
+			}
+			if (key.repeat)
+				return !held;
+
+			const Uint16 mod = key.keysym.mod;
+			held = (mod & KMOD_ALT) && !(mod & (KMOD_CTRL | KMOD_SHIFT | KMOD_GUI | KMOD_MODE));
+			if (held) {
+				SDL_UserEvent request = {};
+				request.type = SDL_USEREVENT;
+				request.timestamp = key.timestamp;
+				request.windowID = key.windowID;
+				request.code = aui_SDL::k_ToggleFullscreen;
+				event->user = request;
+				return 1;
+			}
+		}
+	}
+
 	switch(event->type)
 	{
 		// Quit event
