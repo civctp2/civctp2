@@ -663,5 +663,9 @@ SLICFUNC(SFR_INT, TeleportUnit)
 SLICFUNC(SFR_INT, ChangeTerrain)
 SLICFUNC(SFR_INT, CreateUnitFull)
 SLICFUNC(SFR_INT, TransferCity)
+// Requirement-vector effect evaluator builtins (ENG-4)
+SLICFUNC(SFR_INT, GetEffectValue)
+SLICFUNC(SFR_INT, AddEffectRule)
+SLICFUNC(SFR_INT, ClearEffectRules)
 
 #endif // __SLICFUNC_H__
