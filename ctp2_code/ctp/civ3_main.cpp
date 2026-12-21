@@ -243,6 +243,7 @@ sint32                              g_modalWindow = 0;
 
 BOOL                                g_helpMode = TRUE;
 
+static bool                         s_edgeScrollActive = false;
 static uint32                       s_scrollcurtick =0;
 static uint32                       s_lastscrolltick=0;
 static sint32                       s_scrolltime =k_SMOOTH_START_TIME;
@@ -683,6 +684,8 @@ void ui_FlushPendingZoomRedraw(void)
 /// \param delta Amount and direction of mouse wheel rotation
 void ui_HandleMouseWheel(sint16 delta)
 {
+	// SDL pumps wheel events inside the edge-scroll loop.
+	if (s_edgeScrollActive) return;
 	if (!g_civApp)  return;
 	if (0 == delta) return; // no rotation
 
@@ -771,6 +774,23 @@ bool compute_scroll_deltas(sint32 time,sint32 &deltaX,sint32 &deltaY)
 
 bool ui_CheckForScroll(void)
 {
+#if defined(__AUI_USE_DIRECTX__)
+	// The Win32 message loop resumes only after edge scrolling stops.
+	if (s_edgeScrollActive)
+	{
+		MSG msg;
+		while (PeekMessage(&msg, gHwnd, WM_MOUSEWHEEL, WM_MOUSEWHEEL, PM_REMOVE))
+		{
+			if (msg.message == WM_QUIT)
+			{
+				PostQuitMessage(static_cast<int>(msg.wParam));
+				break;
+			}
+		}
+	}
+#endif
+	s_edgeScrollActive = false;
+
 	if (!g_tiledMap) return false;
 
 	sint32		hscroll = g_tiledMap->GetZoomTilePixelWidth();
@@ -942,6 +962,7 @@ bool ui_CheckForScroll(void)
 
 		if (isMouseScrolling)
 		{
+			s_edgeScrollActive = true;
 			g_cursorManager->SaveCursor();
 			g_cursorManager->SetCursor(scrollCursor);
 		}
