@@ -641,14 +641,14 @@ void Happy::CalcHappiness(CityData &cd, bool projectedOnly,
 	if(isFirstPass)
 	{
 		m_happiness += CalcConquestDistress(cd, p);
-		m_happiness += CalcDistanceFromCapitol(cd, p);
 	}
 	else
 	{
 		m_happiness += m_conquest_distress;
-		m_happiness += m_empire_dist;
 	}
 
+	// The path cost is cached, but a wonder can change its penalty between turns.
+	m_happiness += CalcDistanceFromCapitol(cd, p);
 	m_happiness += CalcEnemyAction();
 	m_happiness += CalcPollution(cd, p);
 

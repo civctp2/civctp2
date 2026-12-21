@@ -968,7 +968,7 @@ public:
 	bool HasContactWith(PLAYER_INDEX player) const;
 	void SetHasAdvance(AdvanceType advance, const bool init = false);
 	void GiveArmyCommand(Army &army, UNIT_COMMAND command);
-	void CheckWonderObsoletions(AdvanceType advance);
+	uint32 CheckWonderObsoletions(AdvanceType advance);
 
 	void Emancipate();
 

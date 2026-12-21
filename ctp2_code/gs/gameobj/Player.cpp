@@ -137,6 +137,7 @@
 #include "c3.h"
 #include <memory>
 #include "player.h"
+#include "player_mask.h"
 
 #include "AchievementTracker.h"
 #include "AdvanceRecord.h"
@@ -8327,11 +8328,12 @@ bool Player::HasSeen(PLAYER_INDEX pl)
 	return (m_contactedPlayers & (1 << pl)) != 0;
 }
 
-void Player::CheckWonderObsoletions(AdvanceType advance)
+uint32 Player::CheckWonderObsoletions(AdvanceType advance)
 {
     sint32 i, o;
     sint32 player_idx;
     SlicObject *so;
+    uint32 affected = 0;
 
     for(i = 0; i < g_theWonderDB->NumRecords(); i++) {
         const WonderRecord *wrec = wonderutil_Get(i, m_owner);
@@ -8375,8 +8377,7 @@ void Player::CheckWonderObsoletions(AdvanceType advance)
             continue;
         }
 
-        // recalculate values that could be changed by the
-		// now obsolete wonder
+        affected |= player_Mask(wowner);
 
 		// Trade Route Costs
         if(wrec->GetFreeTradeRoutes()) {
@@ -8411,6 +8412,8 @@ void Player::CheckWonderObsoletions(AdvanceType advance)
             g_slicEngine->Execute(so);
         }
     }
+
+    return affected;
 }
 
 void Player::SetHasAdvance(AdvanceType advance, const bool init)
@@ -8464,9 +8467,10 @@ void Player::SetHasAdvance(AdvanceType advance, const bool init)
 
 	const AdvanceRecord *advRec = g_theAdvanceDB->Get(advance);
 
+	uint32 affectedOwners = 0;
 	if(im_the_first && !ScenarioEditor::IsGivingAdvances())
 	{
-		CheckWonderObsoletions(advance);
+		affectedOwners = CheckWonderObsoletions(advance);
 
 		sint32 feat;
 		if(!g_network.IsNetworkLaunch()
@@ -8562,6 +8566,14 @@ void Player::SetHasAdvance(AdvanceType advance, const bool init)
 	if(!init && !m_advances->CanResearch(m_advances->GetResearching()))
 	{
 		CtpAi::SetResearch(m_owner);
+	}
+
+	// A discovery can also change the AI's government. Refresh each wonder
+	// owner once the cities and government reflect the new advance.
+	for (PLAYER_INDEX owner = 0; owner < k_MAX_PLAYERS; ++owner)
+	{
+		if (affectedOwners & player_Mask(owner))
+			RefreshCityResources(owner);
 	}
 }
 
