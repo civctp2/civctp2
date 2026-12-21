@@ -276,6 +276,8 @@ m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 	Assert(m_buildQueueButton);
 	Assert(m_disbandButton);
 
+	m_resourceList->SetFollowSelectionOnSort(true);
+	m_statusList->SetFollowSelectionOnSort(true);
 	m_resourceList->SetMultiSelect(true);       // Allow the selection of multiple
 	m_statusList->SetMultiSelect(true);         // items in the lists
 
@@ -298,6 +300,7 @@ m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 	// The new specialist Tab may not be present in Mods.
 	if (m_specialistList)
 	{
+		m_specialistList->SetFollowSelectionOnSort(true);
 		m_specialistList->SetMultiSelect(true);
 		m_specialistList->SetActionFuncAndCookie(SpecialistListSelectActionCallback, this);
 	}

@@ -326,6 +326,16 @@ AUI_ERRCODE ctp2_ListBox::SortByColumn(
 {
 	if ( column == -1 ) return AUI_ERRCODE_OK;
 
+	// A repeated sort during a list refresh must not undo manual scrolling.
+	bool follow = false;
+	if (m_followSelectionOnSort && (column != m_sortColumn || ascending != m_sortAscending)
+	    && m_verticalRanger && m_itemsPerHeight > 0 && GetSelectedList()->L() == 1) {
+		sint32 top, bottom;
+		GetDisplayRange(top, bottom);
+		sint32 const selected = GetSelectedItemIndex();
+		follow = top <= selected && selected <= bottom;
+	}
+
 	Assert( 0 <= column && column < m_numColumns );
 	if ( 0 > column || column >= m_numColumns ) return AUI_ERRCODE_INVALIDPARAM;
 
@@ -360,6 +370,8 @@ AUI_ERRCODE ctp2_ListBox::SortByColumn(
 	} while ( changed );
 
 	RepositionItems();
+	if (follow)
+		EnsureItemVisible(GetSelectedItemIndex());
 
 	return AUI_ERRCODE_OK;
 }
