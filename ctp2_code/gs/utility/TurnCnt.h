@@ -100,7 +100,7 @@ public:
 	void SetSimultaneousMode(BOOL on);
 	void NetworkEndTurn(BOOL force = FALSE);
 
-	void Serialize(CivArchive &archive, bool exportAsNetwork = false);
+	void Serialize(CivArchive &archive, bool saveAsHotseat = false);
 
 	void CountActivePlayers();
 	void PlayerDead(PLAYER_INDEX player);

@@ -134,7 +134,8 @@ public:
 		BOOL	musicOn;
 	} options;
 
-	bool exportAsNetwork = false;
+	enum class ExportMode : uint8 { Current, Network, Hotseat };
+	ExportMode exportMode = ExportMode::Current;
 	BOOL isScenario;
 	STARTINFOTYPE startInfoType;
 	sint32 numPositions;

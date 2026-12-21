@@ -114,9 +114,16 @@ sint32	optionsscreen_displayMyWindow( sint32 from )
 
 
 	const bool hotseat = from && g_turn && g_turn->IsHotSeat() && !g_network.IsActive();
-	if (hotseat) g_optionsWindow->ExportNetworkButton()->Show();
-	else g_optionsWindow->ExportNetworkButton()->Hide();
-	g_optionsWindow->ExportNetworkButton()->Enable(hotseat && !g_isCheatModeOn);
+	const bool host = from && g_turn && g_network.IsActive() && g_network.IsHost();
+	auto exportButton = g_optionsWindow->ExportNetworkButton();
+	if (hotseat || host)
+	{
+		exportButton->SetText(g_theStringDB->GetNameStr(host
+			? "str_ldl_lan_hotseat_copy" : "str_ldl_EXPORT_NETWORK_GAME"));
+		exportButton->Show();
+	}
+	else exportButton->Hide();
+	exportButton->Enable((hotseat || host) && !g_isCheatModeOn);
 
 	g_optionsWindow->LoadGameButton()->Enable(
 		!g_netfunc
@@ -275,10 +282,14 @@ void optionsscreen_savegamePress(aui_Control *control, uint32 action, uint32 dat
 }
 void optionsscreen_exportNetworkPress(aui_Control *, uint32 action, uint32, Cookie)
 {
-	if (action != AUI_BUTTON_ACTION_EXECUTE || !g_turn || !g_turn->IsHotSeat() || g_network.IsActive())
+	if (action != AUI_BUTTON_ACTION_EXECUTE || !g_turn || g_isCheatModeOn)
 		return;
+	const bool host = g_network.IsActive() && g_network.IsHost();
+	if (!host && (g_network.IsActive() || !g_turn->IsHotSeat())) return;
+
 	optionsscreen_removeMyWindow(action);
-	loadsavescreen_displayMyWindow(LSS_SAVE_MP);
+	g_isScenario = FALSE;
+	loadsavescreen_displayMyWindow(host ? LSS_SAVE_GAME : LSS_SAVE_MP, host);
 }
 
 void optionsscreen_savescenarioPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie )

@@ -1742,6 +1742,8 @@ str_ldl_lan_denied		"This room is refusing your connection. Contact the host bef
 str_ldl_lan_unversioned		"The host does not report a LAN protocol version. Install the same updated game on both computers."
 str_ldl_lan_version		"The host uses a different LAN protocol. Install the same game version on both computers."
 str_ldl_lan_peer_version		"Player with an incompatible or unknown LAN version:"
+str_ldl_lan_hotseat_copy		"Save Hotseat Copy"
+str_ldl_lan_hotseat_requirements		"Save on the host's turn in a turn-based game with at least two human players."
 str_ldl_Youve_been_denied			"You've been denied."
 str_ldl_Youve_either_won_or_lost		"You've either won or lost!"
 str_tbl_ldl_0					""
