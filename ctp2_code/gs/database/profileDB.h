@@ -212,6 +212,7 @@ private:
 
     MBCHAR	m_gameName[_MAX_PATH];
     MBCHAR	m_LanguageDirectory[_MAX_PATH];
+	MBCHAR m_fontCharset[_MAX_PATH];
     MBCHAR	m_leaderName[k_MAX_NAME_LEN];
     MBCHAR	m_civName[k_MAX_NAME_LEN];
     MBCHAR	m_saveNote[_MAX_PATH];
@@ -478,6 +479,7 @@ public:
     void Var(const char *name, PROF_VAR_TYPE type, sint32 *numValue,
              char *stringValue, bool visible = true);
     void Save();
+	const MBCHAR *GetFontCharset() const { return m_fontCharset; }
 
     sint32 GetValueByName(const char *name) const;
     void SetValueByName(const char *name, sint32 value);
