@@ -121,7 +121,7 @@ PLAYER_INDEX const  PLAYER_BARBARIAN    =  0;
 //----------------------------------------------------------------------------
 
 #include "Advances.h"
-#include "PlayerMagicState.h"           // Advances, AdvanceType
+#include "PlayerResourceState.h"           // Advances, AdvanceType
 #include "AgreementTypes.h"     // AGREEMENT_TYPE
 #include "AICause.h"            // CAUSE_..., ERR_BUILD_INST
 #include "GameObj_types.h"      // CIV_INDEX, GENDER
@@ -345,7 +345,7 @@ public:
 	sint32                           *m_goodSalePrices;
 	MBCHAR                           *m_email;                    // Serialized
 	GaiaController                   *m_gaiaController;           // Serialized
-	PlayerMagicState m_magicState;
+	PlayerResourceState m_resourceState;
 
 	CreateUnitRequest                *m_unitRequestList;
 
@@ -1025,8 +1025,8 @@ public:
 	void AddCargoCapacity(const sint16 delta_cargo_slots);
 
 	GaiaController *GetGaiaController();
-	PlayerMagicState &GetMagicState() { return m_magicState; }
-	const PlayerMagicState &GetMagicState() const { return m_magicState; }
+	PlayerResourceState &GetResourceState() { return m_resourceState; }
+	const PlayerResourceState &GetResourceState() const { return m_resourceState; }
 
 	void EnterNewAge(sint32 age);
 

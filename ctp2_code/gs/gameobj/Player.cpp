@@ -902,11 +902,11 @@ void Player::Serialize(CivArchive &archive)
 	}
 
 	if (archive.IsStoring()) {
-		m_magicState.Serialize(archive);
-	} else if (g_saveFileVersion < 0 || g_saveFileVersion >= k_SAVE_VERSION_MAGIC_STATE) {
-		m_magicState.Serialize(archive);
+		m_resourceState.Serialize(archive);
+	} else if (g_saveFileVersion < 0 || g_saveFileVersion >= k_SAVE_VERSION_RESOURCE_STATE) {
+		m_resourceState.Serialize(archive);
 	} else {
-		m_magicState.Reset();
+		m_resourceState.Reset();
 	}
 }
 

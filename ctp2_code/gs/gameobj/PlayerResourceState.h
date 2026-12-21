@@ -2,19 +2,19 @@
 //
 // Project      : Call To Power 2
 // File type    : C++ header
-// Description  : Value-owned Per-player magic and spellcasting state (ENG-2)
+// Description  : Value-owned Per-player resource and ability pool state (ENG-2)
 //
 //----------------------------------------------------------------------------
 
 #ifdef HAVE_PRAGMA_ONCE
 #pragma once
 #endif
-#ifndef __PLAYER_MAGIC_STATE_H__
-#define __PLAYER_MAGIC_STATE_H__
+#ifndef __PLAYER_RESOURCE_STATE_H__
+#define __PLAYER_RESOURCE_STATE_H__
 
 #include "civarchive.h"
 
-struct PlayerMagicState
+struct PlayerResourceState
 {
 	static const sint32 k_NUM_REALMS      = 5;
 	static const sint32 k_SPELL_BIT_WORDS = 8;
@@ -29,7 +29,7 @@ struct PlayerMagicState
 	uint32 retort_mask;
 	uint32 known_spell_bits[k_SPELL_BIT_WORDS];
 
-	PlayerMagicState()
+	PlayerResourceState()
 	{
 		Reset();
 	}
@@ -90,4 +90,4 @@ struct PlayerMagicState
 	}
 };
 
-#endif // __PLAYER_MAGIC_STATE_H__
+#endif // __PLAYER_RESOURCE_STATE_H__
