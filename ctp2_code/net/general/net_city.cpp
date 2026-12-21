@@ -423,6 +423,8 @@ void NetCity2::Packetize(uint8* buf, uint16 &size)
 	PUSHBYTE(govSetting);
 
 	PUSHBYTE(m_isInitialPacket);
+	if (g_network.IsHost())
+		PUSHLONG(m_data->m_starvation_turns);
 }
 
 void NetCity2::Unpacketize(uint16 id, uint8 *buf, uint16 size)
@@ -507,6 +509,10 @@ void NetCity2::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 	uint8 isInitialPacket;
 	PULLBYTE(isInitialPacket);
+
+	// Older hosts end the packet after isInitialPacket.
+	if (g_network.IsClient() && size - pos == sizeof(uint32))
+		PULLLONG(m_data->m_starvation_turns);
 
 #if 0
 	DPRINTF(k_DBG_NET, ("city: %d, %d, %d, %d, %d, %d, %d, %d, %d\n",
