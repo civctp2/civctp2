@@ -48,8 +48,8 @@
 #----------------------------------------------------------------------------
 
 # Control Panel
-STATUSBAR_END_TURN_BUTTON				"Appuyez sur Fin de Tour lorsque vous avez terminé."
-TOOLTIP_END_TURN_BUTTON					"Fin de tour"
+STATUSBAR_END_TURN_BUTTON				"Clic gauche : finir le tour ; clic droit : sélectionner l'unité libre ou la ville suivante."
+TOOLTIP_END_TURN_BUTTON					"Clic gauche : finir le tour.\nClic droit : unité suivante pouvant encore se déplacer, ou ville suivante dont la liste d'attente de construction est vide."
 
 # Civ Tab
 STATUSBAR_CIV_MAINTAB					"Cet onglet vous donne des informations sur votre empire."

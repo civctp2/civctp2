@@ -1434,6 +1434,10 @@ void EditQueue::InsertInQueue(EditItemInfo * info, bool insert, bool confirmed, 
 
 		// Item is actually replaced here:
 		cityData->InsertBuildItem(insertIndex, info->m_category, info->m_type);
+
+		// The city has something to do again: the End Turn button may now be
+		// the only thing left.
+		g_selected_item->CheckEndTurnHint();
 	}
 	else // Editing a custom queue or multiple city queues?
 	{
@@ -2295,6 +2299,8 @@ void EditQueue::MultiActionButton(aui_Control * control, uint32 action, uint32 d
 		}
 		cityWalk.Next();
 	}
+
+	g_selected_item->CheckEndTurnHint();
 }
 
 void EditQueue::Save(const MBCHAR * saveFileName)

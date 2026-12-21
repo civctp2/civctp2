@@ -23,6 +23,8 @@ private:
 
 	static void EndTurnButtonActionCallback(aui_Control *control, uint32 action,
 		uint32 data, Cookie cookie);
+	static void EndTurnButtonRightClickCallback(aui_Control *control, uint32 action,
+		uint32 data, Cookie cookie);
 
 	ctp2_Button *m_endTurn;
 };

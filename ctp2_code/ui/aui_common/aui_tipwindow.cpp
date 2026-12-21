@@ -1,4 +1,5 @@
 #include "c3.h"
+#include <string>
 #include "aui_ui.h"
 #include "aui_uniqueid.h"
 #include "aui_ldl.h"
@@ -84,8 +85,35 @@ AUI_ERRCODE aui_TipWindow::SetTipText(const MBCHAR *text)
 	m_staticTip->SetText(text);
 	aui_BitmapFont	*font = m_staticTip->GetTextFont();
 
-	sint32			width = font->GetStringWidth(text);
-	sint32			height = font->GetMaxHeight();
+	// The tip can contain line breaks: use the widest line and count the lines.
+	sint32			width = 0;
+	sint32			lineCount = 1;
+
+	const MBCHAR *lineStart = text;
+	while(lineStart != NULL && *lineStart != 0)
+	{
+		const MBCHAR *lineEnd = strchr(lineStart, '\n');
+
+		std::string line = (lineEnd != NULL)
+			? std::string(lineStart, static_cast<size_t>(lineEnd - lineStart))
+			: std::string(lineStart);
+
+		sint32 lineWidth = font->GetStringWidth(line.c_str());
+		if(lineWidth > width)
+			width = lineWidth;
+
+		if(lineEnd != NULL)
+		{
+			lineCount++;
+			lineStart = lineEnd + 1;
+		}
+		else
+		{
+			lineStart = NULL;
+		}
+	}
+
+	sint32			height = font->GetMaxHeight() * lineCount;
 
 	width += 10;
 	height += 2;

@@ -35,6 +35,9 @@ AUI_ERRCODE ctp2_Button::InitCommonLdl(const MBCHAR *ldlBlock, const MBCHAR *ldl
 									   sint32 x, sint32 y,
 									   sint32 width, sint32 height)
 {
+	m_rightClickActionFunc = NULL;
+	m_rightClickCookie = nullptr;
+
 	ldl_datablock * theBlock = aui_Ldl::FindDataBlock(ldlBlock);
 
 	if (!theBlock)
@@ -233,4 +236,47 @@ void ctp2_Button::SetToggleState(bool state)
 {
 	m_toggleState = state;
 	RenderDown(GetMouseOwnership() == this);
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : ctp2_Button::SetRightClickActionFuncAndCookie
+//
+// Description: Sets the callback that is executed when the button is
+//              right-clicked.
+//
+// Parameters : ActionFunc : the callback, NULL to restore the default
+//              cookie     : value passed to the callback
+//
+// Remark(s)  : The callback receives AUI_BUTTON_ACTION_EXECUTE, the same
+//              action a left-click sends to the normal action function.
+//
+//----------------------------------------------------------------------------
+void ctp2_Button::SetRightClickActionFuncAndCookie(ControlActionCallback *ActionFunc, Cookie cookie)
+{
+	m_rightClickActionFunc = ActionFunc;
+	m_rightClickCookie = cookie;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : ctp2_Button::MouseRDropInside
+//
+// Description: Executes the right-click action, if one is set, otherwise
+//              falls back to the default right-click behaviour.
+//
+//----------------------------------------------------------------------------
+void ctp2_Button::MouseRDropInside(aui_MouseEvent *mouseData)
+{
+	if(m_rightClickActionFunc != NULL
+	&& !IsDisabled()
+	&& (!GetWhichSeesMouse() || GetWhichSeesMouse() == this))
+	{
+		SetWhichSeesMouse(this);
+		m_mouseCode = AUI_ERRCODE_HANDLEDEXCLUSIVE;
+		m_rightClickActionFunc(this, AUI_BUTTON_ACTION_EXECUTE, 0, m_rightClickCookie);
+		return;
+	}
+
+	aui_Button::MouseRDropInside(mouseData);
 }

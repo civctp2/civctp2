@@ -48,8 +48,8 @@
 #----------------------------------------------------------------------------
 
 # Control Panel
-STATUSBAR_END_TURN_BUTTON	"完成一切动作时，请按结束回合钮"
-TOOLTIP_END_TURN_BUTTON		"结束此回合"
+STATUSBAR_END_TURN_BUTTON	"左键结束回合；右键选择下一个尚可行动的单位或建造排程为空的城市。"
+TOOLTIP_END_TURN_BUTTON		"左键：结束回合。\n右键：下一个还能移动的单位，或下一个建造排程为空的城市。"
 
 # Civ Tab
 STATUSBAR_CIV_MAINTAB			"显示帝国相关情报。"
