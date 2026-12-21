@@ -72,6 +72,7 @@ sint32 linegraph_GetCombinedStrength(Strengths const & a_Strengths, sint32 a_Tur
 struct LineGraphData;
 
 #include "aui_control.h"
+#include <vector>
 #include "ctp2_inttypes.h"
 
 class aui_EditText;
@@ -138,6 +139,10 @@ public:
 		if (m_events != NULL) SetGraphType(GRAPH_TYPE_ZEROSUM);
 	}
 
+	void ResetHiddenLines() { m_hiddenLines.clear(); }
+	void SetLineHidden(sint32 line, bool hidden);
+	bool IsLineHidden(sint32 line) const;
+
 	LineGraphData *GetData(void) { return m_data; }
 
 	virtual AUI_ERRCODE		DrawThis(aui_Surface *surface, sint32 x, sint32 y);
@@ -150,6 +155,8 @@ public:
 	                             sint32      category);
 
 private:
+	std::vector<bool> m_hiddenLines;
+
 	void		InitCommon(void);
 	void		InitCommonLdl(const MBCHAR *ldlBlock);
 

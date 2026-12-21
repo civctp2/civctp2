@@ -399,6 +399,22 @@ void LineGraph::DrawIndicator(void)
 	primitives_DrawText(m_surface, xpos - (len/2), m_graphRect.top+15, s, g_colorSet->GetColorRef(COLOR_YELLOW), TRUE);
 }
 
+void LineGraph::SetLineHidden(sint32 line, bool hidden)
+{
+	if (line < 0 || line >= m_numLines)
+		return;
+
+	m_hiddenLines.resize(m_numLines);
+	m_hiddenLines[line] = hidden;
+	RenderGraph();
+	ShouldDraw();
+}
+
+bool LineGraph::IsLineHidden(sint32 line) const
+{
+	return line >= 0 && static_cast<size_t>(line) < m_hiddenLines.size() && m_hiddenLines[line];
+}
+
 void LineGraph::DrawLines(int eventsOfset)
 {
 	sint32		color = (sint32)COLOR_RED;
@@ -418,6 +434,9 @@ void LineGraph::DrawLines(int eventsOfset)
 			return;
 
 		for (i=0; i<m_numLines; i++) {
+			if (IsLineHidden(i))
+				continue;
+
 			bool first = true;
 			for (j=0; j<m_numSamples; j++)
             {
@@ -459,6 +478,10 @@ void LineGraph::DrawLines(int eventsOfset)
 		height=m_graphRect.bottom-m_graphRect.top;
 		for (i=0; i<m_numLines; i++)
 		{
+			// Leave a gap so the remaining empires retain their original shares.
+			if (IsLineHidden(i))
+				continue;
+
 			for(j=0; j<width; j++)
 			{
 
