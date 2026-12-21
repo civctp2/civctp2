@@ -182,6 +182,16 @@ void NetCity::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			return;
 		}
 
+		// The base packet cannot change the host's city owner.
+		if (g_network.IsHost() &&
+		    (size < 8 || oldOwner != static_cast<PLAYER_INDEX>(getshort(&buf[6]))))
+		{
+			const sint32 sender = g_network.IdToIndex(id);
+			if (sender >= 0)
+				g_network.Resync(sender);
+			return;
+		}
+
 		NetUnit::UnpacketizeUnit(&buf[6], unitSize, unitData);
 
 		if(oldOwner != unitData->m_owner) {

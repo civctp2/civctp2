@@ -1045,6 +1045,27 @@ void Network::PacketReady(sint32 from,
 
 		DechunkList(from, &buf[2], size - 2);
 	} else {
+		const uint16 type = MAKE_CIV3_ID(buf[0], buf[1]);
+		if (m_iAmHost && (type == k_PACKET_CITY_ID || type == k_PACKET_CITY2_ID ||
+		                 type == k_PACKET_CITY_BQ_ID || type == k_PACKET_HAPPY_ID))
+		{
+			const sint32 sender = IdToIndex(static_cast<uint16>(from));
+			if (sender < 0 || SentResync(sender) || size < 6)
+				return;
+
+			// All city packets, including build queue and happiness updates,
+			// must still belong to the player who sent them.
+			const Unit city(getlong(&buf[2]));
+			if (!city.IsValid() || !city.GetCityData())
+				return; // A queued update can outlive a destroyed city.
+
+			if (city.GetOwner() != sender)
+			{
+				Resync(sender);
+				return;
+			}
+		}
+
 		Packetizer* handler = GetHandler(buf, static_cast<sint16>(size));
 		Assert(handler != NULL);
 		if(handler) {
