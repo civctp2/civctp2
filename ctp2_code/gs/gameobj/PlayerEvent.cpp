@@ -551,6 +551,17 @@ STDEHANDLER(CreateCityEvent)
 	return GEV_HD_Continue;
 }
 
+STDEHANDLER(CityInitializedEvent)
+{
+	// The initial population and buildings are queued after city creation.
+	// The first citizen can change happiness and output across the empire.
+	Unit city;
+	if (args->GetCity(0, city) && city.IsValid() && city.PopCount() > 0)
+		Player::RefreshCityResources(city.GetOwner());
+
+	return GEV_HD_Continue;
+}
+
 STDEHANDLER(CreateImprovementEvent)
 {
 	MapPoint pos;
@@ -870,6 +881,7 @@ void playerevent_Initialize()
 	g_gevManager->AddCallback(GEV_Settle,                GEV_PRI_Primary, &s_SettleEvent);
 	g_gevManager->AddCallback(GEV_SettleInCity,          GEV_PRI_Primary, &s_SettleInCityEvent);
 	g_gevManager->AddCallback(GEV_CreateCity,            GEV_PRI_Primary, &s_CreateCityEvent);
+	g_gevManager->AddCallback(GEV_OpenInitialCityInterface, GEV_PRI_Primary, &s_CityInitializedEvent);
 
 	g_gevManager->AddCallback(GEV_CreateImprovement,     GEV_PRI_Primary, &s_CreateImprovementEvent);
 

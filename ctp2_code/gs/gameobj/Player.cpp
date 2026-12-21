@@ -1330,6 +1330,8 @@ bool Player::RemoveUnitReference(const Unit &kill_me, const CAUSE_REMOVE_ARMY ca
 
 	if(RemoveCityReferenceFromPlayer(kill_me, CAUSE_REMOVE_CITY(cause), killedBy))
 	{
+		// Removing a city can lift the city limit penalty in the remaining cities.
+		RefreshCityResources(m_owner);
 		r = true;
 	}
 	else
