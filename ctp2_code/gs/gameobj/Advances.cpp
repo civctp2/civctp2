@@ -1371,17 +1371,18 @@ sint32 Advances::GetProjectedResearchScience() const
 
 sint32 Advances::TurnsToNextAdvance(AdvanceType adv) const
 {
-	if(adv < 0)
+	if (adv < 0)
 		adv = m_researching;
-
-	sint32 totalScience = GetProjectedResearchScience();
-	if (0 == totalScience)
-	{
+	if (adv < 0 || adv >= m_size)
 		return -1;
-	}
 
-	sint32 scienceNeeded = GetCost(adv) - g_player[m_owner]->m_science->GetLevel();
-	return scienceNeeded / totalScience;
+	// The UI adds the discovery turn. Count only full turns before it.
+	const sint32 needed = GetCost(adv) - g_player[m_owner]->m_science->GetLevel();
+	if (needed <= 0)
+		return 0; // Switching to a cheaper advance can leave enough science in reserve.
+
+	const sint32 perTurn = GetProjectedResearchScience();
+	return perTurn > 0 ? (needed - 1) / perTurn : -1;
 }
 
 void Advances::SetResearching(AdvanceType adv)
