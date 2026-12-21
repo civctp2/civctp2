@@ -48,8 +48,8 @@
 #----------------------------------------------------------------------------
 
 # Control Panel
-STATUSBAR_END_TURN_BUTTON				"Press End Turn when you have finished."
-TOOLTIP_END_TURN_BUTTON					"End Your Turn"
+STATUSBAR_END_TURN_BUTTON				"Left click ends your turn; right click selects the next free unit or city."
+TOOLTIP_END_TURN_BUTTON					"Left click: end your turn.\nRight click: next unit that can still move, or next city with an empty build queue."
 
 # Civ Tab
 STATUSBAR_CIV_MAINTAB					"This tab gives you information about your empire."

@@ -48,8 +48,8 @@
 #----------------------------------------------------------------------------
 
 # Control Panel
-STATUSBAR_END_TURN_BUTTON				"Stiskni Ukonèit tah, až budeš hotov."
-TOOLTIP_END_TURN_BUTTON					"Ukonèi svùj tah"
+STATUSBAR_END_TURN_BUTTON				"Levé tlaèítko ukonèí kolo; pravé vybere další volnou jednotku nebo mìsto."
+TOOLTIP_END_TURN_BUTTON					"Levé tlaèítko: ukonèit kolo.\nPravé tlaèítko: další jednotka, která se mùže ještì pohnout, nebo další mìsto s prázdnou frontou stavby."
 
 # Civ Tab
 STATUSBAR_CIV_MAINTAB					"Tato záložka ti poskytuje informace o tvé øíši."

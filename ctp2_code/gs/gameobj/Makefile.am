@@ -75,6 +75,7 @@ libgsgameobj_la_SOURCES = \
 	Pollution.cpp \
 	Readiness.cpp \
 	Regard.cpp \
+	ReqEffectEvaluator.cpp \
 	Resources.cpp \
 	Sci.cpp \
 	Score.cpp \

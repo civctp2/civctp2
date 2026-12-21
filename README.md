@@ -147,6 +147,19 @@ CFLAGS="$CFLAGS -O3 -fuse-ld=gold" CXXFLAGS="$CXXFLAGS -O3 -fuse-ld=gold" ./conf
 make -j$(nproc)
 ```
 
+
+Most optimizations are completely disabled at -O0 even if individual optimization flags are specified. In case CTP2 becomes to slow to be useful you can use higher levels of optimization such as -O1, -O2, or -O3.
+
+With `make clean` you can delete all intermedia and output for a clean rebuild. You can look at `./configure` for more options, but there aren't many.
+
+Also, note that `make -j$(nproc)` may fail the first time. Some files are auto-generated and the make dependencies don't catch that.
+
+Finally, you may have to use `gold` instead of `ld` for link (add `-fuse-ld=gold` to your CFLAGS & CXXFLAGS if needed). You may also use `lld`.
+
+If you get the message on the terminal: `Failed to load module "atk-bridge"`. Install at-spi with `sudo apt install at-spi`.
+
+### Debugging
+
 If you need more such as memory leak detection, asserts and being able to use the debugger efficently use then build a debug version:
 
 ```
@@ -155,15 +168,20 @@ CFLAGS="$CFLAGS -g -O0 -fno-omit-frame-pointer -fuse-ld=gold" CXXFLAGS="$CXXFLAG
 make -j$(nproc)
 ```
 
-Most optimizations are completely disabled at -O0 even if individual optimization flags are specified. In case CTP2 becomes to slow to be useful you can use higher levels of optimization such as -O1, or -O2.
+[AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html) is a gcc debugging feature that detects memory misuse during runtime. To build with AddressSanitizer, ensure that `CFLAGS` and `CXXFLAGS` include `-fsanitize=address -g -fno-omit-frame-pointer` when running `./configure`. AddressSanitizer is _incompatible_ with `--enable-debug`.
+Leak reports from `dbgen` (a build utility) will halt the build, so build with: `export ASAN_OPTIONS=detect_leaks=0; make -j$(nproc)`. When running CTP2, `ASAN_OPTIONS=new_delete_type_mismatch=0` is recommended. To additionally suppress leak reports at exit, use `ASAN_OPTIONS=new_delete_type_mismatch=0:detect_leaks=0`.
 
-With `make clean` you can delete all intermedia and output for a clean rebuild. You can look at `./configure` for more options, but there aren't many.
+[clang-tidy](https://clang.llvm.org/extra/clang-tidy/) is a static analyzer that detects potential bugs. Be aware that it produces false positives.
+To use clang-tidy, install the `clang-tidy` and `clang-tools` packages (for Ubuntu; or `clang-tools-extra`, depending on your distro).
 
-Also, note that `make -j$(nproc)` may fail the first time. Some files are auto-generated and the make dependencies don't catch that.
-
-Finally, you may have to use gold instead of ld for link (add `-fuse-ld=gold` to your CFLAGS & CXXFLAGS if needed).
-
-If you get the message on the terminal: `Failed to load module "atk-bridge"`. Install at-spi with `sudo apt install at-spi`.
+1. `make clean`
+1.  Make with: `scan-build -analyze-headers -o /tmp/analysis make -j$(nproc)`
+    * `scan-build` is provided by `clang-tools`. It intercepts gcc invocations.
+    * In this example, `scan-build` writes analysis reports to `/tmp/analysis`. As old files in `/tmp` are deleted, and it may take some time to review the results, you may wish to use a different destination.
+    * Expect the analysis to take 3x (or more) longer than a full build.
+1. To view the analysis reports, run `scan-view /tmp/analysis/subdir`.
+    * Replace `subdir` with the directory in the "scan-view" message output by `scan-build`.
+    * `scan-view` is a web server provided by `clang-tools`. It opens the report in a browser. Kill `scan-view` when you are done.
 
 ### Running
 

@@ -1098,4 +1098,27 @@ ORDER_AIRLIFT {
   InvalidCursor 8
 }
 
+## 46 #########################################################
+
+ORDER_AUTO_EXPLORE {
+  Gold 0
+  Move 0
+  EventName "AutoExploreOrder"
+  GLHidden
+
+  LocalizedName str_tbl_ldl_Auto_Explore
+  StatusText str_tbl_ldl_Auto_Explore
+
+  TargetPretest:None
+  UnitPretest_None
+
+  Range 0
+
+  CPIcon "upsi49.tga"
+  ButtonLocation 10
+  DefaultIcon ICON_ORDER_MOVE
+  Cursor 28
+  InvalidCursor 29
+}
+
 ## end ########################################################

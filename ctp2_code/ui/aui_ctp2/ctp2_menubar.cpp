@@ -256,19 +256,22 @@ void ctp2_MenuBar::AddMenuItem
 
 void ctp2_MenuBar::BuildNeighbors()
 {
-	ctp2_MenuButton *lbutt, *mbutt, *rbutt;
-	for(size_t i = 0; i < NumChildren() - 1; i++) {
+	// Only the actual menu buttons have neighbors: the other children (the
+	// resource counters and their icons) are plain controls of a different
+	// type. Casting those to ctp2_MenuButton* would write the neighbor
+	// pointers into unrelated parts of their objects.
+	ctp2_MenuButton *prev = NULL;
 
-		lbutt = (ctp2_MenuButton *)GetChildByIndex(i);
-		mbutt = (ctp2_MenuButton *)GetChildByIndex(i + 1);
+	for(size_t i = 0; i < NumChildren(); i++) {
+		aui_Region *child = GetChildByIndex(i);
+		if(!child || !child->IsThisA(ctp2_MenuButton::m_menuButtonClassId))
+			continue;
 
-		lbutt->SetRightNeighbor(mbutt);
-		mbutt->SetLeftNeighbor(lbutt);
-
-		if(i + 2 < NumChildren()) {
-			rbutt = (ctp2_MenuButton *)GetChildByIndex(i + 2);
-			mbutt->SetRightNeighbor(rbutt);
-			rbutt->SetLeftNeighbor(mbutt);
+		ctp2_MenuButton *butt = (ctp2_MenuButton *)child;
+		if(prev) {
+			prev->SetRightNeighbor(butt);
+			butt->SetLeftNeighbor(prev);
 		}
+		prev = butt;
 	}
 }

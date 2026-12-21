@@ -48,8 +48,8 @@
 #----------------------------------------------------------------------------
 
 # Control Panel
-STATUSBAR_END_TURN_BUTTON				"Clicca su questo pulsante quando hai finito."
-TOOLTIP_END_TURN_BUTTON					"Conclude il turno"
+STATUSBAR_END_TURN_BUTTON				"Clic sinistro conclude il turno; clic destro seleziona la prossima unità libera o città."
+TOOLTIP_END_TURN_BUTTON					"Clic sinistro: concludi il turno.\nClic destro: prossima unità che può ancora muoversi, o prossima città con coda di produzione vuota."
 
 # Civ Tab
 STATUSBAR_CIV_MAINTAB					"Richiama varie informazioni sul tuo impero."
