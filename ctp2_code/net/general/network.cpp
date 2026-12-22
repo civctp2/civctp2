@@ -1214,6 +1214,8 @@ void Network::SetToHost()
 		}
 
 		g_turn->NotifyBecameHost();
+		// The new host can now save the network game from Options.
+		ControlPanelWindow::RebuildMenus();
 
 		sint32 p;
 		for(p = 0; p < k_MAX_PLAYERS; p++) {
