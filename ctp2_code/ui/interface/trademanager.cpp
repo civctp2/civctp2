@@ -1146,16 +1146,17 @@ sint32 TradeManager::CompareSummaryItems(ctp2_ListItem *item1, ctp2_ListItem *it
 				return 0;
 			}
 		case k_NATION_COL_SUM_INDEX:
-			Assert(route1.GetDestination().IsValid());
-			Assert(route2.GetDestination().IsValid());
-			if(route1.GetDestination().IsValid() && route2.GetDestination().IsValid()) {
-				if(route1.GetDestination().GetOwner() == route2.GetDestination().GetOwner()) {
-					return stricmp(route1.GetDestination().GetName(), route2.GetDestination().GetName());
-				} else {
-					return route1.GetDestination().GetOwner() - route2.GetDestination().GetOwner();
-				}
-			}
-			return 0;
+		{
+			// The flag identifies the trade partner, which is the seller on import.
+			const Unit city1 = isExport ? route1.GetDestination() : route1.GetSource();
+			const Unit city2 = isExport ? route2.GetDestination() : route2.GetSource();
+			Assert(city1.IsValid() && city2.IsValid());
+			if (!city1.IsValid() || !city2.IsValid())
+				return 0;
+			if (city1.GetOwner() != city2.GetOwner())
+				return city1.GetOwner() - city2.GetOwner();
+			return stricmp(city1.GetName(), city2.GetName());
+		}
 		default:
 			Assert(FALSE);
 			return 0;
