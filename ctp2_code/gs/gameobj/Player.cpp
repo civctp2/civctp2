@@ -5827,8 +5827,9 @@ void Player::RemoveInstallationReferences(const Installation &inst)
 	m_allRadarInstallations->Del(inst);
 	m_allInstallations->Del(inst);
 
-	MapPoint pos;
-	inst.GetPos(pos);
+	// Both destruction and transfer take the tower out of this list.
+	if (m_gaiaController && m_gaiaController->GaiaControllerTileImp(inst.GetType()))
+		m_gaiaController->RecomputeCoverage();
 }
 
 #ifdef BATTLE_FLAGS

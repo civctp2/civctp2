@@ -118,6 +118,7 @@ extern bool g_debugWave5ForceSpaceEligible;
 #include "newturncount.h"
 #include "Order.h"
 #include "player.h"
+#include "gaiacontroller.h"
 #include "PlayListDB.h"
 #include "pointerlist.h"
 #include "pollution.h"
@@ -2612,6 +2613,11 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 			if(g_player[i]) {
 				g_player[i]->RestoreFullHappinessTurns();
 				g_player[i]->ResetVision();
+
+				// The world and installation lists are available only after deserialization.
+				GaiaController *gaia = g_player[i]->GetGaiaController();
+				if (gaia && gaia->NumTowersBuilt() > 0)
+					gaia->RecomputeCoverage();
 
 				if (g_player[i]->m_isDead &&
 					g_player[i]->m_all_cities->Num() > 0) {
