@@ -1243,10 +1243,6 @@ void TradeManager::SummaryListSelect(aui_Control *control, uint32 action, uint32
 		    s_tradeManager->m_breakButton->Enable(FALSE) :
 		    s_tradeManager->m_breakImpBut->Enable(FALSE);
 	}
-	if(action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) {
-
-		CreateRoute(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
-	}
 }
 
 STDEHANDLER(TradeManagerSendGoodEvent)
