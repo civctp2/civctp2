@@ -241,6 +241,7 @@ ProfileDB::ProfileDB()
     m_autoOpenCityWindow                (TRUE),
     m_endTurnSound                      (TRUE),
     m_rightClickClose                   (TRUE),
+    m_hideButtonForNet                  (TRUE),
     m_enableLogs                        (TRUE),
     m_displayUnits                      (TRUE),
     m_displayCities                     (TRUE),
@@ -481,6 +482,7 @@ ProfileDB::ProfileDB()
 
 	Var("GoodRichness"               , PV_NUM   , &m_richness                   , NULL, false);
 	Var("EndTurnSound"               , PV_BOOL  , &m_endTurnSound               , NULL);
+	Var("HideButtonForNet"           , PV_BOOL  , &m_hideButtonForNet           , NULL, false);
 	Var("RightClickClose"            , PV_BOOL  , &m_rightClickClose            , NULL);
 	Var("EnableLogs"                 , PV_BOOL  , &m_enableLogs                 , NULL, false);
 	Var("DisplayUnits"               , PV_BOOL  , &m_displayUnits               , NULL, false);

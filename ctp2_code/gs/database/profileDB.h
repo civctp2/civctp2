@@ -334,6 +334,7 @@ private:
 
     sint32 m_endTurnSound;
     sint32 m_rightClickClose;
+    sint32 m_hideButtonForNet;
 
     sint32 m_enableLogs;
 
@@ -873,6 +874,7 @@ public:
     BOOL GetAutoOpenCityWindow()                { return m_autoOpenCityWindow; }
     BOOL GetEndTurnSound()                      { return m_endTurnSound; }
 
+    BOOL GetHideButtonForNet()                 { return m_hideButtonForNet; }
     BOOL GetRightClickClose()                   { return m_rightClickClose; }
     void SetRightClickClose(BOOL on)            { m_rightClickClose = on; }
 

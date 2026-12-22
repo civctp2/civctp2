@@ -823,6 +823,7 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 
 	case KEY_FUNCTION_OPEN_SCENARIO_EDITOR:
 		if(!g_modalWindow
+		&& optionsscreen_allowGameChanges()
 		&& !g_turn->IsEmail()
 		){
 			close_AllScreens();
@@ -879,22 +880,10 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	break;
 
 	case KEY_FUNCTION_SAVE_GAME:
-		if(g_network.IsActive())
-		{
-			if(g_network.IsHost())
-			{
-				g_isScenario = FALSE;
-				loadsavescreen_displayMyWindow(LSS_SAVE_MP);
-			}
-		}
-		else
-		{
-			g_isScenario = FALSE;
-			loadsavescreen_displayMyWindow(LSS_SAVE_GAME);
-		}
+		optionsscreen_savegamePress(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 		break;
 	case KEY_FUNCTION_LOAD_GAME:
-		if(!g_network.IsActive())
+		if (optionsscreen_allowGameChanges())
 		{
 			loadsavescreen_displayMyWindow(LSS_LOAD_GAME);
 		}
@@ -1582,12 +1571,10 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 
 	case KEY_FUNCTION_RESTART:
-		//Added by Martin Gühmann to disable also the restart key in network
-		//games, hot seat games and email games.
 		if(!g_modalWindow
 		&& !g_theProfileDB->IsScenario()
 		&& !g_isScenario
-		&& !g_network.IsActive()
+		&& optionsscreen_allowGameChanges()
 		&& !g_turn->IsHotSeat()
 		&& !g_turn->IsEmail()
 		) {
@@ -1596,7 +1583,7 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 
 	case KEY_FUNCTION_NEW_GAME:
-		if(!g_modalWindow)
+		if (!g_modalWindow && optionsscreen_allowGameChanges())
 		{
 			optionwarningscreen_displayMyWindow(OWS_QUITTOSHELL);
 		}

@@ -63,6 +63,7 @@
 #include "c3.h"
 #include "c3ui.h"
 #include "scenarioeditor.h"
+#include "optionswindow.h"
 #include "aui_ldl.h"
 #include "ctp2_Window.h"
 #include "controlpanelwindow.h"
@@ -553,8 +554,7 @@ AUI_ERRCODE ScenarioEditor::Cleanup()
 
 AUI_ERRCODE ScenarioEditor::Display()
 {
-	if(g_network.IsActive())
-
+	if (!optionsscreen_allowGameChanges())
 		return AUI_ERRCODE_OK;
 
 	AUI_ERRCODE err = AUI_ERRCODE_OK;

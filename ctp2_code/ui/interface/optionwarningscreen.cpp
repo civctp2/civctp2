@@ -232,19 +232,17 @@ void optionwarningscreen_but2Press(aui_Control *control, uint32 action, uint32 d
 {
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
 
-	if(g_network.IsClient())
+	if (!optionwarningscreen_removeMyWindow(action)) return;
+
+	if (g_network.IsActive())
+	{
+		// Close the underlying Options window before opening the multiplayer save dialog.
+		optionsscreen_savegamePress(control, action, data, cookie);
 		return;
-
-	if(optionwarningscreen_removeMyWindow(action)) {
-
-
-
-
-		g_isScenario = FALSE;
-
-		loadsavescreen_displayMyWindow(LSS_SAVE_GAME);
 	}
 
+	g_isScenario = FALSE;
+	loadsavescreen_displayMyWindow(LSS_SAVE_GAME);
 }
 void optionwarningscreen_nevermindPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {

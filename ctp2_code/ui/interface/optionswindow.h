@@ -10,6 +10,7 @@ class c3_Static;
 class c3_Button;
 class ctp2_Button;
 
+bool optionsscreen_allowGameChanges();
 sint32 optionsscreen_displayMyWindow(sint32 from);
 sint32 optionsscreen_removeMyWindow(uint32 action);
 AUI_ERRCODE optionsscreen_Initialize( void );

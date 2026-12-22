@@ -921,12 +921,6 @@ void StatsMenuCallback(ctp2_Menu *menu, CTP2_MENU_ACTION action, sint32 itemInde
 	}
 }
 
-static bool IsNetworkGame()
-{
-	// The dropdown may be built before the network session becomes active.
-	return g_netfunc || g_network.IsNetworkLaunch() || g_network.IsActive();
-}
-
 void OptionsMenuCallback(ctp2_Menu *menu, CTP2_MENU_ACTION action, sint32 itemIndex, Cookie cookie)
 {
 	if (action!= (uint32)CTP2_MENU_ACTION_SELECT)
@@ -951,27 +945,23 @@ void OptionsMenuCallback(ctp2_Menu *menu, CTP2_MENU_ACTION action, sint32 itemIn
 
 			break;
 	case	CP_MENU_ITEM_5:
-			if (!g_network.IsClient())
-			{
-				uint32 type = (g_network.IsActive()) ? LSS_SAVE_MP : LSS_SAVE_GAME;
-				g_isScenario = FALSE;
-				loadsavescreen_displayMyWindow( type );
-			}
+			optionsscreen_savegamePress(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 			break;
 	case	CP_MENU_ITEM_6:
-			if (!IsNetworkGame())
+			if (optionsscreen_allowGameChanges())
 			{
 				optionwarningscreen_displayMyWindow(OWS_LOAD);
 			}
 			break;
 	case	CP_MENU_ITEM_7:
-			if(!g_network.IsActive())
+			if (optionsscreen_allowGameChanges())
 			{
 				optionwarningscreen_displayMyWindow(OWS_RESTART);
 			}
 			break;
 	case	CP_MENU_ITEM_8:
-			optionwarningscreen_displayMyWindow(OWS_QUITTOSHELL);
+			if (optionsscreen_allowGameChanges())
+				optionwarningscreen_displayMyWindow(OWS_QUITTOSHELL);
 			break;
 	case	CP_MENU_ITEM_9:
 			optionwarningscreen_displayMyWindow(OWS_QUIT);
@@ -1158,23 +1148,20 @@ void ControlPanelWindow::BuildMainMenu()
 // Keep the Options dropdown in sync with Esc, including after a key remap.
 static void AddGameOptions(ctp2_MenuBar *mb, ctp2_Menu *menu)
 {
-	const bool network = IsNetworkGame();
 	const bool sharedTurns = g_turn ? (g_turn->IsHotSeat() || g_turn->IsEmail())
 	                                : (g_startHotseatGame || g_startEmailGame);
-	const bool allowEditorAndRestart = !network && !sharedTurns;
+	const bool allowChanges = optionsscreen_allowGameChanges();
+	const bool allowEditorAndRestart = allowChanges && !sharedTurns;
 	if (allowEditorAndRestart)
 	{
 		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Cheat_Mode_Case"),
 			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_OPEN_SCENARIO_EDITOR)),(void *)CP_MENU_ITEM_4);
 	}
 
-	if (!network || (g_network.IsActive() ? g_network.IsHost() : g_network.IsLaunchHost()))
-	{
-		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_SaveGame"),
-			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_SAVE_GAME)),(void *)CP_MENU_ITEM_5);
-	}
+	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_SaveGame"),
+		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_SAVE_GAME)),(void *)CP_MENU_ITEM_5);
 
-	if (!network)
+	if (allowChanges)
 	{
 		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_LoadGame"),
 			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_LOAD_GAME)),(void *)CP_MENU_ITEM_6);
@@ -1183,6 +1170,11 @@ static void AddGameOptions(ctp2_MenuBar *mb, ctp2_Menu *menu)
 	{
 		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Restart"),
 			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_RESTART)),(void *)CP_MENU_ITEM_7);
+	}
+	if (allowChanges)
+	{
+		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_NewGame"),
+			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_NEW_GAME)),(void *)CP_MENU_ITEM_8);
 	}
 }
 
@@ -1313,8 +1305,6 @@ void ControlPanelWindow::RebuildMenus()
 	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Advanced"),
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_ADVANCED_OPTIONS)),(void *)CP_MENU_ITEM_3);
 	AddGameOptions(mb, menu);
-	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_NewGame"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_NEW_GAME)),(void *)CP_MENU_ITEM_8);
 	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Quit"),
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_QUIT)),(void *)CP_MENU_ITEM_9);
 }
@@ -1589,8 +1579,6 @@ void ControlPanelWindow::BuildOptionsMenu()
 	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Advanced"),
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_ADVANCED_OPTIONS)),(void *)CP_MENU_ITEM_3);
 	AddGameOptions(m_mainMenuBar, menu);
-	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_NewGame"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_NEW_GAME)),(void *)CP_MENU_ITEM_8);
 	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Quit"),
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_QUIT)),(void *)CP_MENU_ITEM_9);
 }

@@ -93,6 +93,13 @@ static sint32			s_return = 0;
 
 
 
+bool optionsscreen_allowGameChanges()
+{
+	// The panel can be built before the network session finishes starting.
+	return !(g_netfunc || g_network.IsActive() || g_network.IsNetworkLaunch())
+	    || !g_theProfileDB->GetHideButtonForNet();
+}
+
 sint32	optionsscreen_displayMyWindow( sint32 from )
 {
 	sint32 retval = (g_optionsWindow) ? 0 : optionsscreen_Initialize();
@@ -108,7 +115,6 @@ sint32	optionsscreen_displayMyWindow( sint32 from )
 
 
 	g_optionsWindow->SaveGameButton()->Enable(
-		!(g_netfunc && !g_network.IsHost()) &&
 		from &&
 		!g_isCheatModeOn );
 
@@ -125,33 +131,14 @@ sint32	optionsscreen_displayMyWindow( sint32 from )
 	else exportButton->Hide();
 	exportButton->Enable((hotseat || host) && !g_isCheatModeOn);
 
-	g_optionsWindow->LoadGameButton()->Enable(
-		!g_netfunc
-		&& from
-		);
+	const bool allowChanges = from && optionsscreen_allowGameChanges();
+	g_optionsWindow->LoadGameButton()->Enable(allowChanges);
 
-	if ( !g_network.IsActive() &&
-		from &&
-		!g_turn->IsHotSeat() && !g_turn->IsEmail())
-	{
-		if(!g_theProfileDB->IsScenario() && !g_isScenario) {
-			g_optionsWindow->RestartButton()->Enable( TRUE );
-		} else {
-			g_optionsWindow->RestartButton()->Enable(FALSE);
-		}
-
-		g_optionsWindow->MapEditorButton()->Enable( TRUE );
-	}
-	else
-	{
-		g_optionsWindow->RestartButton()->Enable( FALSE );
-
-		g_optionsWindow->MapEditorButton()->Enable( FALSE );
-	}
-
-	g_optionsWindow->NewGameButton()->Enable(
-		from
-		);
+	const bool standardGame = from && !g_turn->IsHotSeat() && !g_turn->IsEmail();
+	g_optionsWindow->RestartButton()->Enable(
+		standardGame && allowChanges && !g_theProfileDB->IsScenario() && !g_isScenario);
+	g_optionsWindow->MapEditorButton()->Enable(standardGame && allowChanges);
+	g_optionsWindow->NewGameButton()->Enable(allowChanges);
 
 	if ( !from )
 		g_optionsWindow->RemoveQuitToWindowsButton();
@@ -361,8 +348,7 @@ void optionsscreen_mapeditorPress(aui_Control *control, uint32 action, uint32 da
 {
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
 
-	if(g_network.IsActive())
-
+	if (!optionsscreen_allowGameChanges())
 		return;
 
 	if (!g_launchIntoCheatMode) {
