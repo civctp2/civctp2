@@ -7348,6 +7348,7 @@ void Player::GameOver(GAME_OVER reason, sint32 data)
 		case GAME_OVER_WON_SCIENCE:
 			if (!g_network.IsActive())
 			{
+				m_score->SetWonByWonder();
 				GenerateDescriptionString(true);
 				m_hasWonTheGame = TRUE;
 				for(i = 1; i < k_MAX_PLAYERS; i++)
