@@ -2045,9 +2045,13 @@ sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOn
 	{
 		Unit city = m_all_cities->Access(i);
 		sint32 publicWorks = 0;
-		if (i + 1 == cityCount)
+		// Rounding each city's share up can exhaust the bill before the last city.
+		// Never charge more than is left or credit the excess to another city.
+		if (i + 1 == cityCount || remainingCost == 0 ||
+		    (city.GetMilitaryContribution() && city.GetNetCityProduction() * militaryRate > remainingCost))
 		{
 			city.PayFederalProductionAbs(remainingCost, m_materialsTax, publicWorks, projectedOnly);
+			remainingCost = 0;
 		}
 		else
 		{
