@@ -7251,7 +7251,7 @@ sint32 CityData::HowMuchLonger() const
 sint32 CityData::HowMuchLonger(sint32 productionRemaining) const
 {
 	const sint32 militaryPaid = m_contribute_military
-		? static_cast<sint32>(ceil(GetNetCityProduction() * g_player[m_owner]->m_readiness->GetPecentLastTurn()))
+		? g_player[m_owner]->GetProjectedMilitaryPaid(m_home_city)
 		: 0;
 	// Public works take whole shields from the production left after upkeep.
 	const sint32 prod = GetNetCityProduction() - militaryPaid

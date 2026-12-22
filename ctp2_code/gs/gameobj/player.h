@@ -730,6 +730,7 @@ public:
 
 	void BeginTurnProduction();
 	sint32 GetProjectedCityPublicWorks(sint32 franchiseIncome = 0);
+	sint32 GetProjectedMilitaryPaid(const Unit &city);
 
 	void AddGold (const sint32 d);
 	void SubGold (const sint32 d);
@@ -1067,7 +1068,8 @@ public:
 	void   PreResourceCalculation(CityData* city = NULL);
 
 private:
-	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome);
+	sint32 SumCityProduction() const;
+	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome, const Unit *upkeepCity = NULL);
 
 	/// @ToDo: This is a copy from governor, merge both.
 	struct CityDist

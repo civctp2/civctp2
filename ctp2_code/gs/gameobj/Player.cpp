@@ -2011,20 +2011,40 @@ void Player::BeginTurnProduction()
 	m_productionFromFranchises = 0;
 }
 
-sint32 Player::GetProjectedCityPublicWorks(sint32 franchiseIncome)
+sint32 Player::SumCityProduction() const
 {
+	if (m_all_cities == NULL)
+		return 0;
 	sint32 totalProduction = 0;
 	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
 		totalProduction += m_all_cities->Access(i).GetNetCityProduction();
 
-	return ProcessFederalProduction(totalProduction, true, franchiseIncome);
+	return totalProduction;
 }
 
-sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome)
+sint32 Player::GetProjectedCityPublicWorks(sint32 franchiseIncome)
+{
+	return ProcessFederalProduction(SumCityProduction(), true, franchiseIncome);
+}
+
+sint32 Player::GetProjectedMilitaryPaid(const Unit &city)
+{
+	if (m_readiness->GetCost() <= 0.0)
+		return 0;
+
+	// City franchises have already paid into the pool. Installations
+	// contribute when BeginTurnProduction runs, before charging cities.
+	const sint32 income = GetProductionFromFranchises() + GetInstallationFranchiseProduction();
+	return ProcessFederalProduction(SumCityProduction(), true, income, &city);
+}
+
+// A build estimate needs the city's own share of the bill, including rounding.
+// Stop the projection at that city instead of summing public works for the empire.
+sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome, const Unit *upkeepCity)
 {
 	// Franchise surplus goes to public works; it must not also increase city production.
 	const sint32 militaryCost = totalProduction > 0
-		? std::max<sint32>(0, static_cast<sint32>(m_readiness->GetCost() + 0.0000001) - franchiseIncome)
+		? std::max<sint32>(0, GetFederalSupportCost() - franchiseIncome)
 		: 0;
 	double militaryRate = totalProduction > 0
 		? static_cast<double>(militaryCost) / totalProduction
@@ -2045,26 +2065,28 @@ sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOn
 	{
 		Unit city = m_all_cities->Access(i);
 		sint32 publicWorks = 0;
+		sint32 militaryPaid = remainingCost;
 		// Rounding each city's share up can exhaust the bill before the last city.
 		// Never charge more than is left or credit the excess to another city.
 		if (i + 1 == cityCount || remainingCost == 0 ||
 		    (city.GetMilitaryContribution() && city.GetNetCityProduction() * militaryRate > remainingCost))
 		{
-			city.PayFederalProductionAbs(remainingCost, m_materialsTax, publicWorks, projectedOnly);
+			city.PayFederalProductionAbs(militaryPaid, m_materialsTax, publicWorks, projectedOnly);
 			remainingCost = 0;
 		}
 		else
 		{
-			sint32 militaryPaid = 0;
 			city.PayFederalProduction(militaryRate, militaryPaid, m_materialsTax, publicWorks, projectedOnly);
 			remainingCost -= militaryPaid;
 		}
+		if (projectedOnly && upkeepCity && city == *upkeepCity)
+			return militaryPaid;
 		if (projectedOnly)
 			projectedPublicWorks += publicWorks;
 		else
 			m_materialPool->AddMaterials(publicWorks);
 	}
-	return projectedPublicWorks;
+	return upkeepCity ? 0 : projectedPublicWorks;
 }
 
 void Player::BeginTurnImprovements()  //this might only be for tileimps under construction
@@ -5887,13 +5909,7 @@ sint32 Player::GetFederalSupportCost() const
 // Same rule as ProcessFederalProduction: no city production -> no military charge.
 sint32 Player::GetFederalSupportPaid(sint32 franchiseIncome)
 {
-	sint32 totalProduction = 0;
-	if (m_all_cities != NULL)
-	{
-		for (sint32 i = 0; i < m_all_cities->Num(); ++i)
-			totalProduction += m_all_cities->Access(i).GetNetCityProduction();
-	}
-	if (totalProduction <= 0)
+	if (SumCityProduction() <= 0)
 		return 0;
 	sint32 const cost = GetFederalSupportCost();
 	return (cost > franchiseIncome) ? cost - franchiseIncome : 0;
