@@ -7240,63 +7240,27 @@ sint32 CityData::HowMuchLonger() const
 	if(m_build_queue.GetLen() < 1)
 		return 0x7fffffff;
 
-	sint32 prod_remaining = m_build_queue.GetProductionRemaining(m_shieldstore);
-
-	sint32 prod = GetNetCityProduction();
-
-	if(m_contribute_military)
-	{
-		sint32 mil = (sint32)ceil((double)prod * g_player[m_owner]->m_readiness->GetPecentLastTurn());
-		prod -= mil;
-	}
-
-	if(m_contribute_materials)
-	{
-		sint32 mat = (sint32)ceil((double)prod * g_player[m_owner]->m_materialsTax);
-		prod -= mat;
-	}
-
-	if (prod <= 0)
-		return 0x7fffffff;
-
-	sint32 turns_remaining = (sint32)ceil((double)prod_remaining / prod);
-
-	if ( turns_remaining < 1 )
-	{
+	const sint32 turns = HowMuchLonger(m_build_queue.GetProductionRemaining(m_shieldstore));
+	if (turns != 0x7fffffff && m_buyFront && m_paidForBuyFront)
 		return 1;
-	}
 
-	if(m_buyFront && m_paidForBuyFront)
-	{
-		return 1;
-	}
-
-	return turns_remaining;
+	return turns;
 }
 
 // Used? - Yes.
 sint32 CityData::HowMuchLonger(sint32 productionRemaining) const
 {
-	sint32 prod_remaining = productionRemaining;
-
-	sint32 prod = GetNetCityProduction();
-
-	if(m_contribute_military)
-	{
-		sint32 mil = (sint32)ceil((double)prod * g_player[m_owner]->m_readiness->GetPecentLastTurn());
-		prod -= mil;
-	}
-
-	if(m_contribute_materials)
-	{
-		sint32 mat = (sint32)ceil((double)prod * g_player[m_owner]->m_materialsTax);
-		prod -= mat;
-	}
+	const sint32 militaryPaid = m_contribute_military
+		? static_cast<sint32>(ceil(GetNetCityProduction() * g_player[m_owner]->m_readiness->GetPecentLastTurn()))
+		: 0;
+	// Public works take whole shields from the production left after upkeep.
+	const sint32 prod = GetNetCityProduction() - militaryPaid
+		- ComputeMaterialsPaid(g_player[m_owner]->m_materialsTax, militaryPaid);
 
 	if (prod <= 0)
 		return 0x7fffffff;
 
-	sint32 turns_remaining = (sint32)ceil((double)prod_remaining / prod);
+	sint32 turns_remaining = (sint32)ceil((double)productionRemaining / prod);
 
 	if ( turns_remaining < 1 )
 	{
