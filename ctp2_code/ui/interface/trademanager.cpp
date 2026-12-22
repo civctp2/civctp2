@@ -900,7 +900,7 @@ void TradeManager::UpdateSummaryList(ctp2_ListBox *summaryList, bool source)
 			}
 		
 			item->SetUserData(route.m_id);
-			item->SetCompareCallback(CompareSummaryItems);
+			item->SetCompareCallback(source ? CompareSummaryItems<true> : CompareSummaryItems<false>);
 		
 			summaryList->AddItem(item);
 		}
@@ -1065,6 +1065,7 @@ sint32 TradeManager::CompareCreateItems(ctp2_ListItem *item1, ctp2_ListItem *ite
 	}
 }
 
+template <bool isExport>
 sint32 TradeManager::CompareSummaryItems(ctp2_ListItem *item1, ctp2_ListItem *item2, sint32 column)
 {
 	TradeRoute route1 = TradeRoute(item1->GetUserDataUint32());
@@ -1124,7 +1125,26 @@ sint32 TradeManager::CompareSummaryItems(ctp2_ListItem *item1, ctp2_ListItem *it
 		case k_PRICE_COL_SUM_INDEX:
 			return route1->GetValue() - route2->GetValue();
 		case k_CARAVANS_COL_SUM_INDEX:
-			return route1.GetCost() - route2.GetCost();
+			// Import shows food, production and gold in the export caravan column.
+			if (isExport)
+				return route1.GetCost() - route2.GetCost();
+
+			if (rtype1 != rtype2)
+				return rtype1 < rtype2 ? -1 : 1;
+			if (rtype1 != ROUTE_TYPE_RESOURCE)
+				return 0;
+
+			{
+				const ResourceRecord *good1 = g_theResourceDB->Get(resource1);
+				const ResourceRecord *good2 = g_theResourceDB->Get(resource2);
+				if (good1->GetFood() != good2->GetFood())
+					return good1->GetFood() < good2->GetFood() ? -1 : 1;
+				if (good1->GetProduction() != good2->GetProduction())
+					return good1->GetProduction() < good2->GetProduction() ? -1 : 1;
+				if (good1->GetGold() != good2->GetGold())
+					return good1->GetGold() < good2->GetGold() ? -1 : 1;
+				return 0;
+			}
 		case k_NATION_COL_SUM_INDEX:
 			Assert(route1.GetDestination().IsValid());
 			Assert(route2.GetDestination().IsValid());

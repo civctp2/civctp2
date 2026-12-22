@@ -90,6 +90,7 @@ class TradeManager
 	static void CityFilterButton(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 
 	static sint32 CompareCreateItems(ctp2_ListItem *item1, ctp2_ListItem *item2, sint32 column);
+	template <bool isExport>
 	static sint32 CompareSummaryItems(ctp2_ListItem *item1, ctp2_ListItem *item2, sint32 column);
 	static AUI_ERRCODE DrawNationColumn(ctp2_Static *control,
 													  aui_Surface *surface,
