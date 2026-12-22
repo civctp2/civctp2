@@ -188,6 +188,23 @@ GaiaController::~GaiaController()
 	// Nothing allocated directly.
 }
 
+void GaiaController::RecountMainframes()
+{
+	Player *owner = g_player[m_playerId];
+	if (!owner || sm_mainframeEndgameIndex < 0)
+		return;
+
+	m_numMainframes = 0;
+	for (sint32 i = 0; i < owner->m_all_cities->Num(); ++i)
+	{
+		if (owner->m_all_cities->Access(i).HaveImprovement(sm_mainframeBuildingIndex))
+			++m_numMainframes;
+	}
+
+	if (m_completedTurn >= 0 && !HasMinCoresBuilt())
+		m_completedTurn = -1;
+}
+
 void GaiaController::RecomputeCoverage()
 {
 	Player *player_ptr = g_player[m_playerId];
@@ -351,32 +368,6 @@ STDEHANDLER(GaiaController_ImprovementComplete)
 	return GEV_HD_Continue;
 }
 
-STDEHANDLER(GaiaController_SellBuilding)
-{
-	sint32 type;
-	Unit city;
-
-	if(!args->GetCity(0, city))
-		return GEV_HD_Continue;
-
-	if(!args->GetInt(0, type))
-		return GEV_HD_Continue;
-
-	Player *owner_player = g_player[city.GetOwner()];
-	if (owner_player == NULL ||
-		owner_player->GetGaiaController() == NULL)
-		return GEV_HD_Continue;
-
-	if (GaiaController::sm_endgameBuildings & ((uint64)0x1 << (uint64)type))
-		{
-
-			owner_player->GetGaiaController()->
-				HandleBuildingChange(type, city, -1);
-		}
-	return GEV_HD_Continue;
-}
-
-
 STDEHANDLER(GaiaController_CreateBuilding)
 {
 	sint32 type;
@@ -538,10 +529,6 @@ void GaiaController::InitializeEvents()
 	g_gevManager->AddCallback(GEV_ImprovementComplete,
 							  GEV_PRI_Post,
 							  &s_GaiaController_ImprovementComplete);
-
-	g_gevManager->AddCallback(GEV_SellBuilding,
-							  GEV_PRI_Pre,
-							  &s_GaiaController_SellBuilding);
 
 	g_gevManager->AddCallback(GEV_CreateBuilding,
 							  GEV_PRI_Post,

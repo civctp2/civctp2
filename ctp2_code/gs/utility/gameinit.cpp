@@ -2616,6 +2616,9 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 
 				// The world and installation lists are available only after deserialization.
 				GaiaController *gaia = g_player[i]->GetGaiaController();
+				// Old saves may still count cores sold automatically to pay upkeep.
+				if (gaia)
+					gaia->RecountMainframes();
 				if (gaia && gaia->NumTowersBuilt() > 0)
 					gaia->RecomputeCoverage();
 

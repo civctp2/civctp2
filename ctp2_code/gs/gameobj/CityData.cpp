@@ -7304,7 +7304,16 @@ void CityData::SellBuilding(sint32 which, bool byChoice)
 			g_player[m_owner]->m_gold->AddGold(gold);
 		else
 			m_net_gold += gold;
-		m_built_improvements &= ~((uint64)1 << uint64(which));
+		const uint64 building = uint64(1) << which;
+		m_built_improvements &= ~building;
+
+		// Upkeep and obsolescence can sell buildings without a SellBuilding event.
+		if (GaiaController::sm_endgameBuildings & building)
+		{
+			GaiaController *gaia = g_player[m_owner]->GetGaiaController();
+			if (gaia)
+				gaia->HandleBuildingChange(which, m_home_city, -1);
+		}
 
 //		g_player[m_owner]->RegisterLostBuilding(m_home_city, which); Maybe worth of reimplementation
 		m_build_queue.RemoveIllegalItems(true);
