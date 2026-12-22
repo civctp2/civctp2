@@ -309,6 +309,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Clicca qui per mostrare o nascondere 
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Mostra/nasconde le relazioni"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Clicca qui per ripristinare la centratura della mappa."
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Ripristina la centratura della mappa"
+STATUSBAR_MINIMAP_ZOOM_OUT			"Clicca qui per rimpicciolire la mappa."
+STATUSBAR_MINIMAP_ZOOM_IN			"Clicca qui per ingrandire la mappa."
 
 # Empire Manager Screen
 #

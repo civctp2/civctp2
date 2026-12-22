@@ -329,8 +329,6 @@ str_code_CantInitiateDiplomacyNow "Sólo puedes enviar una nueva proposición cuan
 
 # Status text for minimize button on radar map
 STATUSBAR_MINIMAP_MINIMIZE "Haz clic aquí para minimizar la pantalla"
-STATUSBAR_MINIMAP_ZOOM_OUT "Zoom the map out"
-STATUSBAR_MINIMAP_ZOOM_IN "Zoom the map in"
 str_player_choice "Elegir jugador"
 
 # Entry on right click menu for the cargo view

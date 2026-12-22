@@ -309,6 +309,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Klikni pro zobrazení nebo skrytí vzta
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Zobrazit/skrýt vztahy"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Klikni pro obnovení výchozího vycentrování radarové mapy."
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Obnovit vycentrování radarové mapy"
+STATUSBAR_MINIMAP_ZOOM_OUT			"Klikni pro oddálení radarové mapy."
+STATUSBAR_MINIMAP_ZOOM_IN			"Klikni pro pøiblížení radarové mapy."
 
 # Empire Manager Screen
 #

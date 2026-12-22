@@ -309,6 +309,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Pulsa para Most./Ocul. relaciones."
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Most./Ocul. relaciones"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Pulsa para restablecer el centrado del mapa."
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Restablecer centrado del mapa"
+STATUSBAR_MINIMAP_ZOOM_OUT			"Pulsa para alejar el mapa."
+STATUSBAR_MINIMAP_ZOOM_IN			"Pulsa para acercar el mapa."
 
 # Empire Manager Screen
 #

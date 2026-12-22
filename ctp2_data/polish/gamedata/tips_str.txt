@@ -309,6 +309,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Kliknij tu aby pokazaæ lub ukryæ stos
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Poka¿/Ukryj Stosunki"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Kliknij tu aby zresetowaæ wyœrodkowanie mapy."
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Zresetuj wyœrodkowanie mapy"
+STATUSBAR_MINIMAP_ZOOM_OUT			"Kliknij tu aby oddaliæ mapê."
+STATUSBAR_MINIMAP_ZOOM_IN			"Kliknij tu aby przybli¿yæ mapê."
 
 # Empire Manager Screen
 #

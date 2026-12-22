@@ -329,8 +329,6 @@ str_code_CantInitiateDiplomacyNow "²»ÊÇ×Ô¼ºµÄ»ØºÏ»òÄú»¹ÔÚµÈ´ıÏÈÇ°ÌáÒéµÄ»ØÒôÊ±£¬²
 
 # Status text for minimize button on radar map
 STATUSBAR_MINIMAP_MINIMIZE "µãÑ¡´Ë´¦½«´Ë´°¿ÚËõµ½×îĞ¡/·Åµ½×î´ó"
-STATUSBAR_MINIMAP_ZOOM_OUT "Zoom the map out"
-STATUSBAR_MINIMAP_ZOOM_IN "Zoom the map in"
 str_player_choice "Ñ¡ÔñÍæ¼Ò"
 
 # Entry on right click menu for the cargo view

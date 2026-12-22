@@ -309,6 +309,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Blendet die Beziehungen zwischen den 
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Beziehungen ein/aus"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Setzt die Kartenzentrierung zurück."
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Kartenzentrierung zurücksetzen"
+STATUSBAR_MINIMAP_ZOOM_OUT			"Verkleinert die Kartenansicht."
+STATUSBAR_MINIMAP_ZOOM_IN			"Vergrößert die Kartenansicht."
 
 # Empire Manager Screen
 #
