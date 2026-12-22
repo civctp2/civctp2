@@ -178,9 +178,9 @@ void TradeManager::TabCallback(aui_Control *control, uint32 action, uint32 data,
 {
 	if(action != ctp2_Tab::ACTION_ACTIVATED) return;
 	
-	if(cookie.m_sin32Type > 0)  // avoid updating market tab, which can take very long and only needs to be updated in case of cancelling a route
+	if(cookie.m_sin32Type > 0 || s_tradeManager->m_marketNeedsRefresh)
 	{
-		s_tradeManager->Update();
+		s_tradeManager->UpdateCurrentTab();
 	}
 }
 
@@ -316,6 +316,12 @@ void TradeManager::Notify()
 
 void TradeManager::Update()
 {
+	m_marketNeedsRefresh = true;
+	UpdateCurrentTab();
+}
+
+void TradeManager::UpdateCurrentTab()
+{
 	if(s_tradeManager->m_window->IsHidden()) // only update if window is visible to avoid spending time on UpdateCreateList e.g. in case AI declares war and all trade routes get deleted which in turn leads to freeing of caravans which is bound to TradeManager::Update() due to the infos in the advice window
 	    return;
 	
@@ -325,7 +331,10 @@ void TradeManager::Update()
 	ctp2_TabGroup *group = (ctp2_TabGroup *)aui_Ldl::GetObject(s_tradeManagerBlock, "TradeTabs");
 	
 	if(market && group->GetCurrentTab() == market)
-	    UpdateCreateList(g_selected_item->GetVisiblePlayer());
+	{
+		UpdateCreateList(g_selected_item->GetVisiblePlayer());
+		m_marketNeedsRefresh = false;
+	}
 	if(summary && group->GetCurrentTab() == summary)
 	    UpdateSummaryList(m_summaryList, true);
 	if(import && group->GetCurrentTab() == import)

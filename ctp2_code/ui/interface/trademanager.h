@@ -58,6 +58,9 @@ class TradeManager
 	sint32 m_numCities;
 
 	C3Slider *m_citiesSlider;
+	bool m_marketNeedsRefresh = true;
+
+	void UpdateCurrentTab();
 
   public:
 	TradeManager(AUI_ERRCODE *err);
