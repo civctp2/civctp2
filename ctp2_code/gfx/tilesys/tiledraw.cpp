@@ -78,6 +78,7 @@
 #include <algorithm>
 #include "aui_bitmapfont.h"
 #include "aui_Factory.h"
+#include "c3ui.h"
 #include "ConstRecord.h"			// g_theConstDB
 #include "pixelutils.h"
 #include "primitives.h"
@@ -121,6 +122,7 @@
 #include "wonderutil.h"
 
 extern Background	*g_background;
+extern C3UI         *g_c3ui;
 extern ScreenManager *g_screenManager;
 
 extern sint32		g_fog_toggle;
