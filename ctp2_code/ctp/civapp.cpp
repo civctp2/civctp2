@@ -138,6 +138,7 @@
 #include "civarchive.h"
 #include "CivilisationRecord.h"
 #include "CivPaths.h"
+#include "aui_ldl.h"
 #include "civscenarios.h"
 #include "ConceptRecord.h"
 #include "ConstRecord.h"                    // g_theConstDB
@@ -1615,6 +1616,12 @@ sint32 CivApp::InitializeGameUI(void)
 
 	g_theProgressWindow->StartCountingTo( 50 );
 
+	{
+		MBCHAR ldlfile[_MAX_PATH];
+		if (g_civPaths->FindFile(C3DIR_LAYOUT, "ctp2.ldl", ldlfile))
+			aui_Ldl::Reload(ldlfile);
+	}
+
 	AncientWindows_PreInitialize();
 
 	g_theProgressWindow->StartCountingTo( 60 );
@@ -2074,6 +2081,12 @@ sint32 InitializeSpriteEditorUI(void)
 	errcode = c3windows_MakeDebugWindow(TRUE);
 
 	g_theProgressWindow->StartCountingTo( 60 );
+
+	{
+		MBCHAR ldlfile[_MAX_PATH];
+		if (g_civPaths->FindFile(C3DIR_LAYOUT, "ctp2.ldl", ldlfile))
+			aui_Ldl::Reload(ldlfile);
+	}
 
 	AncientWindows_PreInitialize();
 
