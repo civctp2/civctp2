@@ -200,6 +200,13 @@ sint32 helptile_Initialize()
 	g_helpTileWindow->AddClose(bExitPress);
 	g_helpTileWindow->AddTitle();
 
+	// Let the window be dragged by its title strip. The title controls are
+	// decoration only, so they must not swallow the grab (same trick as
+	// ctp2_Window, which disables its title bar for dragging).
+	g_helpTileWindow->SetDraggable(TRUE);
+	if (g_helpTileWindow->Title())     g_helpTileWindow->Title()->IgnoreEvents(TRUE);
+	if (g_helpTileWindow->TitleText()) g_helpTileWindow->TitleText()->IgnoreEvents(TRUE);
+
 	if (newC3Static(windowBlock, "RoutN", &s_tileRout)      != AUI_ERRCODE_OK) return -1;
 	if (newC3Static(windowBlock, "FoodN", &s_tileFood)      != AUI_ERRCODE_OK) return -1;
 	if (newC3Static(windowBlock, "ProdN", &s_tileProd)      != AUI_ERRCODE_OK) return -1;
