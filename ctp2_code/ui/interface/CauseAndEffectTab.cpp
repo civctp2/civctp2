@@ -1671,8 +1671,8 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		const double beforeWonders = knowledge + ss;
 		const double withWonders = beforeWonders + featPercent / 100.0
 			+ 0.01 * wonderutil_GetIncreaseKnowledgePercentage(player->GetBuiltWonders());
-		const sint32 featWonderScie = static_cast<sint32>(scienceFromCommerce * withWonders)
-			- static_cast<sint32>(scienceFromCommerce * beforeWonders);
+		const sint32 featWonderScie = static_cast<sint32>(scienceBase * withWonders)
+			- static_cast<sint32>(scienceBase * beforeWonders);
 
 		// Credit each modifier with the change in whole coins.
 		featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_COMMERCE, player->GetOwner());
