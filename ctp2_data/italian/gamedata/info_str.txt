@@ -52,7 +52,7 @@ IA_BREAK_TREATY				"Se violassimo il nostro trattato con {player[1].civ_name_plu
 IA_BREAK_CEASE_FIRE			"{player[0].sir_cap}, sei certo di voler rompere il nostro trattato di pace con {player[1].civ_name_plural#ARTICLE}?"
 IA_BREAK_NO_PIRACY			"{player[0].sir_cap}, sei sicuro di volerci far commettere atti di pirateria su questa rotta commerciale? Avevamo promesso di rispettare le rotte commerciali di questa nazione."
 IA_AUTO_UNLOAD				"Vuoi che i nostri soldati sbarchino qui, {player[0].sir}?"
-IA_ENTERING_LANDS			"{player[0].sir_cap}, sei sicuro di voler inviare le nostre forze nelle terre {player[1].civ_name_plural#PREPOSITION}?"
+IA_ENTERING_LANDS			"{player[0].sir_cap}, abbiamo un accordo di non ingresso nelle terre {player[1].civ_name_plural#PREPOSITION}. Se procediamo, violeremo l'accordo e la violazione sarà registrata nella nostra diplomazia. Vuoi comunque procedere?"
 IA_OUT_OF_FUEL				"Se seguiranno i tuoi ordini, i nostri aerei esauriranno il carburante e precipiteranno. Sei sicuro di volerli distruggere, {player[0].sir}?"
 IA_BREAK_ECOPACT			"{player[0].sir_cap}, le nostre città stanno generando troppo inquinamento. Presto, violeremo i termini del nostro patto anti-inquinamento con {player[1].civ_name_plural#ARTICLE}."
 IA_BREAK_LEAVE_OUR_LANDS		"{player[0].sir_cap}, ci eravamo impegnati a rispettare i confini {player[1].country_name#ARICLED_PREPOSITION}. Vuoi rischiare di irritarli muovendo delle unità sul loro terriorio?"

@@ -52,7 +52,7 @@ IA_BREAK_TREATY     			"ÈôÎÒ¹úÎ¥±³ÁËÓë{player[1].civ_name_plural}µÄÌõÔ¼£¬²»½ö»á¼
 IA_BREAK_CEASE_FIRE 			"{player[0].sir_cap}£¬ÄúÈ·¶¨ÒªËº»ÙÓë{player[1].civ_name_plural}µÄºÍÆ½Ğ­Òé£¿"
 IA_BREAK_NO_PIRACY  			"{player[0].sir_cap}£¬Äú¾öÒéÒªÇÀ½ÙÕâÌõÃ³Ò×Â·ÏßÂğ£¿ÊôÏÂÈÏÎª²»Í×¡£"
 IA_AUTO_UNLOAD 				"ÄúÈ·¶¨Òª°Ñ¾ü¶ÓµÇÂ½ÓÚ´Ë£¿{player[0].sir}¡£"
-IA_ENTERING_LANDS   			"{player[0].sir_cap}£¬ÄúÈ·¶¨Òª¾ü¶Ó½øÈë{player[1].civ_name_plural}¹úÍÁ£¿¡£"
+IA_ENTERING_LANDS   			"{player[0].sir_cap}£¬ÎÒÃÇÓë{player[1].civ_name_plural}Ç©ÓĞ½ûÖ¹½øÈëĞ­Òé¡£ÈôÎÒÃÇ¼ÌĞø£¬½«Î¥·´¸ÃĞ­Òé£¬ÇÒ´ËÎ¥Ô¼ĞĞÎª½«¼ÇÂ¼ÔÚÎÒÃÇµÄÍâ½»ÉÏ¡£Äú»¹Ïë½øÈëÂğ£¿"
 IA_OUT_OF_FUEL 				"ÕâÃ´×ö½«»áÊ¹µÃ·É»úÒòÎªÓÍÁÏºÄ¾¡¶ø×¹»Ù£¬Äú²»ÔÚºõ×¹»úÂğ£¿{player[0].sir}¡£"
 IA_BREAK_ECOPACT    			"{player[0].sir_cap}£¬ÎÒ¹ú¸÷³ÇÊĞËùÔì³ÉµÄÎÛÈ¾Ïàµ±ÑÏÖØ£¬¸ù¾İÎÒÃÇÓë{player[1].civ_name_plural}Ç©¶©µÄ»·±£Ğ­ÒéÀ´¿´£¬Ä¿Ç°ËÈÓĞÎ¥Ô¼Ö®Óİ¡£"
 IA_BREAK_LEAVE_OUR_LANDS  		"{player[0].sir_cap}£¬ÊôÏÂÈÏÎªÎÒÃÇÓ¦¸Ã×ğÖØ{player[1].civ_name_singular}¹ú½ç£¬ÄúÈÔÖ´ÒâÒª²»¼Æ´ú¼ÛµØÃüÁî²¿¶Ó´©Ô½¹ú½çÂğ£¿"

@@ -52,7 +52,7 @@ IA_BREAK_TREATY				"Jesli zlamiemy traktat ktory podpisalismy z nacja {player[1]
 IA_BREAK_CEASE_FIRE			"{player[0].sir_cap}, czy jestes pewien ,ze chcesz zerwac traktat pokojowy jaki podpisalismy z nacja {player[1].civ_name_plural}?"
 IA_BREAK_NO_PIRACY			"{player[0].sir_cap}, czy nasi ludzie ma pewno maja rozpoczac grabienie tego szlaku handlowego?  Zgodzilismy sie przeciesz respektowac ich szlaki."
 IA_AUTO_UNLOAD				"Czy chcesz przeprowadzic w tym miejscu desant naszych zolnierzy, {player[0].sir}?"
-IA_ENTERING_LANDS			"{player[0].sir_cap}, czy jestes pewien, ze nasze wojska maja przekroczyc granice panstwa {player[1].civ_name_plural}?"
+IA_ENTERING_LANDS			"{player[0].sir_cap}, mamy umowe o zakazie wstepu na terytorium panstwa {player[1].civ_name_plural}. Jesli bedziemy kontynuowac, zlamiemy ja, a to naruszenie zostanie zapisane w naszej dyplomacji. Czy nadal chcesz wejsc?"
 IA_OUT_OF_FUEL				"Jesli rozkazesz Swoim samolotom dalej leciec, skonczy sie im paliwo i rozbija sie. Czy jestes pewien, ze chcesz je zniszczyc, {player[0].sir}?"
 IA_BREAK_ECOPACT			"{player[0].sir_cap}, Nasze miasta produkuja zbyt duzo zanieczyszczen. Moze sie to przyczynic do naruszenia paktu ekologicznego jaki podpisalimy z nacja {player[1].civ_name_plural}."
 IA_BREAK_LEAVE_OUR_LANDS		"{player[0].sir_cap}, zgodzilismy sie szanowac granice {player[1].civ_name_plural}.  Czy chcesz pogorszycz stosunki dyplomatycze z tym panstwem, wprowadzajac Swoje jednostki na ich terytorium?"
