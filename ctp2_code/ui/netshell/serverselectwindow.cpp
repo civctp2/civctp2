@@ -438,6 +438,20 @@ void ServerSelectWindow::CopyAddress( int which )
 
 #ifdef __AUI_USE_SDL__
 	SDL_SetClipboardText( m_copyText[ which ] );
+#elif defined(WIN32)
+	if ( OpenClipboard( NULL ) )
+	{
+		EmptyClipboard();
+		size_t len = strlen( m_copyText[ which ] ) + 1;
+		HGLOBAL mem = GlobalAlloc( GMEM_MOVEABLE, len );
+		if ( mem )
+		{
+			memcpy( GlobalLock( mem ), m_copyText[ which ], len );
+			GlobalUnlock( mem );
+			SetClipboardData( CF_TEXT, mem );
+		}
+		CloseClipboard();
+	}
 #endif
 
 	ctp2_Button *b = (ctp2_Button *)m_controls[ which == 0 ? CONTROL_COPYBUTTON : CONTROL_COPY6BUTTON ];
