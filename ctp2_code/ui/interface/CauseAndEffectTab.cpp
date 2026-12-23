@@ -92,6 +92,8 @@ m_happinessBar(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
 
 m_government(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
 	"CurrentGovernment"))),
+m_resourcePoolValue(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
+	"ResourcePoolValue"))),
 m_foodRationsSpinner(static_cast<C3Slider*>(aui_Ldl::GetObject(ldlBlock,
 	"Food.Modify.Primary.Slider"))),
 //m_foodRequired(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
@@ -450,6 +452,11 @@ void CauseAndEffectTab::UpdateGeneral()
 	    g_theGovernmentDB->Get(player->GetGovernmentType());
 
 	m_government->SetText(government->GetNameText());
+
+	if(m_resourcePoolValue) {
+		sprintf(stringBuffer, "%d", player->GetResourceState().mana);
+		m_resourcePoolValue->SetText(stringBuffer);
+	}
 }
 
 void CauseAndEffectTab::UpdateFoodSpinners()

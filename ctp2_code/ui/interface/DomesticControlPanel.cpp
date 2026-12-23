@@ -182,6 +182,9 @@ m_scienceValue(static_cast<ctp2_Static*>(
 m_pollutionValue(static_cast<ctp2_Static*>(
                  aui_Ldl::GetObject(ldlBlock,
                  "DomesticTab.TabPanel.PollutionValue"))),
+m_resourcePoolValue(static_cast<ctp2_Static*>(
+                    aui_Ldl::GetObject(ldlBlock,
+                    "DomesticTab.TabPanel.ResourcePoolValue"))),
 m_menuGoldValue(static_cast<ctp2_Static*>(
                 aui_Ldl::GetObject("MainMenu.GoldStatic"))),
 m_menuPublicWorksValue(static_cast<ctp2_Static*>(
@@ -189,7 +192,9 @@ m_menuPublicWorksValue(static_cast<ctp2_Static*>(
 m_menuHappinessValue(static_cast<ctp2_Static*>(
                      aui_Ldl::GetObject("MainMenu.HappinessBar"))),
 m_menuPollutionValue(static_cast<ctp2_Static*>(
-                     aui_Ldl::GetObject("MainMenu.PollutionBar")))
+                     aui_Ldl::GetObject("MainMenu.PollutionBar"))),
+m_menuResourcePoolValue(static_cast<ctp2_Static*>(
+                        aui_Ldl::GetObject("MainMenu.ResourcePoolStatic")))
 {
 
 	Assert(m_scienceLabel);
@@ -231,6 +236,7 @@ m_menuPollutionValue(static_cast<ctp2_Static*>(
 	m_currentGovernment = -1;
 	m_currentScience = -1;
 	m_currentPollution = -1;
+	m_currentResourcePool = -1;
 }
 
 //----------------------------------------------------------------------------
@@ -261,6 +267,10 @@ void DomesticControlPanel::Blank()
 
 	m_menuPublicWorksValue->SetText("");
 	m_currentPW		= -1;
+
+	if(m_menuResourcePoolValue)
+		m_menuResourcePoolValue->SetText("");
+	m_currentResourcePool = -1;
 }
 
 void DomesticControlPanel::Update()
@@ -424,12 +434,14 @@ void DomesticControlPanel::UpdateGoldPW()
 
 	sint32 gold = g_player[g_selected_item->GetVisiblePlayer()]->GetGold();
 	sint32 pw = g_player[g_selected_item->GetVisiblePlayer()]->GetMaterialsStored();
+	sint32 resourcePool = g_player[g_selected_item->GetVisiblePlayer()]->GetResourceState().mana;
 
-	if(gold == m_currentGold && pw == m_currentPW)
+	if(gold == m_currentGold && pw == m_currentPW && resourcePool == m_currentResourcePool)
 		return;
 
 	m_currentGold = gold;
 	m_currentPW = pw;
+	m_currentResourcePool = resourcePool;
 
 
 	MBCHAR goldStr[50];
@@ -441,6 +453,16 @@ void DomesticControlPanel::UpdateGoldPW()
 	sprintf(pwStr, "%d", pw);
 	m_publicWorksValue->SetText(pwStr);
 	m_menuPublicWorksValue->SetText(pwStr);
+
+	if(m_resourcePoolValue || m_menuResourcePoolValue)
+	{
+		MBCHAR poolStr[50];
+		sprintf(poolStr, "%d", resourcePool);
+		if(m_resourcePoolValue)
+			m_resourcePoolValue->SetText(poolStr);
+		if(m_menuResourcePoolValue)
+			m_menuResourcePoolValue->SetText(poolStr);
+	}
 
 	m_menuHappinessValue->ShouldDraw(TRUE);
 	m_menuPollutionValue->ShouldDraw(TRUE);

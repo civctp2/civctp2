@@ -88,11 +88,13 @@ private:
 	ctp2_Static *m_governmentValue;
 	ctp2_Static *m_scienceValue;
 	ctp2_Static *m_pollutionValue;
+	ctp2_Static *m_resourcePoolValue;
 
 	ctp2_Static *m_menuGoldValue;
 	ctp2_Static *m_menuPublicWorksValue;
 	ctp2_Static *m_menuHappinessValue;
 	ctp2_Static *m_menuPollutionValue;
+	ctp2_Static *m_menuResourcePoolValue;
 
 	sint32 m_currentResearch;
 	sint32 m_currentTurns;
@@ -103,6 +105,7 @@ private:
 	sint32 m_currentGovernment;
 	sint32 m_currentScience;
 	sint32 m_currentPollution;
+	sint32 m_currentResourcePool;
 
 	MBCHAR m_ldlBlock[100];
 };

@@ -109,6 +109,7 @@ private:
 	ctp2_Static		*m_happinessValue;
 	ctp2_Static		*m_happinessBar;
 	ctp2_Static		*m_government;
+	ctp2_Static		*m_resourcePoolValue;
 
 	C3Slider		*m_foodRationsSpinner;
 	//ctp2_Static		*m_foodRequired;
