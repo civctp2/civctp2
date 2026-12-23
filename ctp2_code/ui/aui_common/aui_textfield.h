@@ -168,6 +168,7 @@ public:
 	virtual void	PostChildrenCallback(aui_MouseEvent * mouseData);
 
 #if defined(__AUI_USE_SDL__)
+	void SetFieldCodePage(uint32 codePage);
 	void SelectWordStart();
 	void SelectWordEnd();
 

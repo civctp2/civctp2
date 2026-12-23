@@ -27,6 +27,10 @@
 #   code is found the first entry that is marked as default is used.
 # - Description is a string that describes the state of the language, whether
 #   it is complete, a fan translation or why it is disabled.
+# - Encoding selects the single-byte mapping for translated text. Omit it
+#   to keep the original byte values. Supported names are windows-1250
+#   (Central European), windows-1251 (Cyrillic), windows-1252 (Western
+#   European) and windows-1253 (Greek). It does not change chat or input.
 # - Hidden allows you to hide a language from the ingame language chooser,
 #   however its folder can still be selected from UserProfile.txt,
 #   that is also true for Disabled labguages.
@@ -56,6 +60,7 @@ LANGUAGE_CZECH {
 	IsoCode "cs"
 	Description INFO_CZECH
 	Directory "czech"
+	Encoding "windows-1250"
 }
 
 ## 2 ##########################################################
@@ -64,6 +69,7 @@ LANGUAGE_ENGLISH {
 	IsoCode "en"
 	Description INFO_ENGLISH
 	Directory "english"
+	Encoding "windows-1252"
 	Default
 }
 
@@ -73,6 +79,7 @@ LANGUAGE_FRENCH {
 	IsoCode "fr"
 	Description INFO_FRENCH
 	Directory "french"
+	Encoding "windows-1252"
 }
 
 ## 4 ##########################################################
@@ -81,6 +88,7 @@ LANGUAGE_GERMAN {
 	IsoCode "de"
 	Description INFO_GERMAN
 	Directory "german"
+	Encoding "windows-1252"
 }
 
 ## 5 ##########################################################
@@ -89,6 +97,7 @@ LANGUAGE_ITALIAN {
 	IsoCode "it"
 	Description INFO_ITALIAN
 	Directory "italian"
+	Encoding "windows-1252"
 }
 
 ## 6 ##########################################################
@@ -106,6 +115,7 @@ LANGUAGE_POLISH {
 	IsoCode "pl"
 	Description INFO_POLISH
 	Directory "polish"
+	Encoding "windows-1250"
 }
 
 ## 8 ##########################################################
@@ -114,6 +124,7 @@ LANGUAGE_SPANISH {
 	IsoCode "es"
 	Description INFO_SPANISH
 	Directory "spanish"
+	Encoding "windows-1252"
 }
 
 ## end ##########################################################

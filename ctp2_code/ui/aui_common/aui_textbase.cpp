@@ -233,7 +233,7 @@ AUI_ERRCODE aui_TextBase::InitCommon(
 	m_textpointsize = fontsize;
 	m_textbold = bold;
 	m_textitalic = italic;
-	m_textCodePage = 0;
+	m_textCodePage = aui_BitmapFont::GetLanguageCodePage();
 
 	if ( text )
 	{
