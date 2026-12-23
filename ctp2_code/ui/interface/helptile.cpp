@@ -419,7 +419,8 @@ static void TileInfoComputeHighlights(const MapPoint &pos)
 		TileInfoAddOrthoCircle(pos, sqRad, color, false);
 	}
 
-	// Pass 2: vision / radar coverage in purple (never over a territory tile).
+	// Pass 2: vision / radar coverage in the owner's colour, like the territory
+	// claim above (never over a territory tile, it already carries that colour).
 	for (sint32 i = 0; i < instArray.Num(); ++i) {
 		const TerrainImprovementRecord *rec = instArray[i].GetDBRec();
 		if (!rec) continue;
@@ -435,10 +436,14 @@ static void TileInfoComputeHighlights(const MapPoint &pos)
 		if (hasRadar  && radar  > r) r = radar;
 		if (r <= 0) continue;
 
+		const sint32 owner = instArray[i].GetOwner();
+		const Pixel16 color = (owner >= 0 && owner < k_MAX_PLAYERS)
+			? g_colorSet->GetPlayerColor(owner)
+			: g_colorSet->GetColor(COLOR_WHITE);
+
 		// Vision::FillCircle uses radius + 0.5 and squares the truncated value.
 		const double rr = static_cast<double>(r) + 0.5;
-		TileInfoAddOrthoCircle(pos, static_cast<sint32>(rr * rr),
-			g_colorSet->GetColor(COLOR_PURPLE), true);
+		TileInfoAddOrthoCircle(pos, static_cast<sint32>(rr * rr), color, true);
 	}
 }
 
