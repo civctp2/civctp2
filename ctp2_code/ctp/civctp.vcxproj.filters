@@ -281,6 +281,9 @@
     <ClCompile Include="ctp2_utils\autotest.cpp">
       <Filter>CTP\ctp2_utils</Filter>
     </ClCompile>
+    <ClCompile Include="ctp2_utils\emailsend.cpp">
+      <Filter>CTP\ctp2_utils</Filter>
+    </ClCompile>
     <ClCompile Include="ctp2_utils\c3cmdline.cpp">
       <Filter>CTP\ctp2_utils</Filter>
     </ClCompile>
@@ -2555,6 +2558,9 @@
       <Filter>CTP\ctp2_utils</Filter>
     </ClInclude>
     <ClInclude Include="ctp2_utils\autotest.h">
+      <Filter>CTP\ctp2_utils</Filter>
+    </ClInclude>
+    <ClInclude Include="ctp2_utils\emailsend.h">
       <Filter>CTP\ctp2_utils</Filter>
     </ClInclude>
     <ClInclude Include="ctp2_utils\c3cmdline.h">

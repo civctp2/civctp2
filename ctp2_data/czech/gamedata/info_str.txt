@@ -629,6 +629,10 @@ BUTTON_LET_THEM_STAY	"Nechat zùstat"
 BUTTON_CONTINUE				"Pokracovat"
 BUTTON_END_GAME				"Konec Hry"
 BUTTON_QUIT_GAME			"Opustit hru"
+BUTTON_SEND_EMAIL		"Poslat e-mailem"
+BUTTON_SHOW_FILE		"Zobrazit soubor"
+EMAIL_TURN_SUBJECT		"Call to Power II: jste na tahu (kolo %d)"
+EMAIL_TURN_BODY		"Jste na tahu v Call to Power II. Uložte pøiložený soubor a otevøete jej pomocí 'Naèíst hru'."
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"Srovnat se zemí"

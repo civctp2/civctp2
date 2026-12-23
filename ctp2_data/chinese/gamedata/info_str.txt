@@ -629,6 +629,10 @@ BUTTON_LET_THEM_STAY	"让他们等会"
 BUTTON_CONTINUE				"继续"
 BUTTON_END_GAME				"结束游戏"
 BUTTON_QUIT_GAME			"离开游戏"
+BUTTON_SEND_EMAIL		"通过电子邮件发送"
+BUTTON_SHOW_FILE		"显示文件"
+EMAIL_TURN_SUBJECT		"Call to Power II：轮到你了（第 %d 回合）"
+EMAIL_TURN_BODY		"轮到你在 Call to Power II 中行动了。保存附件中的存档文件，然后用“读取游戏”打开它。"
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"毁灭"

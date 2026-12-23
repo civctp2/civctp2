@@ -3022,6 +3022,10 @@ HOTSEAT_AI "コンピュータ"
 
 SHOW_ME "表示"
 BUTTON_QUIT_GAME "ゲームの終了"
+BUTTON_SEND_EMAIL		"メールで送信"
+BUTTON_SHOW_FILE		"ファイルを表示"
+EMAIL_TURN_SUBJECT		"Call to Power II：あなたのターン（ラウンド %d）"
+EMAIL_TURN_BODY		"Call to Power II であなたのターンです。添付のセーブデータを保存し、「ゲームのロード」で開いてください。"
 
 TEST_BEGIN_TURN "自国の値は{myValue}"
 TEST_UNIT_KILLED "{unit[0].name}は倒されました｡"
