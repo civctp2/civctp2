@@ -524,21 +524,22 @@ void textutils_ColoredDropString(aui_Surface *surface, const MBCHAR *text, sint3
 
 void textutils_CenteredDropString(aui_Surface *surface, const MBCHAR *text, RECT *destRect, sint32 size, COLOR color, sint32 font)
 {
-	HFONT		tempFont;
-	COLORREF	colorRef = g_colorSet->GetColorRef(color);
+	COLORREF colorRef = g_colorSet->GetColorRef(color);
 
-	tempFont = textutils_CreateFont(surface, k_FONT_FACE_NAME, size * 10, 0, 0, TRUE);
+#ifdef __AUI_USE_DIRECTX__
+	HFONT tempFont = textutils_CreateFont(surface, k_FONT_FACE_NAME, size * 10, 0, 0, TRUE);
 	Assert(tempFont);
 	if (!tempFont) return;
 
-
 	textutils_SelectFont(tempFont);
-
 	textutils_CenterText(surface, text, destRect);
+#endif
 
 	primitives_DropTextCentered(surface, destRect, text, colorRef, 1);
 
+#ifdef __AUI_USE_DIRECTX__
 	textutils_DeleteFont(tempFont);
+#endif
 }
 
 
