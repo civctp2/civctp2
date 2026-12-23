@@ -60,6 +60,7 @@ extern C3UI *g_c3ui;
 
 ProfileEdit *s_profileEdit = NULL;
 static aui_Control *s_helpOwner = NULL;
+static const MBCHAR *s_lastShownText = NULL;
 
 ProfileEdit::ProfileEdit(AUI_ERRCODE *err)
 {
@@ -150,6 +151,8 @@ AUI_ERRCODE ProfileEdit::Cleanup()
 		delete s_profileEdit;
 		s_profileEdit = NULL;
 	}
+	s_helpOwner = NULL;
+	s_lastShownText = NULL;
 	return AUI_ERRCODE_OK;
 }
 
@@ -249,12 +252,14 @@ void ProfileEdit::ListCallback(aui_Control *control, uint32 action, uint32 data,
 
 	aui_Item *item = s_profileEdit->m_list->GetSelectedItem();
 	if(item) {
+		// The selected row takes over the pane: drop the hover owner so a late
+		// leave notification from a previously hovered row cannot clear it.
+		s_helpOwner = NULL;
 		ShowOptionInfo((ProfileVar *)((ctp2_ListItem *)item)->GetUserDataPtr());
 	}
 }
 
 static bool s_rowActionBusy = false;
-static const MBCHAR *s_lastShownText = NULL;
 
 // AUI clears/sets Active on hover but can also call MouseMoveAway while the
 // pointer is still over the control (another control claims the mouse for an
