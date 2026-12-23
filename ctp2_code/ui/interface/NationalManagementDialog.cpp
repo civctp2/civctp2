@@ -1141,8 +1141,12 @@ sint32 NationalManagementDialog::CompareStatus(ctp2_ListItem *item1,
 				queue2->GetLen() ?
 				CityControlPanel::GetBuildName(queue2->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY")));
 		case k_NMD_STAT_TIME:
-			return((queue1->GetLen() ? cityData1->HowMuchLonger() : -1) -
-				(queue2->GetLen() ? cityData2->HowMuchLonger() : -1));
+		{
+			// Empty queues use -1 and stalled orders use INT_MAX.
+			const sint32 turns1 = queue1->GetLen() ? cityData1->HowMuchLonger() : -1;
+			const sint32 turns2 = queue2->GetLen() ? cityData2->HowMuchLonger() : -1;
+			return (turns1 > turns2) - (turns1 < turns2);
+		}
 		default:
 			Assert(false);
 			return(0);
