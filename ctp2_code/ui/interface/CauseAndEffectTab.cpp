@@ -1628,18 +1628,20 @@ void CauseAndEffectTab::UpdateCommerceValues()
 			? static_cast<sint32>(ceil(commerce * s)) : 0;
 		sint32 goldFromCommerce = commerce - scienceFromCommerce;
 
-		// Buildings (building bonus * terrain science or savings).
-		sint32 commerceScience = scienceFromCommerce;// Terrain city science.
+		// Buildings also boost science from specialists and population.
+		const sint32 scientistsScie = cityData->ScientistCount() * cityData->GetSpecialistsResources(POP_SCIENTIST);
+		const sint32 populationScience = static_cast<sint32>(buildingutil_GetIncreaseSciencePerPop(
+			cityData->GetEffectiveBuildings(), cityData->GetOwner()) * (cityData->PopCount() - cityData->SlaveCount()));
+		const sint32 scienceBase = scienceFromCommerce + populationScience + scientistsScie;
 		double ss;
 		buildingutil_GetSciencePercent(cityData->GetEffectiveBuildings(), ss, cityData->GetOwner());
 		// SplitScience truncates the city output after adding the rates.
 		// Credit buildings with the extra whole points they produce.
 		const double knowledge = player->GetKnowledgeCoef();
-		sint32 scienceBuildingsBonus = static_cast<sint32>(commerceScience * (knowledge + ss))
-			- static_cast<sint32>(commerceScience * knowledge);
+		sint32 scienceBuildingsBonus = static_cast<sint32>(scienceBase * (knowledge + ss))
+			- static_cast<sint32>(scienceBase * knowledge);
 
-		scienceBuildingsBonus += static_cast<sint32>(buildingutil_GetIncreaseSciencePerPop(cityData->GetEffectiveBuildings(), cityData->GetOwner())
-			* static_cast<double>(cityData->PopCount() - cityData->SlaveCount()));
+		scienceBuildingsBonus += populationScience;
 
 		sint32 commerceSavings = cityData->GetNetCityGold();// final gold savings figure
 
@@ -1652,7 +1654,7 @@ void CauseAndEffectTab::UpdateCommerceValues()
 
 		// FEATS AND WONDERS.
 		// - science
-		sint32 buildingAndTaxScience = commerceScience + scienceBuildingsBonus;
+		sint32 buildingAndTaxScience = scienceFromCommerce + scienceBuildingsBonus;
 
 		// science feats multiply terrain scie + buildings scie - see citydata::splitscience.
 		sint32 featWonderScie = 0;
@@ -1680,13 +1682,6 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		sint32 goldPerCitizen =
 			buildingutil_GetGoldPerCitizen(cityData->GetEffectiveBuildings(), cityData->GetOwner());
 		goldBuildingsBonus += goldPerCitizen * cityData->PopCount();
-
-		// Specialists.
-		sint32 scientistsScie = 0;
-		if(cityData->ScientistCount() > 0)
-		{
-			scientistsScie = cityData->ScientistCount() * cityData->GetSpecialistsResources(POP_SCIENTIST);
-		}
 
 		sint32 merchantsGold = 0;
 		if(cityData->MerchantCount() > 0)
