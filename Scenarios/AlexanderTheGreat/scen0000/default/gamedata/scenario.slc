@@ -402,7 +402,7 @@ unit_t		tmpUnit;
 					}
 				}
 			}
-			if (sogdiaRebel == 4 && rebelFlag != 1) {
+			if (sogdiaRebel == 4 && rebelFlag == 0) {
 				Message(1, 'AGSogdiaRebel');
 				sogdiaRebel = 1;
 				rebelFlag = 1;

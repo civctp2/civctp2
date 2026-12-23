@@ -1319,7 +1319,6 @@ alertbox 'AGSogdiaDefeatC' {
 	Button(ID_AG_BUTTON_MARRY) {
 		Kill();
 		Message(1, 'AGRoxaneMarry');
-		rebellionOver = 1;
 	}
 	Button(ID_AG_BUTTON_KILL) {
 		Kill();
@@ -1335,6 +1334,7 @@ alertbox 'AGRoxaneMarry' {
 	if (Random(2) > 0) {
 		rebellionOver = 1;			// Sogdian Rebellion ends
 	} else {
+		sogdiaRebel = 0;
 		rebelFlag = 2;				// Sogdian Rebellion continues
 	}
 	Button(ID_AG_BUTTON_OK) {
