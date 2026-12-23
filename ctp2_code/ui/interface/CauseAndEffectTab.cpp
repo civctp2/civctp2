@@ -1632,7 +1632,11 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		sint32 commerceScience = scienceFromCommerce;// Terrain city science.
 		double ss;
 		buildingutil_GetSciencePercent(cityData->GetEffectiveBuildings(), ss, cityData->GetOwner());
-		sint32 scienceBuildingsBonus = static_cast<sint32>(ceil(commerceScience * ss));
+		// SplitScience truncates the city output after adding the rates.
+		// Credit buildings with the extra whole points they produce.
+		const double knowledge = player->GetKnowledgeCoef();
+		sint32 scienceBuildingsBonus = static_cast<sint32>(commerceScience * (knowledge + ss))
+			- static_cast<sint32>(commerceScience * knowledge);
 
 		scienceBuildingsBonus += static_cast<sint32>(buildingutil_GetIncreaseSciencePerPop(cityData->GetEffectiveBuildings(), cityData->GetOwner())
 			* static_cast<double>(cityData->PopCount() - cityData->SlaveCount()));
