@@ -73,6 +73,8 @@ m_unitListLabel(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
 		"UnitTab.TabPanel.UnitSelectionDisplay.UnitSelect.Label"))),
 m_unitListNextButton(static_cast<ctp2_Button*>(aui_Ldl::GetObject(ldlBlock,
 		"UnitTab.TabPanel.UnitSelectionDisplay.UnitSelect.Next"))),
+m_unitListSkipButton(static_cast<ctp2_Button*>(aui_Ldl::GetObject(ldlBlock,
+		"UnitTab.TabPanel.UnitSelectionDisplay.UnitSelect.Skip"))),
 m_singleSelectionDisplay(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
 		"UnitTab.TabPanel.UnitSelectionDisplay.SingleSelect"))),
 m_singleSelectionIcon(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
@@ -120,6 +122,7 @@ m_cellUnitTypes()
 	Assert(m_unitDisplayGroup);
 	Assert(m_unitListLabel);
 	Assert(m_unitListNextButton);
+	Assert(m_unitListSkipButton);
 	Assert(m_singleSelectionDisplay);
 	Assert(m_singleSelectionIcon);
 	Assert(m_multipleSelectionDisplay);
@@ -201,6 +204,7 @@ m_cellUnitTypes()
 	m_transportSelectionIcon->SetImageMapCallback(TransportSelectionImageCallback, this);
 
 	m_unitListNextButton->SetActionFuncAndCookie(NextUnitButtonActionCallback, this);
+	m_unitListSkipButton->SetActionFuncAndCookie(SkipButtonActionCallback, this);
 
 	SetSelectionMode(MULTIPLE_SELECTION);
 
@@ -209,6 +213,10 @@ m_cellUnitTypes()
 
 void UnitControlPanel::Update()
 {
+	if (g_selected_item) {
+		m_unitListSkipButton->Enable(g_selected_item->GetState() == SELECT_TYPE_LOCAL_ARMY);
+	}
+
 	switch(m_currentMode) {
 		case SINGLE_SELECTION:
 			UpdateSingleSelectionDisplay();
@@ -850,6 +858,16 @@ void UnitControlPanel::UnitDisplayGroupCallback(aui_Region * region, void * user
 {
 	UnitControlPanel * panel = static_cast<UnitControlPanel*>(userData);
 	panel->SetSelectionMode(panel->m_currentMode);
+}
+
+
+void UnitControlPanel::SkipButtonActionCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (action != static_cast<uint32>(AUI_BUTTON_ACTION_EXECUTE)) {
+		return;
+	}
+
+	g_selected_item->EndUnitTurn();
 }
 
 void UnitControlPanel::NextUnitButtonActionCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie)

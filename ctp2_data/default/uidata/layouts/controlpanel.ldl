@@ -336,13 +336,13 @@ template GOVERNOR_PULLDOWN_TOGGLE:CTP2_STATIC_GROUP {
 # Unit selection.
 template UNIT_LABEL_SPINNER:CTP2_STATIC_GROUP {
 	# Size
-	int		widthpix		168
+	int		widthpix		175
 	int		heightpix		29
 
 	# Pulldown.
 	Label:CTP2_STATIC_IMAGE_SIZABLE {
 		# Location.
-		int		xpix		16
+		int		xpix		24
 		int		ypix		0
 		int		widthpix	124
 		int		heightpix	29
@@ -365,10 +365,29 @@ template UNIT_LABEL_SPINNER:CTP2_STATIC_GROUP {
 		string	image12				"uppd02du.tga"
 	}
 
+	# Skip unit turn.
+	Skip:CTP2_GENERIC_ARROW_BUTTON {
+		# Location.
+		int		xpix		0
+		int		ypix		0
+		int		widthpix	24
+		int		heightpix	25
+
+		# Background.
+		string	image00				"upsk01.tga"
+		string	image10				"upsk01h.tga"
+		string	image20				"upsk01d.tga"
+		string	image30				"upsk01x.tga"
+
+		# Tooltip
+		string	tipwindow	"str_tbl_ldl_Skip_Turn"
+		string	statustext	"STATUSBAR_UNIT_SKIP_TURN_BUTTON"
+	}
+
 	# Next.
 	Next:CTP2_GENERIC_ARROW_BUTTON {
 		# Location.
-		int		xpix		140
+		int		xpix		150
 		int		ypix		0
 
 		# Background.
