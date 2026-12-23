@@ -83,8 +83,8 @@ public:
 
 	virtual AUI_ERRCODE SDLDrawScreen( void );
 
-	// Save the next presented frame as BMP (Print Screen key, also used by
-	// the unattended multiplayer tests).
+	// Save the next presented frame (Print Screen key, also used by the
+	// unattended multiplayer tests); PNG for a ".png" path, else BMP.
 	static void RequestScreenshot( const char *path );
 
 	virtual bool GetOutputScale(sint32 &num, sint32 &den);
