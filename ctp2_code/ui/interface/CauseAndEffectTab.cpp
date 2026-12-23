@@ -1665,21 +1665,14 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		const sint32 buildingIncome = static_cast<sint32>(goldBase * goldWithBuildings);
 		sint32 goldBuildingsBonus = buildingIncome - static_cast<sint32>(goldBase * goldCoef);
 
-		// FEATS AND WONDERS.
-		// - science
-		sint32 buildingAndTaxScience = scienceFromCommerce + scienceBuildingsBonus;
-
-		// science feats multiply terrain scie + buildings scie - see citydata::splitscience.
-		sint32 featWonderScie = 0;
+		// Feats and wonders add to the same coefficient as buildings.
+		// Only the change in whole science points reaches the report.
 		sint32 featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_SCIENCE, player->GetOwner());
-		sint32 featScie = static_cast<sint32>(ceil(buildingAndTaxScience * (static_cast<double>(featPercent) / 100.0)));
-
-		// science wonders multiply terrain scie + buildings scie + feats scie - see citydata::splitscience.
-		buildingAndTaxScience += featScie;
-		double ws = 0.01 * wonderutil_GetIncreaseKnowledgePercentage(player->GetBuiltWonders());
-		sint32 wonderScie = static_cast<sint32>(ceil(buildingAndTaxScience * ws));
-
-		featWonderScie = (featScie + wonderScie);
+		const double beforeWonders = knowledge + ss;
+		const double withWonders = beforeWonders + featPercent / 100.0
+			+ 0.01 * wonderutil_GetIncreaseKnowledgePercentage(player->GetBuiltWonders());
+		const sint32 featWonderScie = static_cast<sint32>(scienceFromCommerce * withWonders)
+			- static_cast<sint32>(scienceFromCommerce * beforeWonders);
 
 		// Credit each modifier with the change in whole coins.
 		featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_COMMERCE, player->GetOwner());
