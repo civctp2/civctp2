@@ -1237,7 +1237,7 @@ void TradeManager::ListSelect(aui_Control *control, uint32 action, uint32 data, 
 	}
 	s_tradeManager->m_createButton->Enable(canCreate);
 
-	if(action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) {
+	if(canCreate && action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) {
 
 		CreateRoute(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 	}
