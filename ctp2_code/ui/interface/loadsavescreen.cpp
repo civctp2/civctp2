@@ -44,6 +44,8 @@
 
 #include "c3.h"
 
+#include <string>
+
 #include "aui.h"
 #include "aui_ldl.h"
 #include "aui_stringtable.h"
@@ -549,7 +551,8 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 	MBCHAR		path[_MAX_PATH];
 	sprintf(path, "%s%s%s", directoryPath, FILE_SEP, saveInfo->fileName);
 
-	if (saveInfo->startInfoType != STARTINFOTYPE_NONE)
+	// Older saves can still carry the template's start type.
+	if (saveInfo->isScenario && saveInfo->startInfoType != STARTINFOTYPE_NONE)
 	{
 		if (saveInfo->scenarioName != NULL && strlen(saveInfo->scenarioName) > 0) {
 
@@ -582,12 +585,15 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 
 		BOOL wasScenario = saveInfo->scenarioName != NULL && strlen(saveInfo->scenarioName) > 0;
 
-
-
-
-
-
-
+		// Loading a scenario save against the regular unit database can
+		// leave the game with unit types that have no matching record.
+		if (!wasScenario && saveInfo->startInfoType != STARTINFOTYPE_NONE)
+		{
+			std::string message = g_theStringDB->GetNameStr("str_ERR_CANT_LOCATE_SCEN");
+			message += "?";
+			MessageBoxDialog::Information(message.c_str(), "CantLoadScenarioData", NULL, nullptr, "str_ldl_MB_OK", false);
+			return;
+		}
 
 		g_civPaths->ClearCurScenarioPath();
 		g_theProfileDB->SetIsScenario(FALSE);

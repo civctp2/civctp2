@@ -1558,12 +1558,13 @@ void GameFile::SetProfileFromExtendedInfo(SaveInfo *info)
 
 	if(g_saveFileVersion >= 42)
 	{
-		memset(g_scenarioName, 0, k_SCENARIO_NAME_MAX);
-
+		// A scenario's starting map has no name of its own. Keep the name
+		// selected in the scenario window for subsequent saves.
 		if (!info->isScenario)
-		{// exclude starting new scenarios
-			if (info->scenarioName != NULL && strlen(info->scenarioName) > 0)
-			{//same as in beginloadprocess
+		{
+			memset(g_scenarioName, 0, k_SCENARIO_NAME_MAX);
+			if (info->scenarioName)
+			{
 				strcpy(g_scenarioName, info->scenarioName);
 			}
 		}
@@ -1645,7 +1646,8 @@ void GameFile::GetExtendedInfoFromProfile(SaveInfo *info)
 	info->options.musicOn = g_soundManager->IsMusicEnabled();
 
 	info->isScenario = g_isScenario;
-	info->startInfoType = (STARTINFOTYPE)g_startInfoType;
+	// Only a scenario template needs the starting position selection screen.
+	info->startInfoType = g_isScenario ? (STARTINFOTYPE)g_startInfoType : STARTINFOTYPE_NONE;
 
 	memset(info->positions, 0, sizeof(info->positions));
 
