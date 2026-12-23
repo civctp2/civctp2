@@ -676,6 +676,11 @@ public:
 	sint32 GetReadinessLevel() const;
 	void SetReadinessLevel(READINESS_LEVEL level, bool immediate = false);
 	sint32 GetReadinessCost() const;
+	double GetReadinessCostRaw() const;
+	sint32 GetFederalSupportCost() const;
+	sint32 GetFederalSupportPaid(sint32 franchiseIncome);
+	sint32 GetFranchiseExcess(sint32 franchiseIncome) const;
+	sint32 GetInstallationFranchiseProduction();
 
 	sint32 GetTotalProduction() const { return m_total_production; }
 	sint32 GetTotalUnitCost();
@@ -721,7 +726,7 @@ public:
 	void Serialize(CivArchive &archive) ;
 
 	void BeginTurnProduction();
-	sint32 GetProjectedCityPublicWorks();
+	sint32 GetProjectedCityPublicWorks(sint32 franchiseIncome = 0);
 
 	void AddGold (const sint32 d);
 	void SubGold (const sint32 d);
@@ -1048,7 +1053,7 @@ public:
 	void   PreResourceCalculation(CityData* city = NULL);
 
 private:
-	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly);
+	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome);
 
 	/// @ToDo: This is a copy from governor, merge both.
 	struct CityDist

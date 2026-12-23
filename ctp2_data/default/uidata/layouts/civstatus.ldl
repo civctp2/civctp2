@@ -148,15 +148,20 @@ template NEGATIVE_EFFECT_LABEL:CTP2_STATIC_GROUP {
 	int		xpix		2
 	Label:CTP2_STATIC_BACKGROUND {
 		# Location
-		int		ypix		2
+		int		ypix		4
+		int		widthpix	84
+		int		heightpix	16
+		string	just		"left"
+		bool	mouseblind	false
 	}
 	Value:CTP2_STATIC_BASE {
 	#Changed from CTP2_GENERIC_TEXT_DISPLAY_14
 		int fontcolorred 245
 		# Location
 		int		xpix		85
-		int		ypix		8
+		int		ypix		5
 		int		widthpix	71 #94 #71
+		int		heightpix	14
 		string	just		"right"
 		bool	vertcenter	true
 	}
@@ -170,14 +175,19 @@ template DD_CAUSE_AND_EFFECT_LABEL:CTP2_STATIC_GROUP {
 	int		xpix		2
 	Label:CTP2_STATIC_BACKGROUND {
 		# Location
-		int		ypix		2
+		int		ypix		4
+		int		widthpix	84
+		int		heightpix	16
+		string	just		"left"
+		bool	mouseblind	false
 	}
 	Value:CTP2_STATIC_BASE {
 	# Changed from CTP2_GENERIC_TEXT_DISPLAY_14
 		# Location
 		int		xpix		85
-		int		ypix		8
+		int		ypix		5
 		int		widthpix	71 #94 #71
+		int		heightpix	14
 		string	just		"right"
 		bool	vertcenter	true
 	}
@@ -480,7 +490,11 @@ template DD_GOVERNMENT_COMPARISON:CTP2_STATIC_GROUP {
 
 	Label:CTP2_STATIC_BACKGROUND {
 		# Location
-		int		ypix		2
+		int		ypix		7
+		int		widthpix	84
+		int		heightpix	16
+		string	just		"left"
+		bool	mouseblind	false
 	}
 	CurrentValue:CTP2_STATIC_BASE {
 	# changed from CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14
@@ -488,12 +502,14 @@ template DD_GOVERNMENT_COMPARISON:CTP2_STATIC_GROUP {
 		int		xpix		190
 		int		widthpix	120
 		int		ypix		8
+		int		heightpix	14
 	}
 	Comparison:CTP2_STATIC_BASE {
 	# Changed from CTP2_GENERIC_TEXT_DISPLAY_14
 		# Location
 		int		xpix		288
 		int		ypix		8
+		int		heightpix	14
 		int		widthpix	40
 	}
 	CompareValue:CTP2_STATIC_BASE {
@@ -501,6 +517,7 @@ template DD_GOVERNMENT_COMPARISON:CTP2_STATIC_GROUP {
 		# Location
 		int		xpix		338
 		int		ypix		8
+		int		heightpix	14
 		int		widthpix	120
 	}
 }
@@ -950,6 +967,20 @@ DomesticDialog:CTP2_2TAB_EMPIRE_MANAGER_WINDOW {
 								string	text		"str_ldl_DD_FEATS_AND_WONDERS_LABEL"
 							}
 						}
+						Franchises:DD_CAUSE_AND_EFFECT_LABEL {
+							int		ypix		121
+							
+							Label {
+								string	text		"str_ldl_DD_FRANCHISES_LABEL"
+							}
+						}
+						Adverts:DD_CAUSE_AND_EFFECT_LABEL {
+							int		ypix		138
+							
+							Label {
+								string	text		"str_ldl_DD_ADVERTISEMENTS_LABEL"
+							}
+						}
 						ProdGovBonus:DD_CAUSE_AND_EFFECT_LABEL {
 							int		ypix		194 #188 #160 #136
 							
@@ -1259,6 +1290,20 @@ DomesticDialog:CTP2_2TAB_EMPIRE_MANAGER_WINDOW {
 							}
 						}
 
+						ResearchPacts:DD_CAUSE_AND_EFFECT_LABEL {
+							int		ypix		160 #143 #136
+							Label {
+								string	text		"str_ldl_DD_RESEARCH_PACTS_LABEL"
+							}
+						}
+
+						PollutionPact:DD_CAUSE_AND_EFFECT_LABEL {
+							int		ypix		177 #160 #143 #136
+							Label {
+								string	text		"str_ldl_DD_POLLUTION_PACT_LABEL"
+							}
+						}
+
 						ScieGovBonus:DD_CAUSE_AND_EFFECT_LABEL {
 							int		ypix		194 #188 #160 #136
 							
@@ -1334,6 +1379,14 @@ DomesticDialog:CTP2_2TAB_EMPIRE_MANAGER_WINDOW {
 							}
 						}
 
+						TradePacts:DD_CAUSE_AND_EFFECT_LABEL {
+							int		xpix		165
+							int		ypix		177 #160 #143 #136
+							Label {
+								string	text		"str_ldl_DD_TRADE_PACTS_LABEL"
+							}
+						}
+
 						GoldGovBonus:DD_CAUSE_AND_EFFECT_LABEL {
 							int		xpix		165
 							int		ypix		194 #188 #160 #136
@@ -1357,9 +1410,33 @@ DomesticDialog:CTP2_2TAB_EMPIRE_MANAGER_WINDOW {
 							int		widthpix	324
 						}
 
-						ScieCrime:NEGATIVE_EFFECT_LABEL {
+						Adjustment:DD_CAUSE_AND_EFFECT_LABEL {
+							int		ypix		228
+							Label {
+								string	text		"str_ldl_DD_ADJUST_LABEL"
+							}
+						}
+
+						Piracy:NEGATIVE_EFFECT_LABEL {
+							int		ypix		245
+							Label {
+								string	text		"str_ldl_DD_PIRACY_LABEL"
+							}
+							Value:CTP2_STATIC_BASE {
+								int fontcolorred 245
+							}
+						}
+
+						CommodityMarket:DD_CAUSE_AND_EFFECT_LABEL {
+							int		ypix		262
+							Label {
+								string	text		"str_ldl_DD_COMMODITY_LABEL"
+							}
+						}
+
+						Crime:NEGATIVE_EFFECT_LABEL {
 							#int		xpix		165
-							int		ypix		268 #264 #236 #192
+							int		ypix		282 #264 #236 #192
 							Label {
 								string	text		"str_ldl_DD_CRIME_LABEL"
 							}

@@ -50,7 +50,10 @@
 
 extern TradeAstar g_theTradeAstar;
 
-sint32 tradeutil_GetTradeValue(const sint32 owner, const Unit & destination, sint32 resource)
+// ignoreTradePact: compute the route value as if no Trade Pact with the destination's owner
+// were in force; used by the Empire Manager to show the Trade Pact bonus separately.
+sint32 tradeutil_GetTradeValue(const sint32 owner, const Unit & destination, sint32 resource,
+    bool ignoreTradePact)
 {
 	Assert(destination.IsValid());
 	if(!destination.IsValid()) return 0;
@@ -71,7 +74,7 @@ sint32 tradeutil_GetTradeValue(const sint32 owner, const Unit & destination, sin
 		totalValue *= g_theConstDB->Get(0)->GetDomesticTradeReduction();
 	}
 
-	if ((owner != tradePartner) && AgreementMatrix::s_agreements.HasAgreement(owner, tradePartner, PROPOSAL_TREATY_TRADE_PACT))
+	if (!ignoreTradePact && (owner != tradePartner) && AgreementMatrix::s_agreements.HasAgreement(owner, tradePartner, PROPOSAL_TREATY_TRADE_PACT))
 	{
 		totalValue *= g_theConstDB->Get(0)->GetTradePactCoef();
 	}

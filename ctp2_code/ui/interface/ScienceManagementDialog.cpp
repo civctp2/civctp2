@@ -40,6 +40,9 @@
 #include "aui_switch.h"
 #include "BuildingRecord.h"
 #include "c3ui.h"
+#include "aui_control.h"
+#include "aui_tipwindow.h"
+#include "aui_uniqueid.h"
 #include "colorset.h"               // g_colorSet
 #include "ctp2_button.h"
 #include "ctp2_hypertextbox.h"
@@ -56,8 +59,12 @@
 #include "prjfile.h"
 #include "sci_advancescreen.h"
 #include "Sci.h"
+#include "AgreementMatrix.h"
+#include "ctpai.h"
 #include "screenutils.h"
 #include "SelItem.h"
+#include "UnitData.h"
+#include "UnitDynArr.h"
 #include "StrDB.h"
 #include "TerrainImprovementRecord.h"
 #include "terrainutil.h"
@@ -65,6 +72,172 @@
 #include "WonderRecord.h"
 #include "wonderutil.h"
 #include "buildingutil.h"
+
+// Guard: the hover texts are format strings loaded from the string DB (i.e. from
+// translation files). Only accept the exact conversion sequence the caller supplies;
+// otherwise fall back to the built-in English format.
+static bool PactFormatMatches(const MBCHAR *fmt, const char *specs)
+{
+	if (fmt == NULL)
+	{
+		return false;
+	}
+	size_t n = 0;
+	size_t const count = strlen(specs);
+	for (const MBCHAR *p = fmt; *p != 0; ++p)
+	{
+		if (*p != '%')
+		{
+			continue;
+		}
+		++p;
+		if (*p == '%')
+		{
+			continue;
+		}
+		if (n >= count || *p != specs[n])
+		{
+			return false;
+		}
+		++n;
+	}
+	return n == count;
+}
+
+static aui_TipWindow *RowTipWindow(aui_Control *control)
+{
+	if (control == NULL)
+	{
+		return NULL;
+	}
+	aui_TipWindow *tipwin = static_cast<aui_TipWindow *>(control->GetTipWindow());
+	if (tipwin == NULL)
+	{
+		AUI_ERRCODE errcode = AUI_ERRCODE_OK;
+		tipwin = new aui_TipWindow(&errcode, aui_UniqueId(), "DefaultTipWindow");
+		if (!AUI_NEWOK(tipwin, errcode))
+		{
+			return NULL;
+		}
+		aui_Ldl::Remove(tipwin);
+		control->SetTipWindow(tipwin);
+	}
+	return tipwin;
+}
+
+// Turn a one-line hover text into a readable popup: the row label is the
+// title line, the body is word-wrapped to about 58 bytes per line.
+static void RowTipText(const MBCHAR *title, const MBCHAR *body, MBCHAR *out, size_t outSize)
+{
+	if (outSize == 0)
+	{
+		return;
+	}
+	out[0] = 0;
+	size_t pos = 0;
+	if (title != NULL && *title != 0)
+	{
+		char const *bodyText = (body != NULL) ? body : "";
+		size_t titleLen = strlen(title);
+		size_t cmpLen = titleLen;
+		if (cmpLen > 0 && title[cmpLen - 1] == ':')
+		{
+			--cmpLen;
+		}
+		if (cmpLen == 0 || strncmp(bodyText, title, cmpLen) != 0)
+		{
+			if (titleLen > outSize - 2)
+			{
+				titleLen = outSize - 2;
+			}
+			memcpy(out, title, titleLen);
+			pos = titleLen;
+			out[pos++] = '\n';
+			out[pos] = 0;
+		}
+	}
+	size_t lineLen = 0;
+	const MBCHAR *p = (body != NULL) ? body : "";
+	bool truncated = false;
+	while (*p != 0)
+	{
+		while (*p == ' ')
+		{
+			++p;
+		}
+		if (*p == 0)
+		{
+			break;
+		}
+		const MBCHAR *word = p;
+		if (*p == '(')
+		{
+			// Keep a parenthesised phrase together so it is not split across lines.
+			while (*p != 0 && *p != ')')
+			{
+				++p;
+			}
+			if (*p == ')')
+			{
+				++p;
+			}
+		}
+		else
+		{
+			while (*p != 0 && *p != ' ')
+			{
+				++p;
+			}
+		}
+		size_t const wordLen = static_cast<size_t>(p - word);
+		if (lineLen > 0 && lineLen + 1 + wordLen > 62)
+		{
+			if (pos + 2 >= outSize)
+			{
+				truncated = true;
+				break;
+			}
+			out[pos++] = '\n';
+			lineLen = 0;
+		}
+		size_t const needed = wordLen + (lineLen > 0 ? 1 : 0);
+		if (pos + needed + 1 >= outSize)
+		{
+			truncated = true;
+			break;
+		}
+		if (lineLen > 0)
+		{
+			out[pos++] = ' ';
+			++lineLen;
+		}
+		memcpy(out + pos, word, wordLen);
+		pos += wordLen;
+		lineLen += wordLen;
+	}
+	if (truncated && pos + 3 < outSize)
+	{
+		out[pos++] = '.';
+		out[pos++] = '.';
+		out[pos++] = '.';
+	}
+	out[pos] = 0;
+}
+
+static void SetRowTips(aui_Control *label, aui_Control *value, const MBCHAR *title, const MBCHAR *body)
+{
+	MBCHAR tip[512];
+	RowTipText(title, body, tip, sizeof(tip));
+	aui_Control *const controls[2] = { label, value };
+	for (int i = 0; i < 2; ++i)
+	{
+		aui_TipWindow *const tipwin = RowTipWindow(controls[i]);
+		if (tipwin != NULL)
+		{
+			tipwin->SetTipText(tip);
+		}
+	}
+}
 
 #include <algorithm>
 
@@ -129,6 +302,12 @@ m_scienceCurrentValue(static_cast<ctp2_Static*>(aui_Ldl::GetObject(
 	"ScienceManagementDialog.CurrentResearch.Spent.Value"))),
 m_scienceTotalValue(static_cast<ctp2_Static*>(aui_Ldl::GetObject(
 	"ScienceManagementDialog.CurrentResearch.TotalCost.Value"))),
+m_sciencePerTurnValue(static_cast<ctp2_Static*>(aui_Ldl::GetObject(
+	"ScienceManagementDialog.CurrentResearch.PerTurn.Value"))),
+m_sciencePerTurnLabel(static_cast<ctp2_Static*>(aui_Ldl::GetObject(
+	"ScienceManagementDialog.CurrentResearch.PerTurn.Label"))),
+m_researchPactPartners(static_cast<ctp2_Static*>(aui_Ldl::GetObject(
+	"ScienceManagementDialog.CurrentResearch.ResearchPactPartners"))),
 m_scienceDescription(static_cast<ctp2_HyperTextBox*>(aui_Ldl::GetObject(
 	"ScienceManagementDialog.CurrentResearch.Description"))),
 m_advanceList(static_cast<ctp2_ListBox*>(aui_Ldl::GetObject(
@@ -147,6 +326,9 @@ m_scrollRight(static_cast<ctp2_Button*>(aui_Ldl::GetObject(
 	Assert(m_scienceTurnValue);
 	Assert(m_scienceCurrentValue);
 	Assert(m_scienceTotalValue);
+	Assert(m_sciencePerTurnValue);
+	Assert(m_sciencePerTurnLabel);
+	Assert(m_researchPactPartners);
 	Assert(m_scienceDescription);
 	Assert(m_advanceList);
 	if (m_scrollLeft && m_scrollRight)
@@ -279,6 +461,82 @@ void ScienceManagementDialog::UpdateScience()
 	sprintf(buffer, "%d", player->GetCurrentScienceCost());
 	m_scienceTotalValue->SetText(buffer);
 
+	// Science actually gained per turn (same as Player::BeginTurnScience:
+	// city science + Research Pacts).
+	sint32 perTurnScience = 0;
+	UnitDynamicArray *cities = player->GetAllCitiesList();
+	for (sint32 i = 0; i < cities->Num(); i++)
+	{
+		perTurnScience += (*cities)[i].CD()->GetScience();
+	}
+	sint32 const pactScience = Science::ComputeScienceFromResearchPacts(player->GetOwner(), false);
+	perTurnScience += pactScience;
+	snprintf(buffer, sizeof(buffer), "%d (%d)", perTurnScience, pactScience);
+	m_sciencePerTurnValue->SetText(buffer);
+
+	MBCHAR tip[256];
+	MBCHAR const *tipFmt = g_theStringDB->GetNameStr("str_ldl_SD_PER_TURN_TIP");
+	if (!PactFormatMatches(tipFmt, "ddd"))
+	{
+		tipFmt = "Per turn: %d = %d from cities + %d from Research Pacts.";
+	}
+	snprintf(tip, sizeof(tip), tipFmt, perTurnScience,
+	          perTurnScience - pactScience, pactScience);
+	m_sciencePerTurnValue->SetStatusTextCopy(tip);
+	m_sciencePerTurnLabel->SetStatusTextCopy(tip);
+	SetRowTips(m_sciencePerTurnLabel, m_sciencePerTurnValue,
+	           g_theStringDB->GetNameStr("str_ldl_SD_SCIENCE_PER_TURN"), tip);
+
+	// Per-partner research pact breakdown (visible text line).
+	{
+		MBCHAR partners[512];
+		partners[0] = 0;
+		sint32 partnerCount = 0;
+		PLAYER_INDEX const owner = player->GetOwner();
+		for (PLAYER_INDEX f = 1; f < CtpAi::s_maxPlayers; f++)
+		{
+			if (f == owner || !g_player[f] || g_player[f]->IsDead())
+			{
+				continue;
+			}
+			if (!AgreementMatrix::s_agreements.HasAgreement(owner, f,
+				PROPOSAL_TREATY_RESEARCH_PACT))
+			{
+				continue;
+			}
+			MBCHAR civName[128];
+			g_player[f]->GetSingularCivName(civName);
+			MBCHAR entry[192];
+			snprintf(entry, sizeof(entry), "%s%s %d", partners[0] ? ", " : "", civName,
+			          Science::ComputeScienceFromResearchPact(owner, f, false));
+			if (partnerCount > 0 && strlen(partners) + strlen(entry) > 58)
+			{
+				if (strlen(partners) + 4 < sizeof(partners))
+				{
+					strcat(partners, " ...");
+				}
+				break;
+			}
+			if (strlen(partners) + strlen(entry) + 1 > sizeof(partners))
+			{
+				break;
+			}
+			strcat(partners, entry);
+			partnerCount++;
+		}
+		MBCHAR line[512];
+		if (partnerCount > 0)
+		{
+			MBCHAR const *prefix = g_theStringDB->GetNameStr("str_ldl_DD_RESEARCH_PACTS_LABEL");
+			snprintf(line, sizeof(line), "%s %s", prefix ? prefix : "Research Pacts:", partners);
+		}
+		else
+		{
+			line[0] = 0;
+		}
+		m_researchPactPartners->SetText(line);
+	}
+
 	size_t      textLength  = 0;
 	MBCHAR *    description = reinterpret_cast<MBCHAR *>
         (g_GreatLibPF->getData
@@ -307,6 +565,11 @@ void ScienceManagementDialog::ClearScience()
 	m_scienceTurnValue->SetText("");
 	m_scienceCurrentValue->SetText("");
 	m_scienceTotalValue->SetText("");
+	m_sciencePerTurnValue->SetText("");
+	m_sciencePerTurnValue->SetStatusTextCopy("");
+	m_sciencePerTurnLabel->SetStatusTextCopy("");
+	SetRowTips(m_sciencePerTurnLabel, m_sciencePerTurnValue, NULL, "");
+	m_researchPactPartners->SetText("");
 	m_scienceDescription->SetHyperText("");
 }
 
