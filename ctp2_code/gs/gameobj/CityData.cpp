@@ -10097,8 +10097,13 @@ void CityData::SplitScience(bool projectedOnly, sint32 &gold, sint32 &science, s
 //----------------------------------------------------------------------------
 void CityData::CollectOtherGold(const bool projectedOnly)
 {
+	// During a real turn SupportBuildings draws a shortfall directly
+	// from the treasury. Only the remaining income gets gold modifiers.
+	const sint32 deficit = projectedOnly && m_net_gold < 0 ? m_net_gold : 0;
+	m_net_gold -= deficit;
 	ProcessGold(m_net_gold);
 	CalcGoldLoss(projectedOnly, m_net_gold, m_convertedGold, m_gold_lost_to_crime);
+	m_net_gold += deficit;
 
 	if(!projectedOnly)
 	{

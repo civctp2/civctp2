@@ -1659,7 +1659,8 @@ void CauseAndEffectTab::UpdateCommerceValues()
 
 		sint32 commerceSavings = cityData->GetNetCityGold();// final gold savings figure
 
-		sint32 terrainSavings = goldFromCommerce;
+		// A shortfall paid out of the treasury earns no income bonuses.
+		const sint32 terrainSavings = goldFromCommerce > 0 ? goldFromCommerce : 0;
 		sint32 goldBuildingsBonus = 0;
 		double goldBonus;
 		buildingutil_GetCommercePercent(cityData->GetEffectiveBuildings(), goldBonus, player->GetOwner());
@@ -1683,7 +1684,7 @@ void CauseAndEffectTab::UpdateCommerceValues()
 
 		// - gold savings
 		sint32 featGold = 0;
-		sint32 buildingAndTaxGold = goldFromCommerce + goldBuildingsBonus;
+		sint32 buildingAndTaxGold = terrainSavings + goldBuildingsBonus;
 
 		// Gold savings feat multiplies terrain gold + buildings gold.
 		featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_COMMERCE, player->GetOwner());
@@ -1758,7 +1759,7 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		// Government modifiers to science and savings.
 		sint32 totalScieWithoutGov = scienceFromCommerce + scienceBuildingsBonus +
 			featWonderScie + scientistsScie;
-		sint32 totalGoldWithoutGov = goldFromCommerce + goldBuildingsBonus +
+		sint32 totalGoldWithoutGov = terrainSavings + goldBuildingsBonus +
 			featGold + merchantsGold + goldTradeRoutes;
 
 		sint32 scienceGov = static_cast<sint32>(ceil(totalScieWithoutGov
