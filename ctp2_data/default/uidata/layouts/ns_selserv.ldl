@@ -145,24 +145,38 @@ serverselectwindow:nswindow {
 	myaddressstatictext:nsstatictext {
 		int	xpix	73
 		int	ypix	305
-		int	widthpix	312
+		int	widthpix	272
 		int	heightpix	20
 		string	text	""
 		int	srcxpix	73
 		int	srcypix	305
-		int	srcwidthpix	312
+		int	srcwidthpix	272
 		int	srcheightpix	20
 	}
 	myaddress6statictext:nsstatictext {
 		int	xpix	73
 		int	ypix	325
-		int	widthpix	312
+		int	widthpix	272
 		int	heightpix	20
 		string	text	""
 		int	srcxpix	73
 		int	srcypix	325
-		int	srcwidthpix	312
+		int	srcwidthpix	272
 		int	srcheightpix	20
+	}
+	copybutton:nscommonbutton {
+		int	xpix	355
+		int	ypix	298
+		int	widthpix	70
+		int	heightpix	21
+		string	text	"str_ldl_DIRECT_COPY"
+	}
+	copy6button:nscommonbutton {
+		int	xpix	355
+		int	ypix	318
+		int	widthpix	70
+		int	heightpix	21
+		string	text	"str_ldl_DIRECT_COPY"
 	}
 	closebutton:nsclosebutton {
 
