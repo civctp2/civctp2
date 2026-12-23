@@ -1642,7 +1642,10 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		// These are the terrain values for science and gold.
 		double s;
 		player->GetScienceTaxRate(s);
-		sint32 scienceFromCommerce = static_cast<sint32>(ceil(commerce * s));
+		// CityData::SplitScience only taxes a surplus. A deficit is paid
+		// in gold and does not subtract research from other cities.
+		const sint32 scienceFromCommerce = commerce > 0
+			? static_cast<sint32>(ceil(commerce * s)) : 0;
 		sint32 goldFromCommerce = commerce - scienceFromCommerce;
 
 		// Buildings (building bonus * terrain science or savings).
