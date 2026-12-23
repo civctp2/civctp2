@@ -1647,13 +1647,23 @@ void CauseAndEffectTab::UpdateCommerceValues()
 
 		// A shortfall paid out of the treasury earns no income bonuses.
 		const sint32 terrainSavings = goldFromCommerce > 0 ? goldFromCommerce : 0;
+		// Merchants, trade routes and flat gold per citizen all earn
+		// the building percentage in CityData::ProcessGold.
+		const sint32 merchantsGold = cityData->MerchantCount() * cityData->GetSpecialistsResources(POP_MERCHANT);
+		cityData->CalculateTradeRoutes(true);
+		sint32 goldLostToPiracy = 0;
+		const sint32 goldTradeRoutes = cityData->CalculateGoldFromTradeRoutes(&goldLostToPiracy);
+		totalGoldLostToPiracy += goldLostToPiracy;
+		const sint32 populationGold = buildingutil_GetGoldPerCitizen(
+			cityData->GetEffectiveBuildings(), cityData->GetOwner()) * cityData->PopCount();
+		const sint32 goldBase = terrainSavings + merchantsGold + goldTradeRoutes + populationGold;
 		double goldBonus;
 		buildingutil_GetCommercePercent(cityData->GetEffectiveBuildings(), goldBonus, player->GetOwner());
 		// The city adds percentages and truncates its output only once.
 		const double goldCoef = g_theGovernmentDB->Get(player->m_government_type)->GetGoldCoef();
 		const double goldWithBuildings = goldCoef + goldBonus;
-		const sint32 buildingIncome = static_cast<sint32>(terrainSavings * goldWithBuildings);
-		sint32 goldBuildingsBonus = buildingIncome - static_cast<sint32>(terrainSavings * goldCoef);
+		const sint32 buildingIncome = static_cast<sint32>(goldBase * goldWithBuildings);
+		sint32 goldBuildingsBonus = buildingIncome - static_cast<sint32>(goldBase * goldCoef);
 
 		// FEATS AND WONDERS.
 		// - science
@@ -1673,26 +1683,13 @@ void CauseAndEffectTab::UpdateCommerceValues()
 
 		// Credit each modifier with the change in whole coins.
 		featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_COMMERCE, player->GetOwner());
-		const sint32 featGold = static_cast<sint32>(terrainSavings * (goldWithBuildings + featPercent / 100.0))
+		const sint32 featGold = static_cast<sint32>(goldBase * (goldWithBuildings + featPercent / 100.0))
 			- buildingIncome;
 
-		sint32 goldPerCitizen =
-			buildingutil_GetGoldPerCitizen(cityData->GetEffectiveBuildings(), cityData->GetOwner());
-		goldBuildingsBonus += goldPerCitizen * cityData->PopCount();
+		goldBuildingsBonus += populationGold;
 
-		sint32 merchantsGold = 0;
-		if(cityData->MerchantCount() > 0)
-		{
-			merchantsGold = cityData->MerchantCount() * cityData->GetSpecialistsResources(POP_MERCHANT);
-		}
 		totalScientistCount += cityData->ScientistCount();
 		totalMerchantCount += cityData->MerchantCount();
-
-		// Savings from trade routes.
-		cityData->CalculateTradeRoutes(true); // Update trade routes
-		sint32 goldLostToPiracy = 0;
-		sint32 goldTradeRoutes = cityData->CalculateGoldFromTradeRoutes(&goldLostToPiracy);
-		totalGoldLostToPiracy += goldLostToPiracy;
 
 		// Trade Pact bonus: the part of the route gold that the pact coefficient adds.
 		// The route value already contains it - this is a breakdown for display only.
@@ -1740,11 +1737,9 @@ void CauseAndEffectTab::UpdateCommerceValues()
 			* g_theGovernmentDB->Get(player->m_government_type)->GetKnowledgeCoef()));
 		scienceGov -= totalScieWithoutGov;
 
-		const sint32 goldBeforeRates = terrainSavings + goldPerCitizen * cityData->PopCount()
-			+ merchantsGold + goldTradeRoutes;
-		const sint32 goldGov = static_cast<sint32>(goldBeforeRates * goldCoef) - goldBeforeRates;
+		const sint32 goldGov = static_cast<sint32>(goldBase * goldCoef) - goldBase;
 		totalScieGovBase += totalScieWithoutGov;
-		totalGoldGovBase += goldBeforeRates;
+		totalGoldGovBase += goldBase;
 
 		// Gold lost to conversion.
 		sint32 GoldConversionLoss = cityData->GetConvertedGold();
