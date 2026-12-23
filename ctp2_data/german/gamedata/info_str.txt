@@ -646,5 +646,5 @@ YES					"Ja"
 NO					"Nein"
 
 # Border policy
-BORDER_SETTLING_BLOCKED		"We cannot found a city inside the borders of a nation with which we have a treaty."
-BORDER_INCURSION_WARNING		"Foreign troops have entered our borders."
+BORDER_SETTLING_BLOCKED		"In den Grenzen einer Nation, mit der wir einen Vertrag haben, können wir keine Stadt gründen."
+BORDER_INCURSION_WARNING		"Fremde Truppen sind in unsere Grenzen eingedrungen."
