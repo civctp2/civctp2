@@ -185,6 +185,7 @@
 #include <SDL2/SDL_mixer.h>
 #if defined(__AUI_USE_SDL__)
 #include "aui_sdlkeyboard.h"
+#include "aui_sdlui.h"       // aui_SDLUI::RequestScreenshot
 #endif
 #endif
 
@@ -2281,6 +2282,11 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 			Uint16 mod = event->key.keysym.mod;
 			char kpDigit = '\0';
 			WPARAM wp = '\0';
+			if (key == SDLK_PRINTSCREEN)
+			{
+				// Print Screen saves the current frame next to the exe
+				aui_SDLUI::RequestScreenshot("screenshot.bmp");
+			}
 			switch (key) {
 #define SDLKCONV(sdl_name, char) \
 			case (sdl_name): \

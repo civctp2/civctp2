@@ -39,6 +39,9 @@
 #include "SelItem.h"            // g_selected_item
 #include "GameEventManager.h"   // g_gevManager
 #include "sci_advancescreen.h"
+#ifdef __AUI_USE_SDL__
+#include "aui_sdlui.h"           // aui_SDLUI::RequestScreenshot
+#endif
 
 namespace
 {
@@ -135,6 +138,14 @@ void autotest_Log(const char *format, ...)
 	va_end(args);
 	fprintf(f, "\n");
 	fclose(f);
+}
+
+void autotest_Screenshot(const char *path)
+{
+#ifdef __AUI_USE_SDL__
+	aui_SDLUI::RequestScreenshot(path);
+	autotest_Log("screenshot %s", path);
+#endif
 }
 
 bool autotest_Step(const char *name)
