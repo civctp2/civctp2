@@ -55,10 +55,26 @@ function Prepare-Instance([string]$name) {
     Copy-Item (Join-Path $build 'dll') $dir -Recurse -Force
     # release network DLL (the logging variant only if the folder had one)
     Copy-Item (Join-Path $build 'anet2.dll') $dir -Force
+    # Own base directory: with the "x64" build's civpaths.txt every instance
+    # would read and write ctp2_code\ctp\x64\..\userprofile.txt, i.e. the
+    # same shared ctp2_code\ctp\userprofile.txt and saves. Base "." means
+    # the data is one level further up, as seen from this instance's folder.
+    $paths = Get-Content (Join-Path $build 'civpaths.txt')
+    $paths[0] = '.'
+    $paths = $paths | ForEach-Object { if ($_ -like '..\..\*') { '..\' + $_ } else { $_ } }
+    Set-Content -Path (Join-Path $dir 'civpaths.txt') -Value $paths -Encoding ascii
     Remove-Item (Join-Path $dir 'dp.ini'), (Join-Path $dir 'autotest_*.txt'), (Join-Path $dir 'autotest_round_*.png') -ErrorAction SilentlyContinue
-    Set-Content -Path (Join-Path $dir 'userprofile.txt') -Encoding ascii -Value @(
-        'WindowedMode=Yes', 'ScreenResWidth=800', 'ScreenResHeight=600', 'TryWindowsResolution=No',
-        'FullScreenMovies=No', 'SfxVolume=0', 'VoiceVolume=0', 'MusicVolume=0')
+    # profile: the shared one of the working copy (if any) with the test
+    # settings on top; a nearly empty profile leaves e.g. the map plugin
+    # settings in a state that asks for a library with an empty name
+    $settings = [ordered]@{
+        WindowedMode = 'Yes'; ScreenResWidth = '1024'; ScreenResHeight = '768'; TryWindowsResolution = 'No'
+        FullScreenMovies = 'No'; SfxVolume = '0'; VoiceVolume = '0'; MusicVolume = '0'
+    }
+    $shared = Join-Path $ctpDir 'userprofile.txt'
+    $profile = @(if (Test-Path $shared) { Get-Content $shared | Where-Object { $_ -notmatch "^($($settings.Keys -join '|'))=" } })
+    $profile += $settings.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }
+    Set-Content -Path (Join-Path $dir 'userprofile.txt') -Encoding ascii -Value $profile
     return $dir
 }
 
