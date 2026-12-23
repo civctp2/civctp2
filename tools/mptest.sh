@@ -9,6 +9,7 @@
 #   tools/mptest.sh --anet-log             # network library with logging (dp.log)
 #   tools/mptest.sh --shot-every 5         # screenshot every 5th round (0 = none)
 #   tools/mptest.sh --idle                 # test players only end their turns
+#   tools/mptest.sh --single               # single player comparison run instead
 #
 # By default the two test players play a simple turn (settle, walk, fill
 # build queues, pick research), so their actions go over the network.
@@ -23,7 +24,7 @@
 # What it checks: both instances reach the requested round, nobody crashes
 # or hangs, no database CRC errors, no resync requests (= client state did
 # not drift from the host), and host and client log identical values for
-# the AI civilisations (cities, units, gold, advances).
+# the AI civilisations (cities, units, gold, advances) and map terrain.
 #
 # --anet-log needs the build configured with --enable-logging (Makefile.am
 # links libdp2l.la into ctp2 itself then, unlike Windows' swappable
@@ -38,6 +39,7 @@ show=0
 anet_log=0
 shot_every=1
 idle=0
+single=0
 port=21157
 
 while [ $# -gt 0 ]; do
@@ -49,6 +51,7 @@ while [ $# -gt 0 ]; do
         --anet-log) anet_log=1; shift ;;
         --shot-every) shot_every=$2; shift 2 ;;
         --idle) idle=1; shift ;;
+        --single) single=1; shift ;;
         --port) port=$2; shift 2 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
@@ -80,6 +83,59 @@ EOF
     echo "$dir"
 }
 
+# result file of one instance
+read_result() {
+    local dir=$1 who=$2
+    local file="$dir/autotest_result.txt"
+    if [ ! -f "$file" ]; then
+        local last
+        last=$(tail -1 "$dir/autotest_log.txt" 2>/dev/null || true)
+        echo "$who|FAIL|no result file (crashed, hung or timed out); last log line: $last"
+        return
+    fi
+    local result rounds crc_errors resync_requests resyncs_sent seconds
+    result=$(command grep '^result=' "$file" | cut -d= -f2)
+    rounds=$(command grep '^rounds=' "$file" | cut -d= -f2)
+    crc_errors=$(command grep '^crc_errors=' "$file" | cut -d= -f2)
+    resync_requests=$(command grep '^resync_requests=' "$file" | cut -d= -f2)
+    resyncs_sent=$(command grep '^resyncs_sent=' "$file" | cut -d= -f2)
+    seconds=$(command grep '^seconds=' "$file" | cut -d= -f2)
+    local ok=FAIL
+    [ "$result" = "ok" ] && [ "$crc_errors" = "0" ] && [ "$resync_requests" = "0" ] && ok=OK
+    echo "$who|$ok|result=$result rounds=$rounds crc_errors=$crc_errors resync_requests=$resync_requests resyncs_sent=$resyncs_sent seconds=$seconds"
+}
+
+play_arg=()
+[ "$idle" -eq 1 ] && play_arg=(autoplay=0)
+show_arg=()
+[ "$show" -eq 1 ] && show_arg=(autoshow)
+
+# --- single player comparison run: one instance, same profile, as many
+# civilisations as the network game (the second human becomes an AI)
+if [ "$single" -eq 1 ]; then
+    dir=$(prepare_instance autotest_single)
+    echo "Single player: $dir, rounds: $turns"
+    ( cd "$dir" && exec ./ctp2 nointromovie "autoturns=$turns" "autoshots=$shot_every" \
+        "autoai=$ai_players" autosingle "${play_arg[@]}" "${show_arg[@]}" ) &
+    single_pid=$!
+    deadline=$(( $(date +%s) + timeout_minutes * 60 ))
+    while [ "$(date +%s)" -lt "$deadline" ] && kill -0 "$single_pid" 2>/dev/null; do sleep 5; done
+    kill "$single_pid" 2>/dev/null || true
+    wait "$single_pid" 2>/dev/null || true
+
+    r=$(read_result "$dir" single)
+    who=${r%%|*}; rest=${r#*|}; ok=${rest%%|*}; text=${rest#*|}
+    printf '%-7s %-4s %s\n' "$who" "$ok" "$text"
+    last_round_stats=$(command grep -o " stats round $turns " "$dir/autotest_log.txt" 2>/dev/null | tail -1 || true)
+    if [ -n "$last_round_stats" ]; then
+        echo "Game state in round $turns:"
+        command grep " stats round $turns " "$dir/autotest_log.txt" 2>/dev/null |
+            while IFS= read -r line; do echo "  ${line#* player }"; done || true
+    fi
+    [ "$ok" = "OK" ] && exit 0
+    exit 1
+fi
+
 host_dir=$(prepare_instance autotest_host)
 client_dir=$(prepare_instance autotest_client)
 
@@ -99,11 +155,6 @@ fi
 echo "Host:   $host_dir"
 echo "Client: $client_dir"
 echo "Rounds: $turns, AI civilisations: $ai_players"
-
-show_arg=()
-[ "$show" -eq 1 ] && show_arg=(autoshow)
-play_arg=()
-[ "$idle" -eq 1 ] && play_arg=(autoplay=0)
 
 ( cd "$host_dir" && exec ./ctp2 nointromovie "autoturns=$turns" "autoshots=$shot_every" "${play_arg[@]}" "${show_arg[@]}" \
     autohost "autoai=$ai_players" autoname=AutoHost ) &
@@ -138,27 +189,6 @@ kill "$host_pid" "$client_pid" 2>/dev/null || true
 wait "$host_pid" "$client_pid" 2>/dev/null || true
 
 # --- evaluate
-read_result() {
-    local dir=$1 who=$2
-    local file="$dir/autotest_result.txt"
-    if [ ! -f "$file" ]; then
-        local last
-        last=$(tail -1 "$dir/autotest_log.txt" 2>/dev/null || true)
-        echo "$who|FAIL|no result file (crashed, hung or timed out); last log line: $last"
-        return
-    fi
-    local result rounds crc_errors resync_requests resyncs_sent seconds
-    result=$(command grep '^result=' "$file" | cut -d= -f2)
-    rounds=$(command grep '^rounds=' "$file" | cut -d= -f2)
-    crc_errors=$(command grep '^crc_errors=' "$file" | cut -d= -f2)
-    resync_requests=$(command grep '^resync_requests=' "$file" | cut -d= -f2)
-    resyncs_sent=$(command grep '^resyncs_sent=' "$file" | cut -d= -f2)
-    seconds=$(command grep '^seconds=' "$file" | cut -d= -f2)
-    local ok=FAIL
-    [ "$result" = "ok" ] && [ "$crc_errors" = "0" ] && [ "$resync_requests" = "0" ] && ok=OK
-    echo "$who|$ok|result=$result rounds=$rounds crc_errors=$crc_errors resync_requests=$resync_requests resyncs_sent=$resyncs_sent seconds=$seconds"
-}
-
 echo ""
 failed=0
 for r in "$(read_result "$host_dir" host)" "$(read_result "$client_dir" client)"; do
@@ -215,13 +245,28 @@ for key in "${!host_ai[@]}"; do
     fi
 done
 
+# terrain at the end (both write autotest_map_end.txt when they quit; the
+# environment flags may differ by the AI moves in between, terrain may not)
+map_text="end maps missing"
+host_map="$host_dir/autotest_map_end.txt"
+client_map="$client_dir/autotest_map_end.txt"
+if [ -f "$host_map" ] && [ -f "$client_map" ]; then
+    host_cells=$(wc -l < "$host_map")
+    client_cells=$(wc -l < "$client_map")
+    terrain_diff=$(paste "$host_map" "$client_map" 2>/dev/null | awk '{if ($3 != $7) d++} END {print d+0}')
+    map_text="terrain of $host_cells map cells identical"
+    if [ "$terrain_diff" -gt 0 ] || [ "$host_cells" != "$client_cells" ]; then
+        mismatches+=("  map: $terrain_diff of $host_cells cells have a different terrain")
+    fi
+fi
+
 echo ""
 if [ "${#mismatches[@]}" -gt 0 ]; then
-    echo "Desync check: ${#mismatches[@]} of $compared AI values differ between host and client:"
+    echo "Desync check: ${#mismatches[@]} differences between host and client ($compared AI values compared):"
     printf '%s\n' "${mismatches[@]}" | sort
     failed=1
 else
-    echo "Desync check: $compared AI values identical on host and client"
+    echo "Desync check: $compared AI values identical on host and client, $map_text"
 fi
 
 if [ "$failed" -eq 1 ]; then
