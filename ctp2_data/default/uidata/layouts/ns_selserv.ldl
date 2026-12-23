@@ -8,7 +8,7 @@ serverselectwindow:nswindow {
 
 	int	widthpix	450
 
-	int	heightpix	385
+	int	heightpix	405
 
 
 	titlestatictext : nstitlestatictext {
@@ -150,6 +150,17 @@ serverselectwindow:nswindow {
 		string	text	""
 		int	srcxpix	73
 		int	srcypix	305
+		int	srcwidthpix	312
+		int	srcheightpix	20
+	}
+	myaddress6statictext:nsstatictext {
+		int	xpix	73
+		int	ypix	325
+		int	widthpix	312
+		int	heightpix	20
+		string	text	""
+		int	srcxpix	73
+		int	srcypix	325
 		int	srcwidthpix	312
 		int	srcheightpix	20
 	}

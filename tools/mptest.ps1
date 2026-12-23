@@ -7,6 +7,7 @@
 #   pwsh tools/mptest.ps1 -Asan                # client with AddressSanitizer
 #   pwsh tools/mptest.ps1 -Show                # watch the two windows
 #   pwsh tools/mptest.ps1 -AnetLog             # network library with logging (dp.log)
+#   pwsh tools/mptest.ps1 -JoinAddress '[::1]:21157'   # client joins over IPv6
 #
 # Needs the game data in the working copy (ctp2_data, Scenarios) and a
 # Final-SDL x64 build (tools/win-build.ps1). Exit code 0 = passed.
@@ -22,7 +23,8 @@ param(
     [switch]$Asan,
     [switch]$Show,
     [switch]$AnetLog,
-    [string]$Port = '21157'
+    [string]$Port = '21157',
+    [string]$JoinAddress = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -84,7 +86,8 @@ $hostProc = Start-Process -FilePath (Join-Path $hostDir 'ctp2.exe') -WorkingDire
     -ArgumentList "$common autohost autoai=$AIPlayers autoname=AutoHost"
 Start-Sleep -Seconds 8
 
-$clientArgs = "$common autojoin=127.0.0.1:$Port autoname=AutoClient"
+if (-not $JoinAddress) { $JoinAddress = "127.0.0.1:$Port" }
+$clientArgs = "$common autojoin=$JoinAddress autoname=AutoClient"
 if ($Asan) {
     $env:ASAN_OPTIONS = 'alloc_dealloc_mismatch=0:continue_on_error=1'
     $clientProc = Start-Process -FilePath (Join-Path $clientDir $clientExe) -WorkingDirectory $clientDir -PassThru `
