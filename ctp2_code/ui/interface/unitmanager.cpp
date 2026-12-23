@@ -511,8 +511,14 @@ static void UpdateUpkeepButton(ctp2_Button *butt, Player *pl, bool useTotalForma
 		pl->m_readiness->RecalcCost();
 		sprintf(buf, g_theStringDB->GetNameStr("str_ldl_UpkeepTotalFormat"), (sint32)pl->m_readiness->GetCost());
 	} else { // percent format
-		double totalProd = pl->m_total_production;
-		double readinessCost = pl->m_readiness->GetCost();
+		// The last turn's total does not reflect changes to the workday
+		// or to the cities contributing production this turn.
+		UnitDynamicArray *cities = pl->GetAllCitiesList();
+		double totalProd = 0.0;
+		for (sint32 i = 0; i < cities->Num(); ++i)
+			totalProd += cities->Access(i).GetNetCityProduction();
+
+		const double readinessCost = pl->m_readiness->GetCost();
 
 		sint32 p;
 		if(readinessCost == 0)
