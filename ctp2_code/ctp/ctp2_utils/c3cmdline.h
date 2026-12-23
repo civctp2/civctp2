@@ -18,7 +18,10 @@ struct CommandRecord
 {
 	const char* m_name;
 	Command* m_handler;
+	const char* m_helpKey;
+	const char* m_syntax;
 	const char* m_helptext;
+	const char* m_helpSuffix;
 };
 
 class Command
