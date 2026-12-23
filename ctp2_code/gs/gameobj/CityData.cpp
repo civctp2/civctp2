@@ -4939,15 +4939,12 @@ bool CityData::PayWages(bool projectedOnly)
 
 		if (m_net_gold < 0)
 		{
-			if (IsBankrupting())
-			{
-				g_player[m_owner]->m_gold->SubIncome(g_player[m_owner]->GetGold());
-				return false;
-			}
-			else
-			{
-				g_player[m_owner]->m_gold->SubIncome(-m_net_gold);
-			}
+			// SupportBuildings processes any remaining deficit next.
+			// Leave only wages the treasury could not cover on the bill.
+			const sint32 payment = std::min<sint32>(-m_net_gold, g_player[m_owner]->GetGold());
+			g_player[m_owner]->m_gold->SubIncome(payment);
+			m_net_gold += payment;
+			return m_net_gold == 0;
 		}
 	}
 
