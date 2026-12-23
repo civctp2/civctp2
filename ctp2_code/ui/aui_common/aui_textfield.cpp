@@ -16,9 +16,11 @@
 
 #if defined(__AUI_USE_SDL__)
 #include "aui_sdlsurface.h"
+#include <algorithm>
 #include <string>
 #include <codecvt>
 #include <locale>
+#include <stdexcept>
 #endif
 
 WNDPROC aui_TextField::m_windowProc = NULL;
@@ -974,6 +976,43 @@ int CALLBACK EnumTextFontsProc( LOGFONT *lplf, TEXTMETRIC *lptm, DWORD dwType, L
 	return TRUE;
 }
 #elif defined(__AUI_USE_SDL__)
+// SDL's clipboard is UTF-8. Field contents and positions stay single-byte.
+static bool CopyFieldText(const TextEncoding &encoding, const char *text, size_t length)
+{
+	std::wstring selected;
+	for (size_t i = 0; i < length; ++i)
+		selected += static_cast<wchar_t>(encoding.DecodeByte(static_cast<uint8>(text[i])));
+
+	std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
+	return SDL_SetClipboardText(converter.to_bytes(selected).c_str()) == 0;
+}
+
+static bool ReadFieldText(const TextEncoding &encoding, std::string &text)
+{
+	char *clipboard = SDL_GetClipboardText();
+	if (!clipboard) return false;
+	const std::string utf8(clipboard);
+	SDL_free(clipboard);
+
+	try
+	{
+		std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
+		const std::wstring chars = converter.from_bytes(utf8);
+		if (chars.empty() || converter.converted() != utf8.size()) return false;
+		for (wchar_t c : chars)
+		{
+			char byte;
+			if (!encoding.Encode(c, byte)) return false;
+			text += byte;
+		}
+	}
+	catch (const std::range_error &)
+	{
+		return false;
+	}
+	return true;
+}
+
 /* 
 Handling key input for text field with SDL
 
@@ -1185,111 +1224,48 @@ bool aui_TextField::HandleKey(uint32 wParam)
 				SelectAll();
 				break;
 			case SDLK_COPY:
-			{
-				if(m_selStart != m_selEnd)
-				{
-					size_t start  = (m_selStart < m_selEnd) ? m_selStart : m_selEnd;
-					size_t end    = (m_selStart < m_selEnd) ? m_selEnd : m_selStart;
-					size_t length = end - start;
-
-					std::string str(m_Text);
-					SDL_SetClipboardText(str.substr(start, length).c_str());
-				}
-
-				break;
-			}
 			case SDLK_CUT:
 			{
-				if(m_selStart != m_selEnd)
+				const size_t start = std::min(m_selStart, m_selEnd);
+				const size_t end = std::max(m_selStart, m_selEnd);
+				if (start == end || !CopyFieldText(m_Font->GetEncoding(), m_Text + start, end - start))
+					break;
+				if (wParam == SDLK_CUT)
 				{
-					size_t start  = (m_selStart < m_selEnd) ? m_selStart : m_selEnd;
-					size_t end    = (m_selStart < m_selEnd) ? m_selEnd : m_selStart;
-					size_t length = end - start;
-
 					std::string str(m_Text);
-					SDL_SetClipboardText(str.substr(start, length).c_str());
-
-					str.erase(start, length);
-					SetFieldText(str.c_str(), start); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-					m_selStart = start;
-					m_selEnd = start;
+					str.erase(start, end - start);
+					SetFieldText(str.c_str(), start);
 				}
-
 				break;
 			}
 			case SDLK_PASTE:
 			{
-				if(!SDL_HasClipboardText())
+				std::string pasted;
+				if (!SDL_HasClipboardText() || !ReadFieldText(m_Font->GetEncoding(), pasted))
 					break;
 
-				char* clipboardText = SDL_GetClipboardText();
-
-				size_t selLength = (m_selStart < m_selEnd) ? m_selEnd - m_selStart: m_selStart - m_selEnd;
-
-				if(GetTextLength() + strlen(clipboardText) - selLength >= GetMaxFieldLen() - 1)
-				{
-					SDL_free(clipboardText);
-					break;
-				}
-
+				const size_t start = std::min(m_selStart, m_selEnd);
+				const size_t end = std::max(m_selStart, m_selEnd);
 				std::string str(m_Text);
+				if (str.size() - (end - start) + pasted.size() >= GetMaxFieldLen())
+					break;
 
-				if(m_selStart != m_selEnd)
-				{
-					size_t start  = (m_selStart < m_selEnd) ? m_selStart : m_selEnd;
-					size_t end    = (m_selStart < m_selEnd) ? m_selEnd : m_selStart;
-					size_t length = end - start;
-
-					str.erase(start, length);
-					m_selStart = start;
-					m_selEnd = start;
-				}
-
-				str.insert(m_selStart, clipboardText);
-				SetFieldText(str.c_str(), m_selStart + strlen(clipboardText)); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-
-				SDL_free(clipboardText);
-
+				str.replace(start, end - start, pasted);
+				SetFieldText(str.c_str(), start + pasted.size());
 				break;
 			}
-			case ' ':
-			// fprintf(stderr, "%s L%d: space!\n", __FILE__, __LINE__);
 			default:
-			{ // append char to char array, apparently easiest with std::string
+			{
+				char byte;
+				if (!m_Font->GetEncoding().Encode(wParam, byte)) break;
 
-				size_t selLength = (m_selStart < m_selEnd) ? m_selEnd - m_selStart: m_selStart - m_selEnd;
-				// Don't let any more characters in if you're at the max.
-				if ( (sint32)strlen( m_Text ) - selLength >= GetMaxFieldLen() - 1) break;
+				const size_t start = std::min(m_selStart, m_selEnd);
+				const size_t end = std::max(m_selStart, m_selEnd);
+				std::string str(m_Text);
+				if (str.size() - (end - start) + 1 >= GetMaxFieldLen()) break;
 
-#if 0
-				// Attempt to put unicode characters in, but does not work
-				// Maybe the whole thing has to be converted
-				std::string source(m_Text); // char array to c++ string
-				std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
-				std::wstring wide_str = converter.from_bytes(source);
-
-				wide_str += static_cast<wchar_t>(wParam); // Append wide char to wide string
-				std::string str = converter.to_bytes(wide_str);
-#else
-				std::string str(m_Text); // char array to c++ string
-
-				if (m_selEnd > m_selStart)
-				{
-					str.erase(m_selStart, m_selEnd - m_selStart);
-					m_selEnd = m_selStart;
-				}
-				else if(m_selEnd < m_selStart)
-				{
-					str.erase(m_selEnd, m_selStart - m_selEnd);
-					m_selStart = m_selEnd;
-				}
-
-
-				str.insert(m_selStart, 1, static_cast<char>(wParam));
-				m_selStart++;
-				m_selEnd++;
-#endif
-				SetFieldText(str.c_str(), m_selStart); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
+				str.replace(start, end - start, 1, byte);
+				SetFieldText(str.c_str(), start + 1);
 				g_soundManager->AddGameSound(GAMESOUNDS_EDIT_TEXT);// play key sound ;-)
 				break;
 			}
