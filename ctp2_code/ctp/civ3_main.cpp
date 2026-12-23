@@ -80,6 +80,7 @@
 #include "aui.h"
 #include "aui_Factory.h"
 #include "aui_ldl.h"
+#include "aui_bitmapfont.h"
 #include "background.h"
 #include "backgroundwin.h"
 #include "bevellesswindow.h"
@@ -403,6 +404,11 @@ std::basic_string<TCHAR> main_GetExeName()
 int ui_Initialize(void)
 {
 	AUI_ERRCODE auiErr = AUI_ERRCODE_OK;
+
+	// The text files are single-byte encoded in the language directory's
+	// code page; tell the font layer which one before loading the UI.
+	aui_BitmapFont::SetDefaultCodePageForLanguage(
+		g_theProfileDB ? g_theProfileDB->GetLanguageDirectory() : NULL);
 
 	pixelutils_Initialize();
 
