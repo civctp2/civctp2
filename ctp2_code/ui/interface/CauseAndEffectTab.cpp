@@ -1647,10 +1647,13 @@ void CauseAndEffectTab::UpdateCommerceValues()
 
 		// A shortfall paid out of the treasury earns no income bonuses.
 		const sint32 terrainSavings = goldFromCommerce > 0 ? goldFromCommerce : 0;
-		sint32 goldBuildingsBonus = 0;
 		double goldBonus;
 		buildingutil_GetCommercePercent(cityData->GetEffectiveBuildings(), goldBonus, player->GetOwner());
-		goldBuildingsBonus += static_cast<sint32>(terrainSavings * goldBonus);
+		// The city adds percentages and truncates its output only once.
+		const double goldCoef = g_theGovernmentDB->Get(player->m_government_type)->GetGoldCoef();
+		const double goldWithBuildings = goldCoef + goldBonus;
+		const sint32 buildingIncome = static_cast<sint32>(terrainSavings * goldWithBuildings);
+		sint32 goldBuildingsBonus = buildingIncome - static_cast<sint32>(terrainSavings * goldCoef);
 
 		// FEATS AND WONDERS.
 		// - science
@@ -1668,17 +1671,11 @@ void CauseAndEffectTab::UpdateCommerceValues()
 
 		featWonderScie = (featScie + wonderScie);
 
-		// - gold savings
-		sint32 featGold = 0;
-		sint32 buildingAndTaxGold = terrainSavings + goldBuildingsBonus;
-
-		// Gold savings feat multiplies terrain gold + buildings gold.
+		// Credit each modifier with the change in whole coins.
 		featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_COMMERCE, player->GetOwner());
-		featGold = static_cast<sint32>(buildingAndTaxGold * featPercent / 100.0);
+		const sint32 featGold = static_cast<sint32>(terrainSavings * (goldWithBuildings + featPercent / 100.0))
+			- buildingIncome;
 
-		// Gold wonders are done on an empire-wide basis.
-
-		// NOTE: goldpercitizen buildings are not modified by feat bonus so have to be added after.
 		sint32 goldPerCitizen =
 			buildingutil_GetGoldPerCitizen(cityData->GetEffectiveBuildings(), cityData->GetOwner());
 		goldBuildingsBonus += goldPerCitizen * cityData->PopCount();
@@ -1738,18 +1735,16 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		// Government modifiers to science and savings.
 		sint32 totalScieWithoutGov = scienceFromCommerce + scienceBuildingsBonus +
 			featWonderScie + scientistsScie;
-		sint32 totalGoldWithoutGov = terrainSavings + goldBuildingsBonus +
-			featGold + merchantsGold + goldTradeRoutes;
 
 		sint32 scienceGov = static_cast<sint32>(ceil(totalScieWithoutGov
 			* g_theGovernmentDB->Get(player->m_government_type)->GetKnowledgeCoef()));
 		scienceGov -= totalScieWithoutGov;
 
-		sint32 goldGov = static_cast<sint32>(totalGoldWithoutGov
-			* g_theGovernmentDB->Get(player->m_government_type)->GetGoldCoef());
-		goldGov -= totalGoldWithoutGov;
+		const sint32 goldBeforeRates = terrainSavings + goldPerCitizen * cityData->PopCount()
+			+ merchantsGold + goldTradeRoutes;
+		const sint32 goldGov = static_cast<sint32>(goldBeforeRates * goldCoef) - goldBeforeRates;
 		totalScieGovBase += totalScieWithoutGov;
-		totalGoldGovBase += totalGoldWithoutGov;
+		totalGoldGovBase += goldBeforeRates;
 
 		// Gold lost to conversion.
 		sint32 GoldConversionLoss = cityData->GetConvertedGold();
