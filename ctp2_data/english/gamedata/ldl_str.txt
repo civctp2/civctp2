@@ -2625,7 +2625,7 @@ str_ldl_DD_GOLD_CONVERSIONS_TIP			"Gold gained from other civs' cities converted
 str_ldl_DD_TRADE_TIP			"Gold from your trade routes, net of piracy."
 str_ldl_DD_GOV_TIP_BASE			"Before government: %d"
 str_ldl_DD_GOV_TIP_COEF			"Coefficient: %d%%"
-str_ldl_DD_GOV_TIP_ROW			"Row = sum over cities of (base x %d%%, rounded up) - %d = %d"
+str_ldl_DD_GOV_TIP_ROW			"At %d%% of a base harvest of %d, the change in food is %d."
 str_ldl_DD_GOV_TIP_ROW_GOLD			"Row = sum over cities of (base x %d%%, rounded down) - %d = %d"
 str_ldl_DD_FRANCHISES_LABEL			"Franchises:"
 str_ldl_DD_FRANCHISE_TIP			"Franchise income: %d production from %d cities plus installations. Covers %d of %d unit support; cities pay %d; excess to Public Works: %d."

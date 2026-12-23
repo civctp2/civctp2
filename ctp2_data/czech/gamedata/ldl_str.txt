@@ -2625,7 +2625,7 @@ str_ldl_DD_GOLD_CONVERSIONS_TIP			"Zlato získané z mìst jiných civilizací konver
 str_ldl_DD_TRADE_TIP			"Zlato z vašich obchodních tras, po odeètení pirátství."
 str_ldl_DD_GOV_TIP_BASE			"Pøed vládou: %d"
 str_ldl_DD_GOV_TIP_COEF			"Koeficient: %d%%"
-str_ldl_DD_GOV_TIP_ROW			"Øádek = souèet mìst (základ x %d%%, nahoru) - %d = %d"
+str_ldl_DD_GOV_TIP_ROW			"Pøi sazbì %d%% a základní sklizni %d èiní zmìna produkce jídla %d."
 str_ldl_DD_GOV_TIP_ROW_GOLD			"Øádek = souèet pøes mìsta (základ x %d%%, zaokrouhleno dolù) - %d = %d"
 str_ldl_DD_FRANCHISES_LABEL			"Franchisy:"
 str_ldl_DD_FRANCHISE_TIP			"Pøíjem z franšíz: %d produkce z %d mìst plus instalace. Pokryje %d z %d podpory jednotek; mìsta platí %d; pøebytek na veøejné práce: %d."

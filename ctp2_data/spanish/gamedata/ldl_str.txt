@@ -2625,7 +2625,7 @@ str_ldl_DD_GOLD_CONVERSIONS_TIP			"Oro ganado de ciudades de otras civilizacione
 str_ldl_DD_TRADE_TIP			"Oro de tus rutas comerciales, descontada la piratería."
 str_ldl_DD_GOV_TIP_BASE			"Antes del gobierno: %d"
 str_ldl_DD_GOV_TIP_COEF			"Coeficiente: %d%%"
-str_ldl_DD_GOV_TIP_ROW			"Fila = suma de ciudades (base x %d%%, redondeada) - %d = %d"
+str_ldl_DD_GOV_TIP_ROW			"Con un coeficiente del %d%% sobre una cosecha base de %d, la variación es de %d."
 str_ldl_DD_GOV_TIP_ROW_GOLD			"Fila = suma sobre ciudades de (base x %d%%, redondeado hacia abajo) - %d = %d"
 str_ldl_DD_FRANCHISES_LABEL			"Franquicias:"
 str_ldl_DD_FRANCHISE_TIP			"Ingresos por franquicias: %d producción de %d ciudades más instalaciones. Cubre %d de %d soporte de unidades; ciudades pagan %d; sobrante a obras públicas: %d."

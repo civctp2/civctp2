@@ -2625,7 +2625,7 @@ str_ldl_DD_GOLD_CONVERSIONS_TIP			"Gold aus Städten anderer Zivilisationen, die 
 str_ldl_DD_TRADE_TIP			"Gold aus deinen Handelsrouten, abzüglich Piraterie."
 str_ldl_DD_GOV_TIP_BASE			"Vor der Regierung: %d"
 str_ldl_DD_GOV_TIP_COEF			"Koeffizient: %d%%"
-str_ldl_DD_GOV_TIP_ROW			"Zeile = Summe der Städte (Basis x %d%%, aufgerundet) - %d = %d"
+str_ldl_DD_GOV_TIP_ROW			"Bei %d%% und einer Grundernte von %d ändert sich der Ertrag um %d."
 str_ldl_DD_GOV_TIP_ROW_GOLD			"Zeile = Summe über Städte von (Basis x %d%%, abgerundet) - %d = %d"
 str_ldl_DD_FRANCHISES_LABEL			"Franchisen:"
 str_ldl_DD_FRANCHISE_TIP			"Franchise-Einnahmen: %d Produktion aus %d Städten plus Anlagen. Deckt %d von %d Einheitenunterhalt; Städte zahlen %d; Überschuss in öffentliche Arbeiten: %d."

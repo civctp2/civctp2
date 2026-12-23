@@ -2625,7 +2625,7 @@ str_ldl_DD_GOLD_CONVERSIONS_TIP			"Oro guadagnato dalle città di altre civiltà c
 str_ldl_DD_TRADE_TIP			"Oro dalle tue rotte commerciali, al netto della pirateria."
 str_ldl_DD_GOV_TIP_BASE			"Prima del governo: %d"
 str_ldl_DD_GOV_TIP_COEF			"Coefficiente: %d%%"
-str_ldl_DD_GOV_TIP_ROW			"Riga = somma delle città (base x %d%%, arrotondata) - %d = %d"
+str_ldl_DD_GOV_TIP_ROW			"Con un coefficiente del %d%% su un raccolto di base di %d, la variazione è di %d."
 str_ldl_DD_GOV_TIP_ROW_GOLD			"Riga = somma sulle città di (base x %d%%, arrotondato per difetto) - %d = %d"
 str_ldl_DD_FRANCHISES_LABEL			"Franchise:"
 str_ldl_DD_FRANCHISE_TIP			"Reddito da franchise: %d produzione da %d città più installazioni. Copre %d di %d supporto unità; città pagano %d; eccesso ai lavori pubblici: %d."

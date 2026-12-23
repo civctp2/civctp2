@@ -556,7 +556,7 @@ static void BuildGovernmentTip(Player *player, sint32 baseBeforeGov, double coef
 		roundDown ? "str_ldl_DD_GOV_TIP_ROW_GOLD" : "str_ldl_DD_GOV_TIP_ROW", "ddd",
 		roundDown
 			? "Row = sum over cities of (base x %d%%, rounded down) - %d = %d"
-			: "Row = sum over cities of (base x %d%%, rounded up) - %d = %d");
+			: "At %d%% of a base harvest of %d, the change in food is %d.");
 	snprintf(line, sizeof(line), rowFmt, coefPct, baseBeforeGov, rowValue);
 	AppendTipLine(out, outSize, line);
 }
@@ -1027,7 +1027,6 @@ void CauseAndEffectTab::UpdateFoodValues()
 		totalFoodGovBonus = 0.0, totalFoodFarmers = 0.0,
 		totalFeatWonderFood = 0.0;
 	sint32 totalFarmerCount = 0;
-	double totalFoodGovBase = 0.0;
 
 	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
 
@@ -1056,13 +1055,10 @@ void CauseAndEffectTab::UpdateFoodValues()
 		double featWonderFood = static_cast<double>(wonderutil_GetIncreaseFoodAllCities(
 			player->m_builtWonders));
 
-		// Gov bonus.
-		double totalFoodWithoutGov = noBonusesGrossFood + foodBuildingBonus
-			+ farmersFood + featWonderFood;
-		double foodGovBonus = ceil(totalFoodWithoutGov
-			* g_theGovernmentDB->Get(player->m_government_type)->GetFoodCoef());
-		foodGovBonus -= totalFoodWithoutGov;
-		totalFoodGovBase += totalFoodWithoutGov;
+		// Food modifiers add to a single coefficient. Keep fractional food
+		// until the empire total is formatted, just as the harvest does.
+		const double foodGovBonus = (noBonusesGrossFood + farmersFood)
+			* (g_theGovernmentDB->Get(player->m_government_type)->GetFoodCoef() - 1.0);
 
 		// Crime.
 		double foodCrime = cityData->GetFoodCrime();
@@ -1145,7 +1141,7 @@ void CauseAndEffectTab::UpdateFoodValues()
 	                g_theStringDB->GetNameStr("str_ldl_DD_FEATS_AND_WONDERS_LABEL"),
 	                infoTip);
 
-	BuildGovernmentTip(player, RoundToNearestInt(totalFoodGovBase),
+	BuildGovernmentTip(player, RoundToNearestInt(totalTerrainFood + totalFoodFarmers),
 	                   g_theGovernmentDB->Get(player->GetGovernmentType())->GetFoodCoef(),
 	                   RoundToNearestInt(totalFoodGovBonus),
 	                   infoTip, sizeof(infoTip));
