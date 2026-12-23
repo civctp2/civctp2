@@ -8651,27 +8651,6 @@ void CityData::EliminateNukes()
 	m_build_queue.RemoveIllegalItems();
 }
 
-bool CityData::BreakOneSourceRoute(ROUTE_TYPE type, sint32 resource)
-{
-	for (sint32 i = 0; i < m_tradeSourceList.Num(); i++)
-	{
-		ROUTE_TYPE t;
-		sint32 r;
-		m_tradeSourceList[i].GetSourceResource(t, r);
-
-		if(t == type && r == resource)
-		{
-			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_KillTradeRoute,
-			                       GEA_TradeRoute, m_tradeSourceList[i],
-			                       GEA_Int, (sint32)CAUSE_KILL_TRADE_ROUTE_CHANGED_DESTINATION,
-			                       GEA_End);
-			return true;
-		}
-	}
-
-	return false;
-}
-
 void CityData::KillAllTradeRoutes()
 {
 	sint32 i;

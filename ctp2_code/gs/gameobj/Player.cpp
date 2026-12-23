@@ -226,6 +226,7 @@
 #include "network.h"
 #include "newturncount.h"
 #include "Order.h"
+#include "Path.h"
 #include "PlayHap.h"
 #include "pollution.h"
 #include "QuickSlic.h"
@@ -263,10 +264,12 @@
 #include "TerrImprovePool.h"
 #include "tiledmap.h"                   // g_tiledMap
 #include "TopTen.h"
+#include "TradeAstar.h"
 #include "TradeBids.h"
 #include "trademanager.h"
 #include "TradeOfferPool.h"
 #include "TradePool.h"
+#include "tradeutil.h"
 #include "TurnCnt.h"                    // g_turn
 #include "UnitData.h"
 #include "UnitPool.h"
@@ -296,6 +299,7 @@ extern sint32                   g_tileImprovementMode;
 extern sint32                   g_isTileImpPadOn;
 extern sint32                   g_isCheatModeOn;
 extern CityAstar                g_city_astar;
+extern TradeAstar               g_theTradeAstar;
 #ifdef _DEBUG
 BOOL                            g_ai_revolt = TRUE;
 #endif
@@ -3193,6 +3197,43 @@ sint32 Player::GetTotalFreight() const
 	return m_tradeTransportPoints;
 }
 
+namespace
+{
+struct TraderLoss
+{
+	sint32 index;
+	sint32 points;
+};
+
+// Both the cancellation and the preview must keep any trader the other routes need.
+// A Freight Transport supplies three points, while a Caravan supplies only one.
+TraderLoss FindTraderToRemove(UnitDynamicArray &traders, sint32 unused)
+{
+	TraderLoss loss = { -1, 0 };
+	for (sint32 i = 0; i < traders.Num(); ++i)
+	{
+		sint32 const points = static_cast<sint32>(traders.Access(i).GetDBRec()->GetMaxMovePoints());
+		if (points <= unused && (loss.index < 0 || points < loss.points))
+			loss = { i, points };
+	}
+	return loss;
+}
+
+bool CanRedirectGood(const Player &payer, const TradeRoute &oldRoute, sint32 cost)
+{
+	if (wonderutil_GetFreeTradeRoutes(payer.m_builtWonders))
+		return true;
+
+	sint32 unused = payer.GetUnusedFreight();
+	if (oldRoute.GetPayingFor() == payer.m_owner && !oldRoute.GetData()->GetDontAdjustPoints())
+	{
+		unused += oldRoute.GetCost();
+		unused -= FindTraderToRemove(*payer.m_traderUnits, unused).points;
+	}
+	return cost <= unused;
+}
+}
+
 TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 									ROUTE_TYPE sourceType,
 									sint32 sourceResource,
@@ -3210,19 +3251,29 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 	if(sourceCity.GetOwner() != m_owner)
 		return TradeRoute();
 
+	const auto noPath = [this, &sourceCity, &destCity]() {
+		SlicObject *so = new SlicObject("TradeRouteNoPath");
+		so->AddRecipient(m_owner);
+		so->AddCity(sourceCity);
+		so->AddCity(destCity);
+		g_slicEngine->Execute(so);
+		return TradeRoute();
+	};
+
+	TradeRoute oldRoute;
+	bool redirecting = false;
 	switch(sourceType) {
 		case ROUTE_TYPE_RESOURCE:
-			if(!sourceCity.HasResource(sourceResource) &&
-				sourceCity.CD()->IsLocalResource(sourceResource)) {
-				if(sourceCity.AccessData()->GetCityData()->BreakOneSourceRoute(sourceType, sourceResource)) {
-				    g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_SendGood, // resent GEV_SendGood if an existing route had to be broken to make the good available for the new route
-										   GEA_Int, sourceResource,
-										   GEA_City, sourceCity,
-										   GEA_City, destCity,
-										   GEA_End);
-				}
-				return TradeRoute();
-			} // if good is not bound to an existing route, just continue!
+			if (!sourceCity.HasResource(sourceResource) &&
+			    sourceCity.CD()->IsLocalResource(sourceResource))
+			{
+				// SendGood only carries an ordinary shipment paid for by the source.
+				if (paying_for != m_owner || gold_in_return != 0 ||
+				    !sourceCity.CD()->GetResourceTradeRoute(sourceResource, oldRoute) ||
+				    !oldRoute.IsValid() || oldRoute.GetDestination() == destCity)
+					return TradeRoute();
+				redirecting = true;
+			}
 			break;
 		case ROUTE_TYPE_FOOD:
 		case ROUTE_TYPE_GOLD:
@@ -3234,7 +3285,7 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 	}
 #ifdef CTP1_TRADE
 
-	if(g_player[paying_for]->m_usedTradeTransportPoints >=
+	if(!redirecting && g_player[paying_for]->m_usedTradeTransportPoints >=
 	   g_player[paying_for]->m_tradeTransportPoints &&
 	   !wonderutil_GetFreeTradeRoutes(g_player[paying_for]->m_builtWonders)) {
 		return TradeRoute();
@@ -3242,7 +3293,8 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 #endif
 
 	const GovernmentRecord *grec = g_theGovernmentDB->Get(m_government_type);
-	if(sourceCity.GetOutgoingTrade() >= grec->GetMaxOutgoingTrade()) {
+	sint32 const outgoing = sourceCity.GetOutgoingTrade() - (redirecting ? 1 : 0);
+	if(outgoing >= grec->GetMaxOutgoingTrade()) {
 		SlicObject *so = new SlicObject("30IATooManyTradeRoutes");
 		so->AddRecipient(m_owner);
 		so->AddCity(sourceCity);
@@ -3258,16 +3310,43 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 		return TradeRoute();
 	}
 
+	if (redirecting)
+	{
+		// In precise mode GetTradeDistance already checks the payer's explored path.
+#ifndef USE_PRECISETRADEROUTECALC
+		Path path;
+		float pathCost = 0.0f;
+		if (!g_theTradeAstar.FindPath(paying_for, sourceCity.RetPos(),
+		                             destCity.RetPos(), path, pathCost, false))
+			return noPath();
+#endif
+		sint32 const cost = tradeutil_GetTradeDistance(sourceCity, destCity, paying_for);
+		if (cost == DISTANCE_UNKNOWN)
+			return noPath();
+#ifdef CTP1_TRADE
+		if (!CanRedirectGood(*this, oldRoute, 1))
+#else
+		if (!CanRedirectGood(*this, oldRoute, cost))
+#endif
+			return TradeRoute();
+
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_KillTradeRoute,
+		                       GEA_TradeRoute, oldRoute,
+		                       GEA_Int, (sint32)CAUSE_KILL_TRADE_ROUTE_CHANGED_DESTINATION,
+		                       GEA_End);
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_SendGood,
+		                       GEA_Int, sourceResource,
+		                       GEA_City, sourceCity,
+		                       GEA_City, destCity,
+		                       GEA_End);
+		return TradeRoute();
+	}
+
 	TradeRoute newRoute = g_theTradePool->Create(sourceCity, destCity, m_owner, sourceType, sourceResource, paying_for, gold_in_return); // creates route and determins actual transport cost
 
 	if (!newRoute.IsValid())
 	{
-		SlicObject *so = new SlicObject("TradeRouteNoPath");
-		so->AddRecipient(m_owner);
-		so->AddCity(sourceCity);
-		so->AddCity(destCity);
-		g_slicEngine->Execute(so);
-		return TradeRoute();
+		return noPath();
 	}
 
 	if (newRoute.IsValid())
@@ -3458,29 +3537,9 @@ void Player::KillATrader()
 
 	Assert(m_traderUnits->Num() > 0);
 
-	// Remove the trader unit with the fewest transport points among those
-	// the routes left do not need. The first unit could be a Freight
-	// Transport (3 points) while the cancelled route freed only one point:
-	// the routes left then used more points than the player had, and later
-	// cancelled routes found no trader unit to remove (GitHub #453). If
-	// every unit is needed, none is lost.
-	sint32 const unused = m_tradeTransportPoints - m_usedTradeTransportPoints;
-	sint32 best = -1;
-	sint32 bestPoints = 0;
-	for (sint32 i = 0; i < m_traderUnits->Num(); i++)
-	{
-		sint32 const points = static_cast<sint32>(m_traderUnits->Access(i).GetDBRec()->GetMaxMovePoints());
-		if (points <= unused && (best < 0 || points < bestPoints))
-		{
-			best = i;
-			bestPoints = points;
-		}
-	}
-
-	if (best >= 0)
-	{
-		m_traderUnits->Access(best).Kill(CAUSE_REMOVE_ARMY_TRADE, -1); // remove one caravan (trade unit)
-	}
+	TraderLoss const loss = FindTraderToRemove(*m_traderUnits, GetUnusedFreight());
+	if (loss.index >= 0)
+		m_traderUnits->Access(loss.index).Kill(CAUSE_REMOVE_ARMY_TRADE, -1);
 }
 
 TradeOffer Player::CreateTradeOffer(Unit fromCity,

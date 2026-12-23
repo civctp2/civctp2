@@ -484,8 +484,6 @@ public:
 	TradeDynamicArray* GetTradeSourceList() { return (&m_tradeSourceList); }
 	TradeDynamicArray* GetTradeDestinationList() { return (&m_tradeDestinationList); }
 
-	bool BreakOneSourceRoute(ROUTE_TYPE type, sint32 resource);
-
 #if !defined(NEW_RESOURCE_PROCESS)
 	void CollectGold(sint32 &gold, sint32 &convertedGold, sint32 &crimeLost, bool considerOnlyFromTerrain = false) const;
 	void ProcessGold(sint32 &gold, bool considerOnlyFromTerrain = false) const;
