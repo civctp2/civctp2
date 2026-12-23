@@ -58,6 +58,7 @@
 #include "director.h"
 #include "profileDB.h"				// g_theProfileDB
 #include "soundmanager.h" // g_soundManager
+#include "screenutils.h" // open_Diplomacy, open_TradeStatus
 
 extern RadarMap			*g_radarMap;
 extern C3UI				*g_c3ui;
@@ -181,12 +182,43 @@ void MessageStandardEyePointAction::Execute( aui_Control *control, uint32 action
 	if(!g_theMessagePool->IsValid(*message))
 		return;
 
-	message->AccessData()->EyePointCallback( 0 );
+	Message targetMessage(*message);
+	if (!message_EyeAction( &targetMessage ))
+		return;
 
-	if (g_theProfileDB->GetValueByName("CloseOnEyepoint"))
+	if (g_theProfileDB->GetValueByName("CloseOnEyepoint") &&
+	    g_theMessagePool->IsValid(targetMessage))
 	{
-		message->Minimize();
+		targetMessage.Minimize();
 	}
+}
+
+bool message_EyeAction( Message *message )
+{
+	if (!message || !g_theMessagePool->IsValid(*message))
+		return false;
+
+	MessageData * const data = message->AccessData();
+
+	switch (data->GetEyeAction())
+	{
+	case MESSAGE_EYE_ACTION_DIPLOMACY:
+		open_Diplomacy();
+		return true;
+	case MESSAGE_EYE_ACTION_TRADE:
+		open_TradeStatus();
+		return true;
+	default:
+		break;
+	}
+
+	if (data->GetNumEyePoints() > 0)
+	{
+		data->EyePointCallback(0);
+		return true;
+	}
+
+	return false;
 }
 
 void MessageDropdownEyePointAction::Execute( aui_Control *control, uint32 action, uint32 data )

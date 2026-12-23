@@ -113,6 +113,7 @@
 #include "GraphWindow.h"
 #include "MessagePool.h"
 #include "message.h"
+#include "messageactions.h"             // message_EyeAction
 #include "MessageData.h"        // MessageData::GetTimeStamp
 #include "TurnYearStatus.h"     // TurnYearStatus::GetPastYearString
 #include "aui_bitmapfont.h"     // aui_BitmapFont
@@ -148,6 +149,7 @@
 #include "UnitTypes.h"
 #include "UnitRecord.h"
 #include "StrDB.h"                      // g_theStringDB
+#include "StatusBar.h"
 #include "screenutils.h"
 #include "Advances.h"
 #include "AdvanceRecord.h"
@@ -233,6 +235,8 @@ extern ProgressWindow *g_theProgressWindow;
 #define k_CONTEXT_CITY_TOGGLE_GOVERNOR 20006
 
 #define k_CONTEXT_MISC_TILE_INFO 30000
+#define k_CONTEXT_MSG_CLEAR_ALL 30001
+#define k_CONTEXT_MSG_MARK_READ 30002
 
 extern sint32               g_ScreenWidth;
 extern sint32               g_ScreenHeight;
@@ -366,9 +370,18 @@ void TileImpButtonCallback2(aui_Control *control, uint32 action, uint32 data, Co
 	g_controlPanel->BeginImprovementCycle((void *)rec);
 }
 
+void controlpanelwindow_MessageListMouseMove(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (!g_controlPanel)
+		return;
+
+	StatusBar::SetText(g_theStringDB->GetNameStr("STATUSBAR_MESSAGES_READMESSAGE_BUTTON"), control);
+}
+
 void controlpanelwindow_MessageListCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
 	if ((action != AUI_LISTBOX_ACTION_SELECT) &&
+	    (action != AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) &&
 	    (action != AUI_LISTBOX_ACTION_RMOUSESELECT)
 	     )
 	{
@@ -376,8 +389,17 @@ void controlpanelwindow_MessageListCallback(aui_Control *control, uint32 action,
 	}
 
 	ctp2_ListBox *	l_List  = reinterpret_cast<ctp2_ListBox *>(control);
-	ctp2_ListItem *	item    = static_cast<ctp2_ListItem *>
-	                            (l_List ? l_List->GetSelectedItem() : NULL);
+	ctp2_ListItem *	item    = NULL;
+	if (l_List)
+	{
+		// A double-click passes the item index as data; the first click's
+		// SELECT callback already deselected the item, so GetSelectedItem()
+		// is NULL here.
+		item = static_cast<ctp2_ListItem *>(
+			action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT
+				? l_List->GetItemByIndex((sint32)data)
+				: l_List->GetSelectedItem());
+	}
 
 	if (item)
 	{
@@ -392,6 +414,18 @@ void controlpanelwindow_MessageListCallback(aui_Control *control, uint32 action,
 				ctp2_Static *staticContainer = (ctp2_Static *)item->GetChildByIndex(0);
 				ctp2_Static *staticThing = (ctp2_Static *)staticContainer->GetChildByIndex(1);
 				staticThing->SetTextColor(g_colorSet->GetColorRef(COLOR_GRAY));
+			}
+			else if (action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT)
+			{
+				// Double-click: go to the event (eyepoint / diplomacy / trade
+				// screen) and close the message. Revalidate after the callback:
+				// SLIC may already have killed the message.
+				Message targetMessage(theMessage);
+				if (message_EyeAction(&targetMessage) &&
+				    g_theMessagePool->IsValid(targetMessage))
+				{
+					targetMessage.Kill();
+				}
 			}
 			else // action == AUI_LISTBOX_ACTION_RMOUSESELECT
 			{
@@ -543,6 +577,12 @@ void ContextMenuCallback(ctp2_Menu *menu, CTP2_MENU_ACTION action, sint32 itemIn
 			break;
 		case k_CONTEXT_MISC_TILE_INFO:
 			helptile_displayData(g_selected_item->GetCurSelectPos());
+			break;
+		case k_CONTEXT_MSG_CLEAR_ALL:
+			if (g_controlPanel) g_controlPanel->ClearAllMessages();
+			break;
+		case k_CONTEXT_MSG_MARK_READ:
+			if (g_controlPanel) g_controlPanel->MarkAllMessagesRead();
 			break;
 		default:
 		{
@@ -2204,6 +2244,7 @@ void ControlPanelWindow::InitMessageTab(void)
 		return;
 
 	m_messageList->SetActionFuncAndCookie(controlpanelwindow_MessageListCallback, nullptr);
+	m_messageList->SetMouseMoveFuncAndCookie(controlpanelwindow_MessageListMouseMove, nullptr);
 }
 
 void ControlPanelWindow::AddMessage(Message &message, bool initializing)
@@ -3038,6 +3079,77 @@ void ControlPanelWindow::DeActivateSelectedInfo()
 		m_contextMenu->Close();
 }
 
+void ControlPanelWindow::ShowMessageLogContextMenu()
+{
+	if (m_contextMenu==NULL)
+		return;
+
+	m_contextMenu->Clear();
+	m_contextMenu->AddItem("Clear all messages", NULL, (void *)k_CONTEXT_MSG_CLEAR_ALL);
+	m_contextMenu->AddItem("Mark all messages as read", NULL, (void *)k_CONTEXT_MSG_MARK_READ);
+	m_contextMenu->SetOpenAbove(true);
+	m_contextMenu->Open();
+	m_contextMenu->SetOpenAbove(false);
+}
+
+void ControlPanelWindow::ClearAllMessages()
+{
+	if (!g_selected_item)
+		return;
+
+	PLAYER_INDEX const p = g_selected_item->GetVisiblePlayer();
+	if (!g_player[p])
+		return;
+
+	DynamicArray<Message> *messages = g_player[p]->GetMessages();
+	if (!messages)
+		return;
+
+	for (sint32 i = messages->Num() - 1; i >= 0; --i)
+	{
+		Message msg = messages->Access(i);
+		if (g_theMessagePool->IsValid(msg))
+			msg.Kill();
+	}
+
+	ctp2_Static *tabLabel = static_cast<ctp2_Static*>(
+		aui_Ldl::GetObject("ControlPanelWindow.ControlPanel.ControlTabPanel.MessageTab.TabButton.Label"));
+	if (tabLabel)
+	{
+		tabLabel->SetTextColor(g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_PLAIN));
+		tabLabel->ShouldDraw(TRUE);
+	}
+}
+
+void ControlPanelWindow::MarkAllMessagesRead()
+{
+	if (!g_selected_item)
+		return;
+
+	PLAYER_INDEX const p = g_selected_item->GetVisiblePlayer();
+	if (!g_player[p])
+		return;
+
+	DynamicArray<Message> *messages = g_player[p]->GetMessages();
+	if (!messages)
+		return;
+
+	for (sint32 i = 0; i < messages->Num(); ++i)
+	{
+		Message msg = messages->Access(i);
+		if (g_theMessagePool->IsValid(msg))
+			msg.SetRead();
+	}
+
+	ctp2_Static *tabLabel = static_cast<ctp2_Static*>(
+		aui_Ldl::GetObject("ControlPanelWindow.ControlPanel.ControlTabPanel.MessageTab.TabButton.Label"));
+	if (tabLabel)
+	{
+		tabLabel->SetTextColor(g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_PLAIN));
+		tabLabel->ShouldDraw(TRUE);
+	}
+}
+
 void ControlPanelWindow::ActivateSelectedInfo(sint32 type)
 {
 	if (m_contextMenu!=NULL)
@@ -3687,6 +3799,10 @@ void ControlPanelWindow::TabCallback(aui_Control *control, uint32 action,
 			default:
 				break;
 		}
+	}
+	else if(action == ctp2_Tab::ACTION_RCLICKED && tab == CP_TAB_MSGLOG)
+	{
+		g_controlPanel->ShowMessageLogContextMenu();
 	}
 }
 
