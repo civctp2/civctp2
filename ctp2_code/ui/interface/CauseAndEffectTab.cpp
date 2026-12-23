@@ -1723,15 +1723,10 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		}
 
 		// Government modifiers to science and savings.
-		sint32 totalScieWithoutGov = scienceFromCommerce + scienceBuildingsBonus +
-			featWonderScie + scientistsScie;
-
-		sint32 scienceGov = static_cast<sint32>(ceil(totalScieWithoutGov
-			* g_theGovernmentDB->Get(player->m_government_type)->GetKnowledgeCoef()));
-		scienceGov -= totalScieWithoutGov;
+		const sint32 scienceGov = static_cast<sint32>(scienceBase * knowledge) - scienceBase;
 
 		const sint32 goldGov = static_cast<sint32>(goldBase * goldCoef) - goldBase;
-		totalScieGovBase += totalScieWithoutGov;
+		totalScieGovBase += scienceBase;
 		totalGoldGovBase += goldBase;
 
 		// Gold lost to conversion.
@@ -2195,9 +2190,8 @@ void CauseAndEffectTab::UpdateCommerceValues()
 	                g_theStringDB->GetNameStr("str_ldl_DD_FEATS_AND_WONDERS_LABEL"),
 	                infoTip);
 
-	BuildGovernmentTip(player, totalScieGovBase,
-	                   g_theGovernmentDB->Get(player->GetGovernmentType())->GetKnowledgeCoef(),
-	                   totalScienceGov, infoTip, sizeof(infoTip));
+	BuildGovernmentTip(player, totalScieGovBase, player->GetKnowledgeCoef(),
+	                   totalScienceGov, infoTip, sizeof(infoTip), true);
 	SetRowTipByPath(m_ldlBlock, "Commerce.InformationDetails.ScieGovBonus",
 	                m_detailsCommerceScienceGov,
 	                g_theStringDB->GetNameStr("str_ldl_DD_GOVERNMENT_LABEL"), infoTip);
