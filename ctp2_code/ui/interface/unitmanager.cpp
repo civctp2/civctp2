@@ -507,9 +507,13 @@ static void UpdateUpkeepButton(ctp2_Button *butt, Player *pl, bool useTotalForma
 
 	MBCHAR buf[k_MAX_NAME_LEN];
 
-	if(useTotalFormat) { // total format
+	if (useTotalFormat)
 		pl->m_readiness->RecalcCost();
-		sprintf(buf, g_theStringDB->GetNameStr("str_ldl_UpkeepTotalFormat"), (sint32)pl->m_readiness->GetCost());
+
+	// Use the same whole production units as Player::ProcessFederalProduction.
+	const sint32 readinessCost = static_cast<sint32>(pl->m_readiness->GetCost() + 0.0000001);
+	if(useTotalFormat) { // total format
+		sprintf(buf, g_theStringDB->GetNameStr("str_ldl_UpkeepTotalFormat"), readinessCost);
 	} else { // percent format
 		// The last turn's total does not reflect changes to the workday
 		// or to the cities contributing production this turn.
@@ -518,15 +522,13 @@ static void UpdateUpkeepButton(ctp2_Button *butt, Player *pl, bool useTotalForma
 		for (sint32 i = 0; i < cities->Num(); ++i)
 			totalProd += cities->Access(i).GetNetCityProduction();
 
-		const double readinessCost = pl->m_readiness->GetCost();
-
 		sint32 p;
 		if(readinessCost == 0)
 			p = 0;
 		else if(totalProd == 0)
 			p = 100;
 		else
-			p = (sint32(100.0 * (readinessCost / totalProd)));
+			p = static_cast<sint32>(100.0 * readinessCost / totalProd);
 
 		sprintf(buf, g_theStringDB->GetNameStr("str_ldl_UpkeepPercentFormat"), p);
 	}
