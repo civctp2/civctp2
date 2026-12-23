@@ -1045,11 +1045,11 @@ void CauseAndEffectTab::UpdateFoodValues()
 		// Buildings.
 		double foodBonus;
 		buildingutil_GetFoodPercent(cityData->GetEffectiveBuildings(), foodBonus, cityData->GetOwner());
-		double foodBuildingBonus = noBonusesGrossFood * foodBonus;
 
-		// Farmer specialists.
-		double farmersFood = cityData->GetSpecialistsResources(POP_FARMER) * cityData->FarmerCount();
+		// Farmers add food before the city applies its building modifiers.
+		const double farmersFood = cityData->GetSpecialistsResources(POP_FARMER) * cityData->FarmerCount();
 		totalFarmerCount += cityData->FarmerCount();
+		const double foodBuildingBonus = (noBonusesGrossFood + farmersFood) * foodBonus;
 
 		// Food modifiers add to a single coefficient. Keep fractional food
 		// until the empire total is formatted, just as the harvest does.
