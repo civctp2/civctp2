@@ -1193,7 +1193,6 @@ void CauseAndEffectTab::UpdateProductionValues()
 		totalFranchiseBioLoss = 0.0, totalFeatWonderProd = 0.0,
 		totalWorkdayBonus = 0.0;
 	sint32 totalLaborerCount = 0;
-	double totalProdGovBase = 0.0;
 	sint32 totalBioLossInt = 0;
 	sint32 totalVictimFranchiseLoss = 0;
 	sint32 enemyCityCount = 0;
@@ -1213,40 +1212,28 @@ void CauseAndEffectTab::UpdateProductionValues()
 		// Terrain (raw terrain values).
 		double prodNoBonuses = cityData->GetGrossCityProdBeforeBonuses();
 
-		// Workday bonus (terrain * workday - terrain).
-		double workdayBonus = ceil(prodNoBonuses * player->GetWorkdayPerPerson());
-		workdayBonus -= prodNoBonuses;
-
-		// Buildings bonus (terrain * building).
-		double prodBuildingBonus;
-		double prodBonus;
-		buildingutil_GetProductionPercent(cityData->GetEffectiveBuildings(), prodBonus, cityData->GetOwner());
-		prodBuildingBonus = ceil(prodBonus * (prodNoBonuses + workdayBonus));
-
-		double buildingsWorkdayAndBaseProd = prodNoBonuses + workdayBonus + prodBuildingBonus;
-
-		// Feats and wonders.
-		double featWonderProd = 0.0;
-		double featProd = 0.0;
-		double wonderProd = 0.0;
-		sint32 featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_PRODUCTION, cityData->GetOwner());
-		featProd = ceil(buildingsWorkdayAndBaseProd * (static_cast<double>(featPercent) / 100.0));
-		wonderProd = ceil((buildingsWorkdayAndBaseProd + featProd) *
-		                    (wonderutil_GetIncreaseProduction(player->m_builtWonders) * 0.01));
-
-		featWonderProd = (featProd + wonderProd);
-
-		// Labourers bonus.
-		double laborersProd = cityData->GetSpecialistsResources(POP_LABORER) * cityData->LaborerCount();
+		// CityData::ProcessProduction includes laborers before applying the
+		// combined production coefficient. Show the change in whole shields
+		// at each step, with the workday compared to a normal day.
+		const double laborersProd = cityData->GetSpecialistsResources(POP_LABORER) * cityData->LaborerCount();
 		totalLaborerCount += cityData->LaborerCount();
+		const double base = prodNoBonuses + laborersProd;
+		double bonus = g_theGovernmentDB->Get(player->m_government_type)->GetProductionCoef() - 1.0;
+		const sint32 withGovernment = static_cast<sint32>(base * (bonus + 1.0));
+		const double prodGovBonus = withGovernment - base;
 
-		// Gov bonus.
-		double totalProdWithoutGov = prodNoBonuses + workdayBonus
-			+ prodBuildingBonus + laborersProd + featWonderProd;
-		double prodGovBonus = ceil(totalProdWithoutGov
-			* g_theGovernmentDB->Get(player->m_government_type)->GetProductionCoef());
-		prodGovBonus -= totalProdWithoutGov;
-		totalProdGovBase += totalProdWithoutGov;
+		double buildingPercent;
+		buildingutil_GetProductionPercent(cityData->GetEffectiveBuildings(), buildingPercent, cityData->GetOwner());
+		bonus += buildingPercent;
+		const sint32 withBuildings = static_cast<sint32>(base * (bonus + 1.0));
+		const sint32 prodBuildingBonus = withBuildings - withGovernment;
+
+		bonus += g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_PRODUCTION, cityData->GetOwner()) / 100.0;
+		bonus += wonderutil_GetIncreaseProduction(player->m_builtWonders) * 0.01;
+		const sint32 normalDay = static_cast<sint32>(base * (bonus + 1.0));
+		const sint32 featWonderProd = normalDay - withBuildings;
+
+		const sint32 workdayBonus = static_cast<sint32>(base * (bonus + player->GetWorkdayPerPerson())) - normalDay;
 
 		// Franchise and bio infection losses.
 		sint32 tmpProduction = 0, crimeLoss = 0, franchiseLoss = 0;
@@ -1445,10 +1432,10 @@ void CauseAndEffectTab::UpdateProductionValues()
 	                g_theStringDB->GetNameStr("str_ldl_DD_FEATS_AND_WONDERS_LABEL"),
 	                infoTip);
 
-	BuildGovernmentTip(player, RoundToNearestInt(totalProdGovBase),
+	BuildGovernmentTip(player, RoundToNearestInt(totalTerrainProd + totalLaborersProd),
 	                   g_theGovernmentDB->Get(player->GetGovernmentType())->GetProductionCoef(),
 	                   RoundToNearestInt(totalProdGovBonus),
-	                   infoTip, sizeof(infoTip));
+	                   infoTip, sizeof(infoTip), true);
 	SetRowTipByPath(m_ldlBlock, "Production.InformationDetails.ProdGovBonus",
 	                m_detailsProductionGovBonusTotal,
 	                g_theStringDB->GetNameStr("str_ldl_DD_GOVERNMENT_LABEL"), infoTip);
