@@ -149,6 +149,14 @@ static void TileInfoSetText(c3_Static *field, const char *text)
 		field->SetText(text ? text : "");
 	}
 }
+
+// Localized string for the tile info window. Returns an empty string when the
+// language file has no entry, so it can always be passed to snprintf.
+static const char *TileInfoString(const char *id)
+{
+	const MBCHAR *str = g_theStringDB ? g_theStringDB->GetNameStr(id) : NULL;
+	return str ? str : "";
+}
 static std::vector<TileInfoHighlight> s_tileHighlights;
 
 #define HELPTILE_WINDOWldl "HelpTileWindow"
@@ -335,8 +343,7 @@ static void TileInfoCivName(sint32 player, MBCHAR *buf, size_t bufSize)
 		strncpy(buf, s_stringTable->GetString(STR_NONE), bufSize - 1);
 		buf[bufSize - 1] = '\0';
 	} else {
-		strncpy(buf, "None", bufSize - 1);
-		buf[bufSize - 1] = '\0';
+		buf[0] = '\0';
 	}
 }
 
@@ -489,15 +496,17 @@ static void TileInfoAppendImprovement(std::string &text, const TerrainImprovemen
 	text += g_theStringDB->GetNameStr(rec->GetName());
 
 	if (underConstruction) {
-		text += " (";
-		text += std::to_string(percentComplete);
-		text += "%)";
+		char buf[32];
+		snprintf(buf, sizeof(buf),
+			TileInfoString("str_ldl_TileInfo_ImprovementPercentFormat"), percentComplete);
+		text += buf;
 	} else if (owner >= 0) {
 		MBCHAR civName[k_MAX_NAME_LEN];
 		TileInfoCivName(owner, civName, sizeof(civName));
-		text += " (";
-		text += civName;
-		text += ")";
+		char buf[128];
+		snprintf(buf, sizeof(buf),
+			TileInfoString("str_ldl_TileInfo_ImprovementOwnerFormat"), civName);
+		text += buf;
 	}
 }
 
@@ -514,19 +523,22 @@ static void TileInfoAppendCost(std::string &text, sint32 impType, const MapPoint
 		: terrainutil_GetTerrainEffect(rec, pos);
 	if (!eff) return;
 
+	char buf[64];
+
 	if (!text.empty()) text += ", ";
 	text += g_theStringDB->GetNameStr(rec->GetName());
 	text += ": ";
-	text += std::to_string((terrainType >= 0)
-		? eff->GetProductionCost()
-		: terrainutil_GetProductionCost(impType, pos, 0));
-	text += " prod";
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_CostProdFormat"),
+		(terrainType >= 0)
+			? eff->GetProductionCost()
+			: terrainutil_GetProductionCost(impType, pos, 0));
+	text += buf;
 
 	sint32 gold = 0;
 	if (eff->GetGoldCost(gold) && gold > 0) {
 		text += ", ";
-		text += std::to_string(gold);
-		text += " gold";
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_CostGoldFormat"), gold);
+		text += buf;
 	}
 }
 
@@ -536,19 +548,20 @@ static void TileInfoAppendSphere(std::string &text, const MapPoint &pos,
 	if (!rec) return;
 
 	std::string seg;
+	char buf[64];
 
 	// The outline is drawn from the squared radius; derive the integer radius from
 	// the same field when the record has no explicit IntBorderRadius.
 	sint32 intRad = 0;
 	sint32 sqRad  = 0;
 	if (rec->GetIntBorderRadius(intRad) && intRad > 0) {
-		seg += "territory r=";
-		seg += std::to_string(intRad);
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerritoryFormat"), intRad);
+		seg += buf;
 	} else if (rec->GetSquaredBorderRadius(sqRad) && sqRad > 0) {
 		intRad = static_cast<sint32>(sqrt(static_cast<double>(sqRad)) + 0.5);
 		if (intRad > 0) {
-			seg += "territory r=";
-			seg += std::to_string(intRad);
+			snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerritoryFormat"), intRad);
+			seg += buf;
 		}
 	}
 
@@ -558,13 +571,13 @@ static void TileInfoAppendSphere(std::string &text, const MapPoint &pos,
 	sint32 vision = 0, radar = 0;
 	if (eff && eff->GetVisionRange(vision) && vision > 0) {
 		if (!seg.empty()) seg += ", ";
-		seg += "vision ";
-		seg += std::to_string(vision);
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_VisionFormat"), vision);
+		seg += buf;
 	}
 	if (eff && eff->GetRadarRange(radar) && radar > 0) {
 		if (!seg.empty()) seg += ", ";
-		seg += "radar ";
-		seg += std::to_string(radar);
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_RadarFormat"), radar);
+		seg += buf;
 	}
 
 	if (seg.empty()) return;
@@ -614,19 +627,22 @@ static void TileInfoBuildYieldText(TileInfoYields &y, const Cell *tile, const Ma
 	char buf[128];
 
 	// GetFoodFromTerrain() already includes the good's bonus; subtract it back out.
-	snprintf(buf, sizeof(buf), "terrain %d", tile->GetFoodFromTerrain()    - goodFood);
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerrainYieldFormat"),
+		tile->GetFoodFromTerrain()    - goodFood);
 	y.food = buf;
-	snprintf(buf, sizeof(buf), "terrain %d", tile->GetShieldsFromTerrain() - goodProd);
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerrainYieldFormat"),
+		tile->GetShieldsFromTerrain() - goodProd);
 	y.prod = buf;
-	snprintf(buf, sizeof(buf), "terrain %d", tile->GetGoldFromTerrain()    - goodGold);
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerrainYieldFormat"),
+		tile->GetGoldFromTerrain()    - goodGold);
 	y.gold = buf;
 
 	if (hasGood)
 	{
 		const char *const goodText = g_theStringDB->GetNameStr(goodName);
-		if (goodFood) { snprintf(buf, sizeof(buf), " + %s %d", goodText, goodFood); y.food += buf; }
-		if (goodProd) { snprintf(buf, sizeof(buf), " + %s %d", goodText, goodProd); y.prod += buf; }
-		if (goodGold) { snprintf(buf, sizeof(buf), " + %s %d", goodText, goodGold); y.gold += buf; }
+		if (goodFood) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), goodText, goodFood); y.food += buf; }
+		if (goodProd) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), goodText, goodProd); y.prod += buf; }
+		if (goodGold) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), goodText, goodGold); y.gold += buf; }
 	}
 
 	for (sint32 i = 0; i < tile->GetNumBuiltImprovementTypes(); ++i)
@@ -645,16 +661,16 @@ static void TileInfoBuildYieldText(TileInfoYields &y, const Cell *tile, const Ma
 		if (bFood == 0 && bProd == 0 && bGold == 0) continue;
 
 		const char *const impText = g_theStringDB->GetNameStr(rec->GetName());
-		if (bFood) { snprintf(buf, sizeof(buf), " + %s %d", impText, bFood); y.food += buf; }
-		if (bProd) { snprintf(buf, sizeof(buf), " + %s %d", impText, bProd); y.prod += buf; }
-		if (bGold) { snprintf(buf, sizeof(buf), " + %s %d", impText, bGold); y.gold += buf; }
+		if (bFood) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), impText, bFood); y.food += buf; }
+		if (bProd) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), impText, bProd); y.prod += buf; }
+		if (bGold) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), impText, bGold); y.gold += buf; }
 	}
 
-	snprintf(buf, sizeof(buf), " = %d", tile->GetFoodProduced());
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TotalYieldFormat"), tile->GetFoodProduced());
 	y.food += buf;
-	snprintf(buf, sizeof(buf), " = %d", tile->GetShieldsProduced());
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TotalYieldFormat"), tile->GetShieldsProduced());
 	y.prod += buf;
-	snprintf(buf, sizeof(buf), " = %d", tile->GetGoldProduced());
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TotalYieldFormat"), tile->GetGoldProduced());
 	y.gold += buf;
 }
 
@@ -709,9 +725,10 @@ static void TileInfoSetValues(const MapPoint &pos, const Cell *tile, bool tileVi
 
 		const Unit claimCity = tile->GetCityOwner();
 		if (claimCity.IsValid()) {
-			ownText += " (city: ";
-			ownText += claimCity.GetName();
-			ownText += ")";
+			char ownBuf[256];
+			snprintf(ownBuf, sizeof(ownBuf), TileInfoString("str_ldl_TileInfo_CityFormat"),
+				civName, claimCity.GetName());
+			ownText = ownBuf;
 		}
 
 		TileInfoBuildYieldText(yields, tile, pos);
@@ -745,10 +762,10 @@ static void TileInfoSetValues(const MapPoint &pos, const Cell *tile, bool tileVi
 				MBCHAR civName[k_MAX_NAME_LEN];
 				TileInfoCivName(owner, civName, sizeof(civName));
 
-				std::string key = u.GetName();
-				key += " (";
-				key += civName;
-				key += ")";
+				char keyBuf[256];
+				snprintf(keyBuf, sizeof(keyBuf),
+					TileInfoString("str_ldl_TileInfo_UnitOwnerFormat"), u.GetName(), civName);
+				std::string key = keyBuf;
 
 				bool merged = false;
 				for (size_t k = 0; k < entries.size(); ++k) {
@@ -765,10 +782,14 @@ static void TileInfoSetValues(const MapPoint &pos, const Cell *tile, bool tileVi
 			for (size_t k = 0; k < entries.size(); ++k) {
 				if (!unitText.empty()) unitText += ", ";
 				if (entries[k].count > 1) {
-					unitText += std::to_string(entries[k].count);
-					unitText += "x ";
+					char cntBuf[128];
+					snprintf(cntBuf, sizeof(cntBuf),
+						TileInfoString("str_ldl_TileInfo_UnitCountFormat"),
+						entries[k].count, entries[k].key.c_str());
+					unitText += cntBuf;
+				} else {
+					unitText += entries[k].key;
 				}
-				unitText += entries[k].key;
 			}
 		}
 
@@ -814,17 +835,21 @@ static void TileInfoSetValues(const MapPoint &pos, const Cell *tile, bool tileVi
 		TileInfoCivName(unseen->GetCellOwner(), civName, sizeof(civName));
 		ownText = civName;
 		if (unseen->GetCityName()) {
-			ownText += " (city: ";
-			ownText += unseen->GetCityName();
-			ownText += ")";
+			char ownBuf[256];
+			snprintf(ownBuf, sizeof(ownBuf), TileInfoString("str_ldl_TileInfo_CityFormat"),
+				civName, unseen->GetCityName());
+			ownText = ownBuf;
 		}
 
 		char buf[64];
-		snprintf(buf, sizeof(buf), "%d (last seen)", unseen->GetFoodProduced());
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_LastSeenFormat"),
+			unseen->GetFoodProduced());
 		yields.food = buf;
-		snprintf(buf, sizeof(buf), "%d (last seen)", unseen->GetShieldsProduced());
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_LastSeenFormat"),
+			unseen->GetShieldsProduced());
 		yields.prod = buf;
-		snprintf(buf, sizeof(buf), "%d (last seen)", unseen->GetGoldProduced());
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_LastSeenFormat"),
+			unseen->GetGoldProduced());
 		yields.gold = buf;
 
 		// Never outline a tile that is not currently visible: the installation
@@ -880,7 +905,8 @@ void helptile_displayData(const MapPoint & pos)
 			: ucell.m_unseenCell->GetTerrainType();
 	sint32 const shownTerrainType = TileInfo::DisplayTerrainType(rawTerrainType);
 	const MBCHAR *terrainName = g_theStringDB->GetNameStr(g_theTerrainDB->Get(shownTerrainType)->GetName());
-	snprintf(name, sizeof(name), "%s  (%d,%d)", terrainName ? terrainName : "", pos.x, pos.y);
+	snprintf(name, sizeof(name), TileInfoString("str_ldl_TileInfo_TitleFormat"),
+		terrainName ? terrainName : "", pos.x, pos.y);
 	sint32 const viewer    = TileInfo::GoodViewer();   // a good it can't see yet adds nothing
 	sint32 foodProduced    = tileVisible ? tile->GetFoodProduced(viewer)    : ucell.m_unseenCell->GetFoodProduced(viewer);
 	sint32 shieldsProduced = tileVisible ? tile->GetShieldsProduced(viewer) : ucell.m_unseenCell->GetShieldsProduced(viewer);
