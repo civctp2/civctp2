@@ -354,13 +354,13 @@ static void SetRowExplanation(const MBCHAR *ldlBlock, const char *rowPath,
 	SetRowTipByPath(ldlBlock, rowPath, value, title, body);
 }
 
-static void BuildFeatsWondersFoodTip(Player *player, sint32 perCity, sint32 cityCount,
-                                     MBCHAR *out, size_t outSize)
+static void BuildFeatsWondersFoodTip(Player *player, sint32 percent, sint32 cityCount,
+                                     sint32 total, MBCHAR *out, size_t outSize)
 {
 	out[0] = 0;
 	MBCHAR const *fmt = RowTipFormat("str_ldl_DD_FW_FOOD_TIP", "ddd",
-		"Wonders add +%d food per city in all %d cities (+%d total).");
-	snprintf(out, outSize, fmt, perCity, cityCount, perCity * cityCount);
+		"Wonders increase the harvest by %d%% across %d cities (+%d food in total).");
+	snprintf(out, outSize, fmt, percent, cityCount, total);
 	bool any = false;
 	uint64 const mask = player->m_builtWonders;
 	for (sint32 w = 0; w < 64 && w < g_theWonderDB->NumRecords(); ++w)
@@ -372,7 +372,7 @@ static void BuildFeatsWondersFoodTip(Player *player, sint32 perCity, sint32 city
 		sint32 const value = wonderutil_GetIncreaseFoodAllCities((uint64)1 << w);
 		if (value != 0)
 		{
-			AppendWonderTipLine(out, outSize, w, value, false);
+			AppendWonderTipLine(out, outSize, w, value, true);
 			any = true;
 		}
 	}
@@ -1024,11 +1024,11 @@ void CauseAndEffectTab::UpdateFoodValues()
 	double totalFoodRequired = 0.0, totalFood = 0.0,
 		totalFoodCrime = 0.0, totalFoodConsumed = 0.0,
 		totalTerrainFood = 0.0, totalFoodFromBuildings = 0.0,
-		totalFoodGovBonus = 0.0, totalFoodFarmers = 0.0,
-		totalFeatWonderFood = 0.0;
+		totalFoodGovBonus = 0.0, totalFoodFarmers = 0.0;
 	sint32 totalFarmerCount = 0;
 
 	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
+	const sint32 foodWonderPercent = wonderutil_GetIncreaseFoodAllCities(player->m_builtWonders);
 
 	UnitDynamicArray *cityList = player->GetAllCitiesList();
 	for(sint32 cityIndex = 0; cityIndex < cityList->Num(); cityIndex++)
@@ -1051,10 +1051,6 @@ void CauseAndEffectTab::UpdateFoodValues()
 		double farmersFood = cityData->GetSpecialistsResources(POP_FARMER) * cityData->FarmerCount();
 		totalFarmerCount += cityData->FarmerCount();
 
-		// Feats & Wonder bonuses (no food feat ability yet - 13-Jul-2009-Maq)
-		double featWonderFood = static_cast<double>(wonderutil_GetIncreaseFoodAllCities(
-			player->m_builtWonders));
-
 		// Food modifiers add to a single coefficient. Keep fractional food
 		// until the empire total is formatted, just as the harvest does.
 		const double foodGovBonus = (noBonusesGrossFood + farmersFood)
@@ -1073,10 +1069,12 @@ void CauseAndEffectTab::UpdateFoodValues()
 		totalFoodGovBonus += foodGovBonus;
 		totalFoodRequired += foodRequired;
 		totalFood += food;
-		totalFeatWonderFood += featWonderFood;
 		totalFoodCrime += foodCrime;
 		totalFoodConsumed += foodConsumed;
 	}
+
+	// Apply the percentage once to avoid adding rounded fractions from each city.
+	const double totalFeatWonderFood = (totalTerrainFood + totalFoodFarmers) * foodWonderPercent / 100.0;
 
 	double subTotal = totalFoodCrime + totalFoodConsumed;
 	double totalFoodStored = totalFood - subTotal;
@@ -1133,9 +1131,8 @@ void CauseAndEffectTab::UpdateFoodValues()
 	// Hover popups: per-row explanations and breakdowns.
 	MBCHAR infoTip[2048];
 
-	BuildFeatsWondersFoodTip(player,
-		wonderutil_GetIncreaseFoodAllCities(player->m_builtWonders),
-		cityList->Num(), infoTip, sizeof(infoTip));
+	BuildFeatsWondersFoodTip(player, foodWonderPercent, cityList->Num(),
+	                         RoundToNearestInt(totalFeatWonderFood), infoTip, sizeof(infoTip));
 	SetRowTipByPath(m_ldlBlock, "Food.InformationDetails.FeatsWonders",
 	                m_detailsFoodFeatWonder,
 	                g_theStringDB->GetNameStr("str_ldl_DD_FEATS_AND_WONDERS_LABEL"),

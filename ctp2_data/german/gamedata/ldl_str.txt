@@ -2580,7 +2580,7 @@ str_ldl_DD_PIRACY_TIP			"Piratenverlust: Gold deiner Routen, das Piraten verlore
 str_ldl_DD_COMMODITY_TIP			"Warenmarkt: Gold aus Warenkolonien (schon in Ersparnissen)."
 str_ldl_DD_ADJUST_TIP			"Anpassung = aufgelistete Wissenschaft vs. Zwischensumme: Waren-/Stilbonus + Rundung."
 str_ldl_SD_PER_TURN_TIP			"Pro Runde: %d = %d aus Städten + %d aus Forschungspakten."
-str_ldl_DD_FW_FOOD_TIP			"Wunder geben +%d Nahrung pro Stadt in allen %d Städten (+%d gesamt)."
+str_ldl_DD_FW_FOOD_TIP			"Wunder erhöhen die Ernte in allen Städten um %d%%. Städte: %d. Zusätzliche Nahrung: %d."
 str_ldl_DD_FW_PROD_TIP			"Talente +%d%%; Wunder +%d%% der Produktion (pro Stadt)."
 str_ldl_DD_FW_SCI_TIP			"Talente +%d%%; Wunder +%d%% der Stadtwissenschaft."
 str_ldl_DD_FW_GOLD_TIP			"Talente +%d%% des Stadtgoldes (+%d Gold); Wunder +%d Gold."

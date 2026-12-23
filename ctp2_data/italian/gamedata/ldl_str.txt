@@ -2580,7 +2580,7 @@ str_ldl_DD_PIRACY_TIP			"Perdite pirati: oro delle tue rotte perso (già fuori da
 str_ldl_DD_COMMODITY_TIP			"Mercato merci: oro dalle colonie merci (già in risparmi)."
 str_ldl_DD_ADJUST_TIP			"Aggiustamento = righe scienza vs subtotale: bonus merci/stile + arrotond."
 str_ldl_SD_PER_TURN_TIP			"Per turno: %d = %d dalle città + %d dai patti ricerca."
-str_ldl_DD_FW_FOOD_TIP			"Le meraviglie aggiungono +%d cibo per città in tutte le %d città (+%d totale)."
+str_ldl_DD_FW_FOOD_TIP			"Le meraviglie aumentano il raccolto del %d%% in %d città (+%d cibo in totale)."
 str_ldl_DD_FW_PROD_TIP			"Talenti +%d%%; meraviglie +%d%% di produzione (per città)."
 str_ldl_DD_FW_SCI_TIP			"Talenti +%d%%; meraviglie +%d%% di scienza cittadina."
 str_ldl_DD_FW_GOLD_TIP			"Talenti +%d%% dell'oro cittadino (+%d oro); meraviglie +%d oro."

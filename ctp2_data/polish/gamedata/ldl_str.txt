@@ -2580,7 +2580,7 @@ str_ldl_DD_PIRACY_TIP			"Straty piratów: z³oto twoich tras utracone (ju¿ poza ha
 str_ldl_DD_COMMODITY_TIP			"Rynek: z³oto z kolonii towarów (ju¿ w oszczêdnoœciach)."
 str_ldl_DD_ADJUST_TIP			"Korekta = wiersze nauki vs suma: bonus towarów/stylu + zaokr¹glenie."
 str_ldl_SD_PER_TURN_TIP			"Na turê: %d = %d z miast + %d z umów naukowych."
-str_ldl_DD_FW_FOOD_TIP			"Cuda dodaj¹ +%d ¿ywnoœci na miasto we wszystkich %d miastach (+%d razem)."
+str_ldl_DD_FW_FOOD_TIP			"Cuda zwiêkszaj¹ zbiory o %d%%. Liczba miast: %d. £¹czny przyrost ¿ywnoœci: %d."
 str_ldl_DD_FW_PROD_TIP			"Talenty +%d%%; cuda +%d%% produkcji (na miasto)."
 str_ldl_DD_FW_SCI_TIP			"Talenty +%d%%; cuda +%d%% nauki miast."
 str_ldl_DD_FW_GOLD_TIP			"Talenty +%d%% z³ota miast (+%d z³ota); cuda +%d z³ota."

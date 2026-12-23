@@ -2580,7 +2580,7 @@ str_ldl_DD_PIRACY_TIP			"Piracy loss: your trade routes' gold lost to piracy (al
 str_ldl_DD_COMMODITY_TIP			"Commodity market: gold from commodity colonies (already in Savings)."
 str_ldl_DD_ADJUST_TIP			"Adjustment = listed science rows vs subtotal: goods/city-style bonus + rounding."
 str_ldl_SD_PER_TURN_TIP			"Per turn: %d = %d from cities + %d from Research Pacts."
-str_ldl_DD_FW_FOOD_TIP			"Wonders add +%d food per city in all %d cities (+%d total)."
+str_ldl_DD_FW_FOOD_TIP			"Wonders increase the harvest by %d%% across %d cities (+%d food in total)."
 str_ldl_DD_FW_PROD_TIP			"Feats +%d%%; wonders +%d%% of production (per city)."
 str_ldl_DD_FW_SCI_TIP			"Feats +%d%%; wonders +%d%% of city science."
 str_ldl_DD_FW_GOLD_TIP			"Feats +%d%% of city gold (+%d gold); wonders +%d gold empire-wide."
