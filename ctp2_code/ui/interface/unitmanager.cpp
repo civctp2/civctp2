@@ -553,8 +553,8 @@ void UnitManager::UpdateAdvice()
 		walk.Next();
 	}
 
-	sint32 i;
-	for(i = 0; i < pl->m_all_units->Num(); i++) {
+	const sint32 unitCount = pl->m_all_units->Num();
+	for (sint32 i = 0; i < unitCount; i++) {
 		sint32 cat = pl->m_all_units->Access(i).GetDBRec()->GetCategory();
 		PointerList<UnitManagerCategoryInfo>::Walker walk(&m_unitCategories);
 		while(walk.IsValid()) {
@@ -588,7 +588,11 @@ void UnitManager::UpdateAdvice()
 		MBCHAR buf[20];
 		child = (ctp2_Static *)item->GetChildByIndex(k_ADVICE_PERCENT_COL);
 		if(child) {
-			sprintf(buf, "%d%%", sint32((100.0 * walk.GetObj()->numUnits) / double(pl->m_all_units->Num())));
+			// Categories remain in the list after the last unit is disbanded.
+			const sint32 percent = unitCount > 0
+				? static_cast<sint32>(100.0 * walk.GetObj()->numUnits / unitCount)
+				: 0;
+			sprintf(buf, "%d%%", percent);
 			child->SetText(buf);
 		}
 
