@@ -1,0 +1,663 @@
+;
+;
+; Font definitions. You must define all of your fonts before you use them. 
+;
+; You can have up to 6 fonts.
+;
+; You have to specify the font size after you specify the font. All fonts of that number will be that size
+;
+; example: <fontdefX><sizeY>blah.ttf  - Font X is defined as blah.ttf, and it will be Y points in size
+;
+<fontdef0><size14>arialbd.ttf
+<fontdef1><size10>arialbd.ttf
+<fontdef2><size12>arialbd.ttf
+<fontdef3><size8>arial.ttf
+<fontdef4><size9>arialbd.ttf
+<fontdef5><size6>arial.ttf
+;
+; To put a line on the screen, you must first define which font it will use
+;
+; example: <fontX>Hi! I'm an example! - Font X (defined earlier) is to be used to print out the line "Hi! I'm an example" 
+;
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font0> CALL TO POWER II: APOLYTON EDITION
+<font1>
+<font1>
+<font1> Проект состоялся благодаря щедрой поддержке
+<font2> ACTIVISION, INC
+<font1>
+<font1> и самоотверженному труду
+<font2> JOE "MR. OGRE" RUMSEY
+<font1>
+<font1>
+<font1>
+<font2> Благодарим APOLYTON CIVILIZATION SITE
+<font1> http://apolyton.net
+<font2> и владельцев сайта MARKOS GIANNOPOULOS и DANIEL QUICK
+<font1>
+<font1> за площадку для обсуждения и разработки
+<font1> и за многолетнюю поддержку серии Call to Power
+;
+<page>
+<font1> 
+<font1> 
+<font0> ОРГАНИЗАЦИЯ И РУКОВОДСТВО
+<font1>   Asmodean   J Bytheway 
+<font1>       kaan   Keygen     
+<font1>    Locutus   MarkG      
+<font1>      Martin Guehmann     
+<font3> 
+<font0> ПРОГРАММИРОВАНИЕ
+<font1>       ahenobarb   Andrii Kmit
+<font1>            atsb   ctplinuxfan
+<font1>             "E"   Fromafar   
+<font1>     henshall828   J Bytheway 
+<font1>    Jacob Gruber   jonwil     
+<font1>            kaan   LynxAbraxas
+<font1>  Martin Guehmann   MrBaggins
+<font1> NelsonAndBronte   Peter Triggs
+<font1>         ptitSeb   William Deurwaarder
+;
+<page>
+<font1> 
+<font1> 
+<font0> ГРАФИКА
+<font1> Gemini (Darryl)
+<font1> Harlan Thompson
+<font1> Kull
+<font1> LynxAbraxas
+<font1> Martin Guehmann
+<font1> Nordicus
+<font1> OnePresent
+<font1> PinkFriend
+<font1> The Big Mc
+<font3> 
+<font0> ПРОЧИЕ РАБОТЫ
+<font1>      Admiral PJ   Dale           
+<font1>         DDowell   drulius        
+<font1>           Flinx   Gilgamensch    
+<font1>   Ignaz Forster   Immortal Wombat
+<font1>          Keygen   LDiCesare      
+<font1>	        Locutus   Maquiladora    
+<font1>          Solver   Tamerlin       
+<font1>            The Big Mc            
+;
+<page>
+<font1> 
+<font1> 
+<font0> ЛОКАЛИЗАЦИЯ
+<font1>         4thmoon   Gilgamensch    
+<font1>      J Bytheway   Martin Guehmann 
+<font1>        Tamerlin   sandro         
+<font1>               Solver             
+<font3>
+<font0> РУКОВОДСТВО, ФОРУМ И САЙТ
+<font1>   child of Thor   Gilgamensch    
+<font1>      HuangShang   J Bytheway     
+<font1>          Keygen   Locutus        
+<font1>     LynxAbraxas   MrBaggins      
+<font1>          Mariusz DEVoytas        
+<font3> 
+<font0> ПРИГЛАШЁННЫЕ КОНСУЛЬТАНТЫ
+<font1> Winnie "St. Swithin" Lee
+<font1> David "Pyaray" Ray
+<font1> Joe "Mr. Ogre" Rumsey
+;
+<page>
+<font1> 
+<font1> 
+<font0> СБОРКА
+<font1> Admiral PJ   Atahualpa
+<font1> berXpert   Dale
+<font1> DDowell   ErichG
+<font1> Fromafar   J Bytheway
+<font1> Joss   Locutus  kaan
+<font1> Martin Guehmann   mjs0
+<font1> MrBaggins   Peter Triggs
+<font1> RalphTrickey   Raster
+<font1> Solver   vovan
+<font3> 
+<font0> ПЕРЕНОС НА LINUX
+<font1> bfennema    J Bytheway
+<font1> btb
+<font1> ctplinuxfan
+<font1> closms
+<font1> Leland
+<font1> LynxAbraxas
+<font1> Martin Guehmann
+<font1> Johannes Sixt
+<font1> uppi    ptitSeb
+;
+<page>
+<font1>
+<font1>
+<font0> ТЕСТИРОВАНИЕ СЕТЕВОЙ ИГРЫ
+<font1> drulius
+<font1> epeterson
+<font1> EPW
+<font1> Maquiladora
+<font3>
+<font0> ТЕСТИРОВАНИЕ ИГРЫ
+<font1> 4thmoon   Admiral PJ   Aias   DDowell
+<font1> ahenobarb   beechworth   BureauBert   ctplinuxfan
+<font1> Dale   drulius   E   epeterson
+<font1> EPW   eRAZOR   Flinx   Frog_Gamer
+<font1> Fromafar   george03   Gilgamensch   GordonF
+<font1> Immortal Wombat   J Bytheway   Jedies   johnc214
+<font1> jonwil   kaan   Keygen   LDiCesare
+<font1> Locutus   Lui2   LynxAbraxas   Maquiladora
+<font1> Martin Guehmann   mindlar   mog   MrBaggins
+<font1> NelsonAndBronte   Peter Triggs   SMIFFGIG   Solver
+<font1> Tamerlin   The Big Mc   tyrantpimp   visu
+<font1>
+<font1> Особая благодарность всем, кто писал на GitHub или 
+<font1> на форуме CtP2 Source Code Project сайта Apolyton, 
+<font1> делился впечатлениями или помогал нам иным способом
+;
+<page>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font0> CALL TO POWER II. ОРИГИНАЛЬНАЯ ВЕРСИЯ
+<font1>
+<font1>
+<font2>	ПАМЯТИ ЛИ БРИСКЕНА
+;
+<page>
+<font1>		
+<font1>
+<font0>	РАЗРАБОТЧИКИ
+<font1>	PARKER A. DAVIS,	Старший продюсер
+<font1>	CHRISTIAN ASTILLERO,	Линейный продюсер
+<font1>	JONATHAN MOSES,	Сопродюсер
+<font3>
+<font0>	ПРОГРАММИРОВАНИЕ
+<font1>	JOE RUMSEY,	Ведущий программист
+<font1>	RICHARD MYERS,	Старший программист
+<font1>	DAVID RAY,	Старший программист
+<font1>	STEVE MARIOTTI,	Техническое руководство
+<font3>	
+<font0>	ГРАФИКА
+<font1>	DAVID DALZELL,	Художественный руководитель
+<font1>	FRANZ BOEHM,	Аниматор	
+<font1>	ARLENE SOMERS,	Художник компьютерной графики
+<font1>	JAMES MAYEDA,	Эскизы и компьютерная графика
+<font1>	JODY MCMURRIAN,	Художник компьютерной графики
+<font1>	STANLEY WOO,	Аниматор
+<font3>
+<font0>	ИГРОВОЙ ДИЗАЙН
+<font1>	DAVID WHITE,	Ведущий дизайнер
+<font1>	WINNIE LEE,		Дизайнер
+<font1>	DAN HAGERTY,	Дизайнер
+<font1>	TONY EVANS,	Дизайнер
+;
+<page>	
+<font1>
+<font1>				
+<font0>	КООРДИНАТОР ПРОИЗВОДСТВА
+<font1>	ERIC LEE
+<font3>	
+<font0>	ТЕСТИРОВАНИЕ В ХОДЕ РАЗРАБОТКИ
+<font1>	BRIAN DIGGS
+<font1>	CHAD BORDWELL
+<font1>	ERIC GROSSMAN
+<font1>	GLENN IGE
+<font1>	AARON GRAY
+<font3>			
+<font0>	ДОПОЛНИТЕЛЬНОЕ ПРОГРАММИРОВАНИЕ		
+<font1>	BRIAN HAWKINS, CLANCY IMISLUND И GEOFFREY PLITT					
+<font2>	MAD DOC SOFTWARE		
+<font1>	DR. IAN LANE DAVIS, TIM FARRAR, JAMES FLEMING, MATTHEW NORDHAUS,
+<font1>	KEVIN WASSERMAN, TARA TEICH, STEVE NADEAU
+<font3>
+<font0>	ДОПОЛНИТЕЛЬНАЯ ГРАФИКА
+<font1>	CHRISTIAN BRADLEY
+<font1>	KEN FAIMAN
+<font1>	CHRISTOPHER O'NEIL (Mad Doc Software)
+<font3>			
+<font0>	ХУДОЖЕСТВЕННОЕ РУКОВОДСТВО НА РАННЕМ ЭТАПЕ
+<font1>	PHILIP SALAS И RICK GLENN
+<font3>			
+<font1>	ИЗОБРАЖЕНИЕ МНОЖЕСТВА МАНДЕЛЬБРОТА ПРЕДОСТАВИЛ ED CLUNE
+;
+<page>	
+<font1>	
+<font1>
+<font1>
+<font1>
+<font1>				
+<font0>	УЧАСТИЕ В РАЗРАБОТКЕ СЦЕНАРИЕВ
+<font1>	HARLAN THOMPSON	
+<font1>	
+<font0>	ВИДЕОРОЛИКИ
+<font1>	CECILIA BARAJAS, Режиссура видеороликов
+<font1>			
+<font0>	CREAT STUDIO, LLC
+<font2>	САНКТ-ПЕТЕРБУРГ, САН-ФРАНЦИСКО
+<font1>	DANIEL PROUSLINE,	Исполнительный продюсер
+<font1>	VLADIMIR ALEXANDROV,	Руководитель проекта, режиссёр
+<font1>		
+<font0>	ВСТУПИТЕЛЬНЫЙ РОЛИК
+<font1>	ANDREY KRAVCHUK, 	Сорежиссёр
+<font1>	VITALIY ANIKIN,	Художественное оформление
+<font1>	DMITRI HOLODOV,	Освещение
+<font1>	OLGA CHEREMISOVA,	Постобработка
+;
+<page>	
+<font1>
+<font1>		
+<font0>	РОЛИКИ О ЧУДЕСАХ СВЕТА И ФИНАЛЬНЫЕ РОЛИКИ
+<font1>	MALIK HOTOSHAEV, Второй исполнительный продюсер
+<font1>	SERGEI TITARENKO,	Помощник продюсера
+<font1>				
+<font0>	МОДЕЛИРОВАНИЕ
+<font1>	DMITRIY ASTAHOV		FEDAIL GILMUTDINOV
+<font1>	BLAGOI BORISOV		PAVEL ROSTOVCEV
+<font1>
+<font0>	АНИМАЦИЯ
+<font1>	SRGEI BOGINSKY		ANNA KSENZ
+<font1>	ALEXANDER MIALA		IRINA NIKIFOROVA
+<font1>	DMITRIY USHANOV		DENIS DAVIDOV
+<font1>	ROMAN BERMAS		VASILI BOGDANOV
+<font1>	PAVEL GOLUBEV		PETR ANIKIN
+<font1>	ANNA ZIBROVA
+<font1>
+<font1>	ANDREI KALYUKIN,	Художественное оформление и анимация	
+<font1>	YURIY TCHERNISH,	Моделирование, освещение и анимация
+<font1>	ANTON LOMAKIN,	Анимация и звуковые эффекты	
+<font1>		
+<font0>	ЦИФРОВОЙ МОНТАЖ И ПОСТОБРАБОТКА
+<font1>	CHRIS HEPBURN PRODUCTIONS
+;
+<page>	
+<font1>	
+<font1>	
+<font0>	ЗВУКОВЫЕ ЭФФЕКТЫ И ОЗВУЧИВАНИЕ
+<font2>	BIG FAT KITTY PRODUCTIONS, HOLLYWOOD, CA
+<font1>	BILL BLACK,	Монтаж звука и режиссура озвучивания
+<font1>			
+<font0>	ОЗВУЧИВАНИЕ ОТРЯДОВ И ВИДЕОРОЛИКОВ
+<font1>	CHRISTINE DUNFORD, DARAN NORRIS, DWIGHT SCHULTZ, GUY SINER
+<font1>	MARI WEISS, WAYNE GRACE И WILLIAM SCHILLING
+<font1>		
+<font0>	КОМПОЗИТОР
+<font1>	CAREY CHICO
+<font1>
+<font2>	КОМПОЗИЦИЯ 1 — A FORTIORI (ЛАТЫНЬ)
+<font5>
+<font2>	КОМПОЗИЦИЯ 2 — PACARI TAMPU (ИНКИ)
+<font5>	
+<font2>	КОМПОЗИЦИЯ 3 — AMAETHON (ВАЛЛИЙСКИЙ)
+<font5>	
+<font2>	КОМПОЗИЦИЯ 4 — A'TUGEWINU (ИНДЕЙЦЫ СЕВЕРНОЙ АМЕРИКИ)
+<font5>	
+<font2>	КОМПОЗИЦИЯ 5 — SUMMUM BONUM (ЛАТЫНЬ)
+<font5>	
+<font2>	КОМПОЗИЦИЯ 6 — CASUS BELLI (ЛАТЫНЬ)
+<font5>	
+<font2>	КОМПОЗИЦИЯ 7 — ANKH DJET (ЕГИПЕТСКИЙ)
+<font5>	
+<font2>	КОМПОЗИЦИЯ 8 — SHAOLIN SAN (КИТАЙСКИЙ)
+;
+<page>	
+<font1>	
+<font1>		
+<font0>	ДОПОЛНИТЕЛЬНЫЕ КОМПОЗИЦИИ 
+<font2>	КОМПОЗИЦИЯ 9 — QUIET OUTBACK
+<font1>	МУЗЫКА — MICHAEL HARRITON 
+<font1>	ДИДЖЕРИДУ И ГУДЕЛКА — RANDY GRAVES
+<font5>			
+<font2>	КОМПОЗИЦИЯ 10 — KALI DANCE
+<font1> МУЗЫКА — MICHAEL HARRITON
+<font1> ВОКАЛ — BHALOBASHA
+<font1>
+<font2>	ДОПОЛНИТЕЛЬНЫЕ ЗВУКОВЫЕ ОБРАЗЦЫ — BIG FISH AUDIO	
+<font1>
+<font0>	АРХИВНЫЕ МАТЕРИАЛЫ
+<font1>		
+<font1>	Фрагмент римской статуи — Corbis/Mimmo Jodice (c) 2000
+<font4>	
+<font1>	Выступление Нельсона Манделы — Paul Velasco, Gallo Images/Corbis (c) 2000
+<font4>	
+<font1>	Портрет Авраама Линкольна — Corbis-Bettmann (c) 2000
+<font4>	
+<font1>	Джон Берримор и Кэрол Ломбард
+<font1>	в фильме «Двадцатый век» — Corbis-Bettmann (c) 2000
+<font4>
+<font1> Микроскоп — Viewpoint Digital (c) 2000
+;
+<page>	
+<font1>	
+<font1>	
+<font1>
+<font1>	
+<font1>	
+<font1>
+<font1>							
+<font0>	ACTIVISION STUDIOS
+<font1>	DOUG PEARSON,	Продюсер
+<font1>	MARK LAMIA,	Исполнительный продюсер
+<font1>	STEVE CRANE,	Вице-президент по работе со студиями Северной Америки
+<font1>	LARRY GOLDBERG,	Исполнительный вице-президент по работе со всеми студиями
+<font1>
+<font0>	РАЗРАБОТКА УСТАНОВЩИКА
+<font1>	ALEX ROHRA и DREW PETTERSON
+<font1>					
+<font0>	ЛОКАЛИЗАЦИЯ
+<font1>	STEPHANIE O'MALLEY,	Менеджер по локализации
+;
+<page>	
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font0>	МЕЖДУНАРОДНЫЙ ОТДЕЛ
+<font1>	NATHALIE DOVE,	Руководитель локализации
+<font1>	TAMSIN LUCAS,	Руководитель локализации	
+<font1>	PETER NIELSEN,	Руководитель локализации	
+<font1>	MARK NUTT,	Помощник по локализации
+<font1>	SIMON DAWES,	Помощник по локализации
+<font1>	EMILY KNIGHT,	Руководитель производства
+<font1>	JACKIE WHALE,	Руководитель творческого отдела
+<font1>			
+<font0>	НЕМЕЦКАЯ	ЛОКАЛИЗАЦИЯ
+<font1>	NATASCHA CONRAD,	Директор по локализации
+<font1>	BETTINA BUTCHER,	Координатор локализации
+<font1>	KLAUS MUELLER,	Координатор локализации
+<font1>
+<font0>	ЛОКАЛИЗАЦИЯ
+<font1)	MB OFFICE SERVICE
+<font1>	EFFECTIVE MEDIA GMBH
+;
+<page>	
+<font1>
+<font1>						
+<font0>	МЕЖДУНАРОДНЫЕ ВЕРСИИ
+<font1>	EXEQUO (Франция)
+<font1>	DL MULTIMEDIA (Испания)
+<font1>	PROJECT SYNTHESIS (Италия)
+<font1>				
+<font0>	УПРАВЛЕНИЕ БРЕНДОМ
+<font1>	JOHN HEINECKE,	Менеджер по развитию бренда на мировом рынке
+<font1>	MATTI KUOREHJARVI,	Старший бренд-менеджер, Великобритания и остальная Европа
+<font1>	MANTEJ BRAR,	Младший бренд-менеджер, Великобритания и остальная Европа
+<font1>	GUILLAUME LAIRAN,	Бренд-менеджер, Франция
+<font1>	CHRISTIAN STREIL,	Бренд-менеджер, Германия
+<font1>	LEIGH GLOVER,	Бренд-менеджер, Азиатско-Тихоокеанский регион
+<font1>	DUSTY WELCH,	Директор по развитию бренда на мировом рынке
+<font1>	KATHY VRABECK,	Исполнительный вице-президент по развитию брендов в мире
+<font1>			
+<font0>	СВЯЗИ С ОБЩЕСТВЕННОСТЬЮ
+<font1>	MICHAEL JAMES LARSON,	Старший пресс-секретарь, США
+<font1>	GUY CUNIS,	Менеджер по связям с общественностью, Великобритания
+<font1>	SARAH RICCHIUTI,	Менеджер по связям с общественностью, Европа
+<font1>	DIANE DE DOMECY,	Менеджер по связям с общественностью, Франция
+<font1>	MARKUS WILDING,	Менеджер по связям с общественностью, Германия	
+<font1>	AMY PYM,	Связи с общественностью, Азиатско-Тихоокеанский регион
+;
+<page>	
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>				
+<font0>	МЕЖДУНАРОДНЫЕ ПРОДАЖИ И МАРКЕТИНГ
+<font1>	BERNARD SIZEY,	Директор по маркетингу, Франция
+<font1>	GAUTIER ORMANCEY,	Помощник по маркетингу, Франция
+<font1>	ANTOINE SEUX,	Менеджер по продажам, Франция
+<font1>	ACHIM KASPERS,	Менеджер по маркетингу, Германия
+<font1>			
+<font0>	IGNITED MINDS	
+<font1>	MIKE RIVERA,	Руководитель отдела документации
+<font1>	RON GOULD,	Творческий директор
+<font1>	VERONICA MILITO,	Заместитель творческого директора
+<font1>	BELINDA VAN SICKLE,	Автор текстов
+<font1>	LORI ELLISON,	Автор текстов
+<font1>	ERIK JENSEN,	Старший дизайнер
+<font1>	RON GRAENING,	Руководитель производства
+<font1>	CINDY WHITLOCK,	Старший художник
+<font1>	CHRISTINE PAVLINA,	Координатор работ
+<font1>	TERESA LANDGRAFF,	Менеджер по ресурсам
+;
+<page>	
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>		
+<font1>	
+<font1>
+<font1>				
+<font0>	ТВОРЧЕСКИЙ ОТДЕЛ
+<font1>	DENISE WALSH,	Вице-президент по творческим вопросам
+<font1>	JILL BARRY,	Руководитель творческого отдела
+<font1>				
+<font0>	ЮРИДИЧЕСКИЙ ОТДЕЛ
+<font1>	THAINE LYMAN,	Директор по разработке продуктов
+<font1>	GEORGE ROSE,	Старший вице-президент и главный юрисконсульт
+<font1>	MICHAEL WALKER, Старший менеджер по деловым и правовым вопросам
+<font1>	MICHAEL LARSON,	Помощник юриста
+<font1>	ELLIOT BROWN
+<font1>	IRELL & MANELLA	
+;
+<page>	
+<font1>
+<font1>	
+<font1>	
+<font1>				
+<font0>	КОНТРОЛЬ КАЧЕСТВА ACTIVISION
+<font1>	SION RODRIGUEZ Y GIBSON,	Руководитель проекта 
+<font1>	MATT POWERS,	Менеджер по играм для ПК 
+<font1>	NADINE THEUZILLOT,	Старший руководитель проекта
+<font1>	JOHN SHERWOOD,	И. о. старшего руководителя
+<font1>	ADAM HARTSFIELD,	Руководитель ночной смены 
+<font1>	ERIC ZIMMERMAN,	Руководитель проекта локализации
+<font1>	ERIC ZALA,	Старший менеджер по поддержке студии
+<font1>	JIM SUMMERS,	Вице-президент по контролю качества
+<font1>		
+<font0>	РУКОВОДИТЕЛИ ГРУПП
+<font1>	JON VIRTES,	Одиночная игра
+<font1>	ALEX PLACHOWSKI,	Сетевая игра
+<font1>	HENRY VILLANUEVA,	Сценарии
+<font1>	DOUG ROTHMAN,	Администратор базы данных
+<font1>	ERIN MARTEL,	Координатор ночной смены
+<font1>	FRANK SO,	Координатор локализаций
+;
+<page>	
+<font1>
+<font1>					
+<font0>	ТЕСТИРОВЩИКИ
+<font1>	CARLOS ESTIANDAN,	CARLOS MONROY
+<font1>	CHAD FARRARO,	CHARLES PRICE
+<font1>	CLAUDE CONKRITE,	DAN CARREKER
+<font1>	DAN ERICSSON,	DAVE MIAO
+<font1>	DAVID FEINBERG,	DAVID STOLFA
+<font1>	GARRETT OSHIRO,	J. RICHARDS
+<font1>	JASON GROSSMAN,	JEREMY GAGE
+<font1>	JEREMY G. EVANGELISTA,	JOHN YANG
+<font1>	JON HILBOURN,	JOSEPH LIMBAUGH
+<font1>	KIRK KOSINSKI,	MARCO SCATAGLINI
+<font1>	MARIO SANCHEZ,	MATTHEW BEAL
+<font1>	MICHAEL MARZOLA,	PAUL KENNEDY
+<font1>	PHILIP TOPHAM,	ROBERT FLEISCHACKER
+<font1>	ROBERT LAI,	TAFARAI BAYNE
+<font1>	THADDEUS SASSER,	THOMAS FLOOD
+<font1>	TODD BROWN,		DANIEL LEE
+<font1>	MICHAEL WADE,	GORDON READER
+<font1>	SAAM SHABAHANG,	HANS WAKELIN
+<font1>	JASON GROSSMAN,	MICHAEL WADE
+<font1>	MARK DOUGLAS
+;
+<page>	
+<font1>
+<font1>
+<font1>							
+<font0>	РУКОВОДИТЕЛЬ ГРУППЫ ПРОВЕРКИ СОВМЕСТИМОСТИ
+<font1>	NEIL BARIZO
+<font1>
+<font0>	ПРОВЕРКА СОВМЕСТИМОСТИ
+<font1>	JASON KIM,	SEAN OSBORN
+<font1>	CINDY LE
+<font1>			
+<font0>	РУКОВОДИТЕЛЬ СЕТЕВОЙ ЛАБОРАТОРИИ
+<font1>	CHRIS KEIM
+<font1>						
+<font0>	РУКОВОДИТЕЛИ ГРУППЫ ВЫПУСКА ВЕРСИЙ
+<font1>	TIM VANLAW
+<font1>	JUAN VALDEZ
+<font1>			
+<font0>	СЛУЖБА ПОДДЕРЖКИ
+<font1>	BOB MCPHERSON,	Менеджер службы поддержки
+<font1>	GARY BOLDUC,	Руководитель группы поддержки
+<font1>	ROB LIM,	Руководитель группы поддержки
+<font1>	MIKE HILL,	Руководитель группы поддержки
+;
+<page>	
+<font1>	
+<font1>	
+<font1>	
+<font0>	КООРДИНАТОР ВНЕШНЕГО ТЕСТИРОВАНИЯ
+<font1>	LINDA LOZANO
+<font1>	
+<font0>	VISIONEERS
+<font1>	JOHN AUBIN, CJ BIRO, JOSPEPH BOTT, DAN CARTER	
+<font1>	PAUL CASTILLO, WAYNE CHANG, PAUL CHOUY
+<font1>	ARMOND B. CLARK, AKIVA CLARK, AARON COX
+<font1>	TJ CURRY, JASON DAVIS, JAMES DICKENS, BOB DUDLEY
+<font1>	RON DUNCAN, MIKE DUNN, MICHAEL DWIEL
+<font1>	TRAE FAUGHT, DAVID FINAN, SETH FLAUM
+<font1>	JIMMY GARDNER, GARY GRAY, KEITH L. GRAYDON
+<font1>	RANDY HANLEY, SCOTT HARLOW, IAN HAYES
+<font1>	ADAM HELLER, ANTHONY HELTON, IAIN HILL
+<font1>	JASON HITCHENS, SETH HOE, RICHARD HOGGREN
+<font1>	SCOTT HOWIE, LLOYD JESSEE, BEN JONES
+<font1>	ONAWAHYA JONES, DAVID M. JOY, ALLAN KLEIN
+<font1>	KEVIN KO, DAN KRAMER, ANDREW KUSCHNERAIT
+<font1>	GRANT LAFRANCE, WILLIAM LEPPALA
+<font1>	CHARLES LITTLE JR., PETER LOLLEY
+<font1>	IAN MACINNES, ROBERT MACKEY, DAVID MARCINOWSKI
+<font1>	CHRIS MASSEY, GARY MCCOY, MIKE MCCORDY
+;
+<page>	
+<font1>
+<font1>
+<font1>
+<font1>		
+<font2>	VISIONEERS (продолжение)
+<font1>	MATTHEW MONACO, ADRIAN MOSCHER, HEATHER MOSES
+<font1>	CHRISTIAN NASH, KARIM NOURI, DAN OLIVER
+<font1>	SIERRA OLSON, JORDAN OLSON, DARREL PANTALONE
+<font1>	JOSH POLLAK, JASON REID, ANGELO RICCI
+<font1>	JEFF RIZZO, JOSEPH RUFFOLO, KEN RUMSEY
+<font1>	JON SAVIN, DAVID SEALE, JOHN SEFCHICK
+<font1>	JOHN SHACKLETON, KUNAL SHAH, JOHN SILVA
+<font1>	DANIEL SMITH, RYAN SMOLAR, JEDD SNAID
+<font1>	DAVID SOOHOO, CHRIS SQUATRITTO, BRIAN STACY
+<font1>	ROBERT STENBERG, RYAN SUGIMOTO, BRIAN SUTTON
+<font1>	DON "MACHMAN" SWANNER JR., CLINT SWEREDA
+<font1>	JOSHUA TACEY, RUSSELL TAYLOR, DAVID TEAGUE
+<font1>	GLENN VISTANTE, AARON WADE, TIM WAITE
+<font1>	ANDREW WEBSTER, MICHAEL WEDGE
+<font1>	BRIAN WINSLOW, PHIL WORTHEN, JAMES WRIGHT JR.
+<font1>	OMAR YEHIA, BRENDAN YOUNG, LEE ZANE
+<font1>	MARC ZARITSKY, DIMITRI ZELEPUHIN, DOMINICK ZICCARELLI
+<font1>	GRAYDEN ZUVER	
+;
+<page>	
+<font1>
+<font1>
+<font1>
+<font1>		
+<font0>	ГРУППА ТЕСТИРОВАНИЯ CTP2 A-TEAM
+<font1>
+<font1>	DON BLEVENS, MARK CUMMINGS
+<font1> TOM DAVIES, THOMAS HEMPSTOCK
+<font1> LUKE LOH, THOMAS PELZ
+<font1> THOMAS PELZ, WOUTER SNIJDERS
+<font1> KATY SODEAU, PAUL VAN DEN BELT
+<font1>	WES WHITAKER
+<font1>
+<font0>	ABSOLUTE QUALITY, INC.
+<font1>
+<font1> CURTIS SHENTON, Менеджер по работе с клиентами
+<font1> ERIC "DA CAP'M" KONZAL, Руководитель проекта
+<font1> BRIAN CHAPIN, Заместитель руководителя проекта
+<font1> 
+<font2> ТЕСТИРОВЩИКИ
+<font1> BEN HARMEL, CLINT MCCAUL	
+<font1> DEBBY "TIGGER" S. DILLON, ED PIPER 
+<font1> GREG PEELER, JASON "DCM" DAVIS
+<font1> JODY SMITH, NILES "BIZZEBOI" PLANTE
+<font1> RICHARD PADILLA, SCOTT KRAMPERTH
+;
+<page>
+<font5>
+<font1>	
+<font0>	ОСОБАЯ БЛАГОДАРНОСТЬ	
+<font1>	РАЗРАБОТЧИКИ ПЕРВОЙ CALL TO POWER
+<font1>	ALAN GERSHENFELD		BRIAN SIMKIN
+<font1>	CAROLYN PEDAGO		CLARENCE WASHINGTON
+<font1>	DION BRAIN		ED CLUNE
+<font1> MARIA FLAGG		MOLLY HINCHEY
+<font1>	EHTISHAM RABBANI		ERIC DALLAIRE
+<font1>	FRANK GALE		FRANK STANKOWSKY
+<font1>	GLENN BAPTISTE		JAMEY GOTTLIEB 
+<font1>	JASON WONG		JENNY CASSEL
+<font1>	JERMAINE CLARKE		LAURA WEISSMAN
+<font1>	JUDY NG			JUSTIN BERENBAUM
+<font1>	MERCEDES MCBRIDE		MICHAEL CARTER
+<font1>	MICHAEL HIGA		MICHAEL POLE
+<font1>	MICHAEL ROWE		MIKE RIXFORD
+<font1>	MITCH LASKY		NEIL LALWANI
+<font1>	NEYSA JACKSON		PAGE MORRIS
+<font1>	PETER KARPAS		PETER KIM
+<font1>	ROBERT KOTICK		ROBIN WOLLAEGER
+<font1>	RON DOORNINK		RONALD SCOTT
+<font1>	RUTH PEARSON		SCOTT LAHMAN
+<font1>	STACEY YTUARTE-BUSH		STACY SOOTER
+<font1>	STEPHEN WASHINGTON		SUZY LUKO
+<font1>	TANYA LANGSTON		TODD KOMESU
+<font1>	WILLIE BOLTON		RANDY D'AMORE
+<font1>	MARKOS GIANNOPOULOS 	DANIEL QUICK
+;
+<page>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>
+<font1>	Отдельное спасибо администрации и пользователям сайта APOLYTON
+<font1>	за постоянную поддержку, отзывы и предложения.
+<font1>
+<font1>
+<font1>
+<font1>	
+<font1>	ИСПОЛЬЗУЕТСЯ MILES SOUND SYSTEM.  
+<font1>	COPYRIGHT (C) 1991-2000 BY RAD GAME TOOLS, INC.
+<font1>
+<font1> Используется библиотека FreeType
+<font1> Copyright 1996-1999 by David Turner, Robert Wilhelm, and Werner Lemberg
+<font1>
+<font1> Используется библиотека сжатия данных zlib
+<font1> Copyright (C) 1995-2005 Jean-loup Gailly and Mark Adler
+<end>		

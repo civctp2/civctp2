@@ -129,5 +129,12 @@ LANGUAGE_SPANISH {
 	Encoding "windows-1252"
 }
 
+RUSSIAN_SINGULAR {
+	IsoCode "ru"
+	Description RUSSIAN_SINGULAR
+	Directory "russian"
+	Encoding "windows-1251"
+}
+
 ## end ##########################################################
 

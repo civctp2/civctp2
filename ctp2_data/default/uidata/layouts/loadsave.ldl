@@ -84,7 +84,7 @@ LoadSaveWindow {
 
 			int	ypix	6
 
-			int	widthpix	45
+			int	widthpix	66
 
 			int	heightpix	18
 
@@ -96,11 +96,11 @@ LoadSaveWindow {
 
 		GameTextBox {
 
-			int	xpix	55
+			int	xpix	74
 
 			int	ypix	7
 
-			int	widthpix	250
+			int	widthpix	231
 
 			int	heightpix	16
 
@@ -113,11 +113,11 @@ LoadSaveWindow {
 
 		SaveText:CTP2_STANDARD_FONT {
 
-			int	xpix	10
+			int	xpix	5
 
 			int	ypix	26
 
-			int	widthpix	42
+			int	widthpix	66
 
 			int	heightpix	16
 
@@ -129,11 +129,11 @@ LoadSaveWindow {
 
 		SaveTextBox {
 
-			int	xpix	55
+			int	xpix	74
 
 			int	ypix	27
 
-			int	widthpix	250
+			int	widthpix	231
 
 			int	heightpix	16
 
@@ -146,11 +146,11 @@ LoadSaveWindow {
 
 		NoteText:CTP2_STANDARD_FONT {
 
-			int	xpix	12
+			int	xpix	5
 
 			int	ypix	45
 
-			int	widthpix	38
+			int	widthpix	66
 
 			int	heightpix	16
 
@@ -162,11 +162,11 @@ LoadSaveWindow {
 
 		NoteTextBox {
 
-			int	xpix	55
+			int	xpix	74
 
 			int	ypix	47
 
-			int	widthpix	250
+			int	widthpix	231
 
 			int	heightpix	16
 
@@ -703,11 +703,11 @@ LoadSaveMapWindow {
 
 		GameMapText:CTP2_STANDARD_FONT {
 
-			int	xpix	9
+			int	xpix	5
 
 			int	ypix	6
 
-			int	widthpix	45
+			int	widthpix	66
 
 			int	heightpix	18
 
@@ -718,11 +718,11 @@ LoadSaveMapWindow {
 
 		GameMapTextBox {
 
-			int	xpix	55
+			int	xpix	74
 
 			int	ypix	7
 
-			int	widthpix	250
+			int	widthpix	231
 
 			int	heightpix	16
 
@@ -733,11 +733,11 @@ LoadSaveMapWindow {
 
 		SaveMapText:CTP2_STANDARD_FONT {
 
-			int	xpix	14
+			int	xpix	5
 
 			int	ypix	26
 
-			int	widthpix	42
+			int	widthpix	66
 
 			int	heightpix	16
 
@@ -748,11 +748,11 @@ LoadSaveMapWindow {
 
 		SaveMapTextBox {
 
-			int	xpix	55
+			int	xpix	74
 
 			int	ypix	26
 
-			int	widthpix	250
+			int	widthpix	231
 
 			int	heightpix	16
 
@@ -763,11 +763,11 @@ LoadSaveMapWindow {
 
 		NoteText:CTP2_STANDARD_FONT {
 
-			int	xpix	16
+			int	xpix	5
 
 			int	ypix	45
 
-			int	widthpix	38
+			int	widthpix	66
 
 			int	heightpix	16
 
@@ -778,11 +778,11 @@ LoadSaveMapWindow {
 
 		NoteTextBox {
 
-			int	xpix	55
+			int	xpix	74
 
 			int	ypix	45
 
-			int	widthpix	250
+			int	widthpix	231
 
 			int	heightpix	16
 

@@ -1,0 +1,80 @@
+#----------------------------------------------------------------------------
+#
+# Project      : Call To Power 2
+# File type    : String text file
+# Description  : Contains feat messages (English)
+# Id           : $Id:$
+#
+#----------------------------------------------------------------------------
+#
+# Disclaimer
+#
+# THIS FILE IS NOT GENERATED OR SUPPORTED BY ACTIVISION.
+#
+# This material has been developed at apolyton.net by the Apolyton CtP2 
+# Source Code Project. Contact the authors at ctp2source@apolyton.net.
+#
+#----------------------------------------------------------------------------
+#
+# Remarks
+#
+# - This file contains all the feat message strings.
+#   It contains nothing else.
+# - The order of the strings has been synchronized in the English, French, 
+#   German, Italian and Spanish version. This has not been done for the 
+#   Japanese version, since that file is missing from the CTP2 source 
+#   code project.
+# - If you add new strings make sure that you add them at the same location
+#   in every language version you have.
+# - For easy comparison between the languages make sure that the number
+#   of lines in each language file version is the same and that also the
+#   comments are at the same place.
+# - Keep also the indentation the same.
+# - You may add comments after the last line of strings that are specific to 
+#   one language only.
+#
+#----------------------------------------------------------------------------
+#
+# Modifications from the original Activision code:
+#
+# - None
+#
+#----------------------------------------------------------------------------
+
+## FEATS OF WONDER STRINGS
+
+FEAT_ACCOMPISHED_TITLE		"ВЕЛИКОЕ СВЕРШЕНИЕ"
+
+## ADVANCE-RELATED FEATS
+FEAT_GOT_CONCRETE		"Поздравляем! Ваши строители первыми в мире научились делать бетон. Он дёшев и прост в применении. На ближайшие {FeatDB(Value[0]).Duration} ходов объём производства вырастет на {FeatDB(Value[0]).EffectIncreaseProduction}%!"  
+FEAT_GOT_GUNPOWDER		"Поздравляем! Вы первыми изобрели порох. Теперь другим державам будет труднее сдержать натиск ваших войск. В ближайшие {FeatDB(Value[0]).Duration} ходов городские стены хуже защищают противника от ваших атак."
+FEAT_GOT_MASS_PRODUCTION	"Поздравляем! Вы первыми освоили массовое производство. На фабриках заработали конвейеры, и теперь каждый рабочий отвечает за свою часть сборки. В ближайшие {FeatDB(Value[0]).Duration} ходов ваши города будут производить на {FeatDB(Value[0]).EffectIncreaseProduction}% больше продукции!"
+FEAT_GOT_COMPUTER		"Поздравляем! Ваши учёные первыми создали компьютер. С его помощью они смогут быстрее выполнять сложные расчёты и ставить больше опытов. В ближайшие {FeatDB(Value[0]).Duration} ходов вы будете получать на {FeatDB(Value[0]).EffectIncreaseScience}% больше очков науки!"  
+FEAT_GOT_ROBOTICS		"Поздравляем! Вы первыми освоили робототехнику. Благодаря труду роботов в ближайшие {FeatDB(Value[0]).Duration} ходов ваши города будут производить на {FeatDB(Value[0]).EffectIncreaseProduction}% больше продукции!"  
+FEAT_GOT_LIFE_EXTENSION		"Поздравляем! Ваши учёные первыми научились продлевать жизнь. Заменив дряхлеющее тело молодым и здоровым, человек обретёт почти полное бессмертие! На ближайшие {FeatDB(Value[0]).Duration} ходов уровень счастья во всей державе повысится на {FeatDB(Value[0]).EffectIncreaseHappiness}."  
+FEAT_GOT_METALLURGY	"Мы раскрыли секреты металлургии! К сожалению, наши старые образцы огнестрельного оружия попали в руки менее развитых цивилизаций."
+
+## CONSTRUCTION-RELATED FEATS
+
+FEAT_BUILT_THEATERS		"Вы построили театры по всей империи. Пьесы ваших драматургов завоёвывают мировое признание, и народ гордится своей культурой. На ближайшие {FeatDB(Value[0]).Duration} ходов уровень счастья во всей державе повысится на {FeatDB(Value[0]).EffectIncreaseHappiness}."
+FEAT_BUILT_BROKERAGES		"Открыв множество брокерских контор, вы превратили свою страну в одну из ведущих экономических держав мира. Купцы и банкиры восхищаются вашими успехами. Города будут приносить на {FeatDB(Value[0]).EffectIncreaseCommerce}% больше золота в течение {FeatDB(Value[0]).Duration} ходов."
+FEAT_BUILT_INTERNET		"Вы построили вычислительные центры в нескольких городах. Скоростная сеть суперкомпьютеров связала военные объекты, университеты и частные лаборатории по всей стране. В ближайшие {FeatDB(Value[0]).Duration} ходов вы будете получать на {FeatDB(Value[0]).EffectIncreaseScience}% больше очков науки."
+FEAT_BUILT_SYNDICATE		"Вы наладили телевещание в нескольких городах и создали первую телевизионную сеть. Телевидение стало главным источником новостей и развлечений. Уровень счастья во всей державе повысится на {FeatDB(Value[0]).EffectIncreaseHappiness}. Прибавка сохранится в течение {FeatDB(Value[0]).Duration} ходов."  
+FEAT_BUILT_ORBITAL_LABS		"Вы создали сеть орбитальных лабораторий и собрали в них учёных мирового уровня. Благодаря вашему умелому руководству держава будет получать на {FeatDB(Value[0]).EffectIncreaseScience}% больше очков науки в течение {FeatDB(Value[0]).Duration} ходов."  
+
+## ACTION-RELATED FEATS
+FEAT_SAILED_AROUND_THE_WORLD	"Ваши моряки обогнули земной шар! В дальних плаваниях они изучили моря и нанесли на карты множество судоходных путей. Все ваши корабли получают +{FeatDB(Value[0]).EffectBoatMovement/100} к запасу хода на ближайшие {FeatDB(Value[0]).Duration} ходов."  
+FEAT_CONQUERED_BY_FORCE		"Слава завоевателю! Благодаря доблести, стойкости и решимости вы покорили могущественную державу!"  
+FEAT_RECAPTURED_CITY		"Вы отбили у врага город, некогда принадлежавший вашей империи! Эта победа воодушевила народ и вселила надежду на изгнание захватчиков. Уровень счастья по всей империи повысится на {FeatDB(Value[0]).EffectIncreaseHappiness}. Прибавка сохранится в течение {FeatDB(Value[0]).Duration} ходов. "  
+
+#RELIGION FEATS
+FEAT_GOT_JUDAISM	"Моисей повёл избранный Богом народ на поиски Земли обетованной!"  
+FEAT_GOT_CHRISTIANITY	"Ученики принявшего мученическую смерть Иисуса Христа начали проповедовать Евангелие!"  
+FEAT_GOT_ISLAM		"Мухаммед начал проповедовать слово Аллаха!"  
+FEAT_GOT_HINDU		"Индуизм стремительно распространяется среди вашего народа и уже проникает в самые дальние уголки мира!"  
+FEAT_GOT_BUDDHA		"Учение Будды распространилось по всей вашей империи и далеко за её пределами!"
+FEAT_GOT_EGYPT		"Вас почитают как живого бога! Так в Apolyton Edition показано, как добавить в игру религию. Это чудо света не даёт бонусов, но в каждом вашем городе появится святилище со знаком этой веры. Изучив богословие, вы сможете обучать её священников и посылать их с проповедью в другие города."  
+FEAT_GOT_ZOROASTER	"На наших землях проповедует Заратустра! Так в Apolyton Edition показано, как добавить в игру религию. Это чудо света не даёт бонусов, но в каждом вашем городе появится святилище со знаком этой веры. Изучив богословие, вы сможете обучать её священников и посылать их с проповедью в другие города."  
+FEAT_GOT_EGYPT2		"Кто первым возведёт чудо света «Святилище фараона», того будут почитать как живого бога! Так в Apolyton Edition показано, как добавить в игру религию. Это чудо света не даёт бонусов, но в каждом вашем городе появится святилище со знаком этой веры. Изучив богословие, вы сможете обучать её священников и посылать их с проповедью в другие города."  
+FEAT_GOT_ZOROASTER2	"Кто первым возведёт чудо света «Святилище Заратустры», того будут почитать как живого бога! Так в Apolyton Edition показано, как добавить в игру религию. Это чудо света не даёт бонусов, но в каждом вашем городе появится святилище со знаком этой веры. Изучив богословие, вы сможете обучать её священников и посылать их с проповедью в другие города."  
+

@@ -1,0 +1,653 @@
+#----------------------------------------------------------------------------
+#
+# Project      : Call To Power 2
+# File type    : String text file
+# Description  : Contains additional strings that should go to other files
+#                eventually (English)
+# Id           : $Id:$
+#
+#----------------------------------------------------------------------------
+#
+# Disclaimer
+#
+# THIS FILE IS NOT GENERATED OR SUPPORTED BY ACTIVISION.
+#
+# This material has been developed at apolyton.net by the Apolyton CtP2 
+# Source Code Project. Contact the authors at ctp2source@apolyton.net.
+#
+#----------------------------------------------------------------------------
+#
+# Modifications from the original Activision code:
+#
+# - Removed diplomatic photo strings as they have been already moved back
+#   to civ_str.txt. - 7th April 2005 Martin Guehmann
+# - Moved BUILD_LIST_SEQUENCE_DEFAULT to gl_str.txt.
+#   - 7th April 2005 Martin Guehmann
+# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin Guehmann
+# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin Guehmann)
+# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin Guehmann)
+#
+#----------------------------------------------------------------------------
+
+# # Stuff moved from add_str.txt to ldl_str.txt 9/5/00 by Jonathan
+# # Please add all new strings below here - with note 
+# # explaining where they should go eventually.
+
+# More Stuff for LDL_STR
+# Multiplayer Disclaimer String
+str_ldl_MultiplayerDisclaimer	"Activision рекомендует играть в Call to Power по сети максимум вчетвером."
+
+## Stuff for LDL_STR.txt
+str_ldl_AutoCenter_On	"Автоцентрирование вкл."
+str_ldl_AutoCenter_Off	"Автоцентрирование выкл."
+
+str_ldl_ShowPoliticalBorders_On		"Показать границы"
+str_ldl_ShowPoliticalBorders_Off	"Скрыть границы"
+
+str_ldl_ShowTradeRoutes_On			"Показать торговые пути"
+str_ldl_ShowTradeRoutes_Off			"Скрыть торговые пути"
+
+# Got lost somehow, City manager button.
+str_ldl_DisbandUnit                 "Распустить"
+
+# City advisor
+# str_ldl_CityAdvisor "City Advisor"
+
+# City Window
+str_ldl_CityWindowUpkeep "Содержание"
+
+# Dip wizard strings
+# Gets displayed on the "Accept" button depending on context
+str_ldl_DipWizardClose "Закрыть" 
+str_ldl_DipWizardCheckIntelligence "Сводка разведки"
+
+# Empire Manager
+str_ldl_People_ "Население:"
+str_ldl_Cities_ "Города:"
+
+# Info screen score tab list headers.  I don't know how to label these.  This is just so there's something
+# here for someone who does.
+str_ldl_SCORE_VALUE "Расчёт:"
+str_ldl_SCORE_TOTAL "Счёт:"
+
+# List headers on wonder tab of info screen
+str_ldl_InfoScreenWonder "Чудо света"
+str_ldl_InfoScreenYear "Год"
+str_ldl_InfoScreenCity "Город"
+str_ldl_InfoScreenPlayer "Игрок"
+str_ldl_INFO_WONDER_TAB "Чудеса света"
+
+
+str_ldl_DipDetails_EmbassyReq			"Нужно посольство"
+str_ldl_RADAR_MAP_FILTER	"С фильтром"
+
+# Replaces string in ldl_str.txt, changed to Status from Modifiers
+str_ldl_CityWinStatisticsTab "Статус"
+
+#revised below
+# Added
+#str_code_CityWinTotalHappinessFormat "Total: %d"
+
+str_code_QueryRebuildCapitol "Построить Капитолий в этом городе и перенести сюда столицу?"
+str_code_QuerySwitchProduction "Сменить вид производства? Город потеряет %d%% накопленной продукции."
+
+# Trade manager strings
+str_ldl_TradeManagerCities "Города:"
+str_ldl_TradeManagerOwnCities "Свои"
+str_ldl_TradeManagerFriendlyCities "Друзья"
+str_ldl_TradeManagerAllCities "Все"
+str_ldl_TradeManagerCitiesPerGood "На товар:"
+
+# Added strings for the science screen.
+str_ldl_ResearchGoal		"* Цель:"
+
+# TURN in all caps for control panel close button lable
+str_ldl_endbuttonTURN	"ХОД"
+
+# String for not showing dialogs again.
+str_ldl_DontShowAgain		"Больше не показывать это сообщение."
+
+# In science picker, when the advance gives you tile improvements:
+ADVANCE_GIVES_TILE_IMPROVEMENTS "Улучшения местности:"
+
+str_ldl_RADAR_MAP_TRADE "Торговля"
+str_ldl_RADAR_MAP_TERRAIN "Местность"
+
+##############################################
+## PLEASE ENTER NEW STUFF BELOW THIS LINE
+## Strings above sent to be localized 9/18/00
+##############################################
+
+BC_YEAR_FORMAT "%d г. до н. э."
+AD_YEAR_FORMAT "%d г. н. э."
+
+
+# Advanced Options Title
+str_ldl_AdvancedOptions "ДОПОЛНИТЕЛЬНЫЕ НАСТРОЙКИ"
+
+#updated from ldl_str
+str_ldl_INFORMATION_DIALOG_TITLE 			"С Т А Т И С Т И К А"
+
+str_COMPUTER_TURNS		"Ход компьютера..."
+
+#revised from ldl_str.txt
+str_code_TotalPollutionFormat "%d"
+str_ldl_CityWinHappiness "Счастье:"
+str_ldl_CityWinPollution "Загрязнение:"
+
+#revised from above to eliminate phrase 'Total: '
+str_code_CityWinTotalHappinessFormat "%d"
+
+str_ldl_Starving "Голод"
+
+str_ldl_reloadSlic "Перезагрузить SLIC"
+str_ReloadSlic_OK "SLIC перезагружен!"
+str_ReloadSlic_Fail "Не удалось перезагрузить SLIC. Проверьте синтаксис."
+str_ldl_scen_notes "ЗАМЕТКИ:"
+
+#Unit Manager Advisor Window Title -- this is completely new
+str_ldl_MilitaryAdvisor "ВОЕННЫЙ СОВЕТНИК"
+
+#Trade Manager Advisor Window Title -- this is completely new
+str_ldl_TradeAdvisor	"ТОРГОВЫЙ СОВЕТНИК"
+
+#City Manager Advisor Window Title -- this is a revision from title to ALL CAPS
+# the original can be found in add_str, above.
+str_ldl_CityAdvisor	"СОВЕТНИК ГОРОДА"
+str_ldl_DeclareEmbargo "Эмбарго"
+str_ldl_IW_CONFIRM_EMBARGO "Ввести эмбарго против страны {player[0].country_name}?"
+str_Goods_Generated "Товары созданы!"
+str_Goods_All_Gone "Товары удалены!"
+str_ldl_RemoveGoods "Убрать товары"
+str_ldl_GenerateGoods "Создать товары"
+
+##############################################
+## PLEASE ENTER NEW STUFF BELOW THIS LINE
+## Strings above sent to be localized 9/26/00
+##############################################
+
+str_ldl_AddStuff "Д О Б А В И Т Ь"
+str_ldl_SelectCity "Выберите город!"
+str_ldl_AddPW "Добавить ОР:"
+str_ldl_AddGold "Добавить золото:"
+
+# in Build Queue Editor Laod Screen
+str_ldl_LoadQueueColon "Загрузить очередь:"
+
+#Main title for Intelligence Dialog box
+str_ldl_IntelligenceTitle "Р А З В Е Д К А"
+
+##############################################
+## PLEASE ENTER NEW STUFF BELOW THIS LINE
+## Strings above sent to be localized 10/01/00
+##############################################
+str_ldl_PosField "Поз.:"
+
+str_ldl_CityEspionage "Шпионаж в городе"
+str_ldl_NatlManagerHotKey "F1"
+str_ldl_EmpireManagerHotKey "F2"
+str_ldl_ScienceHotKey "F3"
+str_ldl_UnitManagerHotKey "F4"
+str_ldl_TradeScreenHotKey "F5"
+str_ldl_IntelligenceHotKey "F6"
+str_ldl_ScoreHotKey "F7"
+str_ldl_GreatLibraryHotKey "F8"
+str_ldl_AdvancedHotKey "F9"
+str_ldl_ArmyManagementHotKey "G"
+str_ldl_Cheat_Mode_CaseHotKey "ctl+s"
+str_ldl_QuitHotKey "Q"
+str_ldl_SaveGameHotKey "!"
+str_ldl_LoadGameHotKey "@"
+
+str_ldl_TradeSummaryHotKey "ctl+t"
+str_ldl_GaiaHotkey "ctl+g"
+str_ldl_BuildQueueHotKey "ctl+b"
+str_ldl_CityManagementHotKey "ctl+i"
+str_ldl_NewProposalHotKey "ctl+d"
+
+str_ldl_TimelineHotKey "ctl+l"
+str_ldl_RankHotKey "ctl+k"
+str_ldl_RestartHotKey "ctl+z"
+
+str_ldl_NewGameHotKey "ctl+x"
+str_ldl_SoundHotKey "ctl+v"
+str_ldl_MusicHotKey "ctl+m"
+str_ldl_LanguageHotKey "Ctrl+j"
+str_ldl_GraphicsHotKey "ctl+f"
+str_ldl_GameplayHotKey "ctl+p"
+str_ldl_CityEspionageHotKey "ctl+e"
+str_ldl_FindMeButton "Найти!"
+str_ldl_FindX "X"
+str_ldl_FindY "Y"
+str_ldl_FindPosLabel "Точка:"
+str_ldl_CityManager "Окно города"
+
+# Shows up over main map in upper left corner to say whose turn it is right now (has a colon appended by code, followed by leader name).
+str_tbl_ldl_Open_City_Management "Управление городом"
+str_tbl_ldl_Open_Build_Queue "Очередь строительства"
+str_tbl_ldl_Open_Trade_Summary "Сводка по торговле"
+str_tbl_ldl_Open_Dip_Wizard "Новое предложение"
+str_tbl_ldl_Gaia "Гея"
+str_tbl_ldl_Open_Wonders "Чудеса света"
+str_tbl_ldl_Open_Ranking "Место"
+str_tbl_ldl_Msg_Tab "Вкладка сообщений"
+str_tbl_ldl_TileImp_Tab "Улучшения местности"
+str_tbl_ldl_Open_Scenario_Editor "Редактор сценариев"
+str_tbl_ldl_Sound_Options "Настройки звука"
+str_tbl_ldl_Graphics_Options "Настройки графики"
+str_tbl_ldl_Gameplay_Options "Настройки игры"
+str_tbl_ldl_Restart_Game "Начать заново"
+str_tbl_ldl_New_Game "Новая игра"
+str_tbl_ldl_Toggle_Radar "Показать или скрыть радар"
+str_tbl_ldl_Toggle_Ctl_Panel "Показать или скрыть панель управления"
+str_tbl_ldl_Toggle_All "Показать или скрыть всё"
+str_tbl_ldl_Open_Army_Mgmt "Открыть управление армией"
+str_ldl_UNIT_CONTROLS "УПРАВЛЕНИЕ ОТРЯДОМ"
+str_ldl_GreatLibrary "Великая библиотека"
+str_control_key "ctrl"
+
+str_ldl_EnableAllMessages "Включить все сообщения"
+
+
+#################################
+#status text for scenario editor#
+#################################
+str_SE_MapSize "При изменении размера карты загрузится новая карта"
+str_SE_YearSpinner "Номер хода. Год этого хода указан в поле «Год»"
+str_SE_YearDisplay "Год"
+str_SE_Difficulty "Выбрать сложность игры"
+str_SE_Barbarians "Выбрать, насколько опасны варвары"
+str_SE_SaveMap "Сохранить ТОЛЬКО карту"
+str_SE_LoadMap "Загрузить ТОЛЬКО карту"
+str_SE_SaveScenario "Записать сценарий в формате сохранённой игры"
+str_SE_LoadScenario "Загрузить сценарий"
+str_SE_WorldTab "Вкладка «Мир» — общие настройки"
+str_SE_UnitTab "Вкладка «Отряд» — расстановка отрядов любого игрока"
+str_SE_CityTab "Вкладка «Город» — создание и изменение городов любого игрока"
+str_SE_Civ_Button "Вкладка «Держава» — настройки каждого игрока"
+str_SE_Hut "Разместить или убрать руины"
+str_SE_River "Добавить или убрать реки"
+str_SE_Good1 "Добавить или убрать товар 1"
+str_SE_Good2 "Добавить или убрать товар 2"
+str_SE_Good3 "*Добавить или убрать товар 3. Сначала опишите его в terrain.txt"
+str_SE_Good4 "*Добавить или убрать товар 4. Сначала опишите его в terrain.txt"
+str_SE_Pollution "Включить или отключить загрязнение"
+str_SE_Land "Показать сухопутные войска"
+str_SE_Sea "Показать флот"
+str_SE_Air "Показать авиацию"
+str_SE_Special "Показать нетрадиционные и особые отряды"
+str_SE_PopSpinner "Задать население выбранного города"
+str_SE_AddBuildings "Добавить здания в выбранный город"
+str_SE_AddWonders "Добавить чудеса света в выбранный город"
+str_SE_PlayerSelect "Выбрать игрока"
+str_SE_FullMode "Задать стартовые позиции всем игрокам и выбрать для каждого народ"
+str_SE_NoCiv "Задать игрокам стартовые позиции без привязки к народу"
+str_SE_WithCiv "Задать народам стартовые позиции и выбрать для каждого игрока"
+str_SE_JustCiv "Задать народам стартовые позиции без привязки к игрокам"
+str_SE_AddPW "Добавить очки общественных работ. Введите число и нажмите Enter"
+str_SE_AddGold "Добавить золото. Введите число и нажмите Enter"
+str_SE_Erase "Удалить любой отряд или город"
+str_SE_ClearWorld "Удалить с карты всю сушу"
+str_SE_ReloadSlic "Перезагрузить файлы SLIC"
+str_SE_Fog "Включить или отключить туман войны "
+str_SE_Copy "Выделить область для копирования. Удерживайте кнопку мыши и ведите курсор"
+str_SE_Paste "Вставить область. Курсор отмечает её левый верхний угол"
+str_SE_SaveClip "Скопировать выделенную область в буфер обмена"
+str_SE_SmallBrush "Кисть в одну клетку"
+str_SE_MedBrush "Кисть 2x2 клетки"
+str_SE_LargeBrush "Кисть 8x8 клеток"
+str_SE_LoadClip "Загрузить выделенную область из буфера обмена"
+str_SE_Explore "Пометить весь мир как исследованный"
+str_SE_Unexplore "Пометить весь мир как неисследованный"
+str_SE_XWrap "Соединить или разъединить западный и восточный края карты"
+str_SE_YWrap "Соединить или разъединить северный и южный края карты"
+str_SE_Pos "Текущее положение курсора"
+str_SE_LegalOnly "Размещать только те отряды, для которых у игрока есть нужные технологии"
+str_SE_ShowLabels "Показать или скрыть подписи"
+str_SE_AddAdvances "Дать игроку технологии или отнять их"
+str_SE_Nation "Выбрать народ игрока"
+str_SE_LeaderName "Показать или изменить имя лидера"
+str_SE_CityName "Показать или изменить название выбранного города"
+str_SE_FindPosX "Введите координату X"
+str_SE_FindPosY "Введите координату Y"
+str_SE_FindMe "Перейти к точке с координатами X и Y"
+str_SE_RemoveGoods "Удалить все товары с карты"
+str_SE_GenerateGoods "Добавить товары на карту"
+str_SE_DebugAI "Показать цели армий ИИ"
+
+# Filename prefix for quicksaves.
+QUICKSAVE_NAME "QUICKSAVE"
+
+# Scenario editor <CHANGEME>
+str_ldl_Confirm_Restart		"Игра начнётся заново. Продолжить?"
+
+# for the keymap screen
+str_tbl_ldl_Advanced_Options "Дополнительные настройки"
+
+# Added for network games, there are more restrictions on when you can initiate diplomacy
+str_code_CantInitiateDiplomacyNow "Новое предложение можно отправить только в свой ход. Сначала дождитесь ответа на предыдущее."
+
+# Status text for minimize button on radar map
+STATUSBAR_MINIMAP_MINIMIZE "Свернуть или развернуть это окно"
+str_player_choice "Выбор игрока"
+
+# Entry on right click menu for the cargo view
+CONTEXT_VIEW_CARGO "  Посмотреть груз"
+
+# For netshell list header
+str_ldl_Settlers "Поселенцы"
+
+# When units will be disbanded due to a government change, ask first:
+str_code_GovernmentChangeDisbandsUnits "При переходе к этой форме правления часть ваших отрядов будет распущена. Продолжить?"
+
+# For the science picker
+ADVANCE_GIVES_GOVS "Формы правления:"
+
+# New Status text strings
+STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"Выбрать, сколько городов показывать для каждого товара."
+STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"Сортировать список по державам-получателям."
+STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"Очистить очередь строительства."
+STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"Объявить войну другой державе."
+STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"Изучить сведения разведки об этой державе."
+STATUSBAR_ARMYMAN_ADD_BUTTON					"Добавить выбранные отряды в эту армию."
+STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"Добавить все отряды в эту армию."
+STATUSBAR_ARMYMAN_REMOVE_BUTTON					"Вывести выбранные отряды из этой армии."
+STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"Вывести все отряды из этой армии."
+STATUSBAR_ARMYMAN_CLOSE_BUTTON					"Закрыть окно управления армией."
+STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Создать новую армию."
+
+# For the context menu, lets you get the tile info window for squares with cities/units.
+CONTEXT_TILE_INFO "Сведения о карте"
+
+str_ldl_EditQueueReallyDelete "Удалить очередь «%s» без возможности восстановления?"
+
+
+TRADE_ROUTE_NO_PATH "Между этими городами не удалось проложить торговый путь. Разведайте местность и попробуйте снова."
+
+CONSOLE_HELP_HELP	"показать эту справку (по умолчанию открывается страница 0)"
+CONSOLE_HELP_HELPLINES	"задать число строк на странице справки"
+CONSOLE_HELP_CLEAR	"убрать отладочный текст с экрана"
+CONSOLE_HELP_BUILD	"добавить отряд в очередь производства"
+CONSOLE_HELP_CITYUP	"изменить облик города на карте"
+CONSOLE_HELP_ZB	"включить или отключить увеличение поля боя относительно центра экрана"
+CONSOLE_HELP_CREATE	"мгновенно создать отряд"
+CONSOLE_HELP_TAX	"задать долю налогов, идущую на науку"
+CONSOLE_HELP_SAVE	"сохранить текущую партию в указанный файл"
+CONSOLE_HELP_LOAD	"загрузить партию из указанного файла"
+CONSOLE_HELP_LOADAIP	"принудительно загрузить для команды файл AIP из папки aip"
+CONSOLE_HELP_WHOAMI	"показать загруженный AIP"
+CONSOLE_HELP_LOGAI	"задать уровень детализации журнала ИИ"
+CONSOLE_HELP_DIPLOGON	"включить журнал дипломатии игрока"
+CONSOLE_HELP_DIPLOGOFF	"отключить журнал дипломатии игрока"
+CONSOLE_HELP_RESTART	"перезапустить игру с настройками из profile.txt"
+CONSOLE_HELP_IMPROVE	"добавить постройку в очередь производства"
+CONSOLE_HELP_CRC	"показать контрольные суммы CRC"
+CONSOLE_HELP_DUMPCRC	"записать контрольные суммы CRC в журнал"
+CONSOLE_HELP_CRCSTART	"постоянно показывать контрольные суммы CRC"
+CONSOLE_HELP_CRCOFF	"скрыть контрольные суммы CRC"
+CONSOLE_HELP_RTEST	"выполнить случайные действия (число команд — <num commands>)"
+CONSOLE_HELP_STAYON	"оставаться в командном режиме после нажатия Enter"
+CONSOLE_HELP_TURNOFF	"выходить из командного режима после нажатия Enter"
+CONSOLE_HELP_TRADE	"проложить торговый путь"
+CONSOLE_HELP_UNTRADE	"удалить торговый путь по индексу в общем массиве путей"
+CONSOLE_HELP_CITYRESOURCES	"показать, какие ресурсы есть у каждого города"
+CONSOLE_HELP_OFFER	"сделать торговое предложение"
+CONSOLE_HELP_SHOWOFFERS	"показать торговые предложения, на которые ещё нет ответа"
+CONSOLE_HELP_WITHDRAW	"отозвать торговое предложение"
+CONSOLE_HELP_ACCEPTOFFER	"принять торговое предложение"
+CONSOLE_HELP_INTERCEPT	"приказать выбранной армии перехватить торговый путь"
+CONSOLE_HELP_FLOOD	"<phase> — вызвать затопление на заданной стадии глобального потепления"
+CONSOLE_HELP_TFOG	"включить или отключить туман войны"
+CONSOLE_HELP_TSMOOTH	"включить или отключить плавную прокрутку"
+CONSOLE_HELP_DUMPCALLSTACK	"проверить запись стека вызовов в файл callstack.txt"
+CONSOLE_HELP_TQUITFAST	"при выходе из игры не записывать в журнал сведения о памяти"
+CONSOLE_HELP_TIMPROVE	"создать улучшение местности под курсором"
+CONSOLE_HELP_CIMPROVE	"завершить все работы по улучшению клетки под курсором"
+CONSOLE_HELP_READINESS	"задать боеготовность войск игрока"
+CONSOLE_HELP_GIVECITY	"передать выбранный город указанному игроку"
+CONSOLE_HELP_EXCHANGECITY	"передать город 1 указанному игроку, а город 2 — текущему"
+CONSOLE_HELP_GIVEADVANCE	"передать указанную технологию выбранному игроку"
+CONSOLE_HELP_GIVEGOLD	"передать игроку указанную сумму золотом"
+CONSOLE_HELP_GIVEUNIT	"передать указанный отряд одного игрока другому"
+CONSOLE_HELP_STOPTRADINGWITH	"прекратить торговлю с указанным игроком"
+CONSOLE_HELP_DUMPALLIES	"вывести список союзников этого игрока"
+CONSOLE_HELP_FORMALLIANCE	"заключить вечный союз с указанным игроком"
+CONSOLE_HELP_BREAKALLIANCE	"разорвать союз с указанным игроком"
+CONSOLE_HELP_EXCHANGEMAP	"обменяться с указанным игроком картами известного мира"
+CONSOLE_HELP_GIVEMAP	"передать свою карту указанному игроку"
+CONSOLE_HELP_ISPOLLUTIONREDUCED	"проверить, не превышает ли игрок допустимый уровень загрязнения"
+CONSOLE_HELP_ISVIOLATINGBORDERS	"проверить, нарушает ли текущий игрок границы указанного игрока"
+CONSOLE_HELP_ISVIOLATINGPEACE	"проверить, нарушает ли текущий игрок мир с указанным игроком"
+CONSOLE_HELP_ISVIOLATINGCEASEFIRE	"проверить, нарушает ли текущий игрок перемирие с указанным игроком"
+CONSOLE_HELP_CHATMASK	"отправлять сообщения чата перечисленным игрокам"
+CONSOLE_HELP_SAY	"отправить сообщение игрокам, выбранным с помощью chatmask"
+CONSOLE_HELP_APOSTROPHE	"синоним команды"
+CONSOLE_HELP_DATACHECK	"включить или отключить проверку данных (без неё ход завершается и начинается быстрее)"
+CONSOLE_HELP_WONDER	"построить чудо света"
+CONSOLE_HELP_TGRID	"показать или скрыть сетку"
+CONSOLE_HELP_THERALDS	"показать или скрыть герольдов"
+CONSOLE_HELP_TWATER	"включить или отключить анимацию воды"
+CONSOLE_HELP_TSPACE	"включить или отключить режим космоса"
+CONSOLE_HELP_SHOWADVANCE	"вывести технологии текущего игрока в текстовый буфер"
+CONSOLE_HELP_MAKECEASEFIRE	"заключить перемирие между текущим и указанным игроками"
+CONSOLE_HELP_BREAKCEASEFIRE	"расторгнуть перемирие между текущим и указанным игроками"
+CONSOLE_HELP_DUMPAGREEMENTS	"записать в журнал все договоры текущего игрока"
+CONSOLE_HELP_DUMPREQUESTS	"записать в журнал все дипломатические запросы текущего игрока"
+CONSOLE_HELP_DUMPMESSAGES	"записать в журнал очередь сообщений текущего игрока"
+CONSOLE_HELP_SEESTATS	"показать рабочий день, зарплату, рацион, отчисления на материалы и боеготовность"
+CONSOLE_HELP_SETWORKDAY	"изменить продолжительность рабочего дня"
+CONSOLE_HELP_SETWAGES	"изменить размер зарплаты"
+CONSOLE_HELP_SETRATIONS	"изменить размер рациона"
+CONSOLE_HELP_SETMAT	"задать долю производства, идущую на материалы"
+CONSOLE_HELP_ADDMAT	"начислить текущему игроку %d очков материалов"
+CONSOLE_HELP_SETREADY	"задать боеготовность (0 — мир, 1 — тревога, 2 — война)"
+CONSOLE_HELP_SHOWNET	"показать или скрыть сетевую статистику"
+CONSOLE_HELP_POP	"отправить жителя выбранного города работать на клетке под курсором или отозвать его"
+CONSOLE_HELP_TFRAME	"показать или скрыть счётчик кадров в секунду"
+CONSOLE_HELP_GOVERNMENT	"задать форму правления"
+CONSOLE_HELP_REVOLT	"поднять восстание в выбранном городе"
+CONSOLE_HELP_PAC	"загадочная команда"
+CONSOLE_HELP_PACTENDPOLLUTION	"заключить с указанным игроком пакт о прекращении загрязнения"
+CONSOLE_HELP_PACTCAPTURECITY	"игрок A должен захватить город игрока B"
+CONSOLE_HELP_SHOWOWNER	"показать владельцев клеток"
+CONSOLE_HELP_REQUESTGREETING	"отправить игроку <player> приветствие при первой встрече"
+CONSOLE_HELP_DEMANDADVANCE	"потребовать у указанного игрока технологию"
+CONSOLE_HELP_DEMANDCITY	"потребовать у указанного игрока город"
+CONSOLE_HELP_DEMANDMAP	"потребовать у указанного игрока карту"
+CONSOLE_HELP_DEMANDGOLD	"потребовать у указанного игрока заданную сумму золота"
+CONSOLE_HELP_DEMANDSTOPTRADE	"потребовать, чтобы игрок A прекратил торговлю с игроком B"
+CONSOLE_HELP_DEMANDATTACKENEMY	"потребовать, чтобы игрок A напал на игрока B"
+CONSOLE_HELP_DEMANDLEAVEOURLANDS	"потребовать, чтобы игрок покинул наши земли"
+CONSOLE_HELP_DEMANDREDUCEPOLLUTION	"потребовать, чтобы игрок сократил загрязнение"
+CONSOLE_HELP_OFFERADVANCE	"предложить игроку технологию в знак доброй воли"
+CONSOLE_HELP_OFFERCITY	"предложить игроку город в знак доброй воли"
+CONSOLE_HELP_OFFERMAP	"предложить игроку карту в знак доброй воли"
+CONSOLE_HELP_OFFERGOLD	"предложить игроку золото в знак доброй воли"
+CONSOLE_HELP_OFFERCEASEFIRE	"предложить игроку перемирие"
+CONSOLE_HELP_OFFERPERMANENTALLIANCE	"предложить игроку вечный союз"
+CONSOLE_HELP_OFFERPACTCAPTURECITY	"предложить игроку A совместно захватить город игрока B"
+CONSOLE_HELP_OFFERPACTENDPOLLUTION	"предложить игроку пакт о сокращении загрязнения"
+CONSOLE_HELP_REQUESTEXCHANGEADVANCE	"предложить игроку технологию A в обмен на технологию B"
+CONSOLE_HELP_REQUESTEXCHANGECITY	"предложить указанному игроку обмен городами"
+CONSOLE_HELP_REQUESTEXCHANGEMAP	"предложить указанному игроку обмен картами"
+CONSOLE_HELP_DEBUGMASK	"установить или сбросить бит в отладочной маске"
+CONSOLE_HELP_DM	"синоним команды"
+CONSOLE_HELP_SPEWUNITS	"создать уйму отрядов!"
+CONSOLE_HELP_CREATEIMPROVEMENT	"мгновенно возвести постройку в выбранном городе"
+CONSOLE_HELP_SETCITYNAME	"задать название города"
+CONSOLE_HELP_SETCITYSIZE	"задать размер выбранного города"
+CONSOLE_HELP_TAISTR	"вкл. или выкл. показ строк ИИ"
+CONSOLE_HELP_INVESTIGATECITY	"послать выбранного тайного агента на разведку в город под курсором"
+CONSOLE_HELP_STEALTECHNOLOGY	"поручить выбранному агенту похитить технологию в городе под курсором"
+CONSOLE_HELP_INCITEREVOLUTION	"поручить выбранному агенту поднять восстание в городе под курсором"
+CONSOLE_HELP_ASSASSINATE	"поручить выбранному агенту убить правителя в городе под курсором"
+CONSOLE_HELP_INVESTIGATEREADINESS	"поручить выбранному агенту выяснить боеготовность войск владельца города под курсором"
+CONSOLE_HELP_NULLIFYWALLS	"поручить выбранному агенту временно вывести из строя стены города под курсором"
+CONSOLE_HELP_GRANTADVANCE	"немедленно дать текущему игроку указанную технологию"
+CONSOLE_HELP_GRANTALL	"дать текущему игроку ВСЕ технологии"
+CONSOLE_HELP_GRANTMANY	"дать технологии до № 63 включительно (на момент написания это «Компьютер»)"
+CONSOLE_HELP_BOMBARD	"приказать выбранному отряду обстрелять отряд под курсором"
+CONSOLE_HELP_HEARGOSSIP	"послушать слухи об указанном игроке"
+CONSOLE_HELP_FRANCHISE	"приказать выбранному отряду открыть филиал в городе под курсором"
+CONSOLE_HELP_EXPEL	"приказать выбранному отряду выслать отряд под курсором"
+CONSOLE_HELP_SUE	"приказать выбранному отряду подать в суд на отряд под курсором"
+CONSOLE_HELP_SUEFRANCHISE	"приказать выбранному отряду закрыть филиал в городе под курсором (5 ходов)"
+CONSOLE_HELP_CAUSEUNHAPPINESS	"приказать выбранному отряду вызвать недовольство в городе под курсором"
+CONSOLE_HELP_PLANTNUKE	"заложить ядерный заряд в городе под курсором"
+CONSOLE_HELP_LOADBUILD	"загрузить очередь производства для выбранного города"
+CONSOLE_HELP_SAVEBUILD	"сохранить очередь производства выбранного города"
+CONSOLE_HELP_SLAVERAID	"совершить набег за рабами на город под курсором"
+CONSOLE_HELP_ENSLAVESETTLER	"обратить в рабство поселенца под курсором"
+CONSOLE_HELP_UNDERGROUNDRAILWAY	"освободить раба в городе под курсором"
+CONSOLE_HELP_TT	"показать тип и координаты клетки под курсором или в указанной точке"
+CONSOLE_HELP_INCITEUPRISING	"поднять восстание рабов в городе под курсором"
+CONSOLE_HELP_BIOINFECT	"провести биологическую атаку на город под курсором"
+CONSOLE_HELP_NANOINFECT	"заразить город под курсором крошечными вредоносными нанитами"
+CONSOLE_HELP_CONVERTCITY	"обратить город под курсором в свою веру"
+CONSOLE_HELP_REFORMCITY	"попытаться вернуть обращённый город в прежнюю веру"
+CONSOLE_HELP_INDULGENCE	"продать горожанам индульгенции"
+CONSOLE_HELP_SOOTHSAY	"Изречь истину. \"Истину! Говорю же вам, ИСТИНУ!\""
+CONSOLE_HELP_CLOAK	"замаскировать все отряды, способные к маскировке"
+CONSOLE_HELP_UNCLOAK	"снять маскировку со всех замаскированных отрядов"
+CONSOLE_HELP_RUSTLE	"угнать скот (или линкоры, или ещё что-нибудь)"
+CONSOLE_HELP_CREATEPARK	"задействовать экорейнджера"
+CONSOLE_HELP_CREATERIFT	"открыть врата разлома в указанной точке"
+CONSOLE_HELP_RND	"пропустить num раундов"
+CONSOLE_HELP_KILLTILE	"превратить клетку под курсором в мёртвую землю"
+CONSOLE_HELP_THRONEUPGRADE	"открыть новые улучшения тронного зала"
+CONSOLE_HELP_GIVEMETHEBLEEPINGPROBE	"считать, что зонд вернулся из червоточины"
+CONSOLE_HELP_BUILDWHAT	"показать, что можно построить в выбранном городе"
+CONSOLE_HELP_LEARNWHAT	"показать доступные направления исследований"
+CONSOLE_HELP_OTCOST	"узнать, сколько золота нужно для выкупа в выбранном городе"
+CONSOLE_HELP_OVERTIME	"выкупить строящийся объект в выбранном городе"
+CONSOLE_HELP_GIVESWHAT	"показать, что даст открытие технологии"
+CONSOLE_HELP_HOWLONG	"показать, сколько времени осталось до завершения работ в выбранном городе"
+CONSOLE_HELP_CHECKMEM	"включить или отключить проверку памяти CRT (сильно замедляет игру)"
+CONSOLE_HELP_SLIC	"добавить выражение в окно наблюдения"
+CONSOLE_HELP_ASSIGN	"присвоить значение символу SLIC"
+CONSOLE_HELP_BEQUEATHGOLD	"выдать игроку указанную сумму золотом"
+CONSOLE_HELP_TESTMESSAGE	"отправить тестовое сообщение — не использовать!!"
+CONSOLE_HELP_TCOLOR	"включить или отключить отладочную раскраску карты"
+CONSOLE_HELP_THEURISTIC	"включить или отключить прежнюю эвристику A*"
+CONSOLE_HELP_YUM	"показать продовольствие, производство и товары клетки под курсором"
+CONSOLE_HELP_GETADVANCE	"задать тему исследования игрока"
+CONSOLE_HELP_SHOWPOP	"показать население на карте"
+CONSOLE_HELP_HIDEPOP	"скрыть население"
+CONSOLE_HELP_INSTANTMESSAGES	"включить или отключить обходной режим мгновенных сообщений"
+CONSOLE_HELP_FASTMOVE	"включить или отключить ускоренное перемещение спрайтов"
+CONSOLE_HELP_INJOIN	"наложить судебный запрет на город под курсором"
+CONSOLE_HELP_USELADDER	"воспользоваться космическим лифтом в текущем городе, если он есть"
+CONSOLE_HELP_TUTORIAL	"выбрать игрока для обучения, а без аргумента — включить или отключить подсказки"
+CONSOLE_HELP_SIMULTANEOUS	"включить или отключить одновременные ходы"
+CONSOLE_HELP_AUTOCENTER	"включить или отключить автоматическое центрирование карты"
+CONSOLE_HELP_AIDUMP	"записать статистику ИИ в файл"
+CONSOLE_HELP_REGARD	"задать отношение текущей державы к другой"
+CONSOLE_HELP_ATTITUDE	"задать настрой текущей державы по отношению к другой"
+CONSOLE_HELP_SHOWREGARD	"вывести на экран отношение игрока"
+CONSOLE_HELP_SETREGARD	"задать отношение игрока me к игроку him (значение r)"
+CONSOLE_HELP_TOTALWAR	"все ненавидят всех"
+CONSOLE_HELP_UNITMOVES	"выбрать для сетевой игры режим ходов отрядов"
+CONSOLE_HELP_CLASSIC	"выбрать классический режим сетевой игры"
+CONSOLE_HELP_SPEEDTURNS	"ограничить время хода в сетевой игре до t секунд"
+CONSOLE_HELP_TIMEDGAME	"дать каждому игроку в сетевой партии m минут и s секунд"
+CONSOLE_HELP_CARRYOVER	"разрешить перенос оставшегося времени в режиме быстрых ходов"
+CONSOLE_HELP_MAINMENU	"выйти из партии и вернуться в главное меню"
+CONSOLE_HELP_SETUPMODE	"включить режим настройки сетевой игры (только для хоста на ходу 0)"
+CONSOLE_HELP_READY	"сообщить о завершении настройки"
+CONSOLE_HELP_DDBLIT	"копировать изображение средствами Direct Draw"
+CONSOLE_HELP_TMEM	"показать или скрыть сведения о расходе памяти"
+CONSOLE_HELP_LOADDB	"перезагрузить базу данных"
+CONSOLE_HELP_SELLUNITS	"обменять отряды под курсором на очки (при настройке за очки)"
+CONSOLE_HELP_SELLIMPROVEMENTS	"обменять улучшения местности под курсором на очки"
+CONSOLE_HELP_ROBOTMESSAGES	"включить или отключить сообщения для компьютерных игроков"
+CONSOLE_HELP_FZCOMMENT	"добавить комментарий в журнал входных данных нечёткой логики за этот ход"
+CONSOLE_HELP_DESCEND	"спуститься из космоса"
+CONSOLE_HELP_NEARFORT	"идти к ближайшему форту"
+CONSOLE_HELP_NEARCITY	"идти к ближайшему городу"
+CONSOLE_HELP_FORCEREVOLT	"вызвать восстание в городе под курсором"
+CONSOLE_HELP_TOE	"Палец смерти"
+CONSOLE_HELP_AUTOSAVE	"включить или отключить автосохранение в начале хода"
+CONSOLE_HELP_HEAPTOTALS	"записать состояние кучи в журнал отладки (CTP_debug.txt)"
+CONSOLE_HELP_HOTSEAT	"переключить партию на игру за одним компьютером"
+CONSOLE_HELP_EMAIL	"переключить партию на игру по электронной почте"
+CONSOLE_HELP_SCORE	"показать счёт текущего игрока"
+CONSOLE_HELP_FLILOG	"включить или отключить запись в журнал flilog.txt"
+CONSOLE_HELP_RELOADFLI	"перезагрузить ИИ этого игрока"
+CONSOLE_HELP_SENDSLAVE	"отправить раба из выбранного города в город под курсором"
+CONSOLE_HELP_DISBAND	"расформировать отряд"
+CONSOLE_HELP_ATTACH	"передать ИИ управление игроком [slot] или текущим игроком"
+CONSOLE_HELP_DETACH	"отключить управление игроком со стороны ИИ"
+CONSOLE_HELP_TSUPPORT	"включить или отключить расход щитов на содержание войск"
+CONSOLE_HELP_SUPERFAST	"включить или отключить режим SuperFastDebugMode (без выполнения целей)"
+CONSOLE_HELP_KILLPOP	"уничтожить одного жителя в выбранном городе"
+CONSOLE_HELP_BOARD	"погрузить выбранную армию на транспорт в той же клетке"
+CONSOLE_HELP_AUTOGROUP	"превратить игру в сущий ад"
+CONSOLE_HELP_ADDPOP	"добавить в выбранный город одного или нескольких жителей"
+CONSOLE_HELP_COPYVISION	"обновить видимость на карте по текущим данным игры"
+CONSOLE_HELP_COMBATLOG	"включить журнал сражений"
+CONSOLE_HELP_REDRAWMAP	"перерисовать карту"
+CONSOLE_HELP_GOD	"показать всю карту или вернуться к обычному обзору, не меняя видимость для игроков"
+CONSOLE_HELP_MULTICYCLE	"включить или отключить автоматический пропуск нескольких ходов"
+CONSOLE_HELP_LEAKSCLEAR	"сбросить сведения об утечках памяти и начать отслеживание заново"
+CONSOLE_HELP_LEAKSSHOW	"записать все утечки памяти в файл отладки"
+CONSOLE_HELP_SVARIABLE	"показать значение переменной SLIC"
+CONSOLE_HELP_DIRECTORDUMP	"записать статистику режиссёра в журнал"
+CONSOLE_HELP_RESYNC	"повторно синхронизировать клиент № x с хостом сетевой игры (команда хоста)"
+CONSOLE_HELP_SETAIREVOLT	"разрешить (1) или запретить (0) восстания в городах ИИ"
+CONSOLE_HELP_CLEANSPRITES	"убрать чёрные пиксели со всех игровых спрайтов"
+CONSOLE_HELP_CLEANSCREEN	"освободить память, занятую экраном"
+CONSOLE_HELP_RESETVISION	"пометить все невидимые текущему игроку клетки как неисследованные"
+CONSOLE_HELP_EXPORTMAP	"экспортировать рельеф, руины, реки и товары этой карты"
+CONSOLE_HELP_IMPORTMAP	"импортировать на эту карту рельеф, руины, реки и товары"
+CONSOLE_HELP_INITDIP	"задать исходные дипломатические отношения между двумя игроками."
+CONSOLE_HELP_BEGINDIP	"начать дипломатическую часть хода указанного игрока."
+CONSOLE_HELP_CHOOSEPROPOSAL	"выбрать новое предложение с учётом мотива."
+CONSOLE_HELP_PROPOSAL	"задать приоритетное предложение для получателя."
+CONSOLE_HELP_RESPONSE	"задать приоритетный ответ стороны с инициативой."
+CONSOLE_HELP_HASINITIATIVE	"третьим параметром указать, принадлежит ли инициатива получателю."
+CONSOLE_HELP_EXECPROPOSAL	"выполнить приоритетное предложение отправителя для получателя."
+CONSOLE_HELP_EXECRESPONSE	"применить приоритетный ответ стороны с инициативой."
+CONSOLE_HELP_SHOWDIP	"показать дипломатическое положение игрока."
+CONSOLE_HELP_NEXTSTATE	"перейти к следующим состояниям стратегии и дипломатии."
+CONSOLE_HELP_SETPERSONALITY	"задать характер игрока."
+CONSOLE_HELP_DECLAREWAR	"в одностороннем порядке объявить войну другой державе."
+CONSOLE_HELP_SETGOVERNOR	"назначить губернатора выбранного города (-1 — без губернатора)."
+CONSOLE_HELP_GOVPW	"задать запас ОР, который губернатор оставит игроку при улучшении местности (-1 — без губернатора)."
+CONSOLE_HELP_CELLTEXT	"показать или скрыть отладочные данные ИИ о клетках"
+CONSOLE_HELP_ARMYTEXT	"показать или скрыть отладочные данные ИИ об армиях"
+CONSOLE_HELP_ARMYNAME	"показать или скрыть названия армий"
+CONSOLE_HELP_ARMYCLUMPS	"изображать каждую армию группой не более чем из 3 фигурок"
+CONSOLE_HELP_SETGOODS	"поместить под курсор товар указанного типа"
+CONSOLE_HELP_DUMPASTAR	"записать в файл стек вызовов алгоритма поиска пути A*"
+CONSOLE_HELP_AIDEBUG	"вывести данные ИИ для владельца выбранной клетки, армии или заданных цели и игрока"
+CONSOLE_HELP_VICTORY	"показать экран победы"
+CONSOLE_HELP_ENDTURNSOUND	"вкл. или выкл. звук конца хода, какашки лемура, какашки лемура"
+CONSOLE_HELP_DRAYTEST	"Это всего лишь моя тестовая функция. Ничего полезного в игре она никогда не сделает."
+CONSOLE_HELP_RELOADSPRITES	"перезагрузить спрайты всех объектов UnitActors"
+CONSOLE_HELP_SHOWVISIBILITY	"показать флаги видимости первого отряда каждой армии"
+CONSOLE_VISIBILITY	"Видимость: %x"
+CONSOLE_SLIC_UNIT	"%s=Отряд   %x"
+CONSOLE_SLIC_TYPE	", тип=%d"
+CONSOLE_INVALID_UNIT	"Неверный отряд"
+CONSOLE_SLIC_CITY	"%s=Город   %x"
+CONSOLE_INVALID_CITY	"Неверный город"
+CONSOLE_SLIC_POINT	"%s=Точка   (%d,%d)"
+CONSOLE_SLIC_INTEGER	"%s=Целое   %d"
+CONSOLE_PLAYER_REGARDS	"Отношение игрока %d"
+CONSOLE_SYNTAX	"команда"
+CONSOLE_NEXT_PAGE	"— следующая страница"
+CONSOLE_CITY_RESOURCES	"игрок город ресурсы"
+CONSOLE_OFFER_RESOURCE	"Игрок %d предлагает ресурс № %d из города %d и просит взамен"
+CONSOLE_OFFER_GOLD	"Игрок %d предлагает %d ед. золота из города %d и просит взамен"
+CONSOLE_OFFER_FOOD	"Игрок %d предлагает %d ед. продовольствия из города %d и просит взамен"
+CONSOLE_ASK_RESOURCE	"ресурс № %d"
+CONSOLE_ASK_GOLD	"%d ед. золота"
+CONSOLE_ASK_FOOD	"%d ед. продовольствия"
+CONSOLE_TO_CITY	"для города %d"
+CONSOLE_EXE_BYTES	"Память, выделенная EXE (байт) — %zu"
+CONSOLE_DLL_BYTES	"Память, выделенная DLL (байт) — %zu"
+CONSOLE_TOTAL_BYTES	"Всего выделено памяти (байт) — %zu"
+CONSOLE_CALL_COUNT	"число вызовов %d"
+CONSOLE_ALLOCATED	"сейчас выделено %d"
+CONSOLE_CUMULATIVE	"итого с начала работы %d"
+CONSOLE_FLUX	"изменение %d"
