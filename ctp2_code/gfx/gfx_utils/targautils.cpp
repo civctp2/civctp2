@@ -58,6 +58,7 @@ namespace
     {
         char error[128];
         sprintf(error, "%s not found.", a_FileName);
+        DPRINTF(k_DBG_FIX, ("Messagebox(TargaUtils): %s\n", error));
         MessageBox(NULL, error, NULL, MB_OK);
     }
 

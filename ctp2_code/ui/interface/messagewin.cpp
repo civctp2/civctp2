@@ -186,12 +186,23 @@ MessageList *messagewin_GetPlayerMessageList( PLAYER_INDEX index )
 }
 
 // Unknown if used
+static void messagewin_LogMessage(Message data, char const *kind)
+{
+	MessageData *md = data.AccessData();
+
+	DPRINTF(k_DBG_UI, ("%s: owner=%d type=%d caption='%s' text='%.200s'\n",
+		kind, md->GetOwner(), (int)md->GetMsgType(),
+		md->GetMsgCaption(), md->GetMsgText() ? md->GetMsgText() : ""));
+}
+
 int messagewin_CreateMessage( Message data, BOOL bRecreate )
 {
 	if (data.IsHelpBox())
 	{
 		return 0;
 	}
+
+	messagewin_LogMessage(data, "MessageWindow created");
 
 	g_controlPanel->AddMessage(data);
 
@@ -229,6 +240,7 @@ int messagewin_CreateMessage( Message data, BOOL bRecreate )
 // Unknown if used
 int messagewin_CreateModalMessage(Message data)
 {
+	messagewin_LogMessage(data, "MessageWindow (modal) created");
 	messagemodal_CreateModalMessage(data);
 	MBCHAR const *  wavName = data.AccessData()->GetMsgSound();
 	if (wavName) // Is always NULL, see GetMsgSound

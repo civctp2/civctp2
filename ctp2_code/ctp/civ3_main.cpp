@@ -1832,6 +1832,7 @@ void main_DisplayPatchDisclaimer()
 			size_t const    readCount   = c3files_fread
 			                                (message, sizeof(MBCHAR), filesize, f);
 			message[readCount]  = 0;
+			DPRINTF(k_DBG_FIX, ("Messagebox(Call to Power): Disclaimer dialog shown: %s (%ld bytes)\n", k_DisclaimerName, positionEnd));
 			MessageBox(NULL, message, "Call to Power", MB_OK | MB_ICONEXCLAMATION);
 			isDisclaimerShown   = true;
 		}

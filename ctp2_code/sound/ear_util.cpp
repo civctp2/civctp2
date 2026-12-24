@@ -1,6 +1,7 @@
 #include <windows.h>
 
 #include "ear_util.h"
+#include "c3debug.h"
 
 
 
@@ -374,6 +375,7 @@ pass_two:
 
 startup_failed:
 
+		DPRINTF(k_DBG_FIX, ("Messagebox(%s): Audio startup failed: %s\n", title, message));
 		gbAUDIO_OFF = TRUE;
 
 #if EU_SUE_TELL_USER_KILL
