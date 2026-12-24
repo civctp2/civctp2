@@ -292,7 +292,7 @@ AUI_ERRCODE aui_HyperTextBase::DrawThisHyperText(
 
 		if ( hs->GetImage( 0, AUI_IMAGEBASE_SUBSTATE_STATE ) )
 		{
-			if ( bound.bottom > clipRect->top && bound.top < clipRect->bottom )
+			if ( bound.bottom > clipRect->top && bound.top < clipRect->bottom && bound.right > clipRect->left && bound.left < clipRect->right )
 			{
 				hs->DrawThisStateImage( 0, destSurf, &bound );
 			}
