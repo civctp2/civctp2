@@ -1,5 +1,7 @@
 #include "c3.h"
 #include "UIUtils.h"
+
+#include <string>
 #include "aui.h"
 #include "aui_ldl.h"
 #include "aui_control.h"
@@ -46,17 +48,15 @@ void BlockPop(MBCHAR *path)
 
 void ui_TruncateString( aui_Control *control, const MBCHAR *str )
 {
-	MBCHAR name[ _MAX_PATH + 1 ];
-	strncpy( name, str, _MAX_PATH );
-
-	if ( !control->GetTextFont() )
+	std::string name(str);
+	if (!control->GetTextFont())
 		control->TextReloadFont();
 
-	control->GetTextFont()->TruncateString(
-		name,
-		control->Width() );
+	aui_BitmapFont *font = control->GetTextFont();
+	if (font && !name.empty())
+		font->TruncateString(&name[0], control->Width());
 
-	control->SetText(name);
+	control->SetText(name.c_str());
 }
 
 const MBCHAR *uiutils_ChooseLdl(const MBCHAR *firstChoice, const MBCHAR *fallback)

@@ -39,6 +39,7 @@
 #include <algorithm>
 
 #include "Army.h"
+#include "UIUtils.h"
 #include "ArmyData.h"
 #include "aui.h"
 #include "aui_blitter.h"
@@ -460,11 +461,7 @@ void UnitManager::UpdateTacticalList()
 		child = (ctp2_Static *) box->GetChildByIndex(k_TACTICAL_ARMY_COL);
 		if (child)
 		{
-			if (u.GetArmy().IsValid()) {
-				child->SetText(u.GetArmy()->GetName());
-			} else {
-				child->SetText("-");
-			}
+			ui_TruncateString(child, u.GetArmy().IsValid() ? u.GetArmy()->GetName() : "-");
 		}
 
 		child = (ctp2_Static *) box->GetChildByIndex(k_TACTICAL_ORDER_COL);
