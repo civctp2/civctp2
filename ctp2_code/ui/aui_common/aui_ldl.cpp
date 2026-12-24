@@ -129,6 +129,19 @@ AUI_ERRCODE aui_Ldl::InitCommon( const MBCHAR *ldlFilename )
 		if ( !s_objectListByString ) return AUI_ERRCODE_MEMALLOCFAILED;
 	}
 
+	AUI_ERRCODE err = Reload(ldlFilename);
+	if (err != AUI_ERRCODE_OK) return err;
+
+	s_ldlRefCount++;
+
+	return AUI_ERRCODE_OK;
+}
+
+AUI_ERRCODE aui_Ldl::Reload( const MBCHAR *ldlFilename )
+{
+	Assert(ldlFilename != NULL);
+	if (!ldlFilename) return AUI_ERRCODE_INVALIDPARAM;
+
 	MBCHAR outDir[ MAX_PATH + 1 ];
 #ifdef HAVE_UNISTD_H
 	getcwd(outDir, MAX_PATH);
@@ -141,8 +154,6 @@ AUI_ERRCODE aui_Ldl::InitCommon( const MBCHAR *ldlFilename )
 	s_ldl = new ldl( ldlFilename, outDir );
 	Assert( s_ldl != NULL );
 	if ( !s_ldl ) return AUI_ERRCODE_MEMALLOCFAILED;
-
-	s_ldlRefCount++;
 
 	return AUI_ERRCODE_OK;
 }

@@ -91,6 +91,7 @@ public:
 public:
 	static bool			IsValid(const MBCHAR * ldlBlock);
 	static ldl *        GetLdl( void ) { return s_ldl; }
+	static AUI_ERRCODE  Reload( const MBCHAR * ldlFilename );
 
 	static AUI_ERRCODE	Associate( void *object, const MBCHAR * ldlBlock);
 	static AUI_ERRCODE	Remove( void *object );
