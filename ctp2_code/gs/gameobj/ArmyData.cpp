@@ -11600,8 +11600,13 @@ bool ArmyData::DoLeaveOurLandsCheck(const MapPoint &newPos,
 		sint32 i;
 		for(i = 0; i < m_nElements; i++)
 		{
+			// Underwater units (Sea Engineer, Crawler, ...) are not hidden
+			// from the enemy by any code: only VisionClassStealth drives
+			// actual concealment (ArmyData::IsStealth). Count them as
+			// standard here too, so they aren't mistaken for covert units.
 			if(m_array[i].GetAttack() > 0 ||
-			   m_array[i].GetDBRec()->GetVisionClassStandard())
+			   m_array[i].GetDBRec()->GetVisionClassStandard() ||
+			   m_array[i].GetDBRec()->GetVisionClassUnderwater())
 			{
 				atLeastOneNonSpecialUnit = true;
 			}
