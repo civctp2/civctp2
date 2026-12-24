@@ -7,6 +7,9 @@
 #include "aui_ranger.h"
 #include "aui_ldl.h"
 #include "aui_static.h"
+#include "aui_image.h"
+#include "aui_surface.h"
+#include "CivPaths.h"
 
 #include "ldl_data.hpp"
 #include "ldl_file.hpp"
@@ -189,6 +192,12 @@ AUI_ERRCODE aui_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 	{
 		if ( *ptr == '<' )
 		{
+			if ( ptr + 1 >= stop )
+				return AUI_ERRCODE_INVALIDPARAM;
+			const MBCHAR *endTag = (const MBCHAR *)memchr( ptr + 1, '>', stop - (ptr + 1) );
+			if ( !endTag )
+				return AUI_ERRCODE_INVALIDPARAM;
+
 			switch ( *++ptr )
 			{
 			case 't':
@@ -236,14 +245,81 @@ AUI_ERRCODE aui_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 			}
 			break;
 
+			case 'g':
+			{
+				MBCHAR imgName[MAX_PATH + 1];
+				imgName[0] = '\0';
+				if ( ptr[1] == ':' )
+				{
+					const MBCHAR *nameStart = ptr + 2;
+					size_t nameLen = (size_t)(endTag - nameStart);
+					if ( nameLen > 0 && nameLen <= MAX_PATH )
+					{
+						memcpy( imgName, nameStart, nameLen );
+						imgName[nameLen] = '\0';
+					}
+				}
+				if ( imgName[0] )
+				{
+					AUI_ERRCODE imgErr = AUI_ERRCODE_OK;
+					aui_Static *hs = new aui_Static(
+						&imgErr,
+						0,
+						0, 0, 0, 0,
+						NULL,
+						0 );
+					if ( hs && AUI_SUCCESS(imgErr) )
+					{
+						MBCHAR fullPath[MAX_PATH + 1];
+						if ( g_civPaths && g_civPaths->FindFile( C3DIR_PICTURES, imgName, fullPath ) )
+						{
+							hs->SetImage( fullPath, 0, AUI_IMAGEBASE_SUBSTATE_STATE );
+						}
+						else
+						{
+							hs->SetImage( imgName, 0, AUI_IMAGEBASE_SUBSTATE_STATE );
+						}
+						aui_Image *im = hs->GetImage( 0, AUI_IMAGEBASE_SUBSTATE_STATE );
+						if ( im && im->TheSurface() )
+						{
+							hs->SetBlindness( TRUE );
+							sint32 iw = im->TheSurface()->Width();
+							sint32 ih = im->TheSurface()->Height();
+							if ( m_width > 0 && iw > m_width ) iw = m_width;
+							hs->Resize( iw, ih );
+							if ( m_curStaticPos.x > 0 )
+							{
+								m_virtualHeight += 4;
+							}
+							hs->Move( m_curStaticPos.x = 0, m_curStaticPos.y = m_virtualHeight );
+							m_virtualHeight += hs->Height() + 4;
+							m_curStaticPos.y = m_virtualHeight;
+							m_hyperStaticList->AddTail( hs );
+							if ( m_hyperStaticList->L() > k_AUI_HYPERTEXTBOX_LDL_MAXSTATICS )
+							{
+								delete m_hyperStaticList->RemoveHead();
+							}
+						}
+						else
+						{
+							delete hs;
+						}
+					}
+					else if ( hs )
+					{
+						delete hs;
+					}
+				}
+			}
+			break;
+
 			default:
 
 				Assert( FALSE );
 				return AUI_ERRCODE_INVALIDPARAM;
 			}
 
-			while ( *ptr++ != '>' )
-				;
+			ptr = endTag + 1;
 		}
 		else
 		{
@@ -395,8 +471,8 @@ AUI_ERRCODE aui_HyperTextBox::Resize( sint32 width, sint32 height )
 {
 	aui_Control::Resize( width, height );
 
-	RepositionRanger();
 	AddHyperStatics( NULL );
+	RepositionRanger();
 
 	return AUI_ERRCODE_OK;
 }

@@ -290,6 +290,15 @@ AUI_ERRCODE aui_HyperTextBase::DrawThisHyperText(
 		bound.right = bound.left + hs->Width();
 		bound.bottom = bound.top + hs->Height();
 
+		if ( hs->GetImage( 0, AUI_IMAGEBASE_SUBSTATE_STATE ) )
+		{
+			if ( bound.bottom > clipRect->top && bound.top < clipRect->bottom && bound.right > clipRect->left && bound.left < clipRect->right )
+			{
+				hs->DrawThisStateImage( 0, destSurf, &bound );
+			}
+			continue;
+		}
+
 		if ( m_hyperShadow )
 		{
 			RECT shadowRect = bound;
