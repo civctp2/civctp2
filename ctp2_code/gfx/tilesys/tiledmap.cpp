@@ -1294,15 +1294,19 @@ void TiledMap::LoadTileset(void)
 	m_tileSet = tileSet;
 	m_planeTileSets[0] = m_tileSet;
 
-	if (k_MAX_MAP_PLANES > 1 && g_civPaths)
+	if (g_civPaths)
 	{
-		const char *abyssFilename = g_is565Format ? "abyss565.til" : "abyss555.til";
-		MBCHAR abyssPath[_MAX_PATH];
-		if (g_civPaths->FindFile(C3DIR_TILES, abyssFilename, abyssPath, true, false, true, false) != NULL)
+		for (sint32 plane = 1; plane < k_MAX_MAP_PLANES; ++plane)
 		{
-			TileSet *abyssTileSet = new TileSet;
-			abyssTileSet->QuickLoadMapped(abyssFilename);
-			m_planeTileSets[1] = abyssTileSet;
+			MBCHAR planeFilename[64];
+			sprintf(planeFilename, "plane%d_%s.til", plane, g_is565Format ? "565" : "555");
+			MBCHAR planePath[_MAX_PATH];
+			if (g_civPaths->FindFile(C3DIR_TILES, planeFilename, planePath, true, false, true, false) != NULL)
+			{
+				TileSet *planeTileSet = new TileSet;
+				planeTileSet->QuickLoadMapped(planeFilename);
+				m_planeTileSets[plane] = planeTileSet;
+			}
 		}
 	}
 }
