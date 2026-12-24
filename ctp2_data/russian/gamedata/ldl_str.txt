@@ -3182,6 +3182,8 @@ str_profile_UseAttackMessages                   "<OBS>"
 str_profile_MoveHoldTime                        "<OBS>"
 str_profile_BattleSpeed                         "Скорость боя в окне боя"
 str_profile_ScrollDelay                         "Задержка прокрутки (в десятых долях с)"
+str_profile_MouseScrollIntervalMs              "Интервал прокрутки мышью (мс)"
+str_profile_KeyboardScrollSteps                 "Шаги стрелками (1-8)"
 str_profile_EdgeScroll                          "Прокручивать карту у края экрана"
 str_profile_WASDScroll                          "Прокручивать карту клавишами W/A/S/D"                      # Replaces their keymap functions without Shift
 str_profile_DragScroll                          "Перетаскивать карту средней кнопкой мыши"
