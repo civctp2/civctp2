@@ -644,3 +644,7 @@ ACCEPT					"Accepter"
 REJECT					"Refuser"
 YES					"Oui"
 NO					"Non"
+
+# Border policy
+BORDER_SETTLING_BLOCKED		"Nous ne pouvons pas fonder de ville à l'intérieur des frontières d'une nation avec laquelle nous avons un traité."
+BORDER_INCURSION_WARNING		"Des troupes étrangères ont pénétré nos frontières."

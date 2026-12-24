@@ -3115,6 +3115,8 @@ messagebox '999RiotCasulaties'{
 
 #include "diplomacy.slc"
 
+#include "borders.slc"
+
 
 
 

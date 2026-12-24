@@ -880,7 +880,7 @@ public:
 	void FindGoodDistances();
 	sint32 GetDistanceToGood(sint32 good);
 
-	void RemoveBorders();
+	void RemoveBorders(bool regenerate = true);
 
 	void ResetStarvationTurns();
 	sint32 GetStarvationProtection();

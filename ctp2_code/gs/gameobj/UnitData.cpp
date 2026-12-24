@@ -1850,6 +1850,32 @@ bool UnitData::Settle()
 		return false;
 	}
 
+	// Border policy: do not found a city on a tile owned by a civilisation
+	// with which this settler's owner has a ceasefire, peace, military pact
+	// or alliance. Checked here rather than only in the SLIC pre-settle
+	// handler so that AI settlement, which does not go through GEV_SettleOrder,
+	// follows the same rule.
+	sint32 const cellOwner = g_theWorld->GetCell(m_pos)->GetOwner();
+	if(cellOwner >= 0 && cellOwner != m_owner)
+	{
+		AgreementMatrix const & agreements = AgreementMatrix::s_agreements;
+		if(    agreements.HasAgreement(m_owner, (PLAYER_INDEX)cellOwner, PROPOSAL_TREATY_CEASEFIRE)
+		    || agreements.HasAgreement(m_owner, (PLAYER_INDEX)cellOwner, PROPOSAL_TREATY_PEACE)
+		    || agreements.HasAgreement(m_owner, (PLAYER_INDEX)cellOwner, PROPOSAL_TREATY_MILITARY_PACT)
+		    || agreements.HasAgreement(m_owner, (PLAYER_INDEX)cellOwner, PROPOSAL_TREATY_ALLIANCE))
+		{
+			DPRINTF(k_DBG_GAMESTATE, ("Settle refused: tile at (%d,%d) belongs to treaty partner %d\n",
+			        m_pos.x, m_pos.y, cellOwner));
+			if(!g_player[m_owner]->IsRobot())
+			{
+				SlicObject *so = new SlicObject("BorderSettlingBlocked");
+				so->AddRecipient(m_owner);
+				g_slicEngine->Execute(so);
+			}
+			return false;
+		}
+	}
+
 	Unit    nearbyCity  = g_theWorld->GetCell(m_pos)->GetCityOwner();
 
 	if (nearbyCity.IsValid())

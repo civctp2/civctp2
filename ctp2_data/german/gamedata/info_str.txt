@@ -644,3 +644,7 @@ ACCEPT					"Akzeptieren"
 REJECT					"Ablehnen"
 YES					"Ja"
 NO					"Nein"
+
+# Border policy
+BORDER_SETTLING_BLOCKED		"In den Grenzen einer Nation, mit der wir einen Vertrag haben, können wir keine Stadt gründen."
+BORDER_INCURSION_WARNING		"Fremde Truppen sind in unsere Grenzen eingedrungen."

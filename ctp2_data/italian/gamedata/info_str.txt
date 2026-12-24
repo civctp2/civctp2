@@ -644,3 +644,7 @@ ACCEPT					"Accetta"
 REJECT					"Rifiuta"
 YES					"Sì"
 NO					"No"
+
+# Border policy
+BORDER_SETTLING_BLOCKED		"Non possiamo fondare una città entro i confini di una nazione con cui abbiamo un trattato."
+BORDER_INCURSION_WARNING		"Truppe straniere hanno varcato i nostri confini."
