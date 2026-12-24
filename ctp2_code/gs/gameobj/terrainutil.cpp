@@ -653,7 +653,8 @@ void terrainutil_DoVision(const MapPoint &point)
 		return; // An unowned improvement cannot grant vision to any player.
 	g_player[cellOwner]->AddUnitVision(point, maxVisionRange);
 
-	MapPoint topleft = MapPoint(point.x - maxVisionRange, point.y);
+	// Keeps point's plane: the unit tree searches the plane of the corner (DM-ENG-REQ-021).
+	MapPoint topleft = MapPoint(point.x - maxVisionRange, point.y, point.z);
 	DynamicArray<Unit> unitArray;
 
 	g_theUnitTree->SearchRect(unitArray, topleft,

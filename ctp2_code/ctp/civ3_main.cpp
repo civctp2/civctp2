@@ -1093,6 +1093,8 @@ int tile_Initialize(BOOL isRestoring)
 
 	if (!isRestoring)
 		g_tiledMap->PostProcessMap();
+	else
+		g_tiledMap->RepairPlaneTileInfo();
 
 	RECT rect =
 	{

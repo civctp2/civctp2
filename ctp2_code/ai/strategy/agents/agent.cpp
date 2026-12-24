@@ -545,22 +545,39 @@ double Agent::GetRoundsPrecise(const MapPoint & pos, sint32 & cells) const
 	cells *= cells;
 #endif
 
-	cells = MapPoint::GetSquaredDistance(Get_Pos(), pos);
-	if (cells > 0)
+	if (g_theWorld && g_theWorld->GetNumPlanes() >= 2 && Get_Pos().z != pos.z && !m_army.GetMovementTypeAir())
 	{
-		///Improvement of rounds evaluation (based on minimum cost point between
-		///start and destination mappoints. - Calvitix
-	//	Cell *          myCell      = g_theWorld->GetCell(pos);
-	//	Cell *          otherCell   = g_theWorld->GetCell(Get_Pos());
-		double const    movement    = g_theConstDB->Get(0)->GetBeeLineMoveCostPerTile();
-		// Using just the two endpoint cells' terrain cost (commented out
-		// below) is not accurate enough, since it says nothing about the
-		// terrain in between them. Averaging every tile along the way
-		// would fix that, but is too slow to do here.
-		//  std::min(myCell->GetMoveCost(), otherCell->GetMoveCost());
+		MapPoint portal;
+		sint32 portalDist = 0;
+		if (!FindBestPortalToPlane(pos, portal, portalDist))
+		{
+			cells = -1;
+			return 1.0e9;
+		}
+		double const movement = g_theConstDB->Get(0)->GetBeeLineMoveCostPerTile();
+		double const distTiles = static_cast<double>(portalDist + 1);
+		move_point_cost = movement * distTiles;
+		cells = static_cast<sint32>(distTiles * distTiles);
+	}
+	else
+	{
+		cells = MapPoint::GetSquaredDistance(Get_Pos(), pos);
+		if (cells > 0)
+		{
+			///Improvement of rounds evaluation (based on minimum cost point between
+			///start and destination mappoints. - Calvitix
+		//	Cell *          myCell      = g_theWorld->GetCell(pos);
+		//	Cell *          otherCell   = g_theWorld->GetCell(Get_Pos());
+			double const    movement    = g_theConstDB->Get(0)->GetBeeLineMoveCostPerTile();
+			// Using just the two endpoint cells' terrain cost (commented out
+			// below) is not accurate enough, since it says nothing about the
+			// terrain in between them. Averaging every tile along the way
+			// would fix that, but is too slow to do here.
+			//  std::min(myCell->GetMoveCost(), otherCell->GetMoveCost());
 
-		//ToDo : instead of a flat BeeLineMoveCostPerTile, compute the min of terrain costs (with implementation)
-		move_point_cost = movement * sqrt(static_cast<double>(cells));
+			//ToDo : instead of a flat BeeLineMoveCostPerTile, compute the min of terrain costs (with implementation)
+			move_point_cost = movement * sqrt(static_cast<double>(cells));
+		}
 	}
 
 	m_army->MinMovementPoints(min_move);
@@ -574,22 +591,19 @@ sint32 Agent::GetRounds(const MapPoint & pos, sint32 & cells) const
 	return static_cast<sint32>(ceil(GetRoundsPrecise(pos, cells)));
 }
 
-bool Agent::CanReachTargetContinent(const MapPoint & pos) const
+bool Agent::CanReachContinentPair(const MapPoint & from, const MapPoint & to) const
 {
-	if(m_army.GetMovementTypeAir())
-		return true;
-
 	sint16 target_cont;
 	sint16 my_continent;
 	bool   origin_is_land;
 	bool   target_is_land;
 
-	g_theWorld->GetContinent( Get_Pos(), my_continent, origin_is_land );
-	g_theWorld->GetContinent( pos, target_cont, target_is_land );
+	g_theWorld->GetContinent( from, my_continent, origin_is_land );
+	g_theWorld->GetContinent( to, target_cont, target_is_land );
 
 	if(origin_is_land && target_is_land)
 	{
-		return g_theWorld->LandShareWater(my_continent, target_cont);
+		return (my_continent == target_cont) || g_theWorld->LandShareWater(my_continent, target_cont);
 	}
 	else if(!origin_is_land && !target_is_land)
 	{
@@ -599,10 +613,68 @@ bool Agent::CanReachTargetContinent(const MapPoint & pos) const
 	{
 		return g_theWorld->IsLandNextToWater(my_continent, target_cont);
 	}
-	else // if(!origin_is_land && target_is_land) // Last possibility
+	else
 	{
 		return g_theWorld->IsLandNextToWater(target_cont, my_continent);
 	}
+}
+
+bool Agent::FindBestPortalToPlane(const MapPoint & target, MapPoint & outPortal, sint32 & outDist) const
+{
+	if(!g_theWorld || g_theWorld->GetNumPlanes() < 2)
+		return false;
+
+	MapPoint const origin = Get_Pos();
+	if(origin.z == target.z)
+		return false;
+
+	bool found = false;
+	sint32 bestDist = 0x7fffffff;
+	sint32 const w = g_theWorld->GetWidth();
+	sint32 const h = g_theWorld->GetHeight();
+
+	for(sint32 x = 0; x < w; ++x)
+	{
+		for(sint32 y = 0; y < h; ++y)
+		{
+			MapPoint portalPos(x, y, origin.z);
+			MapPoint twinPos;
+			if(!g_theWorld->IsPairedTower(portalPos, twinPos) || twinPos.z != target.z)
+				continue;
+
+			if(!CanReachContinentPair(origin, portalPos))
+				continue;
+			if(!CanReachContinentPair(twinPos, target))
+				continue;
+
+			sint32 d = origin.NormalizedDistance(portalPos) + twinPos.NormalizedDistance(target);
+			if(!found || d < bestDist)
+			{
+				found = true;
+				bestDist = d;
+				outPortal = portalPos;
+			}
+		}
+	}
+
+	if(found)
+		outDist = bestDist;
+	return found;
+}
+
+bool Agent::CanReachTargetContinent(const MapPoint & pos) const
+{
+	if(m_army.GetMovementTypeAir())
+		return true;
+
+	if(g_theWorld && g_theWorld->GetNumPlanes() >= 2 && Get_Pos().z != pos.z)
+	{
+		MapPoint portal;
+		sint32 dist = 0;
+		return FindBestPortalToPlane(pos, portal, dist);
+	}
+
+	return CanReachContinentPair(Get_Pos(), pos);
 }
 
 bool Agent::EstimateTransportUtility(const Agent_ptr transport, Utility & utility) const

@@ -186,7 +186,7 @@ BOOL World::IsMoveZOC(PLAYER_INDEX owner, const MapPoint &start,
                       const MapPoint &dest, const BOOL is_check_only_visible)
 {
 #if 1
-	Cell *toCell = m_map[dest.x][dest.y];
+	Cell *toCell = GetCell(dest);
 	CellUnitList *toUnits = toCell->UnitArmy();
 	const bool checkVisibility = is_check_only_visible &&
 	                             (!g_player[owner]->IsRobot() ||
@@ -207,14 +207,14 @@ BOOL World::IsMoveZOC(PLAYER_INDEX owner, const MapPoint &start,
 		return FALSE;
 	}
 
-	uint32 fromZoc = m_map[start.x][start.y]->m_zoc;
+	uint32 fromZoc = GetCell(start)->m_zoc;
 	uint32 ownerMask = (~(1 << owner)) & (~(g_player[owner]->mask_alliance));
 	if(!(fromZoc & ownerMask)) {
 
 		return FALSE;
 	}
 
-	uint32 toZoc = m_map[dest.x][dest.y]->m_zoc;
+	uint32 toZoc = GetCell(dest)->m_zoc;
 	if(!((toZoc & fromZoc) & ownerMask)) {
 
 		return FALSE;
@@ -624,11 +624,11 @@ BOOL World::AdjacentToZOCUnit(const MapPoint &cpos, sint32 player, const Army &n
 		if (testXY.IsValid())
 		{
 			MapPoint const	wpos	= testXY.GetRC();
-			Unit			city	= m_map[wpos.x][wpos.y]->GetCity();
+			Unit			city	= GetCell(wpos)->GetCity();
 
 			if (city.m_id == 0)
 			{
-				CellUnitList * units	= m_map[wpos.x][wpos.y]->m_unit_army;
+				CellUnitList * units	= GetCell(wpos)->m_unit_army;
 				if (units && units->GetOwner() == player && units->CanEnter(cpos))
 				{
 					for (sint32 i = units->Num() - 1; i >= 0; i--)
@@ -677,7 +677,7 @@ void World::GetAdjacentCities(UnitDynamicArray &city_list, const MapPoint &cpos)
 		if (testXY.IsValid())
 		{
 			MapPoint const	wpos		= testXY.GetRC();
-			Cell * 			cell		= m_map[wpos.x][wpos.y];
+			Cell * 			cell		= GetCell(wpos);
 			Unit			nth_city	= cell->GetCity();
 			if (nth_city.m_id != 0)
 			{
@@ -713,7 +713,7 @@ void World::GetAdjacentUnits(UnitDynamicArray &units, const MapPoint &cpos)
 		if (testXY.IsValid())
 		{
 			MapPoint const	wpos		= testXY.GetRC();
-			Cell * 			cell		= m_map[wpos.x][wpos.y];
+			Cell * 			cell		= GetCell(wpos);
 			if(cell->UnitArmy())
 			{
 				for (sint32 i = 0; i < cell->UnitArmy()->Num(); i++)
@@ -732,16 +732,21 @@ void World::RecalculateZOC()
 	sint32 d;
 	sint32 i;
 
+	// Every plane (ADR-006, DM-ENG-REQ-023); neighbours keep pos's plane, so a
+	// stack or city exerts its zone of control on its own plane only.
+	for(pos.z = 0; pos.z < m_numPlanes; pos.z++) {
 	for(pos.x = 0; pos.x < m_size.x; pos.x++) {
 		for(pos.y = 0; pos.y < m_size.y; pos.y++) {
-			Cell *cell = m_map[pos.x][pos.y];
+			Cell *cell = GetCell(pos);
 			cell->m_zoc = 0;
 		}
 	}
+	}
 
+	for(pos.z = 0; pos.z < m_numPlanes; pos.z++) {
 	for(pos.x = 0; pos.x < m_size.x; pos.x++) {
 		for(pos.y = 0; pos.y < m_size.y; pos.y++) {
-			Cell *cell = m_map[pos.x][pos.y];
+			Cell *cell = GetCell(pos);
 
 			// Purge unit ids that are no longer in the unit pool from every
 			// cell. The purge below only runs for cells without a city, so a
@@ -792,6 +797,7 @@ void World::RecalculateZOC()
 				}
 			}
 		}
+	}
 	}
 }
 

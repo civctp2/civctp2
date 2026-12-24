@@ -333,6 +333,7 @@ bool Astar::FindPath
 
 		for (sint32 i = 0; i <= max_dir; ++i)
 		{
+			if (i == NOWHERE) continue;
 			static MapPoint next_pos;
 			if (!best->m_pos.GetNeighborPosition(WORLD_DIRECTION(i), next_pos)) continue;
 

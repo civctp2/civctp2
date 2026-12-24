@@ -1821,6 +1821,11 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 		g_tiledMap->PostProcessMap();
 	}
 
+	if (!archive)
+	{
+		gameinit_PlaceStartPortals();
+	}
+
 	g_theProgressWindow->StartCountingTo( 670 );
 
 	radar_Initialize();
