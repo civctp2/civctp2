@@ -40,6 +40,7 @@
 
 #include "civarchive.h"
 #include "World.h"              // g_theWorld
+#include "gamefile.h"           // g_saveFileVersion, k_SAVE_VERSION_MAP_PLANE
 
 MapPoint g_mp_size;
 
@@ -124,28 +125,37 @@ void MapPoint::Serialize(CivArchive &archive)
 		{
 		archive<<x;
 		archive<<y;
-#if !defined(_SMALL_MAPPOINTS)
-		archive << z;
+#if USE_FORMAT_67
+		archive<<z;
 #endif
 		}
 	else
 		{
 		archive>>x;
 		archive>>y;
-#if !defined(_SMALL_MAPPOINTS)
-		archive >> z;
+#if USE_FORMAT_67
+		if ((g_saveFileVersion < 0) || (g_saveFileVersion >= 67))
+#else
+		if (g_saveFileVersion >= 67)
 #endif
+			{
+			archive >> z;
+			}
+		else
+			{
+			z = 0;
+			}
 		}
 }
 
 bool MapPoint::operator == (const MapPoint &test_me) const
 {
-	return ((x == test_me.x) && (y == test_me.y));
+	return ((x == test_me.x) && (y == test_me.y) && (z == test_me.z));
 }
 
 bool MapPoint::operator!= (const MapPoint &test_me) const
 {
-	return ((x != test_me.x) || (y != test_me.y));
+	return ((x != test_me.x) || (y != test_me.y) || (z != test_me.z));
 }
 
 WORLD_DIRECTION MapPoint::GetOppsositeDirection(WORLD_DIRECTION const & direction)
@@ -162,6 +172,7 @@ WORLD_DIRECTION MapPoint::GetOppsositeDirection(WORLD_DIRECTION const & directio
 		case SOUTHWEST:  return NORTHEAST;
 		case SOUTH:      return NORTH;
 		case NOWHERE:    return NOWHERE;
+		case PLANE_CROSSING: return PLANE_CROSSING;
 #if !defined(_SMALL_MAPPOINTS)
 		case DOWN:       return UP;
 		case UP:         return DOWN;
@@ -299,6 +310,10 @@ bool MapPoint::GetNeighborPosition
 	MapPoint &              pos
 ) const
 {
+	if (direction == PLANE_CROSSING)
+	{
+		return g_theWorld != NULL && g_theWorld->IsPairedTower(*this, pos);
+	}
 #if defined(_SMALL_MAPPOINTS)
 	if ((direction >= 0) && (direction < k_NEIGHBOR_DIRECTIONS) && IsValid())
 	{
@@ -316,6 +331,7 @@ bool MapPoint::GetNeighborPosition
 		}
 		pos.x = to.x;
 		pos.y = to.y;
+		pos.z = z;
 		return true;
 	}
 #endif
@@ -360,6 +376,7 @@ WORLD_DIRECTION MapPoint::GetNeighborDirection(MapPoint const & neighbor) const
 	case  0:
 		if (-2 == diff.y)       return NORTH;
 		if ( 2 == diff.y)       return SOUTH;
+		if ( 0 == diff.y && z != neighbor.z) return PLANE_CROSSING;
 #if !defined(_SMALL_MAPPOINTS)
 		if ( 0 == diff.y)
 		{
@@ -556,6 +573,7 @@ void MapPoint::Iso2Norm(const MapPointData &pos)
 {
 	x = pos.x;
 	y = pos.y;
+	z = pos.z;
 
 	y += x;
 	while (y >= g_mp_size.y) {
@@ -567,6 +585,7 @@ void MapPoint::Norm2Iso(const MapPointData &pos)
 {
 	x = pos.x;
 	y = pos.y;
+	z = pos.z;
 
 	while(x < 0)
 		x += g_mp_size.x;
@@ -711,6 +730,7 @@ void verifyYwrap()
 void MapPoint::xy2rc(const MapPoint & xy_pos, const MapPoint & map_size)
 {
 	y = xy_pos.y;
+	z = xy_pos.z;
 	x = (xy_pos.x - xy_pos.y) >> 1;
 
 	sint16 const	w = map_size.x;
@@ -729,6 +749,7 @@ void MapPoint::xy2rc(const MapPoint & xy_pos, const MapPoint & map_size)
 void MapPoint::rc2xy(const MapPoint & rc_pos, const MapPoint & map_size )
 {
 	y = rc_pos.y;
+	z = rc_pos.z;
 	x = (2 * rc_pos.x) + rc_pos.y;
 
 	sint16 const	w	= map_size.x * 2;
@@ -763,7 +784,7 @@ OrthogonalPoint::OrthogonalPoint(MapPoint const & rc)
 :
 	x       (m_point.x),
 	y       (m_point.y),
-	m_point ((2 * rc.x + rc.y) % (2 * g_mp_size.x), rc.y)
+	m_point ((2 * rc.x + rc.y) % (2 * g_mp_size.x), rc.y, rc.z)
 #else
 :
 	x       (m_point.x),

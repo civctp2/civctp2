@@ -387,7 +387,7 @@ public:
 	void			QuickLoadMegaTiles(uint8 **dataPtr);
 
 	void			QuickLoad(void);
-	void			QuickLoadMapped(void);
+	void			QuickLoadMapped(const char *filename = NULL);
 
 	BOOL			QuickLoaded(void) { return m_quick; }
 

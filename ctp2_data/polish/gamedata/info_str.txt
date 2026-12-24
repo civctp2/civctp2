@@ -648,3 +648,7 @@ ACCEPT					"Accept"
 REJECT					"Reject"
 YES					"Tak"
 NO					"Nie"
+
+# Border policy
+BORDER_SETTLING_BLOCKED		"Nie mo¿emy za³o¿yæ miasta w granicach pañstwa, z którym mamy traktat."
+BORDER_INCURSION_WARNING		"Obce wojska wkroczy³y na nasze terytorium."

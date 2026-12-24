@@ -648,3 +648,7 @@ ACCEPT					"接受"
 REJECT					"拒绝"
 YES					"是"
 NO 					"否"
+
+# Border policy
+BORDER_SETTLING_BLOCKED		"我们不能在与我国有条约的国家边界内建立城市。"
+BORDER_INCURSION_WARNING		"外国军队已进入我国边境。"

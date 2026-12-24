@@ -94,7 +94,11 @@ void InstallationData::Serialize(CivArchive &archive)
 {
 	if(archive.IsStoring()) {
 		GameObj::Serialize(archive);
-		archive.StoreChunk((uint8 *)&m_owner, ((uint8 *)&m_visibility)+sizeof(m_visibility));
+		// m_point is a MapPoint; the chunk is split around it so the plane format
+		// does not change the layout of the rest.
+		archive.StoreChunk((uint8 *)&m_owner, ((uint8 *)&m_type)+sizeof(m_type));
+		m_point.Serialize(archive);
+		archive.StoreChunk((uint8 *)&m_airfieldLastUsed, ((uint8 *)&m_visibility)+sizeof(m_visibility));
 
 		archive<<(uint32)(m_lesser != NULL);
 		if (m_lesser)
@@ -106,7 +110,9 @@ void InstallationData::Serialize(CivArchive &archive)
 
 	} else {
 		GameObj::Serialize(archive);
-		archive.LoadChunk((uint8 *)&m_owner, ((uint8 *)&m_visibility)+sizeof(m_visibility));
+		archive.LoadChunk((uint8 *)&m_owner, ((uint8 *)&m_type)+sizeof(m_type));
+		m_point.Serialize(archive);
+		archive.LoadChunk((uint8 *)&m_airfieldLastUsed, ((uint8 *)&m_visibility)+sizeof(m_visibility));
 
 		uint32	hasOld;
 
@@ -385,17 +391,19 @@ void InstallationData::ChangeOwner(sint32 toOwner)
 
 	if(oldOwner >= 0 && g_player[oldOwner] != NULL)
 	{
+		// Remove the old owner's reference first: while this installation is
+		// still listed under oldOwner, terrainutil_GetSomethingOwnsCell()
+		// counts it as a claimant of its own radius and RemoveBorders() cannot
+		// release the ring around it.
+		g_player[oldOwner]->RemoveInstallationReferences(Installation(m_id));
+
 		if(hasOwnBorder)
 		{
-			// regenerate=false: this installation is changing owner, not the
-			// land being released; GenerateBorders(m_point, toOwner) below
-			// hands the fort's radius to the new owner. Regenerating here
-			// would let the old owner's still-listed installation claim the
-			// tiles back first.
+			// regenerate=false: the land is being handed to the new owner, not
+			// released; GenerateBorders(m_point, toOwner) below claims the
+			// fort's radius for toOwner.
 			terrainutil_RemoveBorders(m_point, oldOwner, intRad, sqRad, Unit(), false);
 		}
-
-		g_player[oldOwner]->RemoveInstallationReferences(Installation(m_id));
 
 		// Just RemoveUnitVision() below - it already does exactly what this
 		// used to duplicate. Before the vision objects were unified (see

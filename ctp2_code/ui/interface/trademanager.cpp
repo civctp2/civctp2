@@ -70,6 +70,7 @@ extern C3UI *g_c3ui;
 #include "c3slider.h"
 
 #include "AgreementMatrix.h"
+#include "ctpai.h"                             // CtpAi::s_maxPlayers
 #include "Diplomat.h"
 
 #include "network.h"
@@ -593,6 +594,86 @@ void TradeManager::UpdateAdviceWindow()
 		sprintf(buf, "%d", totalRoutes);
 		child->SetText(buf);
 	}
+
+	// Trade Pact bonus: the part of your own route gold the pact adds.
+	sint32 tradePactBonus[k_MAX_PLAYERS] = { 0 };
+	sint32 tradePactPartnerCount = 0;
+	sint32 totalTradePactBonus = 0;
+	for(PLAYER_INDEX foreigner = 1; foreigner < CtpAi::s_maxPlayers; foreigner++) {
+		if(foreigner == pl || !g_player[foreigner]) continue;
+		if(AgreementMatrix::s_agreements.HasAgreement(pl, foreigner,
+			PROPOSAL_TREATY_TRADE_PACT)) {
+			tradePactPartnerCount++;
+		}
+	}
+	if (tradePactPartnerCount > 0)
+	for(i = 0; i < g_player[pl]->m_all_cities->Num(); i++) {
+		Unit city = g_player[pl]->m_all_cities->Access(i);
+		CityData * cdata = city.CD();
+		cdata->CalculateTradeRoutes(true);
+		TradeDynamicArray * srcRoutes = cdata->GetTradeSourceList();
+		if(!srcRoutes) continue;
+		for(sint32 r = 0; r < srcRoutes->Num(); r++) {
+			TradeRoute route = (*srcRoutes)[r];
+			if(!route.IsValid() || route->IsBeingPirated()) continue;
+			ROUTE_TYPE routeType = ROUTE_TYPE_RESOURCE;
+			sint32 routeResource = -1;
+			route.GetSourceResource(routeType, routeResource);
+			if(routeType != ROUTE_TYPE_RESOURCE || routeResource < 0) continue;
+			Unit const destination = route->GetDestination();
+			if(!destination.IsValid()) continue;
+			PLAYER_INDEX partner = destination.GetOwner();
+			if(partner == pl) continue;
+			if(!AgreementMatrix::s_agreements.HasAgreement(pl, partner,
+				PROPOSAL_TREATY_TRADE_PACT)) continue;
+			sint32 bonus = route->GetValue()
+				- tradeutil_GetTradeValue(pl, destination,
+					routeResource, true);
+			totalTradePactBonus += bonus;
+			tradePactBonus[partner] += bonus;
+		}
+	}
+	child = (ctp2_Static *)aui_Ldl::GetObject(s_tradeAdviceBlock, "TradePacts");
+	if(child) {
+		snprintf(buf, sizeof(buf), "%d (%d)", totalTradePactBonus, tradePactPartnerCount);
+		child->SetText(buf);
+	}
+	MBCHAR line1[200];
+	MBCHAR line2[200];
+	line1[0] = 0;
+	line2[0] = 0;
+	bool truncated = false;
+	for(PLAYER_INDEX foreigner = 1; foreigner < CtpAi::s_maxPlayers; foreigner++) {
+		if(foreigner == pl || !g_player[foreigner]) continue;
+		if(!AgreementMatrix::s_agreements.HasAgreement(pl, foreigner,
+			PROPOSAL_TREATY_TRADE_PACT)) continue;
+		MBCHAR civName[128];
+		g_player[foreigner]->GetSingularCivName(civName);
+		MBCHAR entry[192];
+		snprintf(entry, sizeof(entry), "%s %d", civName, tradePactBonus[foreigner]);
+		if(!line1[0]) {
+			strcpy(line1, entry);
+		} else if(!line2[0] && strlen(line1) + 2 + strlen(entry) <= 30) {
+			strcat(line1, ", ");
+			strcat(line1, entry);
+		} else if(!line2[0]) {
+			strcpy(line2, entry);
+		} else if(strlen(line2) + 2 + strlen(entry) <= 30) {
+			strcat(line2, ", ");
+			strcat(line2, entry);
+		} else {
+			truncated = true;
+			break;
+		}
+	}
+	if(truncated) {
+		if(strlen(line2) + 4 <= 30) strcat(line2, "...");
+		else if(strlen(line1) + 4 <= 30) strcat(line1, "...");
+	}
+	child = (ctp2_Static *)aui_Ldl::GetObject(s_tradeAdviceBlock, "TradePactPartners1");
+	if(child) child->SetText(line1);
+	child = (ctp2_Static *)aui_Ldl::GetObject(s_tradeAdviceBlock, "TradePactPartners2");
+	if(child) child->SetText(line2);
 
 	UpdateAdviceText();
 }

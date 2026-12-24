@@ -507,6 +507,42 @@ static void ShowEndTurnHint()
 
 //----------------------------------------------------------------------------
 //
+// Name       : HasUnmovedArmy
+//
+// Description: Returns true when the player still has an army that has not
+//              received an order this turn (the first move flag is set) and
+//              that can be auto-selected.
+//
+// Parameters : p : the player to check
+//
+// Returns    : bool
+//
+// Remark(s)  : This is the "unmoved unit" the End Turn button's right click
+//              looks for (NextUnmovedUnitOrEmptyCity). Armies that already
+//              executed an order but still have movement points left are
+//              not counted here: they are moved, even though the unit
+//              cycle (NextUnmovedUnit) still offers them.
+//
+//----------------------------------------------------------------------------
+static bool HasUnmovedArmy(Player *p)
+{
+	if(!p)
+		return false;
+
+	for(sint32 i = 0; i < p->m_all_armies->Num(); i++)
+	{
+		Army army = p->m_all_armies->Access(i);
+		if(CanAutoSelect(army) && army.GetFirstMoveThisTurn())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+//----------------------------------------------------------------------------
+//
 // Name       : HasCityWithEmptyBuildQueue
 //
 // Description: Returns true when the player has a city that has nothing queued
@@ -708,14 +744,14 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool execu
 		}
 	} while (!done);
 
-	if(!found)
+	// Draw the attention to the button when there is really nothing left to
+	// do: no army that has not received an order yet and no city with an
+	// empty build queue. Armies that already moved but still have movement
+	// points left do not hold the hint back (the unit cycle may still offer
+	// them, see the loop above).
+	if(!HasUnmovedArmy(p) && !HasCityWithEmptyBuildQueue(p))
 	{
-		// Only draw the attention to the button when there is really nothing
-		// left to do: a city with an empty build queue still wants a decision.
-		if(!HasCityWithEmptyBuildQueue(p))
-		{
-			ShowEndTurnHint();
-		}
+		ShowEndTurnHint();
 	}
 
 	if(!manualNextUnit)
@@ -866,14 +902,7 @@ void SelectedItem::CheckEndTurnHint()
 	if(!p || GetCurPlayer() != player)
 		return;
 
-	for(sint32 i = 0; i < p->m_all_armies->Num(); i++)
-	{
-		Army army = p->m_all_armies->Access(i);
-		if(CanAutoSelect(army) && army.GetFirstMoveThisTurn())
-			return;
-	}
-
-	if(HasCityWithEmptyBuildQueue(p))
+	if(HasUnmovedArmy(p) || HasCityWithEmptyBuildQueue(p))
 		return;
 
 	ShowEndTurnHint();
@@ -1043,6 +1072,21 @@ void SelectedItem::MaybeAutoEndTurn(bool isFirst)
 void SelectedItem::ClearWaypoints()
 {
 	m_waypoints.Clear();
+}
+
+void SelectedItem::RefreshPlaneSelection(const Army &army)
+{
+	PLAYER_INDEX const player = GetVisiblePlayer();
+	army.GetPos(m_select_pos[player]);
+	delete m_good_path;
+	m_good_path = NULL;
+	m_bad_path.Clear();
+	m_is_pathing = false;
+	if (g_controlPanel)
+	{
+		g_controlPanel->SetStack(army, g_theWorld->GetCell(m_select_pos[player])->UnitArmy());
+		MainControlPanel::SelectedUnit();
+	}
 }
 
 void SelectedItem::NextPlayer()

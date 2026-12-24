@@ -758,6 +758,11 @@ public:
 	sint32 GetBioInfectedBy( void ) const { return m_bioInfectedBy; }
 	sint32 GetNanoInfectedBy( void ) const { return m_nanoInfectedBy; }
 	sint32 GetProductionLostToFranchise( void ) const { return m_productionLostToFranchise; }
+#if defined(NEW_RESOURCE_PROCESS)
+	sint32 GetProductionLostToBioinfection( void ) const { return m_productionLostToBioinfection; }
+#else
+	sint32 GetProductionLostToBioinfection( void ) const { return 0; }
+#endif
 
 	void SetProbeRecoveredHere(bool recovered){ m_probeRecoveredHere = recovered; }
 	bool GetProbeRecoveredHere() { return m_probeRecoveredHere; }
@@ -878,7 +883,7 @@ public:
 	void FindGoodDistances();
 	sint32 GetDistanceToGood(sint32 good);
 
-	void RemoveBorders();
+	void RemoveBorders(bool regenerate = true);
 
 	void ResetStarvationTurns();
 	sint32 GetStarvationProtection();

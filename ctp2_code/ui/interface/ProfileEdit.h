@@ -1,5 +1,6 @@
 class ctp2_Window;
 class ctp2_ListBox;
+class ctp2_Static;
 
 class ProfileVar;
 union Cookie;
@@ -10,6 +11,7 @@ class ProfileEdit
 
 	ctp2_Window *m_window;
 	ctp2_ListBox *m_list;
+	ctp2_Static *m_info;
 
   public:
 	ProfileEdit(AUI_ERRCODE *err);
@@ -22,6 +24,8 @@ class ProfileEdit
 	void FillList();
 
 	static void ListCallback  (aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+	static void RowAction     (aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+	static void ShowOptionInfo(ProfileVar *var);
 
 	static void ToggleBoolVar (aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 	static void SetNumVar     (aui_Control *control, uint32 action, uint32 data, Cookie cookie);

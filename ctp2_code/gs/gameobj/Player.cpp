@@ -724,7 +724,11 @@ void Player::Serialize(CivArchive &archive)
 	if (archive.IsStoring())
 	{
 		archive.PerformMagic(PLAYER_MAGIC) ;
-		archive.StoreChunk((uint8 *)&m_owner, ((uint8 *)&m_broken_alliances_and_cease_fires)
+		// m_setupCenter is a MapPoint, whose size changed with the plane format;
+		// it is written with MapPoint::Serialize and the chunk is split around it.
+		archive.StoreChunk((uint8 *)&m_owner, ((uint8 *)&m_lastActionCost) + sizeof(m_lastActionCost));
+		m_setupCenter.Serialize(archive);
+		archive.StoreChunk((uint8 *)&m_setupRadius, ((uint8 *)&m_broken_alliances_and_cease_fires)
 			+ sizeof(m_broken_alliances_and_cease_fires));
 
 		archive.Store((uint8*)m_goodSalePrices, g_theResourceDB->NumRecords() * sizeof(sint32));
@@ -741,7 +745,9 @@ void Player::Serialize(CivArchive &archive)
 	else
 	{
 		archive.TestMagic(PLAYER_MAGIC) ;
-		archive.LoadChunk((uint8 *)&m_owner, ((uint8 *)&m_broken_alliances_and_cease_fires)
+		archive.LoadChunk((uint8 *)&m_owner, ((uint8 *)&m_lastActionCost) + sizeof(m_lastActionCost));
+		m_setupCenter.Serialize(archive);
+		archive.LoadChunk((uint8 *)&m_setupRadius, ((uint8 *)&m_broken_alliances_and_cease_fires)
 			+ sizeof(m_broken_alliances_and_cease_fires));
 
 		if(g_numGoods == g_theResourceDB->NumRecords()){
@@ -894,6 +900,20 @@ void Player::Serialize(CivArchive &archive)
 #endif
 		m_radarMapOffset.Serialize(archive);
 	}
+
+#if USE_FORMAT_67
+	if (archive.IsStoring() || g_saveFileVersion < 0 || g_saveFileVersion >= 67) {
+		m_resourceState.Serialize(archive);
+	} else {
+		m_resourceState.Reset();
+	}
+#else
+	if (!archive.IsStoring() && g_saveFileVersion >= 67) {
+		m_resourceState.Serialize(archive);
+	} else if (!archive.IsStoring()) {
+		m_resourceState.Reset();
+	}
+#endif
 }
 
 Unit Player::CreateUnitNoPosition(const sint32 t,
@@ -1950,7 +1970,7 @@ void Player::BeginTurnProduction()
 		m_readiness->KillUnitsOverBudget(m_government_type, *m_all_armies, int(mil_total) + m_productionFromFranchises);
 	}
 
-	ProcessFederalProduction(mil_total, false);
+	ProcessFederalProduction(mil_total, false, m_productionFromFranchises);
 
 	if(materialsFromFranchise > 0) {
 		m_materialPool->AddMaterials(materialsFromFranchise);
@@ -1961,20 +1981,20 @@ void Player::BeginTurnProduction()
 	m_productionFromFranchises = 0;
 }
 
-sint32 Player::GetProjectedCityPublicWorks()
+sint32 Player::GetProjectedCityPublicWorks(sint32 franchiseIncome)
 {
 	sint32 totalProduction = 0;
 	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
 		totalProduction += m_all_cities->Access(i).GetNetCityProduction();
 
-	return ProcessFederalProduction(totalProduction, true);
+	return ProcessFederalProduction(totalProduction, true, franchiseIncome);
 }
 
-sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOnly)
+sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome)
 {
 	// Franchise surplus goes to public works; it must not also increase city production.
 	const sint32 militaryCost = totalProduction > 0
-		? std::max<sint32>(0, static_cast<sint32>(m_readiness->GetCost() + 0.0000001) - m_productionFromFranchises)
+		? std::max<sint32>(0, static_cast<sint32>(m_readiness->GetCost() + 0.0000001) - franchiseIncome)
 		: 0;
 	double militaryRate = totalProduction > 0
 		? static_cast<double>(militaryCost) / totalProduction
@@ -1983,7 +2003,7 @@ sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOn
 	if (!projectedOnly)
 	{
 		DPRINTF(k_DBG_GAMESTATE, ("cost: %d, mil_total: %d, franchises: %d, total prod: %d\n",
-			militaryCost, totalProduction, m_productionFromFranchises, m_total_production));
+			militaryCost, totalProduction, franchiseIncome, m_total_production));
 		m_readiness->SetPecentLastTurn(militaryRate);
 		Assert(militaryRate <= 1.000001);
 	}
@@ -5811,6 +5831,67 @@ sint32 Player::GetReadinessLevel() const
 sint32 Player::GetReadinessCost() const
 {
 	return sint32(m_readiness->GetCost());
+}
+
+double Player::GetReadinessCostRaw() const
+{
+	return (m_readiness != NULL) ? m_readiness->GetCost() : 0.0;
+}
+
+// Same conversion ProcessFederalProduction applies to m_readiness->GetCost().
+sint32 Player::GetFederalSupportCost() const
+{
+	return static_cast<sint32>(m_readiness->GetCost() + 0.0000001);
+}
+
+// Same rule as ProcessFederalProduction: no city production -> no military charge.
+sint32 Player::GetFederalSupportPaid(sint32 franchiseIncome)
+{
+	sint32 totalProduction = 0;
+	if (m_all_cities != NULL)
+	{
+		for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+			totalProduction += m_all_cities->Access(i).GetNetCityProduction();
+	}
+	if (totalProduction <= 0)
+		return 0;
+	sint32 const cost = GetFederalSupportCost();
+	return (cost > franchiseIncome) ? cost - franchiseIncome : 0;
+}
+
+// Same test/truncation BeginTurnProduction uses for materialsFromFranchise.
+sint32 Player::GetFranchiseExcess(sint32 franchiseIncome) const
+{
+	double const cost = m_readiness->GetCost();
+	return (franchiseIncome > cost)
+		? static_cast<sint32>(franchiseIncome - cost) : 0;
+}
+
+// Mirrors the franchise-production effect loop in BeginTurnProduction().
+sint32 Player::GetInstallationFranchiseProduction()
+{
+	sint32 total = 0;
+	if (m_allInstallations == NULL || m_all_cities == NULL
+	|| m_allInstallations->Num() <= 0 || m_all_cities->Num() <= 0)
+		return 0;
+	for (sint32 b = 0; b < m_allInstallations->Num(); ++b)
+	{
+		Installation inst = m_allInstallations->Access(b);
+		const TerrainImprovementRecord *rec = inst.GetDBRec();
+		if (rec == NULL)
+			continue;
+		MapPoint pos;
+		inst.GetPos(pos);
+		const TerrainImprovementRecord::Effect *effect =
+			terrainutil_GetTerrainEffect(rec, pos);
+		if (effect != NULL)
+		{
+			sint32 bfp = 0;
+			if (effect->GetFranchiseProduction(bfp))
+				total += bfp;
+		}
+	}
+	return total;
 }
 
 void Player::SetReadinessLevel(READINESS_LEVEL level, bool immediate)

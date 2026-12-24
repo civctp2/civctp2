@@ -178,6 +178,7 @@ TiledMap::TiledMap(MapPoint &size)
 	num_loops               (1.0f),
 	num_rects               (0.0f),
 #endif
+    m_viewPlane             (0),
     m_zoomLevel             (k_ZOOM_NORMAL),
 	m_zoomCallback          (NULL),
     m_superZoom             (1),
@@ -232,6 +233,7 @@ TiledMap::TiledMap(MapPoint &size)
 	m_boxSelecting          (false),
 	m_boxStart              ()
 {
+    std::fill(m_planeTileSets, m_planeTileSets + k_MAX_MAP_PLANES, static_cast<TileSet *>(NULL));
     std::fill(m_fortifyString, m_fortifyString + 4, 0);
     std::copy(s_zoomTilePixelWidth, s_zoomTilePixelWidth + k_MAX_ZOOM_LEVELS,
               m_zoomTilePixelWidth
@@ -286,6 +288,45 @@ TiledMap::TiledMap(MapPoint &size)
 	delete stringTable;
 }
 
+void TiledMap::SetViewPlane(sint32 plane)
+{
+	if (!g_theWorld || plane < 0 || plane >= g_theWorld->GetNumPlanes() || plane == m_viewPlane)
+		return;
+
+	if (g_selected_item)
+	{
+		Army selectedArmy;
+		MapPoint selectedPos;
+		bool const hasArmy = g_selected_item->GetSelectedArmy(selectedArmy) && selectedArmy.IsValid();
+		if (hasArmy)
+			selectedArmy.GetPos(selectedPos);
+		if (hasArmy && selectedPos.z == plane)
+			g_selected_item->RefreshPlaneSelection(selectedArmy);
+		else
+			g_selected_item->Deselect(g_selected_item->GetVisiblePlayer());
+		g_selected_item->ClearWaypoints();
+	}
+	if (g_tradeSelectedState && g_grabbedItem)
+	{
+		TradeRoute *route = NULL;
+		g_grabbedItem->GetGrabbedItem(&route);
+		if (route)
+		{
+			route->SetPathSelectionState(k_TRADEROUTE_NO_PATH);
+			route->ClearSelectedPath();
+		}
+		g_tradeSelectedState = FALSE;
+	}
+	m_drawHilite = false;
+	m_overlayActive = false;
+	m_viewPlane = plane;
+	DPRINTF(k_DBG_UI, ("View plane %d, camera %d,%d\n", plane, m_mapViewRect.left, m_mapViewRect.top));
+	Refresh();
+	InvalidateMap();
+	InvalidateMix();
+	if (g_radarMap) g_radarMap->Update();
+}
+
 TiledMap::~TiledMap()
 {
 	DeleteGrid();
@@ -311,6 +352,14 @@ TiledMap::~TiledMap()
 	delete m_mixDirtyList;
 	delete m_oldMixDirtyList;
 	delete m_mapDirtyList;
+	for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+	{
+		if (m_planeTileSets[plane] && m_planeTileSets[plane] != m_tileSet)
+		{
+			delete m_planeTileSets[plane];
+		}
+		m_planeTileSets[plane] = NULL;
+	}
 	delete m_tileSet;
 	// m_localVision    not deleted: reference only
 	// m_surface        not deleted: reference only
@@ -1223,29 +1272,65 @@ void TiledMap::UpdateMixFromMap(aui_Surface *mixSurf)
 
 
 
+TileSet *TiledMap::GetTileSetForPlane(sint32 plane) const
+{
+	if (plane >= 0 && plane < k_MAX_MAP_PLANES && m_planeTileSets[plane])
+		return m_planeTileSets[plane];
+	return m_tileSet;
+}
+
 void TiledMap::LoadTileset(void)
 {
+	for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+	{
+		if (m_planeTileSets[plane] && m_planeTileSets[plane] != m_tileSet)
+		{
+			delete m_planeTileSets[plane];
+		}
+		m_planeTileSets[plane] = NULL;
+	}
+
 	TileSet *tileSet = new TileSet;
 	tileSet->QuickLoadMapped();
 	delete m_tileSet;
 	m_tileSet = tileSet;
+	m_planeTileSets[0] = m_tileSet;
+
+	if (g_civPaths)
+	{
+		for (sint32 plane = 1; plane < k_MAX_MAP_PLANES; ++plane)
+		{
+			MBCHAR planeFilename[64];
+			sprintf(planeFilename, "plane%d_%s.til", plane, g_is565Format ? "565" : "555");
+			MBCHAR planePath[_MAX_PATH];
+			if (g_civPaths->FindFile(C3DIR_TILES, planeFilename, planePath, true, false, true, false) != NULL)
+			{
+				TileSet *planeTileSet = new TileSet;
+				planeTileSet->QuickLoadMapped(planeFilename);
+				m_planeTileSets[plane] = planeTileSet;
+			}
+		}
+	}
 }
 
-sint16 TiledMap::TryRiver(BOOL bc, BOOL bn, BOOL bne, BOOL be, BOOL bse, BOOL bs, BOOL bsw, BOOL bw, BOOL bnw, BOOL cwater)
+sint16 TiledMap::TryRiver(BOOL bc, BOOL bn, BOOL bne, BOOL be, BOOL bse, BOOL bs, BOOL bsw, BOOL bw, BOOL bnw, BOOL cwater, sint32 plane)
 {
 	if (!bc) return -1;
 
-	for (uint16 i = 0; i < m_tileSet->GetNumRiverTransforms(); i++)
+	TileSet *tileSet = GetTileSetForPlane(plane);
+	if (!tileSet) return -1;
+
+	for (uint16 i = 0; i < tileSet->GetNumRiverTransforms(); i++)
 	{
-//		sint16 tn  = m_tileSet->GetRiverTransform(i, 2);
-		sint16 tne = m_tileSet->GetRiverTransform(i, 5);
-//		sint16 te  = m_tileSet->GetRiverTransform(i, 6);
-		sint16 tse = m_tileSet->GetRiverTransform(i, 7);
-		sint16 tc  = m_tileSet->GetRiverTransform(i, 4);
-//		sint16 ts  = m_tileSet->GetRiverTransform(i, 6);
-		sint16 tsw = m_tileSet->GetRiverTransform(i, 3);
-//		sint16 tw  = m_tileSet->GetRiverTransform(i, 0);
-		sint16 tnw = m_tileSet->GetRiverTransform(i, 1);
+//		sint16 tn  = tileSet->GetRiverTransform(i, 2);
+		sint16 tne = tileSet->GetRiverTransform(i, 5);
+//		sint16 te  = tileSet->GetRiverTransform(i, 6);
+		sint16 tse = tileSet->GetRiverTransform(i, 7);
+		sint16 tc  = tileSet->GetRiverTransform(i, 4);
+//		sint16 ts  = tileSet->GetRiverTransform(i, 6);
+		sint16 tsw = tileSet->GetRiverTransform(i, 3);
+//		sint16 tw  = tileSet->GetRiverTransform(i, 0);
+		sint16 tnw = tileSet->GetRiverTransform(i, 1);
 
 		if (	((cwater && (tc == 2)) || (bc && (tc==1)))
 			&&	((bne && tne)	|| (!bne && !tne))
@@ -1294,18 +1379,18 @@ sint16 TiledMap::TryRiver(BOOL bc, BOOL bn, BOOL bne, BOOL be, BOOL bse, BOOL bs
 bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint16 e, uint16 se,
 							 uint16 s, uint16 sw, uint16 w, uint16 nw, uint16 *newIndex)
 {
-	for (uint16 i = 0; i < m_tileSet->GetNumTransforms(); i++)
+	for (uint16 i = 0; i < GetTileSetForPlane(pos.z)->GetNumTransforms(); i++)
     {
-		sint16  tn      = m_tileSet->GetTransform(i,2);
-		sint16  tne     = m_tileSet->GetTransform(i,5);
-		sint16  te      = m_tileSet->GetTransform(i,8);
-		sint16  tse     = m_tileSet->GetTransform(i,7);
-		sint16  tc      = m_tileSet->GetTransform(i,4);
-		sint16  ts      = m_tileSet->GetTransform(i,6);
-		sint16  tsw     = m_tileSet->GetTransform(i,3);
-		sint16  tw      = m_tileSet->GetTransform(i,0);
-		sint16  tnw     = m_tileSet->GetTransform(i,1);
-		sint16  tNew    = m_tileSet->GetTransform(i,9);
+		sint16  tn      = GetTileSetForPlane(pos.z)->GetTransform(i,2);
+		sint16  tne     = GetTileSetForPlane(pos.z)->GetTransform(i,5);
+		sint16  te      = GetTileSetForPlane(pos.z)->GetTransform(i,8);
+		sint16  tse     = GetTileSetForPlane(pos.z)->GetTransform(i,7);
+		sint16  tc      = GetTileSetForPlane(pos.z)->GetTransform(i,4);
+		sint16  ts      = GetTileSetForPlane(pos.z)->GetTransform(i,6);
+		sint16  tsw     = GetTileSetForPlane(pos.z)->GetTransform(i,3);
+		sint16  tw      = GetTileSetForPlane(pos.z)->GetTransform(i,0);
+		sint16  tnw     = GetTileSetForPlane(pos.z)->GetTransform(i,1);
+		sint16  tNew    = GetTileSetForPlane(pos.z)->GetTransform(i,9);
 
 		if (MATCH_GLOB(tc,c) &&
 			MATCH_GLOB(tn, n) &&
@@ -1325,7 +1410,7 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 
                 for (uint16 j = 0; j < k_MAX_TRANSFORM_TO_LIST; j++)
                 {
-					xform = m_tileSet->GetTransform(i, k_TRANSFORM_TO_LIST_FIRST + j);
+					xform = GetTileSetForPlane(pos.z)->GetTransform(i, k_TRANSFORM_TO_LIST_FIRST + j);
 					if (xform != k_TRANSFORM_TO_LIST_ID) legal = true;
 				}
 
@@ -1335,7 +1420,7 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 				sint32      which   = ti->GetTransform() % k_MAX_TRANSFORM_TO_LIST;
 
 				do {
-					xform = (sint16)m_tileSet->GetTransform((uint16)i, (uint16)(k_TRANSFORM_TO_LIST_FIRST + which));
+					xform = (sint16)GetTileSetForPlane(pos.z)->GetTransform((uint16)i, (uint16)(k_TRANSFORM_TO_LIST_FIRST + which));
 					which--;
 					if(which < 0) {
 						which = k_MAX_TRANSFORM_TO_LIST;
@@ -1343,7 +1428,7 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 					if(which == ti->GetTransform() % k_MAX_TRANSFORM_TO_LIST) {
 						return false;
 					}
-				} while (xform == k_TRANSFORM_TO_LIST_ID || m_tileSet->GetBaseTile(xform) == NULL);
+				} while (xform == k_TRANSFORM_TO_LIST_ID || GetTileSetForPlane(pos.z)->GetBaseTile(xform) == NULL);
 
 				*newIndex = xform;
 			} else {
@@ -1360,7 +1445,7 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 
 void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 {
-	if (m_tileSet->GetNumMegaTiles() < 1)
+	if (GetTileSetForPlane(pos.z)->GetNumMegaTiles() < 1)
 		return;
 
 	MapPoint	newPos = pos;
@@ -1372,12 +1457,12 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 
 	MegaTileStep	step;
 
-	sint32 i = rand() % m_tileSet->GetNumMegaTiles();
+	sint32 i = rand() % GetTileSetForPlane(pos.z)->GetNumMegaTiles();
 
 	for
     (
         sint32 tilesTried = 0;
-        tilesTried < m_tileSet->GetNumMegaTiles();
+        tilesTried < GetTileSetForPlane(pos.z)->GetNumMegaTiles();
         ++tilesTried
     )
     {
@@ -1386,9 +1471,9 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
         std::fill(goodPathLastDirs, goodPathLastDirs + k_MAX_MEGATILE_STEPS, 0);
         std::fill(goodPathNextDirs, goodPathNextDirs + k_MAX_MEGATILE_STEPS, 0);
 
-		uint16  pathLen = m_tileSet->GetMegaTileLength(i);
+		uint16  pathLen = GetTileSetForPlane(pos.z)->GetMegaTileLength(i);
 		uint16  pathPos = 0;
-		step = m_tileSet->GetMegaTileStep(i, pathPos);
+		step = GetTileSetForPlane(pos.z)->GetMegaTileStep(i, pathPos);
 
 		while (pathPos < pathLen)
         {
@@ -1405,7 +1490,7 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 			pathPos++;
 
 			if (pathPos < pathLen) {
-				step = m_tileSet->GetMegaTileStep(i, pathPos);
+				step = GetTileSetForPlane(pos.z)->GetMegaTileStep(i, pathPos);
 
 				goodPathNextDirs[pathPos-1] = (uint8)step.direction;
 
@@ -1424,7 +1509,7 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 					break;
 				}
 
-				goodPathLastDirs[pathPos] = m_tileSet->ReverseDirection((sint32)step.direction);
+				goodPathLastDirs[pathPos] = GetTileSetForPlane(pos.z)->ReverseDirection((sint32)step.direction);
 			}
 		}
 
@@ -1440,7 +1525,7 @@ void TiledMap::TryMegaTiles(MapPoint &pos, BOOL regenTilenum)
 			}
 		}
 
-		if (++i >= m_tileSet->GetNumMegaTiles()) i = 0;
+		if (++i >= GetTileSetForPlane(pos.z)->GetNumMegaTiles()) i = 0;
 	}
 }
 
@@ -1455,7 +1540,7 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 		theTileInfo->SetGoodActor(g_theResourceDB->Get(goodIndex)->GetSpriteID(), pos);
 	}
 
-	uint8 index = static_cast<uint8>(g_theWorld->GetTerrain(pos.x, pos.y));
+	uint8 index = static_cast<uint8>(g_theWorld->GetCell(pos)->GetTerrain());
 	if(regenTilenum)
 		theTileInfo->SetTileNum(static_cast<TILEINDEX>(g_theTerrainDB->Get(index)->GetTilesetIndex()));
 
@@ -1468,13 +1553,13 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 	BOOL		rn, rne, re, rse, rs, rsw, rw, rnw;
 
 	uint16 c = static_cast<uint16>(g_theTerrainDB->Get(index)->GetTilesetIndex());
-	BOOL	rc = g_theWorld->IsRiver(pos.x, pos.y);
+	BOOL	rc = g_theWorld->IsRiver(pos);
 
 	MapPoint	newPos;
 	if(pos.GetNeighborPosition(NORTH, newPos)) {
 
-		n = static_cast<uint16>(g_theWorld->GetTerrain(newPos.x, newPos.y));
-		rn = g_theWorld->IsRiver(newPos.x, newPos.y);
+		n = static_cast<uint16>(g_theWorld->GetCell(newPos)->GetTerrain());
+		rn = g_theWorld->IsRiver(newPos);
 	} else {
 		n = index;
 		rn = FALSE;
@@ -1482,8 +1567,8 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 
 	if(pos.GetNeighborPosition(SOUTH, newPos)) {
 
-		s = static_cast<uint16>(g_theWorld->GetTerrain(newPos.x, newPos.y));
-		rs = g_theWorld->IsRiver(newPos.x, newPos.y);
+		s = static_cast<uint16>(g_theWorld->GetCell(newPos)->GetTerrain());
+		rs = g_theWorld->IsRiver(newPos);
 	} else {
 		s = index;
 		rs = FALSE;
@@ -1491,8 +1576,8 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 
 	if(pos.GetNeighborPosition(EAST, newPos)) {
 
-		e = static_cast<uint16>(g_theWorld->GetTerrain(newPos.x, newPos.y));
-		re = g_theWorld->IsRiver(newPos.x, newPos.y);
+		e = static_cast<uint16>(g_theWorld->GetCell(newPos)->GetTerrain());
+		re = g_theWorld->IsRiver(newPos);
 	} else {
 		e = index;
 		re = FALSE;
@@ -1500,8 +1585,8 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 
 	if(pos.GetNeighborPosition(WEST, newPos)) {
 
-		w = static_cast<uint16>(g_theWorld->GetTerrain(newPos.x, newPos.y));
-		rw = g_theWorld->IsRiver(newPos.x, newPos.y);
+		w = static_cast<uint16>(g_theWorld->GetCell(newPos)->GetTerrain());
+		rw = g_theWorld->IsRiver(newPos);
 	} else {
 		w = index;
 		rw = FALSE;
@@ -1509,8 +1594,8 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 
 	if(pos.GetNeighborPosition(SOUTHWEST, newPos)) {
 
-		sw = static_cast<uint16>(g_theWorld->GetTerrain(newPos.x, newPos.y));
-		rsw = g_theWorld->IsRiver(newPos.x, newPos.y);
+		sw = static_cast<uint16>(g_theWorld->GetCell(newPos)->GetTerrain());
+		rsw = g_theWorld->IsRiver(newPos);
 	} else {
 		sw = index;
 		rsw = FALSE;
@@ -1518,8 +1603,8 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 
 	if(pos.GetNeighborPosition(NORTHWEST, newPos)) {
 
-		nw = static_cast<uint16>(g_theWorld->GetTerrain(newPos.x, newPos.y));
-		rnw = g_theWorld->IsRiver(newPos.x, newPos.y);
+		nw = static_cast<uint16>(g_theWorld->GetCell(newPos)->GetTerrain());
+		rnw = g_theWorld->IsRiver(newPos);
 	} else {
 		nw = index;
 		rnw = FALSE;
@@ -1527,8 +1612,8 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 
 	if(pos.GetNeighborPosition(NORTHEAST, newPos)) {
 
-		ne = static_cast<uint16>(g_theWorld->GetTerrain(newPos.x, newPos.y));
-		rne = g_theWorld->IsRiver(newPos.x, newPos.y);
+		ne = static_cast<uint16>(g_theWorld->GetCell(newPos)->GetTerrain());
+		rne = g_theWorld->IsRiver(newPos);
 	} else {
 		ne = index;
 		rne = FALSE;
@@ -1536,8 +1621,8 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 
 	if(pos.GetNeighborPosition(SOUTHEAST, newPos)) {
 
-		se = static_cast<uint16>(g_theWorld->GetTerrain(newPos.x, newPos.y));
-		rse = g_theWorld->IsRiver(newPos.x, newPos.y);
+		se = static_cast<uint16>(g_theWorld->GetCell(newPos)->GetTerrain());
+		rse = g_theWorld->IsRiver(newPos);
 	} else {
 		se = index;
 		rse = FALSE;
@@ -1575,7 +1660,7 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 			cwater = TRUE;
 		}
 
-		sint16	river = TryRiver(rc, rn, rne, re, rse, rs, rsw, rw, rnw, cwater);
+		sint16	river = TryRiver(rc, rn, rne, re, rse, rs, rsw, rw, rnw, cwater, pos.z);
 
 		theTileInfo->SetRiverPiece(river);
 	} else {
@@ -1588,7 +1673,7 @@ void TiledMap::PostProcessTile(MapPoint &pos, TileInfo *theTileInfo,
 
 
 
-void TiledMap::PostProcessMap(BOOL regenTilenums)
+void TiledMap::PostProcessMap(BOOL regenTilenums, sint32 firstPlane)
 {
 	MapPoint		pos;
 	sint16			i,j;
@@ -1602,53 +1687,76 @@ void TiledMap::PostProcessMap(BOOL regenTilenums)
 
 	TileInfo		*theTileInfo = NULL;
 
-	for (i=0; i<m_mapBounds.bottom; i++) {
-		for (j=0; j<m_mapBounds.right; j++) {
+	for (sint32 plane = firstPlane; plane < g_theWorld->GetNumPlanes(); ++plane) {
+		pos.z = static_cast<sint16>(plane);
+		for (i=0; i<m_mapBounds.bottom; i++) {
+			for (j=0; j<m_mapBounds.right; j++) {
 
-			pos.x = j;
-			pos.y = i;
+				pos.x = j;
+				pos.y = i;
 
-			theTileInfo = g_theWorld->GetTileInfoStoragePtr(pos);
+				theTileInfo = g_theWorld->GetTileInfoStoragePtr(pos);
 
-			if(!regenTilenums) {
-				origTilenum = theTileInfo->GetTileNum();
-				origMega = theTileInfo->GetMega();
+				if(!regenTilenums) {
+					origTilenum = theTileInfo->GetTileNum();
+					origMega = theTileInfo->GetMega();
+				}
+
+				PostProcessTile(pos, theTileInfo, regenTilenums);
+
+				if(!regenTilenums) {
+					theTileInfo->SetTileNum(origTilenum);
+					theTileInfo->SetMega(origMega);
+				}
+
+
+
+
+
+
+
+
+
+
 			}
+		}
 
-			PostProcessTile(pos, theTileInfo, regenTilenums);
+		for (i=0; i<m_mapBounds.bottom; i++) {
+			for (j=0; j<m_mapBounds.right; j++) {
 
-			if(!regenTilenums) {
-				theTileInfo->SetTileNum(origTilenum);
-				theTileInfo->SetMega(origMega);
+				pos.x = j;
+				pos.y = i;
+
+				if(!regenTilenums) {
+					theTileInfo = g_theWorld->GetTileInfoStoragePtr(pos);
+					origTilenum = theTileInfo->GetTileNum();
+					origMega = theTileInfo->GetMega();
+				}
+				TryMegaTiles(pos, regenTilenums);
+				if(!regenTilenums) {
+					theTileInfo->SetTileNum(origTilenum);
+					theTileInfo->SetMega(origMega);
+				}
 			}
-
-
-
-
-
-
-
-
-
-
 		}
 	}
+}
 
-	for (i=0; i<m_mapBounds.bottom; i++) {
-		for (j=0; j<m_mapBounds.right; j++) {
-
-			pos.x = j;
-			pos.y = i;
-
-			if(!regenTilenums) {
-				theTileInfo = g_theWorld->GetTileInfoStoragePtr(pos);
-				origTilenum = theTileInfo->GetTileNum();
-				origMega = theTileInfo->GetMega();
-			}
-			TryMegaTiles(pos, regenTilenums);
-			if(!regenTilenums) {
-				theTileInfo->SetTileNum(origTilenum);
-				theTileInfo->SetMega(origMega);
+void TiledMap::RepairPlaneTileInfo()
+{
+	for (sint32 plane = 1; plane < g_theWorld->GetNumPlanes(); ++plane)
+	{
+		for (sint16 y = 0; y < m_mapBounds.bottom; ++y)
+		{
+			for (sint16 x = 0; x < m_mapBounds.right; ++x)
+			{
+				MapPoint pos(x, y, plane);
+				if (g_theWorld->GetTileInfoStoragePtr(pos)->GetTerrainType() !=
+				    g_theWorld->GetCell(pos)->GetTerrain())
+				{
+					PostProcessMap(TRUE, plane);
+					return;
+				}
 			}
 		}
 	}
@@ -1748,11 +1856,13 @@ void TiledMap::ReloadGoodActors(void)
 
 	LOADTYPE const	loadType = (g_theProfileDB->IsGoodAnim()) ? LOADTYPE_FULL : LOADTYPE_BASIC;
 
+	for (sint32 plane = 0; plane < g_theWorld->GetNumPlanes(); ++plane)
+	{
 	for (sint16 i = 0; i < m_mapBounds.bottom; ++i)
 	{
 		for (sint16 j = 0; j < m_mapBounds.right; ++j)
 		{
-			TileInfo * theTileInfo = g_theWorld->GetTileInfoStoragePtr(MapPoint(j, i));
+			TileInfo * theTileInfo = g_theWorld->GetTileInfoStoragePtr(MapPoint(j, i, plane));
 
 			if (theTileInfo)
 			{
@@ -1762,6 +1872,7 @@ void TiledMap::ReloadGoodActors(void)
 				}
 			}
 		}
+	}
 	}
 }
 
@@ -1876,7 +1987,7 @@ sint32 TiledMap::CalculateWrap
 	Assert(m_localVision != NULL);
 
 	maputils_WrapPoint(j, i, &j, &i);
-	MapPoint tempPos    = MapPoint(maputils_TileX2MapX(j, i), i);
+	MapPoint tempPos    = MapPoint(maputils_TileX2MapX(j, i), i, m_viewPlane);
 
 	if (!ReadyToDraw() || !m_localVision->IsExplored(tempPos))
 	{
@@ -1902,7 +2013,7 @@ sint32 TiledMap::CalculateWrap
 	TileInfo * tileInfo = GetTileInfo(pos);
 	if (tileInfo == NULL) return -1;
 
-	BaseTile * baseTile = m_tileSet->GetBaseTile(tileInfo->GetDisplayTileNum());
+	BaseTile * baseTile = GetTileSetForPlane(m_viewPlane)->GetBaseTile(tileInfo->GetDisplayTileNum());
 	if (baseTile == NULL) return -1;
 
 	bool      fog = !m_localVision->IsVisible(tempPos);
@@ -2013,7 +2124,7 @@ sint32 TiledMap::CalculateWrapClipped(
 	sint32 drawy = i;
 	maputils_TileX2MapXAbs(drawx,drawy,&drawx);
 
-	MapPoint tempPos = MapPoint(maputils_TileX2MapX(j, i), i);
+	MapPoint tempPos = MapPoint(maputils_TileX2MapX(j, i), i, m_viewPlane);
 
 	if (!m_localVision->IsExplored(tempPos) || !ReadyToDraw())
 	{
@@ -2036,7 +2147,7 @@ sint32 TiledMap::CalculateWrapClipped(
 	if (tileInfo == NULL)
 		return -1;
 
-	BaseTile *baseTile = m_tileSet->GetBaseTile(tileInfo->GetDisplayTileNum());
+	BaseTile *baseTile = GetTileSetForPlane(m_viewPlane)->GetBaseTile(tileInfo->GetDisplayTileNum());
 
 	if (baseTile == NULL)
 		return -1;
@@ -2079,7 +2190,7 @@ sint32 TiledMap::DrawImprovements(aui_Surface *surface,
 {
 	maputils_WrapPoint(j,i,&j,&i);
 
-	MapPoint            tempPos = MapPoint(maputils_TileX2MapX(j, i), i);
+	MapPoint            tempPos = MapPoint(maputils_TileX2MapX(j, i), i, m_viewPlane);
 	MapPoint            pos     = tempPos;
 	UnseenCellCarton	ucell;
 	Cell *              cell;
@@ -2222,7 +2333,7 @@ void TiledMap::RepaintCellText(const RECT & repaintRect)
 
 			sint32 wrapJ = j, wrapI = i;
 			maputils_WrapPoint(wrapJ, wrapI, &wrapJ, &wrapI);
-			MapPoint pos(maputils_TileX2MapX(wrapJ, wrapI), wrapI);
+			MapPoint pos(maputils_TileX2MapX(wrapJ, wrapI), wrapI, m_viewPlane);
 
 			if (!ReadyToDraw() || !m_localVision->IsExplored(pos))
 				continue;
@@ -2261,7 +2372,7 @@ void TiledMap::RepaintCellText(const RECT & repaintRect)
 sint32 TiledMap::CalculateHatWrap(aui_Surface *surface, sint32 i, sint32 j)
 {
     maputils_WrapPoint(i, j, &i, &j);
-    MapPoint pos(maputils_TileX2MapX(i, j), j);
+    MapPoint pos(maputils_TileX2MapX(i, j), j, m_viewPlane);
     sint32 x, y;
     maputils_MapXY2PixelXY(pos.x, pos.y, &x, &y);
     DrawTerrainHats(surface, pos, x, y, m_zoomLevel != k_ZOOM_LARGEST);
@@ -2305,7 +2416,7 @@ void TiledMap::RedrawRiver(sint32 row, sint32 col)
 	if (!tile || tile->GetRiverPiece() == -1)
 		return;
 
-	Pixel16 *river = m_tileSet->GetRiverData(tile->GetRiverPiece());
+	Pixel16 *river = GetTileSetForPlane(m_viewPlane)->GetRiverData(tile->GetRiverPiece());
 	sint32 drawY = row;
 	maputils_TileX2MapXAbs(drawX, drawY, &drawX);
 	maputils_MapXY2PixelXY(drawX, drawY, &drawX, &drawY);
@@ -2655,7 +2766,7 @@ void TiledMap::PaintArmyActors(MapPoint &pos)
 
 	maputils_MapXY2PixelXY(pos.x, pos.y, &x, &y);
 
-	Pixel16 *icon = m_tileSet->GetMapIconData(MAPICON_DAIS);
+	Pixel16 *icon = GetTileSetForPlane(m_viewPlane)->GetMapIconData(MAPICON_DAIS);
 
 	if (icon) {
 		DrawColorizedOverlayIntoMix(icon, x, y+24,
@@ -2947,7 +3058,7 @@ sint32 TiledMap::RepaintLayerSprites(const RECT & paintRect, sint32 layer)
 
 			sint32      mapY    = tileY;
 			sint32      mapX    = maputils_TileX2MapX(tileX,tileY);
-			MapPoint    pos     = MapPoint(mapX, mapY);
+			MapPoint    pos     = MapPoint(mapX, mapY, m_viewPlane);
 
 #if 0
 			if(g_theWorld->IsCity(pos))
@@ -3222,6 +3333,7 @@ void TiledMap::ProcessLayerSprites(const RECT & paintRect, sint32 layer)
 
 			pos.x = (sint16)mapX;
 			pos.y = (sint16)mapY;
+			pos.z = static_cast<sint16>(m_viewPlane);
 
 			curTileInfo = GetTileInfo(pos);
 
@@ -3317,6 +3429,7 @@ sint32 TiledMap::OffsetLayerSprites(const RECT & paintRect, sint32 deltaX, sint3
 			MapPoint pos;
 
 			pos.x = (sint16)mapX; pos.y = (sint16)mapY;
+			pos.z = static_cast<sint16>(m_viewPlane);
 
 			sint32 pixelX, pixelY;
 
@@ -3481,7 +3594,7 @@ void TiledMap::DrawStartingLocations(aui_Surface *surf, sint32 layer)
 			playerOrCiv = i+1;
 		}
 
-		if (TileIsVisible(pos.x, pos.y)) {
+		if (pos.z == m_viewPlane && TileIsVisible(pos.x, pos.y)) {
 
 			sint32		x, y;
 
@@ -4181,12 +4294,13 @@ BaseTile *TiledMap::GetKnownBaseTile(const MapPoint &pos)
         info = lastSeen.m_unseenCell->GetTileInfo();
     else
         info = GetTileInfo(pos);
-    return info ? m_tileSet->GetBaseTile(info->GetTileNum()) : NULL;
+    return info ? GetTileSetForPlane(pos.z)->GetBaseTile(info->GetTileNum()) : NULL;
 }
 
 sint32 TiledMap::GetTerrainHats(const MapPoint &pos, TerrainHat hats[4])
 {
-    if (!m_localVision || !m_tileSet) return 0;
+    TileSet *ts = GetTileSetForPlane(pos.z);
+    if (!m_localVision || !ts) return 0;
     BaseTile *tile = GetKnownBaseTile(pos);
     if (tile)
     {
@@ -4214,7 +4328,7 @@ sint32 TiledMap::GetTerrainHats(const MapPoint &pos, TerrainHat hats[4])
     sint32 count = 0;
     for (uint8 direction = 1; direction <= 4; ++direction)
     {
-        if (!(m_tileSet->GetHatOwnerDirections() & (1 << direction))) continue;
+        if (!(ts->GetHatOwnerDirections() & (1 << direction))) continue;
         MapPoint neighbor;
         if (!pos.GetNeighborPosition(hatOwnerDirections[direction], neighbor)) continue;
         BaseTile *owner = GetKnownBaseTile(neighbor);
@@ -4253,13 +4367,14 @@ void TiledMap::DrawTerrainHats(aui_Surface *surface, const MapPoint &pos,
 void TiledMap::RedrawTile(const MapPoint *point)
 {
     RedrawTileInternal(point);
-    if (!m_localVision || !m_tileSet || !m_tileSet->GetHatOwnerDirections()) return;
+    TileSet *ts = point ? GetTileSetForPlane(point->z) : NULL;
+    if (!m_localVision || !ts || !ts->GetHatOwnerDirections()) return;
     BaseTile *owner = GetKnownBaseTile(*point);
     for (uint8 direction = 1; direction <= 4; ++direction)
     {
-        if (!(m_tileSet->GetHatOwnerDirections() & (1 << direction))) continue;
+        if (!(ts->GetHatOwnerDirections() & (1 << direction))) continue;
         MapPoint source;
-        if (!point->GetNeighborPosition(hatOwnerDirections[m_tileSet->ReverseDirection(direction)], source)) continue;
+        if (!point->GetNeighborPosition(hatOwnerDirections[ts->ReverseDirection(direction)], source)) continue;
         BaseTile *tile = GetKnownBaseTile(source);
         // An unexplored source may still contain pixels from the previous
         // owner. Its new drawing cannot tell us whether those pixels existed.
@@ -4293,7 +4408,7 @@ sint32 TiledMap::RedrawHat(
 	if (!TileIsVisible(k,i))
 		return 0;
 
-	MapPoint tempPos (k, i);
+	MapPoint tempPos (k, i, m_viewPlane);
 
 
 	if (!ReadyToDraw())
@@ -4348,7 +4463,7 @@ sint32 TiledMap::RedrawBorders(
 	if (!TileIsVisible(k,i))
 		return 0;
 
-	MapPoint tempPos (k, i);
+	MapPoint tempPos (k, i, m_viewPlane);
 
 	if(!ReadyToDraw())
 		return 0;
@@ -4370,7 +4485,7 @@ sint32 TiledMap::RedrawBorders(
 
 void TiledMap::RedrawTileInternal(const MapPoint *point)
 {
-	if (TileIsVisible(point->x, point->y))
+	if (point->z == m_viewPlane && TileIsVisible(point->x, point->y))
 	{
 		sint32 x, y;
 		maputils_MapXY2PixelXY(point->x, point->y, &x, &y);
@@ -4382,7 +4497,7 @@ void TiledMap::RedrawTileInternal(const MapPoint *point)
 			[x, y](const RECT &rect) { return rect.left == x && rect.top == y; }))
 			m_tileRedrawRegions.push_back(update);
 	}
-	g_radarMap->RedrawTile(*point);
+	if (point->z == m_viewPlane) g_radarMap->RedrawTile(*point);
 }
 
 void TiledMap::FlushTileRedraws()
@@ -4522,7 +4637,7 @@ void TiledMap::RedrawTileRegion()
 
 void TiledMap::BlackTile(aui_Surface *surface, const MapPoint *point)
 {
-	if (!TileIsVisible(point->x, point->y)) return;
+	if (point->z != m_viewPlane || !TileIsVisible(point->x, point->y)) return;
 
 	sint32 x,y;
 	maputils_MapXY2PixelXY(point->x,point->y,&x,&y);
@@ -4976,6 +5091,7 @@ bool TiledMap::MousePointToTilePos(POINT point, MapPoint &tilePos) const
     Assert (m_mapBounds.top <= tilePos.y);
     Assert (tilePos.y < m_mapBounds.bottom);
 
+	tilePos.z = static_cast<sint16>(m_viewPlane);
 	return true;
 }
 
@@ -5296,6 +5412,8 @@ void TiledMap::Click(aui_MouseEvent *data, bool doubleClick)
 
 	if (MousePointToTilePos(point, pos))
 	{
+		if (g_theWorld->GetNumPlanes() > 1)
+			DPRINTF(k_DBG_UI, ("Map pick %d,%d,%d\n", pos.x, pos.y, pos.z));
 		if (data->lbutton && !data->rbutton)
 		{
 			if (g_isCheatModeOn || ScenarioEditor::HandleClicks())
@@ -5745,7 +5863,7 @@ TiledMap::DrawTransitionTileClipped(aui_Surface *surface, MapPoint &pos, sint32 
 
 	uint16 index = tileInfo->GetDisplayTileNum();
 
-	BaseTile * baseTile = m_tileSet->GetBaseTile(index);
+	BaseTile * baseTile = GetTileSetForPlane(pos.z)->GetBaseTile(index);
 	if (baseTile == NULL)
 		return;
 
@@ -5754,10 +5872,10 @@ TiledMap::DrawTransitionTileClipped(aui_Surface *surface, MapPoint &pos, sint32 
 	Pixel16	*t[4];
 	Pixel16  defaults[4];
 
-	t[0] = m_tileSet->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(0), 0);
-	t[1] = m_tileSet->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(1), 1);
-	t[2] = m_tileSet->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(2), 2);
-	t[3] = m_tileSet->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(3), 3);
+	t[0] = GetTileSetForPlane(pos.z)->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(0), 0);
+	t[1] = GetTileSetForPlane(pos.z)->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(1), 1);
+	t[2] = GetTileSetForPlane(pos.z)->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(2), 2);
+	t[3] = GetTileSetForPlane(pos.z)->GetTransitionData(tileInfo->GetDisplayTerrainType(), tileInfo->GetTransition(3), 3);
 
 	defaults[0] = 0xF800;
 	defaults[1] = 0x07E0;
@@ -5959,7 +6077,7 @@ void TiledMap::ZoomUpdate(sint32 zoomLevel)
 
 	CalculateMetrics();
 
-	g_radarMap->CenterMap(MapPoint(mapViewCenterXTile, mapViewCenterYWrap));
+	g_radarMap->CenterMap(MapPoint(mapViewCenterXTile, mapViewCenterYWrap, m_viewPlane));
 
 	Refresh();
 

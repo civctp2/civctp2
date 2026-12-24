@@ -96,7 +96,7 @@ double terrainutil_GetVisionRange(const sint32 terrainType, const MapPoint & pos
 
 bool terrainutil_GetSomethingOwnsCell(MapPoint const &pos, sint32 owner, Unit ignoreCity);
 void terrainutil_RemoveBorders(const MapPoint &center, sint32 owner, sint32 intRad, sint32 sqRad, Unit ignoreCity, bool regenerate = true);
-void terrainutil_RegenerateBordersAround(const MapPoint &center);
+void terrainutil_RegenerateBordersAround(const MapPoint &center, sint32 maxSquaredDistance = 72);
 
 bool terrainutil_AdvanceEnablesImprovementForPlayer(sint32 player, sint32 advance, sint32 imp);
 bool terrainutil_AdvanceEnablesImprovement(sint32 advance, sint32 imp);

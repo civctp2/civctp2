@@ -7127,7 +7127,11 @@ void CityData::ResetCityOwner(sint32 owner)
 		g_network.Unblock(owner);
 	}
 
-	RemoveBorders();
+	// Release the old owner's border-only tiles without the immediate
+	// reclaim pass: the captured city has not been added to its new owner's
+	// city list yet, so run the reclaim only after the owner switch and the
+	// city's own GenerateBorders below, letting it place its claim first.
+	RemoveBorders(false);
 
 	if (m_owner != owner)
 	{
@@ -7188,6 +7192,11 @@ void CityData::ResetCityOwner(sint32 owner)
 	m_lastCelebrationMsg = -1;
 	//emod TODO maybe borders should be set to zero once captured and restored after conquestdistress?
 	GenerateBorders(m_home_city.RetPos(), m_owner, g_theConstDB->Get(0)->GetBorderIntRadius(), g_theConstDB->Get(0)->GetBorderSquaredRadius());
+	// Let nearby claimants pick up tiles the capture released but the
+	// captured city's own radius does not cover. The wider bound accounts
+	// for city-border release (squared radius 20) plus the influence
+	// radius at which a fort can flip during the same capture.
+	terrainutil_RegenerateBordersAround(m_home_city.RetPos(), 128);
 
 	if(m_owner == m_founder)
 	{
@@ -9892,12 +9901,12 @@ sint32 CityData::GetDistanceToGood(sint32 good)
 	return m_distanceToGood[good];
 }
 
-void CityData::RemoveBorders()
+void CityData::RemoveBorders(bool regenerate)
 {
 	terrainutil_RemoveBorders(m_home_city.RetPos(), m_owner,
 	                          g_theConstDB->Get(0)->GetBorderIntRadius(),
 	                          g_theConstDB->Get(0)->GetBorderSquaredRadius(),
-	                          m_home_city);
+	                          m_home_city, regenerate);
 }
 
 void CityData::ResetStarvationTurns()

@@ -105,6 +105,7 @@ template CURRENT_PROGRESS_INFORMATION:CTP2_STATIC_GROUP {
 	Label:CTP2_STATIC_BACKGROUND {
 		# Location
 		int		widthpix	80
+		int		heightpix	16
 
 		# Format
 		string	just		"left"
@@ -115,6 +116,7 @@ template CURRENT_PROGRESS_INFORMATION:CTP2_STATIC_GROUP {
 		# Location
 		int		xpix		80
 		int		widthpix	80
+		int		heightpix	14
 	}
 }
 
@@ -213,7 +215,7 @@ ScienceManagementDialog:CTP2_DIALOG_WINDOW {
 		int		xpix			46
 		int		ypix			35
 		int		widthpix		484
-		int		heightpix		136
+		int		heightpix		186
 
 		# Bevel for now, maybe forever?
 		int		beveltype		2
@@ -327,15 +329,38 @@ ScienceManagementDialog:CTP2_DIALOG_WINDOW {
 				string	text		"str_ldl_SD_TOTAL_COST"
 			}
 		}
+
+		# Science gained per turn (including Research Pacts)
+		PerTurn:CURRENT_PROGRESS_INFORMATION {
+			# Location.
+			int		ypix			146
+			# Label
+			Label {
+				string	text		"str_ldl_SD_SCIENCE_PER_TURN"
+				bool	mouseblind	false
+			}
+			# Value (needs explicit mouse handling for the hover text).
+			Value {
+				bool	mouseblind	false
+			}
+		}
+
+		# Per-partner research pact breakdown.
+		ResearchPactPartners:CTP2_HEADER_FONT:CTP2_STATIC_BASE {
+			int		xpix			15
+			int		ypix			159
+			int		widthpix		460
+			int		heightpix		13
+		}
 	}
 
 	# List of advances and which civilizations have them.
 	AdvanceList:CTP2_LISTBOX {
 		# Location
 		int xpix      63
-		int ypix      200
+		int ypix      230
 		int widthpix  439
-		int heightpix 126
+		int heightpix 112
 
 		bool		alwaysranger	FALSE
 

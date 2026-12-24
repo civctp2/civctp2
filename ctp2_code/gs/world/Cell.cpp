@@ -890,6 +890,22 @@ Unit &Cell::AccessUnit(sint32 index)
 	return m_unit_army->Access(index);
 }
 
+Unit Cell::GetUnit(sint32 index) const
+{
+	Assert(m_unit_army);
+	if(!m_unit_army) {
+		return Unit();
+	}
+
+	Assert(index >= 0 && index < m_unit_army->Num());
+	if(index < 0 || index >= m_unit_army->Num()) {
+		return Unit();
+	}
+
+	return m_unit_army->Get(index);
+}
+
+
 void Cell::SetCity(const Unit &c)
 {
 	m_city.m_id = c.m_id;
@@ -1201,6 +1217,40 @@ bool Cell::HasTerrainImprovementOfType(sint32 type) const
 			if(static_cast<sint32>(m_objects->Access(i).m_id & k_ID_KEY_MASK) == type)
 				return true;
 		}
+	}
+
+	return false;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : Cell::HasPlanePortal
+//
+// Description: Checks whether a finished terrain improvement that carries the
+//              IsPlanePortal flag stands in this cell (DM-ENG-REQ-027).
+//
+// Parameters : -
+//
+// Globals    : g_theTerrainImprovementDB: The tile improvement database
+//
+// Returns    : bool
+//
+// Remark(s)  : Only finished improvements count, so a portal under
+//              construction does not link the planes.
+//
+//----------------------------------------------------------------------------
+bool Cell::HasPlanePortal() const
+{
+	for (sint32 i = GetNumObjects() - 1; i >= 0; i--)
+	{
+		if ((m_objects->Access(i).m_id & k_ID_TYPE_MASK) != k_BIT_GAME_OBJ_TYPE_BUILT_IMPROVEMENT)
+			continue;
+
+		sint32 const type = static_cast<sint32>(m_objects->Access(i).m_id & k_ID_KEY_MASK);
+		TerrainImprovementRecord const * rec = g_theTerrainImprovementDB->Get(type);
+		TerrainImprovementRecord::Effect const * effect = rec ? rec->GetEffectPtr() : NULL;
+		if (effect && effect->GetIsPlanePortal())
+			return true;
 	}
 
 	return false;

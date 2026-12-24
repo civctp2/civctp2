@@ -1589,7 +1589,8 @@ bool ArmyData::CheckActiveDefenders(MapPoint &pos, bool cargoPodCheck)
 		return false;
 
 	sint32 maxActiveDefenseRange = unitutil_MaxActiveDefenseRange();
-	MapPoint topleft(pos.x - maxActiveDefenseRange, pos.y);
+	// Keeps pos's plane: the unit tree searches the plane of the corner (DM-ENG-REQ-021).
+	MapPoint topleft(pos.x - maxActiveDefenseRange, pos.y, pos.z);
 
 	UnitDynamicArray possibleDefenders;
 	g_theUnitTree->SearchRect(possibleDefenders, topleft,
@@ -4974,8 +4975,97 @@ bool ArmyData::CanLaunch() const
 	return false;
 }
 
+bool ArmyData::CanPairedTowerTransfer(const MapPoint &dest) const
+{
+	if (g_theWorld->GetNumPlanes() < 2)
+		return false;
+
+	MapPoint pairedPos;
+	if (!g_theWorld->IsPairedTower(m_pos, pairedPos) || pairedPos != dest)
+		return false;
+
+	// A plane portal carries any army across (DM-ENG-REQ-028); the space
+	// unit flags only matter for the other kinds of tower tile.
+	Cell const * fromCell = g_theWorld->GetCell(m_pos);
+	bool const onPortal = fromCell && fromCell->HasPlanePortal();
+	if (!onPortal && (!CanSpaceLaunch() || !CanSpaceLand()))
+		return false;
+
+	// Crossing a plane costs the unit's remaining movement unless departing
+	// from a friendly city tile (free city-portal movement).
+	Unit const fromCity = g_theWorld->GetCity(m_pos);
+	bool const inFriendlyCity = fromCity.IsValid() && fromCity.GetOwner() == m_owner;
+	if (!inFriendlyCity)
+	{
+		for (sint32 i = 0; i < m_nElements; i++)
+		{
+			if (m_array[i].GetMovementPoints() <= 0.0)
+				return false;
+		}
+	}
+
+	CellUnitList * destArmy = g_theWorld->GetArmyPtr(dest);
+	if (destArmy && destArmy->GetOwner() != m_owner)
+		return false;
+
+	Cell * destCell = g_theWorld->GetCell(dest);
+	if (!destCell || destCell->GetNumUnits() > (k_MAX_ARMY_SIZE - m_nElements))
+		return false;
+
+	return true;
+}
+
 ORDER_RESULT ArmyData::Launch(Order *order)
 {
+	if (g_theWorld->GetNumPlanes() >= 2 && m_pos.z != order->m_point.z)
+	{
+		if (!CanPairedTowerTransfer(order->m_point))
+		{
+			DPRINTF(k_DBG_GAMESTATE, ("Plane crossing refused: army 0x%lx at (%d,%d,%d) to (%d,%d,%d)\n",
+			        (uint32)m_id, m_pos.x, m_pos.y, m_pos.z,
+			        order->m_point.x, order->m_point.y, order->m_point.z));
+			return ORDER_RESULT_ILLEGAL;
+		}
+
+		// Crossing a plane spends the unit's remaining movement (ending its
+		// turn) unless departing via a plane portal on a friendly city tile.
+		Cell const * fromCell = g_theWorld->GetCell(m_pos);
+		bool const fromPortal = fromCell && fromCell->HasPlanePortal();
+		Unit const fromCity = g_theWorld->GetCity(m_pos);
+		bool const inFriendlyCity = fromCity.IsValid() && fromCity.GetOwner() == m_owner;
+		double movePoints[k_MAX_ARMY_SIZE];
+		for (sint32 i = 0; i < m_nElements; i++)
+		{
+			movePoints[i] = m_array[i].GetMovementPoints();
+		}
+
+		MoveActors(order->m_point, true);
+		MoveUnits(order->m_point);
+
+		for (sint32 i = 0; i < m_nElements; i++)
+		{
+			m_array[i].SetMovementPoints((fromPortal && inFriendlyCity) ? movePoints[i] : 0.0);
+		}
+
+		if (g_selected_item && m_owner == g_selected_item->GetVisiblePlayer())
+		{
+			if (g_tiledMap)
+			{
+				g_tiledMap->SetViewPlane(order->m_point.z);
+			}
+			g_selected_item->RefreshPlaneSelection(Army(m_id));
+			if (g_director)
+			{
+				g_director->AddCopyVision();
+				g_director->AddCenterMap(order->m_point);
+			}
+		}
+
+		DPRINTF(k_DBG_GAMESTATE, ("Plane crossing done: army 0x%lx now at (%d,%d,%d)\n",
+		        (uint32)m_id, m_pos.x, m_pos.y, m_pos.z));
+		return ORDER_RESULT_SUCCEEDED;
+	}
+
 	sint32 uindex;
 
 	if(!CanLaunch(uindex))
@@ -8936,7 +9026,7 @@ bool ArmyData::MoveIntoCell(const MapPoint &pos, UNIT_ORDER_TYPE order, WORLD_DI
 			return false;
 	}
 
-	if(ExertsZOC())
+	if(ExertsZOC() && d != PLANE_CROSSING)
 	{
 		UpdateZOCForMove(pos, d);
 	}
@@ -9052,6 +9142,9 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 #endif
 
 	MapPoint oldPos = m_pos;
+	bool const changesPlane = oldPos.z != pos.z;
+	if (changesPlane && ExertsZOC())
+		UpdateZOCForRemoval();
 	bool anyVisible = false;
 	for(sint32 i = 0; i < m_nElements; i++)
 	{
@@ -9217,6 +9310,11 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 	DeductMoveCost(pos);
 
 	m_pos = pos;
+	if (changesPlane)
+	{
+		for (sint32 i = 0; i < m_nElements; ++i)
+			m_array[i].UpdateZOCForInsertion();
+	}
 }
 
 //----------------------------------------------------------------------------
@@ -11057,6 +11155,8 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 
 	if(!CanPerformSpecialAction())
 	{
+		DPRINTF(k_DBG_GAMESTATE, ("Special order %d refused for army 0x%lx: a unit cannot perform a special action now\n",
+		        (int)order->m_order, (uint32)m_id));
 		keepGoing = false;
 		return false;
 	}
@@ -11095,6 +11195,8 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 
 				g_director->AddSpecialEffect(order->m_point, spriteID, soundID);
 			}
+			DPRINTF(k_DBG_GAMESTATE, ("Special order %d refused: gold %d below cost %d\n",
+			        (int)order->m_order, (int)g_player[m_owner]->m_gold->GetLevel(), (int)order_rec->GetGold()));
 			return true;
 		}
 	}

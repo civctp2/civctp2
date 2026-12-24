@@ -691,6 +691,44 @@ TradeAdvice:CTP2_WINDOW {
 		string text "str_ldl_0"
 	}
 
+	TradePactsLabel:CTP2_HEADER_FONT {
+		string objecttype "ctp2_Static"
+		int xpix 22
+		int ypix 307
+		int widthpix 116
+		int heightpix 13
+		string just "right"
+		string pattern "uptg20e.tga"
+		string text "str_ldl_DD_TRADE_PACTS_LABEL"
+	}
+	TradePacts:CTP2_HEADER_FONT:CTP2_STATIC_BASE {
+		int xpix 138
+		int ypix 307
+		int widthpix 58
+		int heightpix 13
+		string pattern "uptg20e.tga"
+		int bevelwidth 0
+		string text "str_ldl_0"
+	}
+	TradePactPartners1:CTP2_HEADER_FONT:CTP2_STATIC_BASE {
+		int xpix 20
+		int ypix 320
+		int widthpix 190
+		int heightpix 13
+		string pattern "uptg20e.tga"
+		int bevelwidth 0
+		string text "str_ldl_0"
+	}
+	TradePactPartners2:CTP2_HEADER_FONT:CTP2_STATIC_BASE {
+		int xpix 20
+		int ypix 333
+		int widthpix 190
+		int heightpix 13
+		string pattern "uptg20e.tga"
+		int bevelwidth 0
+		string text "str_ldl_0"
+	}
+
 	Background {
 		string objecttype "ctp2_Static"
 		int widthpix 224

@@ -648,3 +648,7 @@ ACCEPT					"Pøijmout"
 REJECT					"Odmítnout"
 YES					"Ano"
 NO					"Ne"
+
+# Border policy
+BORDER_SETTLING_BLOCKED		"Nemùžeme založit mìsto na území národa, se kterým máme smlouvu."
+BORDER_INCURSION_WARNING		"Cizí vojsko vstoupilo na naše území."

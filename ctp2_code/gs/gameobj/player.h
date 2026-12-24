@@ -120,7 +120,8 @@ PLAYER_INDEX const  PLAYER_BARBARIAN    =  0;
 // Project dependencies
 //----------------------------------------------------------------------------
 
-#include "Advances.h"           // Advances, AdvanceType
+#include "Advances.h"
+#include "PlayerResourceState.h"           // Advances, AdvanceType
 #include "AgreementTypes.h"     // AGREEMENT_TYPE
 #include "AICause.h"            // CAUSE_..., ERR_BUILD_INST
 #include "GameObj_types.h"      // CIV_INDEX, GENDER
@@ -344,6 +345,7 @@ public:
 	sint32                           *m_goodSalePrices;
 	MBCHAR                           *m_email;                    // Serialized
 	GaiaController                   *m_gaiaController;           // Serialized
+	PlayerResourceState m_resourceState;
 
 	CreateUnitRequest                *m_unitRequestList;
 
@@ -676,6 +678,11 @@ public:
 	sint32 GetReadinessLevel() const;
 	void SetReadinessLevel(READINESS_LEVEL level, bool immediate = false);
 	sint32 GetReadinessCost() const;
+	double GetReadinessCostRaw() const;
+	sint32 GetFederalSupportCost() const;
+	sint32 GetFederalSupportPaid(sint32 franchiseIncome);
+	sint32 GetFranchiseExcess(sint32 franchiseIncome) const;
+	sint32 GetInstallationFranchiseProduction();
 
 	sint32 GetTotalProduction() const { return m_total_production; }
 	sint32 GetTotalUnitCost();
@@ -721,7 +728,7 @@ public:
 	void Serialize(CivArchive &archive) ;
 
 	void BeginTurnProduction();
-	sint32 GetProjectedCityPublicWorks();
+	sint32 GetProjectedCityPublicWorks(sint32 franchiseIncome = 0);
 
 	void AddGold (const sint32 d);
 	void SubGold (const sint32 d);
@@ -1018,6 +1025,8 @@ public:
 	void AddCargoCapacity(const sint16 delta_cargo_slots);
 
 	GaiaController *GetGaiaController();
+	PlayerResourceState &GetResourceState() { return m_resourceState; }
+	const PlayerResourceState &GetResourceState() const { return m_resourceState; }
 
 	void EnterNewAge(sint32 age);
 
@@ -1048,7 +1057,7 @@ public:
 	void   PreResourceCalculation(CityData* city = NULL);
 
 private:
-	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly);
+	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome);
 
 	/// @ToDo: This is a copy from governor, merge both.
 	struct CityDist

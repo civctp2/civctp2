@@ -114,6 +114,8 @@ void HappyTracker::Serialize(CivArchive &archive)
         }
         else
         {
+            // Every later version stores the same array as version 66, which is what
+            // the store branch above writes (spec: specs/ctp2-dual-maps.spec.md, DM-ENG-REQ-006).
             // Versions 65 and up (including 67+) all use this same layout:
             // the write side above always stores exactly this many entries.
             archive.Load((uint8*) m_happinessAmounts,

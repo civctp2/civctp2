@@ -272,6 +272,7 @@ public:
 	void GetArmy(CellUnitList &al);
 	CellUnitList * UnitArmy() const;
 	Unit &AccessUnit(sint32 index);
+	Unit GetUnit(sint32 index) const;
 
 	bool HasRiver() const { return (m_env & k_MASK_ENV_RIV_CUR) != 0; }
 	void SetCity(const Unit &c);
@@ -344,6 +345,7 @@ public:
 	sint32 GetBuiltImprovementType(sint32 index) const;
 	bool HasTerrainImprovementOfType(sint32 type) const;
 	bool HasTerrainImprovementOrInFuture(sint32 type) const;
+	bool HasPlanePortal() const;
 
 #ifdef BATTLE_FLAGS
 	void AddBattleFlag(sint32 player);
