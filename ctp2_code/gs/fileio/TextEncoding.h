@@ -55,6 +55,12 @@ public:
 		return DecodeByte(static_cast<uint8>(*cursor++));
 	}
 
+	uint32 Previous(const char *&cursor, const char *begin) const
+	{
+		if (cursor == begin) return 0;
+		return DecodeByte(static_cast<uint8>(*--cursor));
+	}
+
 private:
 	uint32 m_codePage;
 	uint16 m_charCodes[256];
