@@ -8113,6 +8113,10 @@ SFN_ERROR Slic_IsTargetModeActive::Call(SlicArgList *args)
 		return SFN_ERROR_NUM_ARGS;
 
 	m_result.m_int = (g_scriptTargetMode && g_scriptTargetMode->IsActive()) ? 1 : 0;
+	return SFN_ERROR_OK;
+}
+
+//----------------------------------------------------------------------------
 // Player resource state SLIC accessors (ENG-2)
 //----------------------------------------------------------------------------
 

@@ -1451,7 +1451,7 @@ void UnitActor::Serialize(CivArchive &archive, MapPoint const *unitPosition)
 		}
 		m_type = (GROUPTYPE)archive.GetUINT8();
 
-		if (gamefile_HasWideSpriteIndices()) {
+		if (g_saveFileVersion >= 67) {
 			archive >> m_spriteID;
 		} else {
 			m_spriteID = (sint32)archive.GetUINT8();
@@ -1460,7 +1460,7 @@ void UnitActor::Serialize(CivArchive &archive, MapPoint const *unitPosition)
 		m_playerNum = (sint32)archive.GetUINT8();
 		m_unitID    = Unit(archive.GetUINT32());
 
-		if (gamefile_HasWideSpriteIndices()) {
+		if (g_saveFileVersion >= 67) {
 			archive >> m_unitDBIndex;
 		} else {
 			m_unitDBIndex = (sint32)archive.GetUINT8();
