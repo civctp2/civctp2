@@ -614,8 +614,12 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 				return;
 			}
 
-			g_civApp->CleanupAppDB();
-			g_civApp->InitializeAppDB((*(CivArchive *)(NULL)));
+			// During play, LoadSavedGame reloads the databases after closing
+			// the old map. The map still needs them to draw the last frame.
+			if (!g_civApp->IsGameLoaded()) {
+				g_civApp->CleanupAppDB();
+				g_civApp->InitializeAppDB();
+			}
 		}
 	}
 
