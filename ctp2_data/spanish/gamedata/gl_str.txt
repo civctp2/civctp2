@@ -758,6 +758,8 @@ CITY_STYLE_AMERICAN				"Estilo Americano"
 CITY_STYLE_CASTLE				"Estilo Castillo"
 CITY_STYLE_EGYPTAIN				"Estilo Egipcio"
 CITY_STYLE_PALACE				"Estilo Palacio"
+CITY_STYLE_AFRICAN				"Estilo Africano"
+CITY_STYLE_BALKAN				"Estilo Balcánico"
 
 ### Build Sequences from ldl_str.txt ###
 

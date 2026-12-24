@@ -758,6 +758,8 @@ CITY_STYLE_AMERICAN				"Americký styl"
 CITY_STYLE_CASTLE				"Hradní styl"
 CITY_STYLE_EGYPTAIN				"Egyptský styl"
 CITY_STYLE_PALACE				"Palácový styl"
+CITY_STYLE_AFRICAN				"Africký styl"
+CITY_STYLE_BALKAN				"Balkánský styl"
 
 ### Build Sequences from ldl_str.txt ###
 

@@ -758,6 +758,8 @@ CITY_STYLE_AMERICAN				"美洲风格"
 CITY_STYLE_CASTLE				"城堡式样"
 CITY_STYLE_EGYPTAIN				"埃及风格"
 CITY_STYLE_PALACE				"宫廷风格"
+CITY_STYLE_AFRICAN				"非洲风格"
+CITY_STYLE_BALKAN				"巴尔干风格"
 
 ### Build Sequences from ldl_str.txt ###
 
