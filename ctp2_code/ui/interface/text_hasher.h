@@ -6,6 +6,7 @@
 #define __Text_Hasher_h__
 
 #include <algorithm>
+#include <memory>
 
 template <class DATA_TYPE>  class Text_Hasher;
 template <class DATA_TYPE>  class Translation;
@@ -33,8 +34,8 @@ public:
 
 	~Translation()
 	{
-		delete m_data;
-		delete m_key;
+		std::default_delete<DATA_TYPE> m_data;
+		delete[] m_key;
 	}
 };
 

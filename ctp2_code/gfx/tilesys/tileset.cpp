@@ -198,7 +198,7 @@ void TileSet::CleanupMapped(void)
 
 	for (i=0; i < g_theMapIconDB->NumRecords(); i++)
 	{
-		delete m_mapIcons[i];
+		delete[] m_mapIcons[i];
 	}
 	delete[] m_mapIcons;
 	m_mapIcons = NULL;
