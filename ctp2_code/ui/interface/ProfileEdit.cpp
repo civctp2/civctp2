@@ -40,6 +40,8 @@
 #include "ctp2_Static.h"
 #include "ctp2_button.h"
 #include "ctp2_textfield.h"
+#include "ctp2_Switch.h"
+#include "aui_mouse.h"
 
 #include "profileDB.h"
 #include "MessageBoxDialog.h"
@@ -57,6 +59,8 @@ extern SpriteGroupList		*g_unitSpriteGroupList;
 extern C3UI *g_c3ui;
 
 ProfileEdit *s_profileEdit = NULL;
+static aui_Control *s_helpOwner = NULL;
+static const MBCHAR *s_lastShownText = NULL;
 
 ProfileEdit::ProfileEdit(AUI_ERRCODE *err)
 {
@@ -68,7 +72,12 @@ ProfileEdit::ProfileEdit(AUI_ERRCODE *err)
 	m_list = (ctp2_ListBox *)aui_Ldl::GetObject("ProfileEdit.List");
 	Assert(m_list);
 
+	m_info = (ctp2_Static *)aui_Ldl::GetObject("ProfileEdit.Info");
+	Assert(m_info);
+
+
 	m_list->SetAbsorbancy(FALSE);
+	m_list->SetActionFuncAndCookie(ListCallback, nullptr);
 
 	aui_Ldl::SetActionFuncAndCookie("ProfileEdit.CloseButton", CloseWindow, nullptr);
 	aui_Ldl::SetActionFuncAndCookie("ProfileEdit.EnableMessages", EnableMessages, nullptr);
@@ -142,6 +151,8 @@ AUI_ERRCODE ProfileEdit::Cleanup()
 		delete s_profileEdit;
 		s_profileEdit = NULL;
 	}
+	s_helpOwner = NULL;
+	s_lastShownText = NULL;
 	return AUI_ERRCODE_OK;
 }
 
@@ -150,6 +161,8 @@ void ProfileEdit::FillList()
 	PointerList<ProfileVar>::Walker walk(g_theProfileDB->GetVars());
 	m_list->Clear();
 	m_list->BuildListStart();
+	s_helpOwner = NULL;
+	ShowOptionInfo(NULL);
 	for(; walk.IsValid(); walk.Next()) {
 		if(!walk.GetObj()->m_visible) {
 
@@ -175,9 +188,11 @@ void ProfileEdit::FillList()
 		ctp2_Static *box = (ctp2_Static *)item->GetChildByIndex(0);
 		Assert(box);
 		if(box) {
-			ctp2_Static *label = (ctp2_Static *)box->GetChildByIndex(0);
+			ctp2_Switch *label = (ctp2_Switch *)box->GetChildByIndex(0);
 			Assert(label);
 			if(!label) break;
+
+			label->SetActionFuncAndCookie(RowAction, walk.GetObj());
 
 			char localId[k_MAX_NAME_LEN];
 			sprintf(localId, "str_profile_%s", walk.GetObj()->m_name);
@@ -232,9 +247,121 @@ void ProfileEdit::ListCallback(aui_Control *control, uint32 action, uint32 data,
 	if(action != AUI_LISTBOX_ACTION_SELECT && action != AUI_LISTBOX_ACTION_DOUBLECLICKSELECT)
 		return;
 
-	if(!s_profileEdit)
+	if(!s_profileEdit || !s_profileEdit->m_list)
 		return;
 
+	aui_Item *item = s_profileEdit->m_list->GetSelectedItem();
+	if(item) {
+		// The selected row takes over the pane: drop the hover owner so a late
+		// leave notification from a previously hovered row cannot clear it.
+		s_helpOwner = NULL;
+		ShowOptionInfo((ProfileVar *)((ctp2_ListItem *)item)->GetUserDataPtr());
+	}
+}
+
+static bool s_rowActionBusy = false;
+
+// AUI clears/sets Active on hover but can also call MouseMoveAway while the
+// pointer is still over the control (another control claims the mouse for an
+// event). Only treat it as a real leave when the pointer is outside the rect.
+static bool pe_PointerOverControl(aui_Control *control)
+{
+	if(!control || !g_ui || !g_ui->TheMouse())
+		return false;
+
+	RECT rect = { 0, 0, control->Width(), control->Height() };
+	control->ToScreen(&rect);
+
+	POINT p = { g_ui->TheMouse()->X(), g_ui->TheMouse()->Y() };
+	return p.x >= rect.left && p.x < rect.right
+	    && p.y >= rect.top  && p.y < rect.bottom;
+}
+
+void ProfileEdit::RowAction(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if(!control || !cookie.m_voidPtr)
+		return;
+
+	if(action == 0) {
+		// Pointer entered or left the label: aui_Control clears/sets Active before
+		// calling us, and the leave also arrives for rows that were hovered
+		// earlier, long after another row took over. So decide from the pointer
+		// position and keep track of which row owns the help text.
+		if(control->IsActive() || pe_PointerOverControl(control)) {
+			s_helpOwner = control;
+			ShowOptionInfo((ProfileVar *)cookie.m_voidPtr);
+		} else if(s_helpOwner == control) {
+			s_helpOwner = NULL;
+			ShowOptionInfo(NULL);
+		}
+		return;
+	}
+
+	if(s_rowActionBusy)
+		return;
+
+	if(action != AUI_SWITCH_ACTION_ON && action != AUI_SWITCH_ACTION_OFF)
+		return;
+
+	s_rowActionBusy = true;
+
+	ProfileVar *var = (ProfileVar *)cookie.m_voidPtr;
+	ctp2_Static *box = (ctp2_Static *)control->GetParent();
+
+	if(var->m_type == PV_BOOL) {
+		// Toggle: the switch is kept in its off state below, so every click arrives as ON.
+		*var->m_numValue = *var->m_numValue ? 0 : 1;
+		if(box) {
+			ctp2_Button *toggle = (ctp2_Button *)box->GetChildByIndex(1);
+			if(toggle) {
+				toggle->SetText(*var->m_numValue ? "X" : " ");
+			}
+		}
+	} else if(var->m_type == PV_NUM && box) {
+		ctp2_TextField *field = (ctp2_TextField *)box->GetChildByIndex(1);
+		if(field) {
+			field->SetKeyboardFocus();
+		}
+	}
+
+	// Keep the label switch in its off state so the text does not jump.
+	((ctp2_Switch *)control)->SetState(0);
+
+	// Repaint the whole window: the pressed switch drew its text 2 pixels lower.
+	if(s_profileEdit && s_profileEdit->m_window) {
+		s_profileEdit->m_window->ShouldDraw(k_AUI_REGION_DRAWFLAG_UPDATE);
+	}
+
+	s_rowActionBusy = false;
+}
+
+void ProfileEdit::ShowOptionInfo(ProfileVar *var)
+{
+	if(!s_profileEdit || !s_profileEdit->m_info)
+		return;
+
+	const MBCHAR *text = NULL;
+	if(var) {
+		char helpId[k_MAX_NAME_LEN];
+		sprintf(helpId, "str_profilehelp_%s", var->m_name);
+		text = g_theStringDB->GetNameStr(helpId);
+		if(!text) {
+			text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpNone");
+		}
+	} else {
+		text = g_theStringDB->GetNameStr("str_ldl_ProfileHelpHint");
+	}
+
+	const MBCHAR *shown = text ? text : "";
+	if(shown == s_lastShownText)
+		return;
+	s_lastShownText = shown;
+
+	s_profileEdit->m_info->SetText(shown);
+	if(s_profileEdit->m_window) {
+		// Repaint the whole window so the plate and the text are redrawn in the right order.
+		s_profileEdit->m_window->ShouldDraw(k_AUI_REGION_DRAWFLAG_UPDATE);
+	}
 }
 
 void ProfileEdit::ToggleBoolVar(aui_Control *control, uint32 action, uint32 data, Cookie cookie)

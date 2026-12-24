@@ -1,16 +1,15 @@
-
 ProfileEdit:CTP2_TITLE_WINDOW {
 	string title "str_ldl_AdvancedOptions"
 
-	int widthpix  360
-	int heightpix 484
+	int widthpix  460
+	int heightpix 716
 
 	bool centeredwindow true
 
 	Title:CTP2_STATIC_BASE:CTP_GREY_TITLE_FONT {
 		int xpix     36
 		int ypix     24
-		int widthpix 270
+		int widthpix 388
 
 		string just "center"
 		string text "str_ldl_AdvancedOptions"
@@ -19,23 +18,44 @@ ProfileEdit:CTP2_TITLE_WINDOW {
 	List:CTP2_LISTBOX {
 		int xpix      35
 		int ypix      53
-		int widthpix  278
-		int heightpix 336
+		int widthpix  380
+		int heightpix 380
 
 		bool canfocus true
 	}
 
+	Info:CTP2_STATIC_BASE {
+		int  xpix      41
+		int  ypix      441
+		int  widthpix  388
+		int  heightpix 188
+		int  maxlength 1024
+
+		string just "left"
+		bool   wordwrap true
+
+		string fontname "timesbd.ttf"
+		int    fontsize 10
+	}
+
+	InfoBack:CTP2_GENERIC_TEXT_DISPLAY_20 {
+		int  xpix      35
+		int  ypix      437
+		int  widthpix  400
+		int  heightpix 196
+	}
+
 	EnableMessages:CTP2_BUTTON_SMALL {
 		int xpix     28
-		int ypix     403
-		int widthpix 304
+		int ypix     638
+		int widthpix 404
 
 		string text "str_ldl_EnableAllMessages"
 	}
 
 	CloseButton:CTP2_BUTTON_SMALL {
-		int xpix 141
-		int ypix 434
+		int xpix 189
+		int ypix 666
 		int widthpix 83
 
 		string text "str_ldl_Close"
@@ -43,60 +63,62 @@ ProfileEdit:CTP2_TITLE_WINDOW {
 	}
 
 	Background:CTP2_STANDARD_DIALOG_PATTERN {
-		int widthpix  360
-		int heightpix 484
+		int widthpix  460
+		int heightpix 716
 	}
 }
 
 ProfileEditBoolItem:CTP2_LIST_ITEM {
-	int widthpix 278
+	int widthpix 380
 	int heightpix 28
 
 	box:CTP2_STATIC_BASE {
 		int xpix      0
 		int ypix      0
-		int widthpix  278
+		int widthpix  380
 		int heightpix 24
 
-		Label:CTP2_STATIC_BASE {
+		Label:CTP2_SWITCH {
 			int xpix      4
 			int ypix      6
-			int widthpix  240
-			int heightpix 24
+			int widthpix  336
+			int heightpix 22
 
+			int bevelwidth 0
 			string just "left"
 		}
 
 		Toggle:CTP2_CHECK_BUTTON {
-			int xpix      245
+			int xpix      348
 			int ypix      2
 			int widthpix  20
 			int heightpix 24
-		}	
+		}
 	}
 }
 
 ProfileEditNumItem:CTP2_LIST_ITEM {
-	int widthpix  278
+	int widthpix  380
 	int heightpix 26
 
 	box:CTP2_STATIC_BASE {
 		int xpix      0
 		int ypix      0
-		int widthpix  278
+		int widthpix  380
 		int heightpix 28
 
-		Label:CTP2_STATIC_BASE {
+		Label:CTP2_SWITCH {
 			int xpix      4
 			int ypix      6
-			int widthpix  175
-			int heightpix 24
+			int widthpix  266
+			int heightpix 22
 
+			int bevelwidth 0
 			string just "left"
 		}
 
 		Value:CTP2_TEXT_FIELD {
-			int xpix      197
+			int xpix      280
 			int ypix      4
 			int widthpix  70
 			int heightpix 20
