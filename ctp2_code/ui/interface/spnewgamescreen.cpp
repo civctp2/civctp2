@@ -409,7 +409,7 @@ void spnewgamescreen_scenarioExitCallback(aui_Control *control, uint32 action, u
 
 		strcpy(saveInfo->fileName, k_SCENARIO_DEFAULT_SAVED_GAME_NAME);
 
-		strcpy(saveInfo->pathName, tempPath);
+		saveInfo->pathName = SavePath(tempPath);
 
 		if (GameFile::FetchExtendedSaveInfo(tempPath, saveInfo)) {
 			MBCHAR scenPath[_MAX_PATH];

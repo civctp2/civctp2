@@ -31,7 +31,8 @@ void loadsavescreen_Cleanup(void);
 
 void loadsavescreen_SaveGame(const MBCHAR *usePath = NULL, const MBCHAR *useName = NULL);
 
-void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const MBCHAR *directoryPath);
+class SavePath;
+void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const SavePath &directoryPath);
 
 void loadsavescreen_LoadMPGame( void );
 void loadsavescreen_LoadSCENGame(void);

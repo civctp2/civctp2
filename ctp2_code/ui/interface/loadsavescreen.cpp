@@ -227,7 +227,7 @@ void LSCleanupAction::Execute(aui_Control *control, uint32 action, uint32 data)
 
 
 
-static MBCHAR s_tempPath[_MAX_PATH];
+static SavePath s_tempPath;
 static SaveInfo	*s_tempSaveInfo = NULL;
 
 
@@ -544,11 +544,8 @@ void loadsavescreen_PlayersScreenActionCallback(aui_Control *control, uint32 act
 	allocated::clear(s_tempSaveInfo);
 }
 
-void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *directoryPath)
+void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const SavePath &directoryPath)
 {
-	MBCHAR		path[_MAX_PATH];
-	sprintf(path, "%s%s%s", directoryPath, FILE_SEP, saveInfo->fileName);
-
 	if (saveInfo->startInfoType != STARTINFOTYPE_NONE)
 	{
 		if (saveInfo->scenarioName != NULL && strlen(saveInfo->scenarioName) > 0) {
@@ -573,7 +570,7 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 			}
 		} else {
 
-			g_civPaths->SetCurScenarioPath(directoryPath);
+			g_civPaths->SetCurScenarioPath(directoryPath.SystemPath().c_str());
 			g_theProfileDB->SetIsScenario(TRUE);
 
 			g_isScenario = true;
@@ -619,7 +616,7 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 		 saveInfo->startInfoType == STARTINFOTYPE_CIVSFIXED ||
 		 saveInfo->startInfoType == STARTINFOTYPE_NOLOCS)) {
 
-		strcpy(s_tempPath, path);
+		s_tempPath = saveInfo->pathName;
 		allocated::reassign(s_tempSaveInfo, new SaveInfo(saveInfo));
 
 		if (s_tempSaveInfo->numPositions <= 3 || saveInfo->startInfoType == STARTINFOTYPE_NOLOCS)
@@ -635,7 +632,7 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 		}
 	} else {
 
-		g_civApp->PostLoadSaveGameAction(path);
+		g_civApp->PostLoadSaveGameAction(saveInfo->pathName);
 	}
 }
 
@@ -659,6 +656,18 @@ void loadsavescreen_LoadGame(void)
 	{
 		loadsavescreen_displayMyWindow(0);
 	}
+}
+
+static bool PrepareSave(SaveInfo &info, const char *root)
+{
+	const SavePath folder = SavePath(root).Child(info.gameName);
+	if (!folder.EnsureDirectory())
+	{
+		MessageBoxDialog::Information("SAVE_FAILED_TO_SAVE", "SaveError");
+		return false;
+	}
+	info.pathName = folder.Child(info.fileName);
+	return true;
 }
 
 void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
@@ -721,7 +730,6 @@ void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
 	saveInfo->gameSetup = gs;
 
 	MBCHAR	path[_MAX_PATH];
-	MBCHAR	fullPath[_MAX_PATH];
 
 	if(usePath) {
 		strcpy(path, usePath);
@@ -744,19 +752,6 @@ void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
 		if(charschanged)
 		{
 			MessageBoxDialog::Information("str_ldl_InvalidCharsFixed", "InfoInvalidCharsFixed");
-		}
-
-		sprintf(fullPath, "%s%s%s", path, FILE_SEP, saveInfo->gameName);
-
-		// Verify that this directory exists, and if it doesn't, create it
-		if (!c3files_PathIsValid(fullPath)) {
-			if (!c3files_CreateDirectory(fullPath)) {
-				Assert(FALSE);
-				// FIXME
-				// unable to create the directory for the game, should report
-				// to the user, here
-				return;
-			}
 		}
 
 		// Check for invalid characters in filename.
@@ -782,12 +777,10 @@ void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
 			saveInfo->fileName[length - 1] = '\0';
 		}
 
-		// Full path, including the save file's filename
-		sprintf(saveInfo->pathName, "%s%s%s", fullPath, FILE_SEP, saveInfo->fileName);
+		if (!PrepareSave(*saveInfo, path)) return;
 	} else {
-		sprintf(fullPath, "%s", path);
 		strcpy(saveInfo->fileName, useName);
-		sprintf(saveInfo->pathName, "%s%s%s", fullPath, FILE_SEP, useName);
+		saveInfo->pathName = SavePath(path).Child(useName);
 	}
 
 	// Build a power graph from the UI
@@ -797,7 +790,6 @@ void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
 	// SAM021899 changed to make a save request
 	allocated::reassign(g_savedGameRequest, new SaveInfo(saveInfo));
 
-//	GameFile::SaveGame(saveInfo->pathName, saveInfo);
 }
 
 /////////////////////////////////////////////////////////////
@@ -838,10 +830,7 @@ void loadsavescreen_LoadMPGame(void)
 	Assert(saveInfo);
 	if (!saveInfo) return;
 
-	MBCHAR		path[_MAX_PATH];
-
-	sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-	g_civApp->PostLoadSaveGameAction(path);
+	g_civApp->PostLoadSaveGameAction(saveInfo->pathName);
 }
 
 /////////////////////////////////////////////////////////////
@@ -884,22 +873,7 @@ void loadsavescreen_SaveMPGame(void)
 	MBCHAR	path[_MAX_PATH];
 	if (!g_civPaths->GetSavePath(C3SAVEDIR_MP, path)) return;
 
-	MBCHAR	fullPath[_MAX_PATH];
-	sprintf(fullPath, "%s%s%s", path, FILE_SEP, saveInfo->gameName);
-
-	// Verify that this directory exists, and if it doesn't, create it
-	if (!c3files_PathIsValid(fullPath)) {
-		if (!c3files_CreateDirectory(fullPath)) {
-			Assert(FALSE);
-			// FIXME
-			// unable to create the directory for the game, should report
-			// to the user, here
-			return;
-		}
-	}
-
-	// Full path, including the save file's filename
-	sprintf(saveInfo->pathName, "%s%s%s", fullPath, FILE_SEP, saveInfo->fileName);
+	if (!PrepareSave(*saveInfo, path)) return;
 
 	// Build a power graph from the UI
 	g_loadsaveWindow->GetPowerGraph(saveInfo);
@@ -908,7 +882,6 @@ void loadsavescreen_SaveMPGame(void)
 	// SAM021899 changed to make a save request
 	allocated::reassign(g_savedGameRequest, new SaveInfo(saveInfo));
 
-//	GameFile::SaveGame(saveInfo->pathName, saveInfo);
 
 }
 
@@ -930,16 +903,12 @@ void loadsavescreen_LoadSCENGame(void)
 	Assert(saveInfo);
 	if (!saveInfo) return;
 
-	MBCHAR		path[_MAX_PATH];
 
-	sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-//	g_civApp->PostLoadSaveGameAction(path);
-
-	g_civPaths->SetCurScenarioPath(gameInfo->path);
+	g_civPaths->SetCurScenarioPath(gameInfo->path.SystemPath().c_str());
 
 	g_theProfileDB->SetIsScenario(TRUE);
 
-	g_civApp->PostLoadScenarioGameAction(saveInfo->fileName);
+	g_civApp->PostLoadScenarioGameAction(saveInfo->pathName);
 }
 
 /////////////////////////////////////////////////////////////
@@ -998,22 +967,7 @@ void loadsavescreen_SaveSCENGame(void)
 
 	if (!g_civPaths->GetSavePath(C3SAVEDIR_SCEN, path)) return;
 
-	MBCHAR	fullPath[_MAX_PATH];
-	sprintf(fullPath, "%s%s%s", path, FILE_SEP, saveInfo->gameName);
-
-	// Verify that this directory exists, and if it doesn't, create it
-	if (!c3files_PathIsValid(fullPath)) {
-		if (!c3files_CreateDirectory(fullPath)) {
-			Assert(FALSE);
-			// FIXME
-			// unable to create the directory for the game, should report
-			// to the user, here
-			return;
-		}
-	}
-
-	// Full path, including the save file's filename
-	sprintf(saveInfo->pathName, "%s%s%s", fullPath, FILE_SEP, saveInfo->fileName);
+	if (!PrepareSave(*saveInfo, path)) return;
 
 	// Build a power graph from the UI
 	g_loadsaveWindow->GetPowerGraph(saveInfo);
@@ -1022,7 +976,6 @@ void loadsavescreen_SaveSCENGame(void)
 	// SAM021899 changed to make a save request
 	allocated::reassign(g_savedGameRequest, new SaveInfo(saveInfo));
 
-//	GameFile::SaveGame(saveInfo->pathName, saveInfo);
 }
 
 BOOL loadsavescreen_CheckOverwrite( void );
@@ -1098,15 +1051,7 @@ void loadsavescreen_delete( void )
 	SaveInfo	*saveInfo = g_loadsaveWindow->GetSaveInfo();
 	if(saveInfo)
 	{
-		MBCHAR		path[_MAX_PATH];
-
-		sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-
-#ifdef WIN32
-		if ( DeleteFile( path ) )
-#elif defined(HAVE_UNISTD_H)
-		if ( !unlink( path ) )
-#endif
+		if (saveInfo->pathName.Remove())
 		{
 			// FIXME ? Do we want to worry about deleting .gw files?
 
@@ -1160,24 +1105,9 @@ void loadsavescreen_delete( void )
 	else
 	{
 #ifdef WIN32
-		MBCHAR		path[_MAX_PATH];
-		sprintf(path, "%s%s*.*", gameInfo->path, FILE_SEP);
-
-		_finddata_t findData;
-		intptr_t fileHandle=_findfirst(path,&findData);
-		while(fileHandle)
-		{
-			sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, findData.name);
-			DeleteFile(path);
-			if(_findnext(fileHandle,&findData))
-			{
-				_findclose(fileHandle);
-				fileHandle=0;
-			}
-		}
-		sprintf(path, "%s", gameInfo->path);
-		int retval=_rmdir(path);
-		Assert(!retval);
+		const bool removed = gameInfo->path.RemoveDirectoryContents();
+		Assert(removed);
+		if (!removed) return;
 		g_loadsaveWindow->FillListTwo(NULL);
 		g_loadsaveWindow->SetType(g_loadsaveWindow->GetType());
 #endif // WIN32

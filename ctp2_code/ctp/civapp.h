@@ -55,6 +55,7 @@ class CivApp;
 //
 //----------------------------------------------------------------------------
 
+#include "SavePath.h"
 #include "aui_ldl.h"
 #include "aui_action.h"     // aui_Action
 #include "ctp2_inttypes.h"  // sint32, uint32
@@ -102,13 +103,13 @@ public:
 		return m_isKeyboardScrolling;
 	};
 
-	sint32		LoadSavedGame(MBCHAR const * name);
-	sint32		LoadSavedGameMap(MBCHAR const * name);
-	sint32		LoadScenarioGame(MBCHAR const * name);
+	sint32		LoadSavedGame(const SavePath &name);
+	sint32		LoadSavedGameMap(const SavePath &name);
+	sint32		LoadScenarioGame(const SavePath &name);
 	void		PostEndGameAction(void);
 	void        PostLoadQuickSaveAction(sint32 player);
-	void		PostLoadSaveGameAction(MBCHAR const *);
-	void		PostLoadScenarioGameAction(MBCHAR const * name);
+	void		PostLoadSaveGameAction(const SavePath &name);
+	void		PostLoadScenarioGameAction(const SavePath &name);
 	void		PostQuitToLobbyAction(void);
 	void		PostQuitToSPShellAction(void);
 	void		PostRestartGameAction(void);
@@ -169,18 +170,7 @@ AUI_ACTION_BASIC(SpriteTestAction);
 class LoadSaveGameAction : public aui_Action
 {
 public:
-	LoadSaveGameAction(MBCHAR const * name = NULL)
-	:   aui_Action  ()
-	{
-		if (name)
-		{
-			strncpy(m_filename, name, k_AUI_LDL_MAXBLOCK);
-		}
-		else
-		{
-			m_filename[0] = 0;
-		}
-	};
+	LoadSaveGameAction(const SavePath &name) : m_filename(name) {}
 
 	virtual void	Execute
 	(
@@ -190,7 +180,7 @@ public:
 	);
 
 private:
-	MBCHAR m_filename[k_AUI_LDL_MAXBLOCK + 1];
+	SavePath m_filename;
 };
 
 /*   // never used
@@ -225,18 +215,7 @@ private:
 class LoadScenarioGameAction : public aui_Action
 {
 public:
-	LoadScenarioGameAction(MBCHAR const * name)
-	:   aui_Action  ()
-	{
-		if (name)
-		{
-			strncpy(m_filename, name, _MAX_PATH);
-		}
-		else
-		{
-			m_filename[0] = 0;
-		}
-	};
+	LoadScenarioGameAction(const SavePath &name) : m_filename(name) {}
 
 	virtual void	Execute
 	(
@@ -246,7 +225,7 @@ public:
 	);
 
 private:
-	MBCHAR m_filename[_MAX_PATH];
+	SavePath m_filename;
 };
 
 #endif

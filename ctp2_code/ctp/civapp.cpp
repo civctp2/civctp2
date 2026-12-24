@@ -2734,7 +2734,7 @@ sint32 CivApp::EndGame(void)
 	return initialplayscreen_displayMyWindow();
 }
 
-sint32 CivApp::LoadSavedGame(MBCHAR const * name)
+sint32 CivApp::LoadSavedGame(const SavePath &name)
 {
 	ProgressWindow::BeginProgress(
 		g_theProgressWindow,
@@ -2743,9 +2743,9 @@ sint32 CivApp::LoadSavedGame(MBCHAR const * name)
 
 	g_theProgressWindow->StartCountingTo( 10, g_theStringDB->GetNameStr("LOADING") );
 
-	FILE * fin = fopen(name, "r");
+	FILE * fin = name.Open();
 	if (fin == NULL) {
-		c3errors_ErrorDialog("Load save game", "Could not open %s", name);
+		c3errors_ErrorDialog("Load save game", "Could not open %s", name.DisplayName().c_str());
 		return 0;
 	}
 	fclose(fin);
@@ -2794,9 +2794,9 @@ sint32 CivApp::LoadSavedGame(MBCHAR const * name)
 	return 0;
 }
 
-sint32 CivApp::LoadSavedGameMap(MBCHAR const * name)
+sint32 CivApp::LoadSavedGameMap(const SavePath &name)
 {
-	FILE * fin = fopen(name, "r");
+	FILE * fin = name.Open();
 
 	if (fin)
 	{
@@ -2807,13 +2807,13 @@ sint32 CivApp::LoadSavedGameMap(MBCHAR const * name)
 	}
 	else
 	{
-		c3errors_ErrorDialog("Load save game map", "Could not open %s", name);
+		c3errors_ErrorDialog("Load save game map", "Could not open %s", name.DisplayName().c_str());
 	}
 
 	return 0;
 }
 
-sint32 CivApp::LoadScenarioGame(MBCHAR const * file)
+sint32 CivApp::LoadScenarioGame(const SavePath &file)
 {
 	if (m_gameLoaded) {
 		CleanupGame(true);
@@ -2919,17 +2919,13 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 	C3SAVEDIR       dir = (g_network.IsActive()) ? C3SAVEDIR_MP : C3SAVEDIR_GAME;
 
 	MBCHAR			path[_MAX_PATH];
-	g_civPaths->GetSavePath(dir, path);
+	if (!g_civPaths->GetSavePath(dir, path)) return;
 
-	MBCHAR			fullpath[_MAX_PATH];
-	sprintf(fullpath, "%s%s%s", path, FILE_SEP, leaderName);
-
-	if (c3files_PathIsValid(fullpath) || c3files_CreateDirectory(fullpath))
+	const SavePath folder = SavePath(path).Child(leaderName);
+	if (folder.EnsureDirectory())
 	{
-		strcat(fullpath, FILE_SEP);
-		strcat(fullpath, filename);
-
-		if (!isQuickSave && c3files_PathIsValid(fullpath))
+		const SavePath fullpath = folder.Child(filename);
+		if (!isQuickSave)
 		{
 			// Keep the previous turn's autosave around as a debugging aid.
 			// Not needed for crashes (the previous autosave is still there
@@ -2955,11 +2951,7 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 			MBCHAR			previousFilename[_MAX_PATH];
 			sprintf(previousFilename, "%s-%s%s", previousAutosaveName, leaderName, playerSuffix);
 
-			MBCHAR			previousFullpath[_MAX_PATH];
-			sprintf(previousFullpath, "%s%s%s%s%s", path, FILE_SEP, leaderName, FILE_SEP, previousFilename);
-
-			remove(previousFullpath);
-			rename(fullpath, previousFullpath);
+			fullpath.Replace(folder.Child(previousFilename));
 		}
 
 		g_isScenario = FALSE;
@@ -2993,7 +2985,7 @@ void CivApp::PostSpriteTestAction(void)
 	g_c3ui->AddAction(new SpriteTestAction());
 }
 
-void CivApp::PostLoadSaveGameAction(MBCHAR const * name)
+void CivApp::PostLoadSaveGameAction(const SavePath &name)
 {
 	g_c3ui->AddAction(new LoadSaveGameAction(name));
 }
@@ -3018,26 +3010,13 @@ void CivApp::PostLoadQuickSaveAction(sint32 player)
 	C3SAVEDIR       dir = (g_network.IsActive()) ? C3SAVEDIR_MP : C3SAVEDIR_GAME;
 
 	MBCHAR			path[_MAX_PATH];
-	g_civPaths->GetSavePath(dir, path);
+	if (!g_civPaths->GetSavePath(dir, path)) return;
 
-	MBCHAR			fullpath[_MAX_PATH];
-	sprintf(fullpath, "%s%s%s", path, FILE_SEP, leaderName);
-
-	if (c3files_PathIsValid(fullpath) || c3files_CreateDirectory(fullpath))
+	const SavePath file = SavePath(path).Child(leaderName).Child(filename);
+	if (FILE *f = file.Open())
 	{
-		strcat(fullpath, FILE_SEP);
-		strcat(fullpath, filename);
-
-		FILE * f = fopen(fullpath, "r");
-		if (f)
-		{
-			fclose(f);
-			PostLoadSaveGameAction(fullpath);
-		}
-	}
-	else
-	{
-		Assert(FALSE);
+		fclose(f);
+		PostLoadSaveGameAction(file);
 	}
 }
 
@@ -3081,7 +3060,7 @@ void CivApp::PostEndGameAction(void)
 	g_c3ui->AddAction(new EndGameAction());
 }
 
-void CivApp::PostLoadScenarioGameAction(MBCHAR const * filename)
+void CivApp::PostLoadScenarioGameAction(const SavePath &filename)
 {
 	g_c3ui->AddAction(new LoadScenarioGameAction(filename));
 }
