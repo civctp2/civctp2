@@ -61,6 +61,7 @@ private:
 
 	static void UnitDisplayGroupCallback(aui_Region * region, void * userData);
 	static void NextUnitButtonActionCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie);
+	static void SkipButtonActionCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie);
 	static void MultiButtonActionCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie);
 	static void ArmyButtonActionCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie);
 	static void OrderButtonActionCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie);
@@ -87,6 +88,7 @@ private:
 
 	ctp2_Static * m_unitListLabel;
 	ctp2_Button * m_unitListNextButton;
+	ctp2_Button * m_unitListSkipButton;
 
 	ctp2_Static * m_singleSelectionDisplay;
 	ctp2_Static * m_singleSelectionIcon;
