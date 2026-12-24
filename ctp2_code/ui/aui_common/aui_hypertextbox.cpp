@@ -9,6 +9,7 @@
 #include "aui_static.h"
 #include "aui_image.h"
 #include "aui_surface.h"
+#include "CivPaths.h"
 
 #include "ldl_data.hpp"
 #include "ldl_file.hpp"
@@ -269,7 +270,16 @@ AUI_ERRCODE aui_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 						0 );
 					if ( hs && AUI_SUCCESS(imgErr) )
 					{
-						aui_Image *im = hs->SetImage( imgName, 0, AUI_IMAGEBASE_SUBSTATE_STATE );
+						MBCHAR fullPath[MAX_PATH + 1];
+						aui_Image *im = NULL;
+						if ( g_civPaths && g_civPaths->FindFile( C3DIR_PICTURES, imgName, fullPath ) )
+						{
+							im = hs->SetImage( fullPath, 0, AUI_IMAGEBASE_SUBSTATE_STATE );
+						}
+						else
+						{
+							im = hs->SetImage( imgName, 0, AUI_IMAGEBASE_SUBSTATE_STATE );
+						}
 						if ( im && im->TheSurface() )
 						{
 							hs->SetBlindness( TRUE );
