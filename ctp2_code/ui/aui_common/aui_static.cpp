@@ -32,7 +32,7 @@ aui_Static::aui_Static
 	uint32          maxLength
 )
 :
-	aui_ImageBase( (sint32)0 ),
+	aui_ImageBase( (sint32)1 ),
 	aui_TextBase( text, maxLength ),
 	aui_Control( retval, id, x, y, width, height )
 {

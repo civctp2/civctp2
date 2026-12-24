@@ -7,6 +7,8 @@
 #include "aui_ranger.h"
 #include "aui_ldl.h"
 #include "aui_static.h"
+#include "aui_image.h"
+#include "aui_surface.h"
 
 #include "ldl_data.hpp"
 #include "ldl_file.hpp"
@@ -233,6 +235,45 @@ AUI_ERRCODE aui_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 				uint32 r, g, b;
 				sscanf( ++ptr, ":%u,%u,%u>", &r, &g, &b );
 				m_hyperShadowColor = RGB(r,g,b);
+			}
+			break;
+
+			case 'g':
+			{
+				MBCHAR imgName[MAX_PATH + 1];
+				imgName[0] = '\0';
+				sscanf( ++ptr, ":%260[^>]", imgName );
+				if ( imgName[0] )
+				{
+					AUI_ERRCODE imgErr = AUI_ERRCODE_OK;
+					aui_Static *hs = new aui_Static(
+						&imgErr,
+						0,
+						0, 0, 0, 0,
+						NULL,
+						0 );
+					if ( hs && AUI_SUCCESS(imgErr) )
+					{
+						aui_Image *im = hs->SetImage( imgName, 0, AUI_IMAGEBASE_SUBSTATE_STATE );
+						if ( im && im->TheSurface() )
+						{
+							hs->SetBlindness( TRUE );
+							hs->Resize( im->TheSurface()->Width(), im->TheSurface()->Height() );
+							if ( m_curStaticPos.x > 0 )
+							{
+								m_virtualHeight += 4;
+							}
+							hs->Move( m_curStaticPos.x = 0, m_curStaticPos.y = m_virtualHeight );
+							m_virtualHeight += hs->Height() + 4;
+							m_curStaticPos.y = m_virtualHeight;
+							m_hyperStaticList->AddTail( hs );
+						}
+						else
+						{
+							delete hs;
+						}
+					}
+				}
 			}
 			break;
 
