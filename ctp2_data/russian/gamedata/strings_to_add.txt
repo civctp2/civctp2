@@ -1,0 +1,114 @@
+#### Please add to info_str.txt ####
+
+
+
+### New Strings ###
+ECOPACT_BROKEN_BY_3RD 			"{player[0].sir_cap}! {player[0].civ_name_plural} нарушили экологический пакт. Их партнёры по пакту — {player[1].civ_name_plural}."
+ALLIANCE_BROKEN_BY_3RD 			"{player[0].sir_cap}, только что пришло донесение. {player[1].civ_name_plural} разорвали союз. Их бывшие союзники — {player[2].civ_name_plural}."
+MILITARY_PACT_BROKEN_BY_AI 		"{player[0].sir_cap}! {player[1].civ_name_plural} обещали оказать нам военную помощь, но в трудную минуту не пришли на выручку."
+MILITARY_PACT_BROKEN_BY_3RD 		"{player[0}.sir_cap}, держава {player[1].country_name} отказалась выполнять условия военного пакта. Её партнёры по пакту — {player[2].civ_name_plural}."
+ALL_AGREEMENTS_BROKEN_BY_AI 		"{player[1].leader_name} передаёт вам послание, {player[0].sir}. «Под давлением внешних обстоятельств держава {player[2].country_name} вынуждена отказаться от своих обязательств перед вами. Считайте все наши пакты, договоры и соглашения расторгнутыми»."
+IA_CITY_WILL_STARVE_INITIAL_WARNING 	"{player[0].sir_cap}, город {city[0].name} производит меньше продовольствия, чем нужно жителям. Придётся пустить в ход запасы."
+IA_CITY_WILL_STARVE_FOOD_STORES_LOW 	"{player[0].sir_cap}, город {city[0].name} уже израсходовал часть запасов продовольствия. Если не увеличить его производство, вскоре начнётся голод."
+CRISIS_CITY_IS_NANO_INFECTED 		"{player[0].sir_cap}, город {city[0].name} подвергся наноатаке. Нужно перекрыть торговые пути, чтобы нановирус не распространился на другие города."
+NANITE_CLEANSE_COMPLETE_VICTIM 		"Страшные вести, {player[0].sir}. Иностранный экорейнджер провёл зачистку нанитами. Город {city[0].name} уничтожен."
+NANITE_CLEANSE_FAILED_VICTIM 		"{player[0].sir_cap}, мы предотвратили катастрофу! Защитники города {city[0].name} помешали иностранному экорейнджеру провести зачистку нанитами."
+NANITE_CLEANSE_COMPLETE_ATTACK 		"Славная победа! Наш экорейнджер провёл зачистку нанитами и стёр город {city[0].name} с лица земли. Теперь в этих краях вновь царит природа."
+NANITE_CLEANSE_FAILED_ATTACK 		"Нашему экорейнджеру не удалось провести зачистку нанитами в городе {city[0].name}."
+CITY_NEW_OWNER 				"{player[0].civ_name_plural} захватили {player[1].civ_name_singular} город {city[0].name}."
+FAITH_HEAL_VICTIM 			"На сеансе исцеления верой жители города {city[0].name} отдали иностранным телепроповедникам всё до последней монеты."
+FAITH_HEAL_ATTACKER 			"Наш телепроповедник прибыл в {player[0].civ_name_singular} город {city[0].name} и провёл сеанс исцеления верой. Доход оказался весьма солидным."
+INJUNCTION_COMPLETE_ATTACK 		"Наши юристы добились судебного решения об остановке производства в городе {city[0].name}."
+NUKE_COMPLETE_AGRESSOR 			"Отряд «{unitrecord[0].name}» заложил ядерную бомбу во вражеском городе {city[0].name}. Взрыв причинил огромный ущерб."
+FORBIDDEN_CITY_PEACE                    "Вы построили Запретный город."
+CIV_STATUS_DISABLED  			"Чтобы открыть этот экран, сначала основайте город."
+SCIENCE_STATUS_DISABLED  		"Чтобы открыть этот экран, сначала основайте город."
+CITY_STATUS_DISABLED   			"Чтобы открыть этот экран, сначала основайте город."
+DIPLOMACY_STATUS_DISABLED  		"Чтобы открыть этот экран, сначала установите контакт с другой империей."
+UNIT_STATUS_DISABLED  			"Этот экран доступен, пока у вас есть хотя бы один отряд."
+TRADE_STATUS_DISABLED  			"Чтобы открыть этот экран, сначала основайте город."
+DIP_OFFER_ADVANCE_NONE 			"У нас нет технологий, которые можно предложить."
+
+ADVERTISE_COMPLETE_ATTACKER		"Наша рекламная кампания удалась. Теперь мы получаем прибыль и за рубежом, в городе {city[0].name}."
+
+CONDUCTHIT_COMPLETE_VICTIM 		"В городе {city[0].name} убит видный общественный деятель. Убийца — иностранный экотеррорист. Видимо, его возмутила наша экологическая политика. Жители напуганы и разгневаны. Недовольство растёт."
+CONDUCTHIT_FAILED_VICTIM		"Мы предотвратили покушение иностранного экотеррориста на общественного деятеля в городе {city[0].name}."
+CONDUCTHIT_COMPLETE_ATTACKER		"Наш экотеррорист убил общественного деятеля в городе {city[0].name}. К счастью для нас, жители винят во всём своих правителей, которые не сумели предотвратить покушение."
+CONDUCTHIT_FAILED_ATTACK		"Дурные вести, {player[0].sir}. Нашего экотеррориста задержали прежде, чем он успел совершить покушение в городе {city[0].name}."
+
+INDULGENCE_COMPLETE_VICTIM 		"Чужеземный священник сыграл на чувстве вины жителей города {city[0].name} и выманил у них деньги, продавая индульгенции."
+INDULGENCE_FAILED_VICTIM 		"Жители города {city[0].name} не поддались на уговоры чужеземного священника и отказались покупать индульгенции."
+INDULGENCE_COMPLETE_ATTACKER 		"Наша священная война уже приносит доход. Священник продал индульгенции грешникам города {city[0].name} и выручил немного золота."
+INDULGENCE_FAILED_ATTACKER 		"Нашему священнику не удалось продать индульгенции в чужом городе {city[0].name}."
+
+SOOTHSAY_COMPLETE_VICTIM 		"Чужеземный отряд «{unitrecord[0].name}» напророчил жителям города {city[0].name} страшное будущее. Горожане поверили пророчеству и впали в уныние."
+SOOTHSAY_FAILED_VICTIM 			"Мы задержали чужеземный отряд «{unitrecord[0].name}» за попытку огласить пророчество в городе {city[0].name}. С нарушителями уже разобрались."
+SOOTHSAY_COMPLETE_ATTACKER 		"Мрачные пророчества нашего отряда «{unitrecord[0].name}» снизили уровень счастья в чужом городе {city[0].name}."
+SOOTHSAY_FAILED_ATTACKER 		"Наш отряд «{unitrecord[0].name}» схватили при попытке огласить пророчество в городе {city[0].name}."
+
+SUE_FAILED_VICTIM 			"Иностранный юрист подал в суд на наш отряд «{unitrecord[0].name}», но проиграл дело. Справедливость восторжествовала!"
+SUE_COMPLETE_ATTACKER 			"Наши юристы добились через суд роспуска иностранного отряда «{unitrecord[0].name}»."
+SUE_FAILED_ATTACKER 			"Наш юрист подал в суд на иностранный отряд «{unitrecord[0].name}», но проиграл дело."
+
+SUE_FRANCHISE_COMPLETE_VICTIM 		"По решению суда наш филиал в городе {city[0].name} пришлось закрыть."
+SUE_FRANCHISE_FAILED_VICTIM 		"Несмотря на все усилия иностранного юриста, наш филиал в городе {city[0].name} продолжает работу."
+SUE_FRANCHISE_COMPLETE_ATTACKER 	"Наш юрист добился через суд закрытия иностранного филиала в городе {city[0].name}."
+SUE_FRANCHISE_FAILED_ATTACKER 		"Наш юрист сделал всё, что мог, но иностранный филиал в городе {city[0].name} продолжает наживаться на наших гражданах."
+
+PARTY_COMPLETE_VICTIM 			"С официальным визитом прибыл {player[0].civ_name_singular} отряд «{unitrecord[0].name}». В городе {city[0].name} гости устроили великолепный приём. Развлечения и угощение пришлись всем по душе. {player[0].civ_name_plural} так очаровали наших чиновников, что те призывают забыть о разногласиях и наладить сотрудничество."
+PARTY_COMPLETE_ATTACKER 		"Наш отряд «{unitrecord[0].name}» устроил в городе {city[0].name} приём. На него собрался весь {player[0].civ_name_singular} высший свет, в том числе члены правительства. Вечер удался. Похоже, теперь {player[0].civ_name_plural} охотнее пойдут нам навстречу."
+
+## Gaia Controller Endgame ##
+GC_DISCOVERED_SOLARIS_PROJECT_US 	"Отличные новости, {player[0].sir}! Мы завершили проект «Солярис». Теперь можно приступить к созданию регулятора Геи."
+GC_DISCOVERED_SOLARIS_PROJECT_THEM 	"По нашим сведениям, держава {player[0].country_name} завершила проект «Солярис» и наверняка готовится строить регулятор Геи. Пора бросить все силы на создание собственного регулятора. Нельзя позволить им опередить нас!"
+GC_MUST_DISCOVER_GAIA_CONTROLLER 	"Тревожные вести, {player[0].sir}! {player[1].civ_name_plural} завершили проект «Солярис». Нам срочно нужно изучить технологию «Регулятор Геи» и приступить к строительству. Нельзя отдавать такую власть в чужие руки!"
+GC_MIN_CORES_REACHED_US 		"Мы построили достаточно ядер для запуска регулятора Геи. Первый шаг сделан!"
+GC_MIN_CORES_REACHED_THEM 		"{player[0].civ_name_plural} уже построили столько ядер, сколько нужно для запуска регулятора Геи."
+GC_MIN_SATS_REACHED_US 			"Мы близки к цели, {player[0].sir}. Для запуска регулятора Геи уже хватает энергоспутников. Можно построить ещё несколько, чтобы расширить зону действия регулятора и повысить наши шансы на успех."
+GC_MAX_SATS_REACHED 			"{player[0].sir_cap}, мы построили предельное число энергоспутников Геи. Новые спутники уже не повлияют на работу регулятора."
+GC_MIN_SATS_REACHED_THEM 		"Сведения подтвердились. {player[0].civ_name_plural} построили достаточно спутников для запуска регулятора Геи. Соперники всё ближе к цели."
+GC_MIN_OBELISKS_REACHED_US 		"Мы построили достаточно обелисков для запуска регулятора Геи. Ещё на шаг ближе к цели!"
+GC_MIN_OBELISKS_REACHED_THEM 		"{player[0].sir_cap}! {player[1].civ_name_plural} уже построили достаточно обелисков для запуска регулятора Геи. Пока неясно, опережают ли они нас, но терять время нельзя."
+GC_READY_TO_ACTIVATE_US 		"{player[0].sir_cap}, мы вот-вот войдём в историю! Все части регулятора Геи на месте. Системы исправны. Можно начинать запуск!"
+GC_READY_TO_ACTIVATE_THEM 		"{player[0].sir_cap}! {player[1].civ_name_plural} построили регулятор Геи и могут запустить его в любую минуту. Возможно, чтобы помешать им, придётся пойти на крайние меры."
+GC_HALFWAY_TO_WIN_US 			"{player[0].sir_cap}, запуск нашего регулятора Геи уже наполовину завершён! Скоро мы будем править миром!"
+GC_HALFWAY_TO_WIN_THEM 			"{player[0].sir_cap}, скоро {player[1].civ_name_singular} регулятор Геи заработает в полную силу. Ещё немного, и весь мир окажется во власти державы {player[1].country_name}. Нельзя этого допустить!"
+GC_OBELISKS_DESTROYED 			"Дурные вести, {player[0].sir}. Чужеземные диверсанты уничтожили один из обелисков регулятора Геи. Запуск пришлось прервать. Немедленно восстановите обелиск!"
+GC_CORES_DESTROYED 			"Во время нападения на город {city[0].name} уничтожено одно из ядер регулятора Геи. Нужно восстановить ядро и защитить регулятор от новых нападений."
+GC_COMPLETED_FIRST_CORE_THEM 		"{player[0].civ_name_plural} построили первое ядро регулятора Геи."
+GC_COMPLETED_FIRST_SAT_THEM 		"{player[0].civ_name_plural} построили свой первый энергоспутник Геи."
+GC_COMPLETED_FIRST_OBELISK_THEM 	"Держава {player[0].country_name} построила первый обелиск."
+GC_ENEMY_ACTIVATION_STOPPED_BY_US 	"{player[0].sir_cap}, нам удалось вывести из строя {player[1].civ_name_singular} регулятор Геи! Врагу пришлось прервать запуск. Воспользуемся этим!"
+GC_ENEMY_ACTIVATION_STOPPED_BY_THEM 	"Только что пришло донесение. {player[0].civ_name_plural} внезапно прервали запуск регулятора Геи. Виновники пока неизвестны. Похоже, кому-то из соперников удалось уничтожить один или несколько ключевых узлов."
+
+58UnitObsoleteCivwide                   UNIT_OBSOLETE_CIVWIDE                   "С открытием технологии «{advance[0].name}» устарели следующие отряды."
+362IAOneOrMoreUnitsWillCrash            ONE_OR_MORE_UNITS_WILL_CRASH            "Если отряд «{unit[0].name}» не завершит ход в городе или на авиабазе, у него закончится топливо."
+18IASellImprovement                     IA_SELL_IMPROVEMENT                     "За постройку «{building[0].name}» мы получим {gold[0].value} ед. золота. Продать её?"
+029NoMaint                              NO_MAINT                                "Постройку «{building[0].name}» в городе {city[0].name} пришлось продать. У нас не хватило денег на её содержание."
+10IABreakTreaty                         IA_BREAK_TREATY                         "{player[1].civ_name_plural} придут в ярость, если мы нарушим договор. К тому же мы рискуем потерять уважение других правителей. Вы готовы пойти на это, {player[0].sir}?"
+11IABreakCeaseFire                      IA_BREAK_CEASE_FIRE                     "{player[0].sir_cap}! {player[1].civ_name_plural} заключили с нами мирный договор. Вы действительно хотите его разорвать?"
+25IABreakEcopact                        IA_BREAK_ECOPACT                        "{player[0].sir_cap}, наши города слишком сильно загрязняют окружающую среду. Мы вот-вот нарушим условия экологического пакта. Наши партнёры по пакту — {player[1].civ_name_plural}."
+31CrisisCitiesInRevolt                  CRISIS_CITIES_IN_REVOLT                 "{player[0].sir_cap}, дурные вести из города {city[0].name}. Жители больше не желают мириться с вашей властью и подняли восстание."
+045TradePirated                         TRADE_PIRATED                           "{player[0].sir_cap}, на пути из города {city[0].name} в город {city[1].name} ограбили наших торговцев. Нападение совершили {player[1].civ_name_plural]."
+002BrokeTreaty                          BROKE_TREATY                            "{player[0].civ_name_plural} нарушили договор. Пострадавшая сторона — {player[1].civ_name_plural}."
+005EcopactBroken                        ECOPACT_BROKEN                          "{player[0].civ_name_plural} нарушили условия нашего экологического пакта. Выбросы их городов губят планету!"
+007AllianceBroken                       ALLIANCE_BROKEN                         "{player[1].civ_name_plural} вероломно напали на нас, нарушив условия союза!"
+39CitiesInefficient                     CITY_INEFFICIENCY                       "Город {city[0].name} не может выполнить прежние заказы. Нужно обновить очередь строительства."
+033BarbarianWarning                     BARBARIAN_WARNING                       "У города {city[0].name} замечены варвары."
+266CityDestroyedByWar                   CITY_DESTROYED_BY_WAR                   "Вражеские войска уничтожили город {city[0].name}. Никто из жителей не пережил осаду."
+209UprisingFailedAttacker               UPRISING_FAILED_ATTACKER                "Нашему аболиционисту не удалось помочь восставшим рабам в городе {city[0].name}."
+210UprisingFailedVictim                 UPRISING_FAILED_VICTIM                  "Наши бойцы вовремя заметили чужеземного аболициониста и помешали ему поддержать восстание рабов в городе {city[0].name}."
+19IACertainRevolution                   IA_CERTAIN_REVOLUTION                   "{player[0].sir_cap}, народ на пороге революции. Если мы не примем мер, к следующему ходу положение только ухудшится. Всё же завершить ход?" 
+37IACannotCaptureCity                   IA_CANNOT_CAPTURE_CITY                  "Захватить вражеский город могут только сухопутные военные отряды с атакой выше нуля."
+45IATerraformDeadTile                   IA_TERRAFORM_DEAD_TILE                  "Для терраформирования мёртвых земель сначала нужно изучить технологию «Охрана природы»."
+74EndOfGameOutOfTime                    END_OF_GAME_OUT_OF_TIME                 "Наступил 2300 год н. э. Время истекло. Вы можете продолжить игру, но подсчёт очков закончен."
+48WorldPollutionSpaceLaunch             WORLD_POLLUTION_SPACE_LAUNCH            "По данным наших спутников, из-за космических запусков растёт загрязнение атмосферы."
+149PartyCompleteVictim                  PARTY_COMPLETE_VICTIM                   "К нам прибыл [player.1.civ_name_singular] дипломатический корпус и устроил пышный приём для наших чиновников. Если мы начнём войну с этими хитрецами, народ будет протестовать ещё решительнее."
+
+
+### Changed Strings
+## add {city[0].name}
+IA_SETTLING_TOO_CLOSE   		"Эти земли уже занимает город {city[0].name}. Поищем другое место для нового города."
+
+## others ##
+UNIT_DISBANDED_ON_GOV_CHANGE can we have the unitname in there?

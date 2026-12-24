@@ -33,6 +33,7 @@
 
 #include "aui_bitmapfont.h"
 #include "aui_win.h"
+#include <string>
 
 
 enum AUI_TEXTFIELD_ACTION
@@ -65,7 +66,8 @@ public:
 		uint32 id,
 		const MBCHAR *ldlBlock,
 		ControlActionCallback *ActionFunc = NULL,
-		Cookie cookie = nullptr );
+		Cookie cookie = nullptr,
+		const TextEncoding &encoding = TextEncoding::Language() );
 	aui_TextField(
 		AUI_ERRCODE *retval,
 		uint32 id,
@@ -119,13 +121,8 @@ public:
 		sint32 x,
 		sint32 y );
 
-	static WNDPROC	m_windowProc;
-#ifdef __AUI_USE_DIRECTX__
-	static void HitEnter( HWND hwnd );
-	static BOOL IsFileName(HWND hwnd);
-	static sint32 GetMaxFieldLen(HWND hwnd);
-#else
 	void HitEnter();
+#ifndef __AUI_USE_DIRECTX__
 	virtual bool HandleKey(uint32 wParam);
 #endif
 
@@ -134,6 +131,20 @@ public:
 	void SelectAll(void);
 
 protected:
+	TextEncoding m_fieldEncoding = TextEncoding::Language();
+	bool AllowsCharacter(uint32 codePoint) const;
+	bool AllowsInsertion(const wchar_t *text, size_t count);
+#ifdef __AUI_USE_DIRECTX__
+	static LRESULT CALLBACK TextFieldWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+	bool AcceptsPaste();
+	WNDPROC m_windowProc = NULL;
+#else
+	bool InsertText(const wchar_t *text, size_t count);
+	enum class TextStep { Left, Right, WordLeft, WordRight };
+	size_t FindBoundary(size_t offset, TextStep step) const;
+	bool ReplaceRange(size_t start, size_t end, const std::string &bytes);
+#endif
+
 	BOOL	m_blink;
 	BOOL	m_blinkThisFrame;
 
@@ -168,9 +179,6 @@ public:
 	virtual void	PostChildrenCallback(aui_MouseEvent * mouseData);
 
 #if defined(__AUI_USE_SDL__)
-	void SelectWordStart();
-	void SelectWordEnd();
-
 	virtual void	MouseLDragInside(aui_MouseEvent * mouseData);
 	virtual void	MouseLDragOutside(aui_MouseEvent * mouseData);
 	virtual void	MouseLGrabInside(aui_MouseEvent * mouseData);
@@ -180,7 +188,6 @@ public:
 
 
 #if defined(__AUI_USE_DIRECTX__)
-LRESULT CALLBACK TextFieldWindowProc( HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam );
 int CALLBACK EnumTextFontsProc( LOGFONT *lplf, TEXTMETRIC *lptm, DWORD dwType, LPARAM lParam );
 #elif defined(__AUI_USE_SDL__)
 // void TextFieldWindowProc(SDL_Event &event); //this does not exist and should process key-press events, using HandleKey instead similar to SDLMessageHandler (civ3_main.cpp) and aui_ListBox::HandleKey

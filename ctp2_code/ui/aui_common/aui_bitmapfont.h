@@ -76,6 +76,7 @@ class aui_BitmapFont;
 #include "ctp2_inttypes.h"  // uint8, uint16, sint32
 #include "freetype.h"       // TT_...
 #include "tech_wllist.h"
+#include "TextEncoding.h"
 // AUI_ERRCODE, COLORREF, MBCHAR, POINT, RECT
 
 //----------------------------------------------------------------------------
@@ -105,7 +106,6 @@ public:
 		sint32 *bold,
 		sint32 *italic,
 		uint32 *codePage = NULL );
-	static uint32 GetSingleByteAnsiCodePage();
 
 protected:
 	aui_BitmapFont() : aui_Base() {}
@@ -250,13 +250,16 @@ protected:
 #endif
 
 
+	// Cache slots belong to input bytes, not to Unicode code points.
+	GlyphInfo *GetGlyphInfo(MBCHAR slot, uint32 codePoint);
+
 	MBCHAR m_descriptor[ k_AUI_BITMAPFONT_MAXDESCLEN + 1 ];
 
 	MBCHAR		m_ttffile[ MAX_PATH + 1 ];
 	sint32		m_pointSize;
 	sint32		m_bold;
 	sint32		m_italic;
-	uint16		m_charCodes[256];
+	TextEncoding m_encoding;
 
 	tech_WLList<aui_Surface *> *m_surfaceList;
 

@@ -1,6 +1,7 @@
 #include "c3.h"
 
 #include "aui_font.h"
+#include "textutils.h"
 
 
 aui_Font::aui_Font(
@@ -98,7 +99,7 @@ AUI_ERRCODE aui_Font::Load( void )
 		m_italic,
 		m_underline,
 		m_strikeout,
-		m_charset,
+		textutils_GetFontCharset(static_cast<uint8>(m_charset)),
 		m_outputPrecision,
 		m_clipPrecision,
 		m_quality,

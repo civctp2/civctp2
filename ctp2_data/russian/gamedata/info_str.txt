@@ -1,0 +1,650 @@
+#----------------------------------------------------------------------------
+#
+# Project      : Call To Power 2
+# File type    : String text file
+# Description  : Contains main info meassage strings in Russian
+# Id           : $Id:$
+#
+#----------------------------------------------------------------------------
+#
+# Disclaimer
+#
+# THIS FILE IS NOT GENERATED OR SUPPORTED BY ACTIVISION.
+#
+# This material has been developed at apolyton.net by the Apolyton CtP2 
+# Source Code Project. Contact the authors at ctp2source@apolyton.net.
+#
+#----------------------------------------------------------------------------
+#
+# Remarks
+#
+# - This file contains all the localized strings for the messages including buttons.
+#   It contains nothing else.
+# - The order of the strings has been synchronized in the English, French, 
+#   German, Italian and Spanish version. This has not been done for the 
+#   Japanese version, since that file is missing from the CTP2 source 
+#   code project.
+# - If you add new strings make sure that you add them at the same location
+#   in every language version you have.
+# - For easy comparison between the languages make sure that the number
+#   of lines in each language file version is the same and that also the
+#   comments are at the same place.
+# - Keep also the indentation the same.
+# - You may add comments after the last line of strings that are specific to 
+#   one language only.
+#
+#----------------------------------------------------------------------------
+#
+# Modifications from the original Activision code:
+#
+# - Moved TREATY_TO_EXPIRE message string from dip2_str.txt, was moved from
+#   cut_str.txt and updated by PFT before. - Mar. 25th 2005 Martin Guehmann
+# - Moved and updated the rest of the diplomacy messages from cut_str.txt 
+#   for later reimplementation. - Mar. 25th 2005 Martin Guehmann
+# - Merged in trust loss strings from add_str.txt. (Aug 31rd 2005 Martin Guehmann)
+#
+#----------------------------------------------------------------------------
+
+#### General Message Strings ####
+
+## Instant Action Messages ##
+IA_BREAK_TREATY				"{player[1].civ_name_plural} придут в ярость, если мы нарушим договор. К тому же мы рискуем потерять уважение других правителей. Вы готовы пойти на это, {player[0].sir}?"
+IA_BREAK_CEASE_FIRE			"{player[0].sir_cap}! {player[1].civ_name_plural} заключили с нами мирный договор. Вы действительно хотите его разорвать?"
+IA_BREAK_NO_PIRACY			"{player[0].sir_cap}, мы обещали не трогать торговцев этой державы. Всё же прикажете грабить их на этом пути?"
+IA_AUTO_UNLOAD				"Прикажете высадить войска здесь, {player[0].sir}?"
+IA_ENTERING_LANDS			"{player[0].sir_cap}! {player[1].civ_name_plural} владеют этими землями. Прикажете ввести туда наши войска?"
+IA_OUT_OF_FUEL				"Если самолёты выполнят ваш приказ, у них кончится топливо и они разобьются. Подтверждаете приказ, {player[0].sir}?"
+IA_BREAK_ECOPACT			"{player[0].sir_cap}, наши города слишком сильно загрязняют окружающую среду. Мы вот-вот нарушим условия экологического пакта. Наши партнёры по пакту — {player[1].civ_name_plural}."
+IA_BREAK_LEAVE_OUR_LANDS		"{player[0].sir_cap}, мы обещали уважать чужие границы. Если мы их нарушим, то рискуем разгневать {player[1].civ_name_singular} народ. Всё же ввести войска?"
+IA_PILLAGE_OWN_LAND			"Наши люди столько трудились, обустраивая эту клетку. Вы действительно хотите уничтожить плоды их труда?"
+IA_SELL_IMPROVEMENT			"За постройку «{building[0].name}» мы получим {gold[0].value} ед. золота. Продать её?"
+IA_FREE_SLAVES				"Город {city[0].name} в наших руках. Освободить рабов? "
+IA_POLLUTION_ENDS_GOVERNMENT		"Народ больше не желает мириться с тем, что вы защищаете природу лишь на словах. Повстанцы свергли правительство. В империи царит анархия."
+IA_MAX_CITIES_REACHED			"При нынешней форме правления мы уже достигли предела по числу городов. Если основать или захватить ещё один, народ будет недоволен. Может, пора сменить форму правления?"
+IA_SETTLING_TOO_CLOSE			"Эти земли уже занимает город {city[0].name}. Поищем другое место для нового города."
+IA_CITY_WILL_STARVE_INITIAL_WARNING	"{player[0].sir_cap}, город {city[0].name} производит меньше продовольствия, чем нужно жителям. Придётся пустить в ход запасы."
+IA_CITY_WILL_STARVE_FOOD_STORES_LOW	"{player[0].sir_cap}, город {city[0].name} уже израсходовал часть запасов продовольствия. Если не увеличить его производство, вскоре начнётся голод."
+IA_CITY_WILL_STARVE			"Город {city[0].name} остался без запасов продовольствия. Если сейчас завершить ход, начнётся голод. Всё же завершить ход?"
+IA_CANNOT_CAPTURE_CITY			"Захватить вражеский город могут только сухопутные отряды, способные атаковать."
+IA_CAPITOL_WARNING			"В империи может быть только один Капитолий. Когда мы достроим новый, старый Капитолий в городе {city[0].name} продадут, а правительство переедет в город {city[1].name}."
+IA_PILLAGE_SUICIDE			"Дорога через непроходимую местность разрушена. Находившиеся на ней отряды погибли."
+IA_TERRAFORM_DEAD_TILE			"Для терраформирования мёртвых земель сначала нужно изучить технологию «Охрана природы»."
+IA_CERTAIN_REVOLUTION			"{player[0].sir_cap}, народ на пороге революции. Если мы не примем мер, к следующему ходу положение только ухудшится. Всё же завершить ход?" 
+IA_CANNOT_AFFORD_MAINTENANCE		"Казна пустеет, {player[0].sir}. Нам нечем платить за содержание городских построек. Если сейчас завершить ход, часть зданий придётся продать. Всё же завершить ход?" 
+IA_CANNOT_AFFORD_SUPPORT		"Мы не в силах содержать такую армию, {player[0].sir}. Если сейчас завершить ход, командованию придётся распустить часть отрядов. Всё же завершить ход?"
+IA_WAR_DISCONTENT_RISING		"{player[0].sir_cap}, горожане недовольны тем, что столько наших войск находится вдали от дома. Может, стоит распустить часть отрядов?"
+
+
+## Diplomacy Messages ##
+TREATY_TO_EXPIRE			"{player[0].civ_name_plural} заключили с нами договор, срок которого скоро истечёт."
+BROKE_TREATY				"{player[0].civ_name_plural} нарушили договор. Пострадавшая сторона — {player[1].civ_name_plural}."
+NO_PIRACY_BROKEN			"{player[0].civ_name_plural} уличены в нападениях на наших торговцев."
+ECOPACT_BROKEN				"{player[0].civ_name_plural} нарушили условия нашего экологического пакта. Выбросы их городов губят планету!"
+ECOPACT_BROKEN_BY_YOU			"{player[0].sir_cap}, мы нарушили экологический пакт с державой {player[1].country_name}. Наши партнёры возмущены!"
+ECOPACT_BROKEN_BY_3RD			"{player[0].sir_cap}! {player[0].civ_name_plural} нарушили экологический пакт. Их партнёры по пакту — {player[1].civ_name_plural}."
+MILITARY_PACT_BROKEN_BY_YOU		"{player[0].sir_cap}, мы не отправили войска на {player[1].civ_name_singular} фронт и тем самым нарушили военный пакт. Наши партнёры считают это предательством."
+MILITARY_PACT_BROKEN_BY_AI		"{player[0].sir_cap}! {player[1].civ_name_plural} обещали оказать нам военную помощь, но в трудную минуту не пришли на выручку."
+MILITARY_PACT_BROKEN_BY_3RD		"{player[0}.sir_cap}, держава {player[1].country_name} отказалась выполнять условия военного пакта. Её партнёры по пакту — {player[2].civ_name_plural}."
+ALLIANCE_BROKEN				"{player[1].civ_name_plural} вероломно напали на нас, нарушив условия союза!"
+ALLIANCE_BROKEN_BY_YOU			"{player[0].sir_cap}, мы нарушили условия союза! {player[1].civ_name_plural} возмущены до глубины души. Кто теперь поверит нашему слову?"
+ALLIANCE_BROKEN_BY_3RD			"{player[0].sir_cap}, только что пришло донесение. {player[1].civ_name_plural} разорвали союз. Их бывшие союзники — {player[2].civ_name_plural}."
+ALL_AGREEMENTS_BROKEN_BY_AI		"{player[1].leader_name} передаёт вам послание, {player[0].sir}. «Под давлением внешних обстоятельств держава {player[2].country_name} вынуждена отказаться от своих обязательств перед вами. Считайте все наши пакты, договоры и соглашения расторгнутыми»."
+YOU_BROKE_ALLIANCE			"Вы разорвали союз. {player[0].civ_name_plural} больше не ваши союзники."
+YOU_BROKE_CEASE_FIRE			"{player[0].civ_name_plural} заключили с вами мирный договор, но вы его разорвали."
+CANT_ATTACK_ALLIES			"{player[0].civ_name_plural} — ваши союзники. Чтобы напасть на них, сначала придётся разорвать союз. Сделать это сейчас?"
+CANT_ATTACK_ALLIES_CAN_EXPEL		"{player[0].civ_name_plural} заключили с вами договор. Вы можете выслать их отряды, не нарушая его условий. Всё же разорвать договор?"
+CANT_ATTACK_HAVE_TREATY			"{player[0].civ_name_plural} заключили с нами договор. Если мы так поступим, то нарушим его условия. Продолжить?"
+CANT_ATTACK_TEAMMATES			"{player[0].leader_name} в вашей команде. Нападать на своих нельзя."
+
+## Useful diplomacy messages that should be reimplemented ##
+CEASE_FIRE_BROKEN				"{player[0].civ_name_plural} вероломно нарушили мирный договор, напав на нас без всякого повода."
+PEACE_TREATY_BROKEN			"{player[0].civ_name_plural} нарушили условия нашего мирного договора."
+TRADE_PACT_BROKEN			"{player[0].civ_name_plural} нарушили условия нашего торгового пакта. Он больше не действует."
+RESEARCH_PACT_BROKEN			"{player[0].civ_name_plural} нарушили условия нашего научного пакта. Он больше не действует."
+MILITARY_PACT_BROKEN			"{player[0].civ_name_plural} нарушили условия нашего военного пакта. Он больше не действует."
+ALLIANCE_VIOLATED			"{player[0].civ_name_plural} нарушили условия союза. Наш союз распался."
+LEAVE_OUR_LANDS_BROKEN			"{player[0].civ_name_plural} нарушили соглашение о неприкосновенности границ."
+REDUCE_POLLUTION_BROKEN			"{player[0].civ_name_plural} нарушили соглашение о снижении загрязнения."
+REDUCE_POLLUTION_BROKEN_BY_YOU	"{player[0].civ_name_plural} заключили с вами соглашение о снижении загрязнения. Вы нарушили его условия."
+STOP_TRADE_WITH_BROKEN			"{player[0].civ_name_plural} обещали прекратить торговлю, но не сдержали слова. В числе их торговых партнёров по-прежнему {player[1].civ_name_plural}."
+STOP_TRADE_WITH_BROKEN_BY_YOU	"{player[0].civ_name_plural} рассчитывали, что вы прекратите торговлю, как обещали. Но вы не сдержали слова. В числе ваших торговых партнёров по-прежнему {player[1].civ_name_plural}."
+END_POLLUTION_BROKEN			"{player[0].civ_name_plural} нарушили пакт о полном прекращении загрязнения."
+END_POLLUTION_BROKEN_BY_YOU		"{player[0].civ_name_plural} заключили с вами пакт о полном прекращении загрязнения. Вы нарушили его условия."
+ATTACK_ENEMY_BROKEN				"{player[0].civ_name_plural} не нанесли обещанного удара. Целью нападения должны были стать {player[1].civ_name_plural}."
+ATTACK_ENEMY_BROKEN_BY_YOU		"{player[0].civ_name_plural} ждали от вас обещанного удара, но вы не сдержали слова. Целью нападения должны были стать {player[1].civ_name_plural}."
+
+
+## Empire & City Related ##
+UNIT_COMPLETED				"Новый отряд «{unit[0].name}» готов. Место формирования — город {city[0].name}."
+NEW_UNIT_COMPLETED			"Новый отряд «{unit[0].name}» готов. Город {city[0].name} приступает к следующему заказу — «{action[0].name}»."
+CITY_BUILD_QUEUE_IS_EMPTY		"Город {city[0].name} выполнил все заказы. Очередь строительства пуста."
+TITLE_CITY_BUILD_QUEUE_IS_EMPTY		"{city[0].name}"
+UNIT_COMPLETED_QUEUE_EMPTY		"Новый отряд «{unit[0].name}» готов. Город {city[0].name} выполнил последний заказ. Очередь строительства города {city[0].name} пуста."
+BUILDING_BUILT				"{city[0].name}. Постройка «{building[0].name}» готова. Следующий заказ — «{action[0].name}»."
+BUILDING_BUILT_QUEUE_EMPTY		"{city[0].name}. Постройка «{building[0].name}» готова. Город {city[0].name} ждёт новых заказов."
+WONDER_BUILT				"Город {city[0].name} возвёл чудо света «{wonder[0].name#ARTICLE}{wonder[0].name}». Следующий заказ — «{action[0].name}»."
+WONDER_BUILT_QUEUE_EMPTY		"{city[0].name}. Возведено чудо света «{wonder[0].name#ARTICLE}{wonder[0].name}». Город {city[0].name} ждёт новых заказов."
+ENDGAME_BUILT				"Город {city[0].name} завершил проект «{action[0].name}». Следующий заказ — «{action[1].name}»."
+ENDGAME_BUILT_QUEUE_EMPTY		"{city[0].name}. Завершён проект «{action[0].name}». Город {city[0].name} ждёт новых заказов."
+CITY_INEFFICIENCY			"Город {city[0].name} по-прежнему занят устаревшими заказами. Пора обновить очередь строительства."
+CITY_IS_CELEBRATING_HAPPINESS		"{player[0].sir_cap}, город {city[0].name} ликует! Жители устроили праздник в вашу честь. Они в восторге от вашего правления и с гордостью говорят о себе «Мы — {player[0].civ_name_plural}!»"
+CRISIS_CITY_IS_INFECTED			"Город {city[0].name} охвачен эпидемией. Нужно прервать торговлю с ним, иначе зараза распространится по торговым путям."
+CITY_RIOTING				"В городе {city[0].name} бунт! Толпы разгневанных горожан грабят и громят всё вокруг. Полиция бессильна, положение ухудшается."
+NEW_CIV					"Восстал {player[0].civ_name_singular} город {city[0].name}. Его жители основали собственную империю и взяли себе имя «{player[1].civ_name_plural}». "
+CITY_NEW_OWNER				"{player[1].civ_name_plural} захватили {player[0].civ_name_singular} город {city[0].name}."
+CIV_NEW_GOV				"{player[0].civ_name_plural} сменили форму правления. Их новый строй — {gov[0].name}."
+NEW_GOV_ENACTED				"Анархии пришёл конец. В стране установилась новая форма правления."
+SEA_CITY_BUILDER			"Благодаря новым технологиям мы можем исследовать и покорять морские глубины. Город {city[0].name} положил начало освоению океанского дна."
+NOT_ENOUGH_GOLD				"{player[0].sir_cap}, казна пустеет! Нужно срочно увеличить доходы, иначе нам придётся продавать городские постройки."
+NO_MAINT				"Из-за нехватки денег нам пришлось продать постройку «{building[0].name}» в городе {city[0].name}."
+BARBARIAN_WARNING			"У города {city[0].name} замечены варвары."
+WAGE_LEVEL_RESET			"Нам не хватает денег, чтобы платить людям столько же, сколько прежде. Пришлось снизить зарплату."
+CANT_BUILD_UNIT_CELL_IS_FULL		"Город {city[0].name} приостановил подготовку нового отряда. На одной клетке может находиться не более двенадцати отрядов, а все места уже заняты. Чтобы продолжить подготовку, выведите хотя бы один отряд из города {city[0].name}."
+BUILDING_SETTLER_CITY_OF_ONE		"Отряд «{unitrecord[0].name}» почти готов. Город {city[0].name} рискует лишиться всех жителей. Население города {city[0].name} — всего одна единица. Если завершить подготовку отряда «{unitrecord[0].name}», город исчезнет. Всё же продолжить?"
+CITY_DESTROYED_BY_STARVING		"Город {city[0].name} вымер от голода."
+CITY_DESTROYED_BY_WAR			"Вражеские войска уничтожили город {city[0].name}. Никто из жителей не пережил осаду."
+CRISIS_CITIES_IN_REVOLT			"{player[0].sir_cap}, дурные вести! Город {city[0].name} восстал. Жители больше не желают мириться с вашей властью и основали собственную империю."
+CRISIS_CITY_IS_NANO_INFECTED		"{player[0].sir_cap}, город {city[0].name} подвергся наноатаке. Нужно перекрыть торговые пути, чтобы нановирус не распространился на другие города."
+SEA_CITY_OTHERS				"{player[0].sir_cap}, у нас важная весть! {player[1].civ_name_plural} основали первую подводную колонию."
+UNIT_DISBANDED_ON_GOV_CHANGE		"{player[0].sir_cap}, из-за смены формы правления нам пришлось распустить часть отрядов."
+
+## SLIC stuff
+BUTTON_DONT_SHOW_AGAIN			"Больше не показывать."
+NEW_CITY_BUILT				"Вы основали город {city[0].name}."
+WAR_OVER				"{player[0].civ_name_plural} и {player[1].civ_name_plural} прекратили войну."
+
+
+## Trade Messages ##
+TRADE_PIRATED				"Караван с товаром «{good[0].name}» на пути «{city[0].name} — {city[1].name}» подвергся нападению. Налёт совершили {player[0].civ_name_plural}. Мы потеряли {gold[0].value} ед. золота."
+TRADE_PIRATE_BONUS			"Груз «{good[0].name}» на пути «{city[0].name} — {city[1].name}» перехвачен. Караван ограбили {player[0].civ_name_plural}. Мы недополучили {gold[0].value} ед. продовольствия, {gold[1].value} ед. продукции и {gold[2].value} ед. золота."
+TRADE_PIRATING_OWN_IMPORT		"Наши пираты грабят караваны с товаром «{good[0].name}» на пути «{city[0].name} — {city[1].name}». Мы сами лишаемся выгоды от торговли! Пока набеги продолжаются, наш город {city[1].name} не получает этот товар."
+TRADE_PIRATE_GOLD			"Наши пираты захватили {gold[0].value} ед. золота. Караван вёз товар «{good[0].name}» по пути «{city[0].name} — {city[1].name}». Отправители груза — {player[0].civ_name_plural}."
+TRADE_ROUTES_BROKEN_BY_EMBARGO		"{player[0].sir_cap}! {player[1].civ_name_plural} запретили ввоз наших товаров. Все торговые пути в страну {player[1].country_name} закрыты. Мы потеряли все караваны, которые ходили по этим путям."
+TRADE_ROUTES_BROKEN_BY_WAR		"Тревожные вести, {player[0].sir}. Началась война с державой {player[1].country_name}. Теперь ни один {player[1].civ_name_singular} город не получает наших товаров. Мы потеряли все караваны, которые ходили туда."
+TRADE_PASS				"Через наш город {city[0].name} везут товар «{good[0].name}» по торговому пути «{city[1].name} — {city[2].name}». Владельцы пути — {player[0].civ_name_plural}. За транзит мы получили {gold[0].value} ед. золота."
+TRADE_PASS_PIRATED			"Через наш город {city[0].name} везут товар «{good[0].name}» по торговому пути «{city[1].name} — {city[2].name}». Владельцы пути — {player[0].civ_name_plural}. Караван ограбили {player[1].civ_name_plural}, и мы недополучили {gold[0].value} ед. золота за транзит."
+SENDER_CREATED_TRADE_ROUTE			"{player[0].leader_name} открывает торговый путь для поставок товара «{good[0].name}» по маршруту «{city[0].name} — {city[1].name}». Мы будем получать {gold[0].value} ед. продовольствия, {gold[1].value} ед. продукции и {gold[2].value} ед. золота."
+SENDER_KILLED_TRADE_ROUTE			"{player[0].leader_name} прекращает поставки товара «{good[0].name}» по маршруту «{city[0].name} — {city[1].name}». Этот путь приносил нам {gold[0].value} ед. продовольствия, {gold[1].value} ед. продукции и {gold[2].value} ед. золота."
+
+## Trade Advisor Stuff ##
+SELECTED_TRADE_ADVICE			"Продажа товара «{good[0].name}» в город {city[1].name} принесёт {gold[0].value} ед. золота. Караванов потребуется {value[0].value}."
+NEED_MORE_CARAVANS			"Караванов не хватает. Чтобы открыть этот путь, нужно ещё {value[0].value}."
+CREATE_ROUTE_ADVICE			"Стоит отправить товар «{good[0].name}» из города {city[0].name} в город {city[1].name}."
+BUILD_MORE_CARAVANS			"Нам нужно больше караванов."
+MAXIMUM_TRADE_EFFICIENCY		"Мы уже используем все возможности для торговли. Открыть новые пути пока нельзя."
+ROUTE_TYPE_FOOD				"Продовольствие"
+
+## Victory/End of Game Messages ##
+PLAYER_DEFEATED				"{player[0].civ_name_plural} полностью разгромлены."
+PLAYER_DEFEATED_BY			"{player[1].civ_name_plural} завоевали страну {player[0].country_name}."
+YOU_LOSE				"Вы не откликнулись на зов власти. Ваша империя лежит в руинах, а народ повинуется новому, более могущественному правителю. Остаётся надеяться, что потомки будут к вам благосклонны. Ваше правление окончено, {player[0].leader_name}."
+END_OF_GAME_TIME_IS_RUNNING_OUT		"Время истекает. Скоро человечество выберет того, кто поведёт его за собой."
+END_OF_GAME_OUT_OF_TIME			"Наступил 2300 год н. э. Время истекло. Вы можете продолжить игру, но подсчёт очков закончен."
+
+## Pollution ##
+WORLD_POLLUTION_SPACE_LAUNCH		"По данным наших спутников, из-за космических запусков растёт загрязнение атмосферы."
+WORLD_POLLUTION_WARNING			"Загрязнение планеты достигло опасного для жизни уровня. Мир на пороге невиданной экологической катастрофы."
+WORLD_POLLUTION_NUCLEAR_WAR		"Ядерная война губит природу. В атмосфере обнаружены радиоактивные осадки."
+WORLD_POLLUTION_GLOBAL_WARMING		"Планета больше не выдерживает такого загрязнения. Странам мира так и не удалось сократить выбросы. Глобальное потепление неизбежно."
+WORLD_POLLUTION_FLOODING_IMMINENT	"Из-за глобального потепления поднялся уровень моря. По прогнозам ведущих метеорологов, если мы и дальше будем губить природу, катастрофическое наводнение может начаться в любой момент."
+WORLD_POLLUTION_FLOODING_MINOR		"Глобальное потепление уже меняет климат. Нашим городам угрожают погодные аномалии и наводнения."
+WORLD_POLLUTION_VIRIDIAN		"Глобальное потепление превратило нашу планету в почти безжизненную пустыню. А ведь виридианцы нас предупреждали!"
+GROSS_POLLUTER				"Экологическая катастрофа! Ядовитые выбросы губят земли вокруг города {city[0].name}."
+WORLD_POLLUTION_STABLE			"Прекрасные новости, {player[0].sir}! Нам удалось остановить рост загрязнения, которое так долго отравляло нам жизнь. Природа на всей планете понемногу восстанавливается."
+WORLD_POLLUTION_OZONE_LOSS_IMMINENT	"{player[0].sir_cap}, озоновый слой стремительно разрушается. По мнению климатологов, ультрафиолетовое излучение скоро достигнет опасного уровня."
+WORLD_POLLUTION_FLOODING_MAJOR		"{player[0].sir_cap}, одно наводнение за другим смывает с лица земли целые города. Погибли десятки миллионов людей."
+CITY_POLLUTION_WARNING			"{player[0].sir_cap}, город {city[0].name} сильно загрязняет окружающую среду."
+CITIES_KILLED_BY_CALAMITY		"Наводнение уничтожило город {city[0].name}. Нужно срочно снизить загрязнение в нашей империи, пока не случилась новая беда."
+
+## Wonders ##
+WONDER_STARTED				"У нас появились соперники! {player[0].leader_name} ({player[0].civ_name_plural}) начинает строительство чуда света «{wonder[0].name#ARTICLE}{wonder[0].name}». Кто успеет первым?"
+WONDER_STOPPED				"Соперники вышли из гонки за славой. {player[0].leader_name} прекращает строительство чуда света «{wonder[0].name#ARTICLE}{wonder[0].name}»."
+WONDER_ALMOST_FINISHED			"Времени почти не осталось. {player[0].leader_name} заканчивает строительство чуда света «{wonder[0].name#ARTICLE}{wonder[0].name}»."
+WONDER_COMPLETE_OWNER			"Народ прославил нашу империю! Город {city[0].name} возвёл чудо света «{wonder[0].name#ARTICLE}{wonder[0].name}»!"
+WONDER_COMPLETE_ALL			"Нас опередили! {player[0].leader_name} празднует завершение строительства чуда света «{wonder[0].name#ARTICLE}{wonder[0].name}»."
+WONDER_DESTROYED			"Вместе с городом {city[0].name} погибло чудо света «{wonder[0].name#ARTICLE}{wonder[0].name}». Мир лишился одного из своих чудес."
+NANITE_DEFUSER_ELIMINATES_NUKES		"{player[0].civ_name_plural} возвели чудо света «{wonder[0].name#ARTICLE}{wonder[0].name}». Всё ядерное оружие на планете уничтожено."
+FORBIDDEN_CITY_PEACE			"Нам удалось построить Запретный город."
+CITY_JOINE_YOUR_CIV			"С тех пор как мы приняли Закон о равноправии, угнетённые народы всего мира стремятся под нашу защиту. Жители города {city[0].name} восстали, вышли из состава державы {player[0].country_name} и присоединились к нашей империи."
+NO_EMBASSIES_WONDER			"Из-за Запретного города мы не можем открыть посольство в державе {player[0].country_name}."
+WONDER_OBSOLETE				"С открытием технологии «{advance[0].name}» чудо света «{wonder[0].name#ARTICLE}{wonder[0].name}» устарело."
+
+## Ruins ##
+DISCOVERED_REMNANTS_OF_ANCIENT_CIV	"Мы нашли следы древней культуры. Исследуя руины, наши учёные раскрыли секрет технологии «{advance[0].name}»."
+RUIN_BECOMES_CITY			"Мы встретили затерянное племя. Его люди приняли нас за героев своих преданий и с радостью присоединились к нашей империи."
+NOMADS_HAVE_JOINED_YOU			"Отряд кочевников присягнул на верность нашей империи."
+MERCENARIES_HAVE_JOINED_YOU		"В надежде обрести богатство и славу к нам на службу поступили наёмники."
+DISCOVERED_ANCIENT_TREASURE		"Среди руин давно исчезнувшей цивилизации мы нашли древний клад — {gold[0].value} ед. золота."
+BESET_BY_VANDALS			"Готовьтесь к бою! Наши отряды попали в засаду варваров."
+BESET_BY_NOTHING			"Мы обыскали древние руины, но ничего не нашли."
+
+## Government ##
+CANT_CHANGE_GOV				"Чтобы сменить форму правления, изучите технологию, которая откроет вам новый государственный строй."
+CHANGE_GOV_WARNING			"Смена власти на время ввергнет страну в анархию. Всё же перейти к форме правления «{government[0].name}»?"
+PLAYER_DISCOVERS_NEW_GOVERNMENT		"Теперь вам доступна новая форма правления — {GovernmentDB(government[0].type)}. Перейти к ней сейчас?"
+
+## Advances ##
+PICK_NEW_DISCOVERY			"Наши учёные совершили открытие, которое сулит расцвет науки и культуры! Мы освоили технологию «<l:4,000>{advance[0].name}<e>». Выберите, что исследовать дальше."
+UNIT_OBSOLETE_CIVWIDE			"С открытием технологии «{advance[0].name}» устарели следующие отряды."
+
+## Units ##
+NO_SUPPORT				"Из-за нехватки ресурсов на содержание войск пришлось распустить часть отрядов."
+ONE_OR_MORE_UNITS_WILL_CRASH		"Если отряд «{unit[1].name}» не завершит ход в городе или на авиабазе, у него закончится топливо."
+UNIT_EXPELLED				"{player[0].civ_name_plural} выслали часть наших отрядов со своей территории."
+AT_LEAST_ONE_COULDNT_BE_EXPELLED	"{player[0].civ_name_plural} не смогли сразу вывести все свои войска с нашей территории. Они обещают сделать это при первой возможности."
+
+## Warfare ##
+CITIES_CAPTURED_VICTIM			"Враг захватил город {city[0].name}!"
+CAPITAL_CITY_CAPTURED_VICTIM		"Враг захватил нашу столицу — город {city[0].name}!"
+CAPITAL_CITY_CAPTURED_ATTACKER		"Решительная победа! Теперь {player[0].civ_name_singular} народ лишился столицы — она в наших руках."
+CIV_STARTED_WAR				"{player[0].civ_name_plural} начали войну. {player[1].civ_name_plural} оказались под ударом."
+ADVANCE_FROM_CAPTURING_CITY		"{player[0].sir_cap}, при разграблении захваченного города {city[0].name} наши войска добыли секрет технологии «{advance[0].name}»."
+ADVANCE_FROM_CAPTURING_CITY_VICTIM	"{player[0].sir_cap}, случилась беда! {player[1].civ_name_plural} захватили наш город {city[0].name} и вдобавок похитили секрет технологии «{advance[0].name}»."
+
+## Combat ##
+UNIT_VETERAN				"За доблесть в бою отряд «{unit[0].name}» получил статус ветерана."
+
+## Age Change Messages ##
+AGE_ONE_ENTERED				"Наша молодая империя крепнет. Начинается первая эпоха её истории — Древность."
+AGE_TWO_ENTERED				"На смену устным преданиям приходят первые письменные памятники. Мы вступаем в эпоху Античности."
+AGE_THREE_ENTERED			"На руинах Древнего Рима крепнет наша держава. Наступает Средневековье."
+AGE_FOUR_ENTERED			"В нашей империи расцветают науки и искусства. Начинается эпоха Возрождения."
+AGE_FIVE_ENTERED			"Промышленная революция сулит нашей империи небывалый рост производства. Наступает индустриальная эпоха. " 
+AGE_SIX_ENTERED				"Наша империя утвердила своё господство на планете. Мы вступаем в современную эпоху." 
+AGE_SEVEN_ENTERED			"Компьютеры помогают нам раскрывать тайны природы. Теперь даже огромные расстояния не помеха общению. Начинается информационный век." 
+AGE_EIGHT_ENTERED			"Нам открываются тайны самой жизни. Наука стоит на пороге великих открытий. Наступает век генетики."
+AGE_NINE_ENTERED			"Человечество близится к вершинам своего могущества. Наша империя вступает в алмазный век."
+AGE_TEN_ENTERED				"Мы изучили все технологии. Впереди — неведомое будущее..."
+
+##                 ##
+## Special Actions ##
+##                 ##
+
+## Advertise ##
+## Corporate Branch Attack ##
+ADVERTISE_COMPLETE_VICTIM		"{player[0].civ_name_plural} обрушили на город {city[0].name} шквал навязчивой рекламы."
+ADVERTISE_COMPLETE_ATTACKER		"Наша рекламная кампания удалась. Теперь мы получаем прибыль и за рубежом, в городе {city[0].name}."
+
+## Aid Uprising ##
+## Abolitionist Attack ##
+CRISIS_SLAVE_REVOLT			"Рабы в городе {city[0].name} свергли своих господ."
+UPRISING_COMPLETE_VICTIM		"Чужеземные аболиционисты тайно проникли в наш город {city[0].name} и подняли рабов на восстание."
+UPRISING_FAILED_ATTACKER		"Нашему аболиционисту не удалось помочь восставшим рабам в городе {city[0].name}."
+UPRISING_FAILED_VICTIM			"Наши бойцы вовремя заметили чужеземного аболициониста и помешали ему поддержать восстание рабов в городе {city[0].name}."
+
+## Conduct Hit ##
+## Eco-terrorist Attack ##
+CONDUCTHIT_COMPLETE_VICTIM		"В городе {city[0].name} убит видный общественный деятель. Убийца — иностранный экотеррорист. Видимо, его возмутила наша экологическая политика. Жители напуганы и разгневаны. Недовольство растёт."
+CONDUCTHIT_FAILED_VICTIM		"Мы предотвратили покушение иностранного экотеррориста на общественного деятеля в городе {city[0].name}."
+CONDUCTHIT_COMPLETE_ATTACKER		"Наш экотеррорист убил общественного деятеля в городе {city[0].name}. К счастью для нас, жители винят во всём своих правителей, которые не сумели предотвратить покушение."
+CONDUCTHIT_FAILED_ATTACK		"Дурные вести, {player[0].sir}. Нашего экотеррориста задержали прежде, чем он успел совершить покушение в городе {city[0].name}."
+
+## Convert City ##
+## Cleric Attack ##
+## Televangelist Attack ##
+CONVERT_COMPLETE_VICTIM			"Чужеземный отряд «{unitrecord[0].name}» обратил жителей города {city[0].name} в еретическую веру."
+CONVERT_FAILED_VICTIM			"Мы задержали чужеземный отряд «{unitrecord[0].name}» при попытке обратить жителей города {city[0].name} в свою веру."
+CONVERT_FAILED_ATTACKER			"Нам не удалось обратить в свою веру жителей города {city[0].name}. Они отвергли наше учение."
+PROTECTED_FROM_CONVERSION_BY_WONDER	"Жителей города {city[0].name} защищает от обращения в чужую веру чудо света «{wonder[0].name#ARTICLE}{wonder[0].name}»."
+
+## Enslave ##
+## Slaver Attack ##
+SLAVERY_COMPLETE_ATTACKER		"{player[0].sir_cap}, наш набег за рабами удался! Пленных отправили на работы в город {city[0].name}."
+SLAVE_COMPLETE_VICTIM			"Чужеземные работорговцы напали на наш город {city[0].name} и угнали в рабство десятки жителей."
+SLAVE_FAILED_VICTIM			"Защитники города {city[0].name} поймали чужеземных работорговцев с поличным."
+SLAVE_FAILED_ATTACKER			"{player[0].sir_cap}, нам не удалось захватить рабов в городе {city[0].name}. К счастью, наши работорговцы успели скрыться."
+SLAVE_KILLED_ATTACKER			"{player[0].sir_cap}, нам не удалось захватить рабов в городе {city[0].name}. Наших работорговцев схватили и убили."
+PROTECTED_FROM_SLAVERY_VICTIM		"Добрые вести из города {city[0].name}! Городские стены спасли жителей от рабства."
+PROTECTED_FROM_SLAVERY_ATTACKER		"Нашим работорговцам не удалось преодолеть стены города {city[0].name}."
+SETTLER_SLAVED_VICTIM			"Какой ужас! Наш отряд «{unitrecord[0].name}» бесследно исчез. Скорее всего, это дело рук чужеземных работорговцев."
+VICTORY_ENSLAVEMENT_CITY		"Ваш отряд «{unit[0].name}» захватил ещё одного раба и отправил его в город {city[0].name}."
+
+## Establish Embassy ##
+## Diplomat Action ##
+## Empathic Diplomat Action ##
+EMBASSY_VICTIM				"К нам прибыл {player[0].civ_name_singular} отряд «{unitrecord[0].name}» и открыл посольство в городе {city[0].name}."
+EMBASSY_ATTACKER			"Наш отряд «{unitrecord[0].name}» прибыл в {player[0].civ_name_singular} город {city[0].name} и открыл там посольство."
+
+## Faith Healing ##
+## Televangelist Attack ##
+FAITH_HEAL_VICTIM			"На сеансе исцеления верой жители города {city[0].name} отдали иностранным телепроповедникам всё до последней монеты."
+FAITH_HEAL_ATTACKER			"Наш телепроповедник прибыл в {player[0].civ_name_singular} город {city[0].name} и провёл сеанс исцеления верой. Доход оказался весьма солидным."
+
+## File Injunction ##
+## Lawyer Attack ##
+INJUNCTION_COMPLETE_VICTIM		"Иностранные юристы добились полной остановки производства в городе {city[0].name}."
+INJUNCTION_COMPLETE_ATTACK		"Наши юристы добились судебного решения об остановке производства в городе {city[0].name}."
+
+## Franchise ##
+## Corporate Branch Attack ##
+BRANCH_COMPLETE_VICTIM			"Иностранные корпорации открыли филиал в городе {city[0].name}. Если мы не вмешаемся, кровные деньги наших граждан потекут в казну соперников."
+BRANCH_FAILED_VICTIM			"Нам удалось помешать иностранным корпорациям открыть филиал в нашем городе {city[0].name}."
+
+## Free Slave ##
+## Abolitionist Attack ##
+FREESLAVE_COMPLETE_VICTIM		"Чужеземные аболиционисты освободили часть наших рабов в городе {city[0].name}."
+FREESLAVE_FAILED_VICTIM			"Наши стражи не дали чужеземным аболиционистам сорвать работу в городе {city[0].name}."
+FREESLAVE_COMPLETE_AGRESSOR		"Ещё одна победа в борьбе с рабством! Наш аболиционист освободил рабов в городе {city[0].name}. Теперь они свободные граждане. Их новый дом — город {city[1].name}."
+FREESLAVE_FAILED_AGRESSOR		"На этот раз борцы за свободу потерпели неудачу. Наш аболиционист не смог освободить рабов в городе {city[0].name}."
+FREESLAVE_NO_SLAVES_TO_FREE		"В городе {city[0].name} нет рабов."
+
+## Incite Revolt ##
+## Spy Attack ##
+## Cyberninja Attack ##
+INCITE_REVOLUTION_FAILED_VICTIM		"Чужеземный отряд «{unitrecord[0].name}» пытался поднять жителей города {city[0].name} на восстание. К счастью, горожане остались верны нам и не поддержали заговорщиков."
+INCITE_REVOLUTION_FAILED_AGRESSOR	"Нашему отряду «{unitrecord[0].name}» не удалось поднять восстание в городе {city[0].name}."
+INCITE_REVOLUTION_COMPLETE_VICTIM	"Жители города {city[0].name} восстали и основали собственную империю. Тут явно не обошлось без иностранных агентов."
+
+## Infection ##
+## Infector Attack ##
+BIOINFECT_COMPLETE_VICTIM		"{player[0].sir_cap}, в городе {city[0].name} распространили опасную заразу! Тысячи жителей не могут работать, весь город охвачен недовольством. Подозреваем, что это дело рук иностранных разносчиков заразы."
+BIOINFECT_FAILED_VICTIM			"{player[0].sir_cap}, мы задержали чужеземного разносчика заразы, когда тот пытался применить биологическое оружие в городе {city[0].name}."
+BIOINFECT_COMPLETE_AGRESSOR		"Наш разносчик заразы выполнил задание. После биологической атаки в городе {city[0].name} резко упали производство и уровень счастья."
+BIOINFECT_FAILED_AGRESSOR		"Увы, заразить город не удалось. Враги перехватили нашего разносчика заразы, прежде чем он успел нанести удар."
+IMMUNE_TO_BIOINFECT_AGRESSOR		"Нам не удалось заразить город {city[0].name}. Судя по всему, он защищён от биологического оружия."
+IMMUNE_TO_BIOINFECT_VICTIM		"{player[0].sir_cap}, не зря мы были начеку! Микрозащита уберегла город {city[0].name} от биологической атаки."
+INFECTED_VIA_TRADE			"В городе {city[0].name} обнаружено заражение. По всей видимости, оно распространилось по торговым путям."
+
+## Investigate City ##
+## Spy Attack ##
+## Cyberninja Attack ##
+INVESTIGATE_CITY_FAILED_VICTIM		"Наша контрразведка помешала иностранному шпиону собрать сведения о городе {city[0].name}."
+INVESTIGATE_CITY_FAILED_AGRESSOR	"Наш отряд «{unitrecord[0].name}» попал в плен, пытаясь собрать сведения о городе {city[0].name}."
+# Added 7/2004 L. Hirth
+INVESTIGATE_CITY_FAILED_ESC_VICTIM	"Наша контрразведка помешала иностранному шпиону собрать сведения о городе {city[0].name}. К сожалению, ему удалось скрыться."
+INVESTIGATE_CITY_FAILED_ESC_AGRESSOR	"Наш отряд «{unitrecord[0].name}» захватили в плен при попытке собрать сведения о городе {city[0].name}. К счастью, ему удалось бежать."
+# Added End
+
+## Nanite Cleansing ##
+## Eco-Ranger Attack ##
+NANITE_CLEANSE_COMPLETE_VICTIM		"Страшные вести, {player[0].sir}. Иностранный экорейнджер провёл зачистку нанитами. Город {city[0].name} уничтожен."
+NANITE_CLEANSE_FAILED_VICTIM		"{player[0].sir_cap}, мы предотвратили катастрофу! Защитники города {city[0].name} помешали иностранному экорейнджеру провести зачистку нанитами."
+NANITE_CLEANSE_COMPLETE_ATTACK		"Славная победа! Наш экорейнджер провёл зачистку нанитами и стёр город {city[0].name} с лица земли. Теперь в этих краях вновь царит природа."
+NANITE_CLEANSE_FAILED_ATTACK		"Нашему экорейнджеру не удалось провести зачистку нанитами в городе {city[0].name}."
+
+## Nuclear Missile ##
+## Nuke Attack ##
+SAFE_FROM_NUKES_VICTIM			"Город {city[0].name} спасён! Противоракеты сбили ядерную ракету."
+SAFE_FROM_NUKES_AGRESSOR		"Ядерный удар по городу {city[0].name} не удался. У врага есть противоракеты. Чтобы уничтожить город, придётся сменить тактику."
+
+## Plant Nuke ##
+## Spy Attack ##
+## Cyberninja Attack ##
+NUKE_COMPLETE_VICTIM			"Враги заложили и взорвали ядерную бомбу в городе {city[0].name}. Мы выясним, кто стоит за этим злодеянием, и заставим виновных поплатиться!"
+NUKE_FAILED_VICTIM			"Наша бдительность спасла город {city[0].name}. Агенты вовремя обнаружили и обезвредили ядерную бомбу. За этим наверняка стоят иностранные шпионы!"
+NUKE_COMPLETE_AGRESSOR			"Отряд «{unitrecord[0].name}» заложил ядерную бомбу во вражеском городе {city[0].name}. Взрыв причинил огромный ущерб."
+NUKE_FAILED_AGRESSOR			"Наш отряд «{unitrecord[0].name}» поймали при попытке взорвать ядерную бомбу в городе {city[0].name}. Теперь нам не избежать дипломатического скандала!"
+
+## Plague ##
+## Infector's Second Attack ##
+PLAGUE_COMPLETE_VICTIM			"В наш город {city[0].name} занесли чуму, {player[0].sir}. Это дело рук иностранного разносчика заразы. Погибли десятки тысяч человек."
+PLAGUE_FAILED_VICTIM			"Мы помешали иностранному разносчику заразы распространить чуму в городе {city[0].name}."
+PLAGUE_COMPLETE_AGRESSOR		"Наш разносчик заразы выполнил задание, {player[0].sir}! В городе {city[0].name} разразилась эпидемия чумы. Погибли десятки тысяч человек."
+PLAGUE_FAILED_AGRESSOR			"Нашему разносчику заразы не удалось распространить чуму в городе {city[0].name}."
+IMMUNE_TO_PLAGUE_AGRESSOR		"Противник на шаг впереди. Город {city[0].name} защищён от нашего биологического оружия. Вероятно, там есть микрозащита."
+IMMUNE_TO_PLAGUE_VICTIM			"Микрозащита оберегает город {city[0].name} от биологического оружия."
+
+## Reform City ##
+## All Military Unit Action ##
+REFORM_CITY				"Реформация прошла успешно. Жители города {city[0].name} избавились от чужеземного влияния."
+REFORM_CITY_VICTIM			"Жители города {city[0].name} вышли из-под нашего религиозного влияния. Теперь мы лишились дохода в {gold[0].value} ед. золота."
+
+## Sell Indulgences ##
+## Cleric Attack ##
+INDULGENCE_COMPLETE_VICTIM		"Чужеземный священник сыграл на чувстве вины жителей города {city[0].name} и выманил у них деньги, продавая индульгенции."
+INDULGENCE_FAILED_VICTIM		"Жители города {city[0].name} не поддались на уговоры чужеземного священника и отказались покупать индульгенции. "
+INDULGENCE_COMPLETE_ATTACKER		"Наша священная война уже приносит доход. Священник продал индульгенции грешникам города {city[0].name} и выручил немного золота."
+INDULGENCE_FAILED_ATTACKER		"Нашему священнику не удалось продать индульгенции в чужом городе {city[0].name}."
+
+## Soothsay ##
+## Cleric Attack ##
+## Televangelist Attack ##
+SOOTHSAY_COMPLETE_VICTIM		"Чужеземный отряд «{unitrecord[0].name}» напророчил жителям города {city[0].name} страшное будущее. Горожане поверили пророчеству и впали в уныние."
+SOOTHSAY_FAILED_VICTIM			"Мы задержали чужеземный отряд «{unitrecord[0].name}» за попытку огласить пророчество в городе {city[0].name}. С нарушителями уже разобрались."
+SOOTHSAY_COMPLETE_ATTACKER		"Мрачные пророчества нашего отряда «{unitrecord[0].name}» снизили уровень счастья в чужом городе {city[0].name}."
+SOOTHSAY_FAILED_ATTACKER		"Наш отряд «{unitrecord[0].name}» схватили при попытке огласить пророчество в городе {city[0].name}."
+
+## Steal Technology ##
+## Spy Attack ##
+## Cyberninja Attack ##
+STEAL_TECHNOLOGY_VICTIM			"В городе {city[0].name} шпионы похитили секрет одной из наших технологий. Какой именно — пока неизвестно."
+STEAL_TECHNOLOGY_FAILED_VICTIM		"Соперники охотятся за нашими секретами, но мы начеку. Чужеземному отряду «{unitrecord[0].name}» не дали похитить технологию в городе {city[0].name}."
+STOLE_TECHNOLOGY_AGRESSOR		"Наш отряд «{unitrecord[0].name}» проник в сверхсекретный {player[0].civ_name_singular} исследовательский центр и похитил секрет технологии «{advance[0].name}»."
+STEAL_TECHNOLOGY_FAILED_AGRESSOR	"Нашему отряду «{unitrecord[0].name}» не удалось похитить технологию, которой владеют {player[0].civ_name_plural}."
+NOTHING_TO_STEAL_AGRESSOR		"Отряд «{unitrecord[0].name}» докладывает с места. {player[0].civ_name_plural} не располагают технологиями, которые стоило бы похитить. Мы опережаем их в науке."
+STEAL_WHICH_ADVANCE			"{player[0].civ_name_plural} владеют технологиями, которых у нас ещё нет. Какую из них похитить? Если выбрать наугад, шансы на успех будут выше."
+NO_ADVANCES_TO_STEAL			"Все технологии, которыми располагают {player[0].civ_name_plural}, мы уже освоили."
+
+## Stopped by Spies ##
+STOPPED_BY_SPIES_VICTIM			"Наша бдительность принесла плоды. Агенты захватили чужеземный отряд «{unitrecord[0].name}» в городе {city[0].name}."
+STOPPED_BY_SPIES_AGRESSOR		"Вражеская контрразведка в городе {city[0].name} помешала нашему отряду «{unitrecord[0].name}» выполнить приказ."
+
+## Sue ##
+## Lawyer Attack ##
+SUE_COMPLETE_VICTIM			"Иностранный юрист выиграл дело в суде. Мы лишились отряда «{unitrecord[0].name}»."
+SUE_FAILED_VICTIM			"Иностранный юрист подал в суд на наш отряд «{unitrecord[0].name}», но проиграл дело. Справедливость восторжествовала!"
+SUE_COMPLETE_ATTACKER			"Наш юрист добился через суд роспуска иностранного отряда «{unitrecord[0].name}»."
+SUE_FAILED_ATTACKER			"Наш юрист подал в суд на иностранный отряд «{unitrecord[0].name}», но проиграл дело."
+SUE_FRANCHISE_COMPLETE_VICTIM		"Наш филиал в городе {city[0].name} прекращает работу. Ходов до закрытия — {gold[0].value}. Филиал приносил нам {gold[1].value} ед. продукции за ход."
+SUE_FRANCHISE_FAILED_VICTIM		"Несмотря на все усилия иностранного юриста, наш филиал в городе {city[0].name} продолжает работу."
+SUE_FRANCHISE_COMPLETE_ATTACKER		"Наш юрист добился закрытия иностранного филиала в городе {city[0].name}. До прекращения работы осталось ходов — {gold[0].value}."
+SUE_FRANCHISE_FAILED_ATTACKER		"Наш юрист сделал всё, что мог, но иностранный филиал в городе {city[0].name} продолжает наживаться на наших гражданах."
+
+## Hold Reception ##
+## Diplomat Action ##
+## Empathic Diplomat Action ##
+PARTY_COMPLETE_VICTIM			"С официальным визитом прибыл {player[0].civ_name_singular} отряд «{unitrecord[0].name}». В городе {city[0].name} гости устроили великолепный приём. Развлечения и угощение пришлись всем по душе. {player[0].civ_name_plural} так очаровали наших чиновников, что те призывают забыть о разногласиях и наладить сотрудничество."
+PARTY_COMPLETE_ATTACKER			"Наш отряд «{unitrecord[0].name}» устроил в городе {city[0].name} приём. На него собрался весь {player[0].civ_name_singular} высший свет, в том числе члены правительства. Вечер удался. Похоже, теперь {player[0].civ_name_plural} охотнее пойдут нам навстречу."
+
+# Hear Gossip #
+GOSSIP_WARTIME_READINESS		"{player[0].civ_name_plural} перевели войска в режим «Война»"
+GOSSIP_ALERT_READINESS			"{player[0].civ_name_plural} объявили в войсках тревогу"
+GOSSIP_PEACETIME_READINESS		"{player[0].civ_name_plural} перевели войска в режим «Мир»"
+GOSSIP_CAPTION					"Слухи"
+GOSSIP_BORING					"{player[0].civ_name_plural} — на редкость скучный народ. О них даже посплетничать нечего"
+GOSSIP_MAP						"{player[0].civ_name_plural} невольно помогли нам пополнить карту мира"
+GOSSIP_COMPLETE_ATTACKER		"Нашим дипломатам удалось подслушать разговор и выведать секрет технологии «{advance[0].name}»."
+
+##Disabled Screen Buttons##
+
+CIV_STATUS_DISABLED				"Чтобы открыть этот экран, сначала основайте город."
+SCIENCE_STATUS_DISABLED			"Чтобы открыть этот экран, сначала основайте город."
+CITY_STATUS_DISABLED			"Чтобы открыть этот экран, сначала основайте город."
+DIPLOMACY_STATUS_DISABLED		"Чтобы открыть этот экран, сначала установите контакт с другой империей."
+UNIT_STATUS_DISABLED			"Этот экран доступен, пока у вас есть хотя бы один отряд."
+TRADE_STATUS_DISABLED			"Чтобы открыть этот экран, сначала основайте город."
+DIP_OFFER_ADVANCE_NONE			"У нас нет технологий, которые можно предложить."
+
+## Gaia Controller Endgame ##
+GC_DISCOVERED_SOLARIS_PROJECT_US	"Отличные новости, {player[0].sir}! Мы завершили проект «Солярис». Теперь можно приступить к созданию регулятора Геи."
+GC_DISCOVERED_SOLARIS_PROJECT_THEM	"По нашим сведениям, держава {player[0].country_name} завершила проект «Солярис» и наверняка готовится строить регулятор Геи. Пора бросить все силы на создание собственного регулятора. Нельзя позволить им опередить нас!"
+GC_MUST_DISCOVER_GAIA_CONTROLLER	"Тревожные вести, {player[0].sir}! {player[1].civ_name_plural} завершили проект «Солярис». Нам срочно нужно изучить технологию «Регулятор Геи» и приступить к строительству. Нельзя отдавать такую власть в чужие руки!"
+GC_MIN_CORES_REACHED_US			"Мы построили достаточно ядер для запуска регулятора Геи. Первый шаг сделан!"
+GC_MIN_CORES_REACHED_THEM		"{player[0].civ_name_plural} уже построили столько ядер, сколько нужно для запуска регулятора Геи."
+GC_MIN_SATS_REACHED_US			"Мы близки к цели, {player[0].sir}. Для запуска регулятора Геи уже хватает энергоспутников. Можно построить ещё несколько, чтобы расширить зону действия регулятора и повысить наши шансы на успех."
+GC_MAX_SATS_REACHED			"{player[0].sir_cap}, мы построили предельное число энергоспутников Геи. Новые спутники уже не повлияют на работу регулятора."
+GC_MIN_SATS_REACHED_THEM		"Сведения подтвердились. {player[0].civ_name_plural} построили достаточно спутников для запуска регулятора Геи. Соперники всё ближе к цели."
+GC_MIN_OBELISKS_REACHED_US		"Мы построили достаточно обелисков для запуска регулятора Геи. Ещё на шаг ближе к цели!"
+GC_MIN_OBELISKS_REACHED_THEM		"{player[0].sir_cap}! {player[1].civ_name_plural} уже построили достаточно обелисков для запуска регулятора Геи. Пока неясно, опережают ли они нас, но терять время нельзя."
+GC_READY_TO_ACTIVATE_US			"{player[0].sir_cap}, мы вот-вот войдём в историю! Все части регулятора Геи на месте. Системы исправны. Можно начинать запуск!"
+GC_READY_TO_ACTIVATE_THEM		"{player[0].sir_cap}! {player[1].civ_name_plural} построили регулятор Геи и могут запустить его в любую минуту. Возможно, чтобы помешать им, придётся пойти на крайние меры."
+GC_HALFWAY_TO_WIN_US			"{player[0].sir_cap}, запуск нашего регулятора Геи уже наполовину завершён! Скоро мы будем править миром!"
+GC_HALFWAY_TO_WIN_THEM			"{player[0].sir_cap}, скоро {player[1].civ_name_singular} регулятор Геи заработает в полную силу. Ещё немного, и весь мир окажется во власти державы {player[1].country_name}. Нельзя этого допустить!"
+GC_OBELISKS_DESTROYED			"Дурные вести, {player[0].sir}. Чужеземные диверсанты уничтожили один из обелисков регулятора Геи. Запуск пришлось прервать. Немедленно восстановите обелиск!"
+GC_CORES_DESTROYED			"Во время нападения на город {city[0].name} уничтожено одно из ядер регулятора Геи. Нужно восстановить ядро и защитить регулятор от новых нападений."
+GC_COMPLETED_FIRST_CORE_THEM		"{player[0].civ_name_plural} построили первое ядро регулятора Геи."
+GC_COMPLETED_FIRST_SAT_THEM		"{player[0].civ_name_plural} построили свой первый энергоспутник Геи."
+GC_COMPLETED_FIRST_OBELISK_THEM		"Держава {player[0].country_name} построила первый обелиск."
+GC_ENEMY_ACTIVATION_STOPPED_BY_US	"{player[0].sir_cap}, нам удалось вывести из строя {player[1].civ_name_singular} регулятор Геи! Врагу пришлось прервать запуск. Воспользуемся этим!"
+GC_ENEMY_ACTIVATION_STOPPED_BY_THEM	"Только что пришло донесение. {player[0].civ_name_plural} внезапно прервали запуск регулятора Геи. Виновники пока неизвестны. Похоже, кому-то из соперников удалось уничтожить один или несколько ключевых узлов."
+
+### Multiplayer ###
+### Hotseat Game Messages ###
+### Email Game Messages ###
+NETWORK_PLAYER_LEFT			"{action[0].name} покидает игру. Дальше этой империей будет управлять компьютер."
+NETWORK_PLAYER_JOINED			"К игре присоединяется {action[0].name}. Выбранная цивилизация — {player[0].civ_name_plural}."
+NETWORK_DIFFERENT_PLAYER_JOINED		"К игре присоединяется {action[0].name}. Выбранная цивилизация — {player[0].civ_name_plural}. Раньше ею управлял другой игрок. Исключить нового игрока?"
+NETWORK_YOU_ARE_NOW_HOST		"Теперь вы ведущий игры."
+NETWORK_NEW_HOST			"Теперь {action[0].name} — ведущий игры."
+NETWORK_SESSION_LOST			"Связь с ведущим потеряна. Возвращаемся в зал ожидания."
+NETWORK_ACTIVENET_LOST			"Связь с сервером ActiveNet потеряна. Пытаемся вернуться в зал ожидания."
+NETWORK_WAITING_ON_PLAYERS		"Ожидание игроков"
+NETWORK_WAITING_FOR_DATA		"Ожидание данных"
+NETWORK_RESYNCING			"Повторная синхронизация"
+NETWORK_SENDER_SYSTEM			"Система"			# Used as the "sender" of chat messages that are sent by the engine, not another player.
+NETWORK_TIME_LEFT			"Осталось времени"
+NETWORK_CURRENT_PLAYER			"Текущий игрок"
+NETWORK_PLAYER_STATUS_HUMAN		"Местный игрок"
+NETWORK_PLAYER_STATUS_CONNECTED		"Подключён"
+NETWORK_PLAYER_STATUS_AI_OPEN		"ИИ (открыто)"
+NETWORK_PLAYER_STATUS_AI_CLOSED		"ИИ (закрыто)"
+
+NEXT_HOT_SEAT_PLAYER			"{player[0].leader_name}, ваш ход. Ваша цивилизация — {player[0].civ_name_plural}."
+NEXT_EMAIL_PLAYER			"Отправьте сохранённую игру с рабочего стола по электронной почте. Получатель — {player[0].leader_name} ({action[0].name}). Следующая цивилизация — {player[0].civ_name_plural}."
+HOTSEAT_CITY_ATTACKED			"{player[0].civ_name_plural} атаковали город {city[0].name} силами отряда «{unit[0].name}»."
+HOTSEAT_ARMY_ATTACKED			"{player[0].civ_name_plural} атаковали ваш отряд «{unit[1].name}». В бой вступил вражеский отряд «{unit[0].name}»."
+HOTSEAT_HUMAN				"Человек"
+HOTSEAT_AI				"Компьютер"
+
+### Trust Warning Messages ###
+### Global Trust Loss ###
+TRUST_LOST_KILLED_CIVILIAN_UNIT		"{player[0].sir_cap}, мы уничтожили {player[1].civ_name_singular} гражданский отряд! Весь мир расценил это как военное преступление. {player[1].civ_name_plural} возмущены, и остальные народы разделяют их гнев."
+TRUST_LOSS_UNPROVOKED_ATTACK		"{player[0].sir_cap}, мы напали без предупреждения и без всякого повода! {player[1].civ_name_plural} считают наш поступок предательством. Теперь весь мир сомневается, можно ли нам доверять."
+TRUST_LOSS_VIOLATED_PEACE_TREATY	"{player[0].sir_cap}, напав без предупреждения, мы нарушили мирный договор! {player[1].civ_name_plural} возмущены и наверняка предупредят другие народы, что нас стоит остерегаться."
+TRUST_LOSS_VIOLATED_MILITARY_PACT	""
+TRUST_LOSS_VIOLATED_ALLIANCE		""
+
+### Nation-specific Trust Loss ###
+TRUST_LOSS_FAIL_TO_WITHDRAW		"{player[0].sir_cap}, мы не вывели войска, как обещали. Теперь {player[1].civ_name_singular} народ с опаской относится к нам и вряд ли захочет заключать новые договоры."
+TRUST_LOSS_FAIL_TO_STOP_PIRACY		"Наши пираты продолжают грабить караваны. Весь {player[1].civ_name_singular} народ возмущён! Боюсь, теперь {player[1].civ_name_plural} перестанут нам доверять."
+TRUST_LOSS_FAIL_TO_REDUCE_WEAPONS	""
+TRUST_LOSS_FAIL_TO_REDUCE_POLLUTION	""
+TRUST_LOSS_VIOLATED_CEASE_FIRE		"{player[0].sir_cap}, мы нарушили перемирие. {player[1].civ_name_plural} глубоко возмущены и, возможно, перестанут нам доверять."
+TRUST_LOSS_VIOLATED_RESEARCH_PACT	"{player[0].sir_cap}, мы нарушили условия научного пакта. {player[1].civ_name_plural} теперь настороженно относятся к нам и сомневаются в наших намерениях."
+TRUST_LOSS_VIOLATED_POLLUTION_PACT	""
+TRUST_LOSS_VIOLATED_TRADE_PACT		"{player[0].sir_cap}, мы не выполнили обязательств по торговому пакту. {player[1].civ_name_plural} ещё долго не простят нам такого вероломства!"
+
+#Nano-Terror#
+IMMUNE_TO_NANO_TERROR_VICTIM		"Ваш народ снова может спать спокойно. Город {city[0].name} невосприимчив к наноатакам."
+NANO_TERROR_FAILED_VICTIM		"Наши учёные помешали врагу вывести из строя промышленность города {city[0].name} с помощью нанооружия."
+NANO_TERROR_COMPLETE_VICTIM		"Иноземные псы выпустили нановирус в городе {city[0].name}."
+NANO_TERROR_FAILED_AGRESSOR		"Борьба за спасение Земли под угрозой. Ваша наноатака провалилась."
+IMMUNE_TO_NANO_TERROR_AGRESSOR		"Враг разгадал ваш замысел. Город, который вы выбрали для наноатаки, защищён от неё."
+
+### From the tutorial moved to the common game
+T_NO_KILL_CIVILIAN			"Нападение на {player[0].civ_name_singular} отряд «{unitrecord[0].name}» обострило наши отношения с соседями.\n\nГражданские отряды типа «{unitrecord[0].name}» можно выслать, сохранив доверие других держав. Выберите свой военный отряд и отдайте приказ «<c:0,50,200>Выслать<e>»." 
+
+#Miscellaneous
+MOVED_ALL_ARMIES_GENIUS			"Вы передвинули все свои армии. Да вы, должно быть, гений!"
+
+########################################
+### New City Capture Option strings 2.0
+########################################
+
+DESTROY_CITY_TITLE			"Присоединить или уничтожить город?"
+DESTROY_CITY				"{player[0].leader_name#SIR_CAP}, мы захватили город {city[0].name}. Тысячи людей со страхом ждут вашего решения. Можно поработить жителей и сровнять город с землёй. Можно разграбить город и устроить резню, но от этого пострадает наша репутация. Наконец, можно принять город и его жителей в состав нашей империи."
+DESTROY_CITY2				"{player[0].leader_name#SIR_CAP}, мы захватили город {city[0].name}. Тысячи людей со страхом ждут вашего решения. Можно переселить жителей и сровнять город с землёй. Можно разграбить город и устроить резню, но от этого пострадает наша репутация. Наконец, можно принять город и его жителей в состав нашей империи."
+EXTEND_EMPIRE				"Присоединить"
+BLOODBATH				"Устроить резню"
+REGARD_EVENT_BLOODBATH			"{player[0].civ_name_plural} считают нас безжалостными убийцами. Они не забыли резню, которую мы устроили в последнем захваченном городе."
+ENSLAVE					"Поработить"
+REGARD_EVENT_ENSLAVE			"{player[0].civ_name_plural} больше не доверяют нам. Слишком уж часто мы захватывали города ради лёгкой добычи — рабов."
+EVACUATE				"Переселить жителей" 
+BLOODBATH_MSG_TITLE			"Резня в городе!"
+BLOODBATH_MSG				"Город {city[0].name} пал. {player[0].civ_name_plural} устроили там такую бойню, что по улицам потекли реки крови. По имеющимся сведениям, никто из горожан не спасся."
+ENSLAVE_MSG_TITLE			"Массовое порабощение!"
+ENSLAVE_MSG				"По последним сведениям, {player[0].civ_name_plural} разграбили город {city[0].name} и обратили всех его жителей в рабство."
+EVACUATE_MSG_TITLE			"Эвакуация города!"
+EVACUATE_MSG				"Город {city[0].name} захвачен. {player[0].civ_name_plural} вывезли оттуда всех жителей и расселили их в других городах."
+HUGE_SLAVE_UPRISING_TITLE		"Массовое восстание рабов!"
+HUGE_SLAVE_UPRISING			"{player[0].leader_name#SIR_CAP}, в город {city[0].name} доставили так много рабов, что стража не смогла с ними справиться. В суматохе многие вырвались на свободу, перебили наших солдат во сне и завладели их оружием."
+HUGE_SLAVE_UPRISING_OTHERS_TITLE	"Массовое восстание рабов!"
+HUGE_SLAVE_UPRISING_OTHERS		"{player[0].civ_name_plural} захватили множество рабов, но пленники восстали. Теперь в их руках город {city[0].name} и его окрестности."
+EVACUATE_UNHAPPINESS_TITLE		"Переселенцы недовольны!"
+EVACUATE_UNHAPPINESS			"{player[0].leader_name#SIR_CAP}, после переселения население наших городов выросло. Но люди возмущены тем, что их заставили покинуть дома и бросить всё имущество. В городах, принявших переселенцев, на время снизится уровень счастья."
+BLOODBATH_UNHAPPINESS_TITLE		"Резня вызвала недовольство!"
+BLOODBATH_UNHAPPINESS			"{player[0].leader_name#SIR_CAP}, весть о резне в городе {city[0].name} потрясла жителей империи. Уровень счастья снизится. Наша репутация в глазах других держав уже пострадала."
+
+#New Messages#
+CAPTURED_CITY_OPTIONS			"Город {city[0].name} в наших руках! Как с ним поступить? Если мы освободим город, власть в нём перейдёт к варварам."
+LOST_AT_SEA				"Наш отряд «{unitrecord[0].name}» погиб в море! Помните, что в открытом море некоторые корабли могут затонуть вместе со всеми отрядами на борту."
+UNIT_UPGRADED				"Отряд «{unitrecord[0].name}» прошёл переподготовку и получил новое вооружение. Теперь это отряд «{unitrecord[1].name}»! "
+HOSTILE_TERRAIN				"Из-за непогоды наш отряд «{unitrecord[0].name}» потерял часть очков здоровья!"
+INSURGENT_SPAWN				"У города {city[0].name} вспыхнул вооружённый мятеж."
+GUERRILLA_SPAWN				"Отряд «{unitrecord[0].name}» призвал на помощь партизан!"
+
+# New Messages # Belong somewhere else
+# Doves and hawks there are better names for them
+ATTACK_WARNING				"{player[0].civ_name_plural} расценят это как объявление войны. Вы действительно хотите отдать такой приказ?"
+CIV2DOVES				"В парламенте большинство у «голубей». Они наложили вето на это нападение!"
+CIV2HAWKS				"«Ястребы» поддерживают войну против «оси зла»!"
+BARBWAR					"Эти дикари угрожают нашим гражданам! Войска уже выступили на их усмирение."
+
+# New Messages #
+UNIT_ELITE				"Отряд «{unit[0].name}» вошёл в число элитных войск."
+UNIT_LEADER				"Победа принесла нам великого полководца! Он готов возглавить наши армии."
+RIOT_CASUALTIES			"Улицы города {city[0].name} залиты кровью. Число погибших в беспорядках — {gold[0].value}! Неужели мы не можем жить в мире?"
+
+# Langauages #
+INFO_CHINESE			"Китайский перевод подготовили поклонники игры. Переведено почти всё, кроме части дополнений Apolyton Edition. Китайской озвучки и видеороликов нет. Текст сохранён в Юникоде, а Call to Power II пока не поддерживает эту кодировку. Поэтому китайский язык отключён. Если вы знаете, как решить эту проблему, помогите проекту."
+INFO_CZECH				"Поклонники игры перевели на чешский часть текстов. Озвучки и видеороликов на чешском языке нет. Вы можете помочь закончить перевод."
+INFO_ENGLISH			"Английский — один из шести языков, на которых вышла оригинальная Call to Power II. Версия Good Old Games вышла только на английском. В Apolyton Edition есть все английские тексты, озвучка и видеоролики. Для игры на другом языке озвучку и видеоролики можно скачать отдельно. Если язык операционной системы недоступен в игре, по умолчанию выбирается английский."
+INFO_FRENCH				"Французский — один из шести языков оригинальной Call to Power II. Версии Good Old Games на французском нет. Для Apolyton Edition доступны все французские тексты оригинала. Озвучку и видеоролики можно скачать отдельно. Часть дополнений Apolyton Edition ещё ждёт перевода на французский. Вы можете помочь."
+INFO_GERMAN				"Немецкий — один из шести языков оригинальной Call to Power II. Версии Good Old Games на немецком нет. В Apolyton Edition есть все немецкие тексты. Озвучку и видеоролики на немецком можно скачать отдельно."
+INFO_ITALIAN			"Итальянский — один из шести языков оригинальной Call to Power II. Версии Good Old Games на итальянском нет. В Apolyton Edition есть все итальянские тексты оригинала. Озвучки и видеороликов пока нет. Если у вас сохранился итальянский диск, вы можете передать эти файлы проекту. Вы также можете помочь перевести дополнения Apolyton Edition."
+INFO_JAPANESE			"Японский — один из шести языков оригинальной Call to Power II. Версии Good Old Games на японском нет. В Apolyton Edition есть лишь часть японских текстов. Без остальных файлов игра не сможет нормально запуститься, поэтому японский язык отключён. Вы можете помочь перевести дополнения или передать проекту недостающую озвучку и видеоролики с японского диска."
+INFO_POLISH				"Поклонники игры перевели на польский часть текстов. Озвучки и видеороликов на польском языке нет. Вы можете помочь закончить перевод."
+INFO_SPANISH			"Испанский — один из шести языков оригинальной Call to Power II. Версии Good Old Games на испанском нет. В Apolyton Edition есть все испанские тексты оригинала. Озвучку можно скачать отдельно. Если у вас сохранился испанский диск, вы можете передать проекту недостающие видеоролики. Вы также можете помочь с переводом дополнений Apolyton Edition."
+
+
+###############
+##           ##
+##  Buttons  ##
+##           ##
+###############
+
+# Common buttons
+BUTTON_ACCEPT			"Принять"
+BUTTON_CANCEL			"Отмена"
+BUTTON_CLOSE			"Закрыть"
+BUTTON_GOAL				"Цель"
+BUTTON_LIBRARY			"Библиотека"
+BUTTON_MAYBE			"Возможно"
+BUTTON_YES				"Да"
+BUTTON_NO				"Нет"
+BUTTON_OK				"Закрыть"
+BUTTON_RANDOM			"Случайно"
+BUTTON_READY			"Готово"
+BUTTON_REJECT			"Отклонить"
+BUTTON_RESEARCH			"Исследовать"
+BUTTON_SET_PRICE		"Задать цену"
+BUTTON_STEAL_THIS		"<- Похитить"
+BUTTON_EXPEL			"Выслать"
+
+# Network buttons
+BUTTON_EJECT			"Исключить"
+BUTTON_LET_THEM_STAY	"Оставить в игре"
+
+# Buttons for quitting the game
+BUTTON_CONTINUE				"Продолжить"
+BUTTON_END_GAME				"Завершить игру"
+BUTTON_QUIT_GAME			"Выйти из игры"
+
+# Buttons razing, enslaving etc. of cities
+BUTTON_RAZE				"Разрушить"
+BUTTON_PLUNDER				"Ограбить"
+BUTTON_PILLAGE				"Разграбить"
+BUTTON_LIBERATE				"Освободить"
+BUTTON_ENSLAVE				"Поработить"
+BUTTON_FREESLAVES			"Освободить рабов"
+BUTTON_OCCUPY				"Занять город"
+
+# Some odd buttons, are those actually used?
+ACCEPT					"Принять"
+REJECT					"Отклонить"
+YES					"Да"
+NO					"Нет"
+
+# Border policy
+BORDER_SETTLING_BLOCKED		"Мы не можем основать город на территории державы, с которой заключили договор."
+BORDER_INCURSION_WARNING		"Иностранные войска пересекли нашу границу."

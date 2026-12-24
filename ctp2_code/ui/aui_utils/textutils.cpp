@@ -27,6 +27,7 @@
 
 #include "c3.h"
 #include "textutils.h"
+#include "profileDB.h"
 
 #include "aui.h"
 #include "aui_surface.h"
@@ -49,6 +50,79 @@ namespace
 	}
 };	// namespace
 #endif
+
+#ifdef __AUI_USE_DIRECTX__
+HFONT GdiText::SelectFont(HDC dc)
+{
+	// An unconfigured surface uses the raster System font. It cannot
+	// represent all letters in a pack whose code page differs from Windows.
+	HFONT font = g_hFont;
+	if (!font && TextEncoding::Language().CodePage())
+		font = static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
+	return font ? static_cast<HFONT>(SelectObject(dc, font)) : NULL;
+}
+
+GdiText::GdiText(const char *text)
+:
+	m_bytes(text)
+{
+	if (TextEncoding::Language().CodePage())
+		m_text = TextEncoding::Language().Decode(text);
+}
+
+void GdiText::Measure(HDC dc, SIZE &size) const
+{
+	if (m_text.empty())
+		GetTextExtentPoint32A(dc, m_bytes, static_cast<int>(strlen(m_bytes)), &size);
+	else
+		GetTextExtentPoint32W(dc, m_text.c_str(), static_cast<int>(m_text.size()), &size);
+}
+
+void GdiText::Draw(HDC dc, int x, int y) const
+{
+	if (m_text.empty())
+		TextOutA(dc, x, y, m_bytes, static_cast<int>(strlen(m_bytes)));
+	else
+		TextOutW(dc, x, y, m_text.c_str(), static_cast<int>(m_text.size()));
+}
+
+void GdiText::DrawWrapped(HDC dc, RECT *bounds) const
+{
+	if (m_text.empty())
+		DrawTextA(dc, m_bytes, -1, bounds, DT_WORDBREAK);
+	else
+		DrawTextW(dc, m_text.c_str(), -1, bounds, DT_WORDBREAK);
+}
+#endif
+
+uint8 textutils_GetFontCharset(uint8 fallbackCharset)
+{
+#ifdef WIN32
+	// Symbol fonts are not language text; keep their explicit descriptor.
+	if (!g_theProfileDB || fallbackCharset == SYMBOL_CHARSET) return fallbackCharset;
+	const MBCHAR *setting = g_theProfileDB->GetFontCharset();
+	// Keep the old spelling readable for existing profiles.
+	if (!stricmp(setting, "default") || !stricmp(setting, "legacy")) return fallbackCharset;
+	DWORD codePage = GetACP();
+	if (stricmp(setting, "auto"))
+	{
+		if (strnicmp(setting, "windows-", 8)) return fallbackCharset;
+		const MBCHAR *digits = setting + 8;
+		if (!*digits) return fallbackCharset;
+		for (const MBCHAR *c = digits; *c; ++c)
+			if (*c < '0' || *c > '9') return fallbackCharset;
+		codePage = strtoul(digits, NULL, 10);
+		if (!codePage || codePage > 65535) return fallbackCharset;
+	}
+	// Windows may map CP_UTF8 to charset 254, but this ANSI renderer is not UTF-8.
+	if (codePage == CP_UTF8) return fallbackCharset;
+	CHARSETINFO info;
+	if (TranslateCharsetInfo(reinterpret_cast<DWORD *>(static_cast<UINT_PTR>(codePage)),
+		&info, TCI_SRCCODEPAGE))
+		return static_cast<uint8>(info.ciCharset);
+#endif
+	return fallbackCharset;
+}
 
 void textutils_Initialize(void)
 {
@@ -88,7 +162,9 @@ sint32 textutils_GetWidth(
 	if (hr != AUI_ERRCODE_OK) return AUI_ERRCODE_SURFACELOCKFAILED;
 
 	GetTextMetrics(hdc, &tm);
-	GetTextExtentPoint32(hdc,pString,strlen(pString),&size);
+	HFONT previous = GdiText::SelectFont(hdc);
+	GdiText(pString).Measure(hdc, size);
+	if (previous) SelectObject(hdc, previous);
 
 	hr = pDirectSurface->ReleaseDC(hdc);
 	if (hr != AUI_ERRCODE_OK) return AUI_ERRCODE_SURFACEUNLOCKFAILED;
@@ -202,7 +278,9 @@ RECT textutils_GetBounds(
 	hr = pDirectSurface->GetDC(&hdc);
 	if (hr != AUI_ERRCODE_OK) return rect;
 
-	GetTextExtentPoint32(hdc, pString, strlen(pString),  &size);
+	HFONT previous = GdiText::SelectFont(hdc);
+	GdiText(pString).Measure(hdc, size);
+	if (previous) SelectObject(hdc, previous);
 
 	rect.right = size.cx;
 	rect.bottom = size.cy;
@@ -378,7 +456,7 @@ HFONT textutils_CreateFont(
 	lf.lfItalic = iAttributes & k_FONT_ATTR_ITALIC			?	1 : 0;
 	lf.lfUnderline = iAttributes & k_FONT_ATTR_UNDERLINE	?	1 : 0;
 	lf.lfStrikeOut = iAttributes & k_FONT_ATTR_STRIKEOUT	?	1 : 0;
-	lf.lfCharSet = 0;
+	lf.lfCharSet = textutils_GetFontCharset(ANSI_CHARSET);
 	lf.lfOutPrecision = 0;
 	lf.lfClipPrecision = 0;
 	lf.lfQuality = 0;
@@ -447,6 +525,7 @@ void textutils_DeleteFont(
 {
 	Assert(hFont);
 	if (hFont==NULL) return;
+	if (g_hFont == hFont) g_hFont = NULL;
 #ifdef __AUI_USE_DIRECTX__
 	DeleteObject(hFont);
 #else
@@ -457,107 +536,63 @@ void textutils_DeleteFont(
 
 
 
-void textutils_DropString(aui_Surface *surface, const MBCHAR *text, sint32 x, sint32 y, sint32 size, COLOR color, sint32 font)
+namespace
 {
-	HFONT		tempFont;
-	COLORREF	colorRef = g_colorSet->GetColorRef(color);
-
-	tempFont = textutils_CreateFont(surface, k_FONT_FACE_NAME, size * 10, 0, 0, TRUE);
-	Assert(tempFont);
-	if (!tempFont) return;
-
-	textutils_SelectFont(tempFont);
-	primitives_DropText(surface, x, y, text, colorRef, 1);
-	textutils_DeleteFont(tempFont);
+	// SDL primitives acquire their bitmap font. Only DirectX needs a GDI font.
+	template <typename Draw>
+	void DrawWithFont(aui_Surface *surface, sint32 size, Draw draw)
+	{
+#ifdef __AUI_USE_DIRECTX__
+		HFONT font = textutils_CreateFont(surface, k_FONT_FACE_NAME, size * 10, 0, 0, TRUE);
+		Assert(font);
+		if (!font) return;
+		HFONT previous = g_hFont;
+		g_hFont = font;
+#endif
+		draw();
+#ifdef __AUI_USE_DIRECTX__
+		g_hFont = previous;
+		textutils_DeleteFont(font);
+#endif
+	}
 }
 
-
-
+void textutils_DropString(aui_Surface *surface, const MBCHAR *text, sint32 x, sint32 y, sint32 size, COLOR color, sint32 font)
+{
+	DrawWithFont(surface, size, [&]() {
+		primitives_DropText(surface, x, y, text, g_colorSet->GetColorRef(color), 1);
+	});
+}
 
 void textutils_ColoredDropString(aui_Surface *surface, const MBCHAR *text, sint32 x, sint32 y, sint32 size, COLOR textColor, COLOR dropColor, sint32 font)
 {
-	HFONT		tempFont;
-	COLORREF	colorRefText = g_colorSet->GetColorRef(textColor);
-	COLORREF	colorRefDrop = g_colorSet->GetColorRef(dropColor);
-
-	tempFont = textutils_CreateFont(surface, k_FONT_FACE_NAME, size * 10, 0, 0, TRUE);
-	Assert(tempFont);
-	if (!tempFont) return;
-
-	textutils_SelectFont(tempFont);
-	primitives_ColoredDropText(surface, x, y, text, colorRefText, colorRefDrop, 1);
-	textutils_DeleteFont(tempFont);
+	DrawWithFont(surface, size, [&]() {
+		primitives_ColoredDropText(surface, x, y, text, g_colorSet->GetColorRef(textColor),
+		                           g_colorSet->GetColorRef(dropColor), 1);
+	});
 }
-
-
-
 
 void textutils_CenteredDropString(aui_Surface *surface, const MBCHAR *text, RECT *destRect, sint32 size, COLOR color, sint32 font)
 {
-	HFONT		tempFont;
-	COLORREF	colorRef = g_colorSet->GetColorRef(color);
-
-	tempFont = textutils_CreateFont(surface, k_FONT_FACE_NAME, size * 10, 0, 0, TRUE);
-	Assert(tempFont);
-	if (!tempFont) return;
-
-
-	textutils_SelectFont(tempFont);
-
-	textutils_CenterText(surface, text, destRect);
-
-	primitives_DropTextCentered(surface, destRect, text, colorRef, 1);
-
-	textutils_DeleteFont(tempFont);
+	DrawWithFont(surface, size, [&]() {
+		primitives_DropTextCentered(surface, destRect, text, g_colorSet->GetColorRef(color), 1);
+	});
 }
-
-
-
 
 void textutils_CenteredColoredDropString(aui_Surface *surface, const MBCHAR *text, RECT *destRect, sint32 size, COLOR textColor, COLOR dropColor,sint32 font)
 {
-	HFONT		tempFont;
-	COLORREF	colorRefText = g_colorSet->GetColorRef(textColor);
-	COLORREF	colorRefDrop = g_colorSet->GetColorRef(dropColor);
-
-	tempFont = textutils_CreateFont(surface, k_FONT_FACE_NAME, size * 10, 0, 0, TRUE);
-	Assert(tempFont);
-	if (!tempFont) return;
-
-
-	textutils_SelectFont(tempFont);
-
-	textutils_CenterText(surface, text, destRect);
-
-	primitives_ColoredDropTextCentered(surface, destRect, text, colorRefText, colorRefDrop, 1);
-
-	textutils_DeleteFont(tempFont);
+	DrawWithFont(surface, size, [&]() {
+		primitives_ColoredDropTextCentered(surface, destRect, text, g_colorSet->GetColorRef(textColor),
+		                                   g_colorSet->GetColorRef(dropColor), 1);
+	});
 }
 
 void textutils_SizedBoundedString(aui_Surface *surface, const MBCHAR *text, RECT *destRect, sint32 size, COLOR color, sint32 font)
 {
-	HFONT		tempFont;
-	COLORREF	colorRef = g_colorSet->GetColorRef(color);
-
-	tempFont = textutils_CreateFont(surface, k_FONT_FACE_NAME, size * 10, 0, 0, TRUE);
-	Assert(tempFont);
-	if (!tempFont) return;
-
-
-	textutils_SelectFont(tempFont);
-
-	textutils_CenterText(surface, text, destRect);
-
-	primitives_DrawBoundedText(surface, destRect, text, colorRef, 1);
-
-	textutils_DeleteFont(tempFont);
+	DrawWithFont(surface, size, [&]() {
+		primitives_DrawBoundedText(surface, destRect, text, g_colorSet->GetColorRef(color), 1);
+	});
 }
-
-
-
-
-
-
 
 void textutils_TestFonts(
 		aui_Surface *pDirectSurface

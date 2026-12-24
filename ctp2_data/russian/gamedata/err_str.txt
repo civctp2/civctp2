@@ -1,0 +1,83 @@
+#### ERROR STRINGS (don't mess with these too much) ####
+DIPLOMACY_ERROR "Дипломатия"
+DIPLOMACY_UNKNOWN_VARIABLE "980424-JRL-001 — Неизвестная переменная дипломатии %s"
+DIPLOMACY_INVALID_REQUEST_ID "980424-JRL-002 — Создан неверный идентификатор дипломатического запроса"
+DIPLOMACY_INVALID_REQUEST_FOUND "980424-JRL-004 — Создан неверный дипломатический запрос"
+DIPLOMACY_NOT_OWNER "980424-JRL-005 — Дипломатический запрос принадлежит другому игроку"
+DIPLOMACY_INVALID_AGREEMENT_ID "980428-JRL-01 — Создан неверный идентификатор дипломатического соглашения"
+
+DIP_DISP_ERROR "Экран дипломатии"
+DIP_DISP_INVALID_STRING "980817-JRL-005 — Указанная строка не найдена"
+DIP_DISP_INVALID_REQUEST "980817-JRL-003 — Не удалось преобразовать запрос в допустимую строку"
+
+REGARD_ERROR "Отношение"
+REGARD_INVALID_STRING "980817-JRL-002 — Запрошена недопустимая строка"
+
+ATTITUDE_ERROR "Настрой"
+ATTITUDE_INVALID_STRING "980817-JRL-001 — Запрошена недопустимая строка"
+
+CIVILIZATION_ERROR "Цивилизация"				# type of error
+CIVILIZATION_NO_MORE_CIVS_AVAILABLE "980424-JRL-006 — Игроков больше, чем цивилизаций в базе данных"
+
+MESSAGE_ERROR "Ошибка сообщения"					# type of error
+MESSAGE_UNKNOWN_VARIABLE "980424-JRL-007 — Неизвестная переменная сообщения"
+MESSAGE_INDEX_OUT_OF_BOUNDS "980730JRL-001 — Индекс переменной выходит за допустимые пределы"
+MESSAGE_INDEX_INVALID "980730JRL-004 — Неверный индекс"
+MESSAGE_UNKNOWN_CLASS "980730JRL-003 — Неизвестная переменная класса"
+MESSAGE_UNKNOWN_CLASS_MEMBER "980730JRL-002 — Неизвестное поле класса"
+
+AGREEMENT_ERROR "Ошибка соглашения"
+AGREEMENT_ERROR_INDEX_OUT_OF_BOUNDS "980714-JRL-001 — Индекс переменной выходит за допустимые пределы"
+AGREEMENT_ERROR_UNKNOWN_PLAYER_MEMBER "980714-JRL-002 — Неизвестное поле игрока"
+AGREEMENT_ERROR_UNKNOWN_VARIABLE "980714-JRL-003 — Неизвестная переменная соглашения"
+
+CIV_ERROR "Ошибка цивилизации"					# type of error
+CIV_FAILED_TO_ADD_PLAYER "980424-JRL-008 — Не удалось добавить игрока"
+
+SAVE_ERROR "Ошибка сохранения игры"					# type of error
+SAVE_INCORRECT_NUM_PLAYERS "980424-JRL-009 — Неверное число игроков"
+SAVE_FAILED_TO_SAVE "980424-JRL-010 — Не удалось сохранить игру"
+SAVE_UNABLE_TO_WRITE_SAVEGAME "980424-JRL-011 — Не удалось записать файл сохранения"
+
+LOAD_ERROR "Ошибка загрузки игры"					# type of error
+LOAD_FAILED_TO_LOAD_GAME "980424-JRL-012 — Не удалось загрузить сохранённую игру"
+LOAD_UNABLE_TO_READ_GAME "980424-JRL-013 — Не удалось прочитать файл сохранения"
+LOAD_NOT_A_SAVEGAME_FILE "Формат сохранённой игры несовместим с этой версией Call to Power."
+LOAD_INCORRECT_FILE_SIZE "980424-JRL-015 — Неверный размер файла сохранения"
+LOAD_INCORRECT_VERSION_INFO "980424-JRL-016 — Неверная версия сохранённой игры"
+LOAD_INCORRECT_NUM_PLAYERS "980424-JRL-017 — Неверное число игроков"
+
+LOAD_BUILD_QUEUE_ERROR "Ошибка загрузки очереди строительства"
+LOAD_BUILD_QUEUE_INVALID_DATA_FOUND "980429-JRL-01 — В очереди строительства найдены неверные данные"
+LOAD_BUILD_QUEUE_INCORRECT_VERSION_INFORMATION "980429-JRL-02 — Неверные сведения о версии очереди строительства"
+LOAD_BUILD_QUEUE_INCORRECT_FILE_SIZE "980429-JRL-03 — Неверный размер файла очереди строительства"
+LOAD_BUILD_QUEUE_FAILED_TO_LOAD_QUEUE "980429-JRL-04 — Не удалось загрузить очередь строительства"
+
+SAVE_BUILD_QUEUE_ERROR "Ошибка сохранения очереди строительства"
+SAVE_BUILD_QUEUE_FAILED_TO_SAVE_QUEUE "980429-JRL-05 — Не удалось сохранить очередь строительства"
+SAVE_BUILD_QUEUE_UNABLE_TO_WRITE_BUILD_QUEUE "980429-JRL-06 — Не удалось записать очередь строительства"
+SAVE_BUILD_QUEUE_FAILED_TO_SAVE "980429-JRL-07 — Не удалось сохранить очередь строительства"
+
+
+
+AIDLL "Модуль ИИ (DLL)"
+FLI_FUZZY_CYCLE "В правилах нечёткой логики обнаружен цикл"
+FLI_UNKNOWN_INPUT "%s:%d: «%s» — недопустимая входная переменная"
+FLI_UNDECLARED_VARIABLE "%s:%d: Необъявленная переменная «%s»"
+FLI_UNKNOWN_SET_FUNCTION "%s:%d: Неизвестное множество «%s»"
+FLI_INTERNAL_ERROR "%s:%d: Внутренняя ошибка"
+FLI_NOT_INITIALIZED_WARNING "ВНИМАНИЕ! Входная переменная %s, которую использует функция множества %s, не инициализирована для раздела %s"
+
+AGREEMENT_ERROR_NOT_DEMAND_STOP_TRADE "981020-JRL-001 — Соглашение не относится к типу DEMAND STOP TRADE"
+AGREEMENT_ERROR_UNKNOWN_AGREEMENT "981020-JRL-002 — Неизвестный тип соглашения"
+OPTIMAL_OUTPUT_ERROR "Ошибка оптимизации производства"
+OPTIMAL_OUTPUT_ERROR_UNKNOWN_OPTIMISATION_STATE "981020-JRL-003 — Неизвестный режим оптимизации города"
+MESSAGE_GOLD_INDEX_OUT_OF_BOUNDS "981020-JRL-004 — Индекс золота выходит за допустимые пределы"
+MESSAGE_CIV_INDEX_OUT_OF_BOUNDS "981020-JRL-005 — Индекс цивилизации выходит за допустимые пределы"
+MESSAGE_ADVANCE_INDEX_OUT_OF_BOUNDS "981020-JRL-006 — Индекс технологии выходит за допустимые пределы"
+MESSAGE_ACTION_INDEX_OUT_OF_BOUNDS "981020-JRL-007 — Индекс действия выходит за допустимые пределы"
+MESSAGE_UNIT_INDEX_OUT_OF_BOUNDS "981020-JRL-008 — Индекс отряда выходит за допустимые пределы"
+MESSAGE_CITY_INDEX_OUT_OF_BOUNDS "981020-JRL-009 — Индекс города выходит за допустимые пределы"
+MESSAGE_WONDER_INDEX_OUT_OF_BOUNDS "981020-JRL-010 — Индекс чуда света выходит за допустимые пределы"
+DIP_DISP_UNKNOWN_STATE "Неизвестное состояние дипломатии"
+

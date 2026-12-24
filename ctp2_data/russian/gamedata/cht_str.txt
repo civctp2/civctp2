@@ -1,0 +1,142 @@
+#----------------------------------------------------------------------------
+#
+# Project      : Call To Power 2
+# File type    : String text file
+# Description  : CTP1 cheat editor strings (Russian)
+# Id           : $Id:$
+#
+#----------------------------------------------------------------------------
+#
+# Disclaimer
+#
+# THIS FILE IS NOT GENERATED OR SUPPORTED BY ACTIVISION.
+#
+# This material has been developed at apolyton.net by the Apolyton CtP2 
+# Source Code Project. Contact the authors at ctp2source@apolyton.net.
+#
+#----------------------------------------------------------------------------
+#
+# Remarks
+#
+# - Probably the content of this file is unused
+#
+# - This file contains all the CTP1 cheat editor strings.
+#   It contains nothing else.
+# - The order of the strings has been synchronized in the English, French, 
+#   German, Italian and Spanish version. This has not been done for the 
+#   Japanese version, since that file is missing from the CTP2 source 
+#   code project.
+# - If you add new strings make sure that you add them at the same location
+#   in every language version you have.
+# - For easy comparison between the languages make sure that the number
+#   of lines in each language file version is the same and that also the
+#   comments are at the same place.
+# - Keep also the indentation the same.
+# - You may add comments after the last line of strings that are specific to 
+#   one language only.
+#
+#----------------------------------------------------------------------------
+#
+# Modifications from the original Activision code:
+#
+# - None
+#
+#----------------------------------------------------------------------------
+
+#################################
+#
+# BETA PATCH CHEAT TOOLS STRINGS
+#
+#################################
+# SAM032299
+#################################
+
+#
+# SAM032299 added for cheat toolbar enhancements
+#
+
+#
+# Single-Player Game Launch Screen
+#
+str_ldl_Editor				"Открыть редактор"
+
+#
+# Cheat Toolbar
+#
+str_ldl_Tile_Pad			"Местность"
+str_ldl_Civ				"Держава"
+str_ldl_Edit_City			"Изменить город"
+str_ldl_Unit_City			"Отряд/город"
+
+str_ldl_Toolbar_Title			"Call to Power — читы"
+str_ldl_World_Settings			"Мир"
+str_ldl_Player_Settings			"Игрок"
+str_ldl_Player_Static_Text		"Игрок:"
+str_ldl_Player_Name_Text		"PNT"
+str_ldl_Year_Static_Text		"Текущий год:"
+str_ldl_Year_Text			"YT"
+str_ldl_Num_Players_Static_Text		"Игроков:"
+str_ldl_Num_Players_Text		"NPT"
+str_ldl_Map_Size_Static_Text		"Размер:"
+str_ldl_Map_Size_Text			"MST"
+str_ldl_Difficulty_Static_Text		"Сложность:"
+str_ldl_Difficulty_Text			"DT"
+str_ldl_Save_As_SP			"Сохранить для одиночной игры"
+str_ldl_Save_As_MP			"Сохранить для сетевой игры"
+
+# SAM041599 added ResetLOS button to cheat mode screen
+str_ldl_Reset_LOS			"Сбросить обзор"
+
+#
+# for Tile Pad
+#
+str_ldl_Forest				"Лес"
+str_ldl_Plains				"Равнины"
+str_ldl_Tundra				"Тундра"
+str_ldl_Glacier				"Ледник"
+str_ldl_Grassland			"Луга"
+str_ldl_Desert				"Пустыня"
+str_ldl_Swamp				"Болото"
+str_ldl_Jungle				"Джунгли"
+str_ldl_Mountain			"Горы"
+str_ldl_Hills				"Холмы"
+str_ldl_ShallowWater			"Мелководье"
+str_ldl_DeepWater			"Глубоководье"
+str_ldl_Volcano				"Подводный вулкан"
+str_ldl_Space				"Космос"
+str_ldl_Beach				"Пляж"
+str_ldl_Shelf				"Материковый шельф"
+str_ldl_Trench				"Жёлоб"
+str_ldl_Rift				"Глубоководный разлом"
+str_ldl_Dead				"Разрушенная земля"
+str_ldl_BrownHill			"Песчаные дюны"
+str_ldl_BrownMountain			"Пустынные горы"
+str_ldl_WhiteHill			"Полярные холмы"
+str_ldl_WhiteMountain			"Полярные горы"
+str_ldl_Goody				"Руины"
+str_ldl_River				"Река"
+
+#
+# for City Pad
+#
+str_ldl_City_Pad_Message		"Пока окно открыто, на вкладке «Производство» можно СРОЧНО КУПИТЬ постройки и чудеса для выбранного города."
+
+#
+# for Pollution Pad
+#
+str_ldl_Global_Pollution		"Загрязнение планеты"
+str_ldl_Ozone_Damage			"Разрушение озонового слоя"
+str_ldl_Flooding			"Наводнение"
+str_ldl_never				"Н/Д"
+str_ldl_O				"O"
+str_ldl_F				"F"
+
+#
+# for Unit Pad
+#
+str_ldl_Kill				"Уничтожить"
+
+#
+# for Tile Improvements Pad
+#
+str_ldl_Tile_Imp_Pad_Message		"Пока окно открыто, на панели управления можно бесплатно улучшать клетки и менять рельеф. Правила размещения сохраняются."
