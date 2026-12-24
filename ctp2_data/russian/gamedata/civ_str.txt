@@ -3,7 +3,7 @@
 # Project      : Call To Power 2
 # File type    : String text file
 # Description  : Civ specific strings, e.g civ names, civ leaders,
-#                city names (English)
+#                city names (Russian)
 # Id           : $Id:$
 #
 #----------------------------------------------------------------------------

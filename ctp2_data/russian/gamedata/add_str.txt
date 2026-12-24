@@ -3,7 +3,7 @@
 # Project      : Call To Power 2
 # File type    : String text file
 # Description  : Contains additional strings that should go to other files
-#                eventually (English)
+#                eventually (Russian)
 # Id           : $Id:$
 #
 #----------------------------------------------------------------------------
