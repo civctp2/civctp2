@@ -678,6 +678,22 @@ void aui_TextField::MouseLGrabInside(aui_MouseEvent * mouseData)
 	UpdateView();
 }
 
+static const std::locale &WordLocale()
+{
+	// A user's locale can be valid even when SDL has no preferred language.
+	static const std::locale locale = [] {
+		try
+		{
+			return std::locale("");
+		}
+		catch (const std::runtime_error &)
+		{
+			return std::locale::classic();
+		}
+	}();
+	return locale;
+}
+
 void aui_TextField::MouseLDoubleClickInside(aui_MouseEvent * mouseData)
 {
 	if ( IsDisabled() ) return;
@@ -693,20 +709,7 @@ void aui_TextField::MouseLDoubleClickInside(aui_MouseEvent * mouseData)
 
 	m_Font->GetLineInfo(&rect, &penPos, NULL, NULL, &start, stop, true, true);
 
-	// Get the system preferred locale
-	SDL_Locale* locales = SDL_GetPreferredLocales();
-
-	std::locale loc;
-	try
-	{
-		loc = std::locale(locales[0].language);
-	}
-	catch(std::runtime_error&)
-	{
-		// Nothing to do here we have a valid locale, just not the one we want
-	}
-
-	SDL_free(locales);
+	const std::locale &loc = WordLocale();
 
 	const MBCHAR* wordStart = start;
 	for(; wordStart > m_Text && std::isalnum(*wordStart, loc); wordStart--)
@@ -733,20 +736,7 @@ void aui_TextField::MouseLDoubleClickInside(aui_MouseEvent * mouseData)
 
 void aui_TextField::SelectWordStart()
 {
-	// Get the system preferred locale
-	SDL_Locale* locales = SDL_GetPreferredLocales();
-
-	std::locale loc;
-	try
-	{
-		loc = std::locale(locales[0].language);
-	}
-	catch(std::runtime_error&)
-	{
-		// Nothing to do here we have a valid locale, just not the one we want
-	}
-
-	SDL_free(locales);
+	const std::locale &loc = WordLocale();
 
 	const MBCHAR* wordStart = m_Text + m_selEnd;
 	const MBCHAR*      stop = m_Text + GetTextLength();
@@ -763,20 +753,7 @@ void aui_TextField::SelectWordStart()
 
 void aui_TextField::SelectWordEnd()
 {
-	// Get the system preferred locale
-	SDL_Locale* locales = SDL_GetPreferredLocales();
-
-	std::locale loc;
-	try
-	{
-		loc = std::locale(locales[0].language);
-	}
-	catch(std::runtime_error&)
-	{
-		// Nothing to do here we have a valid locale, just not the one we want
-	}
-
-	SDL_free(locales);
+	const std::locale &loc = WordLocale();
 
 	const MBCHAR* wordEnd = m_Text + m_selEnd;
 	const MBCHAR*    stop = m_Text + GetTextLength();
