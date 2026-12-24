@@ -133,7 +133,7 @@ public:
 	c3_ListBox *GetListOne( void ) const { return m_listOne; }
 	c3_ListBox *GetListTwo( void ) const { return m_listTwo; }
 
-	bool NoName( void );
+	SaveInfo *PrepareSave(bool &overwrite, const MBCHAR *usePath = NULL, const MBCHAR *useName = NULL);
 
 private:
 	bool        CreateSaveInfoIfNeeded(SaveInfo *& info);
