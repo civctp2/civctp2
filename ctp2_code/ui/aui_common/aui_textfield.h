@@ -93,6 +93,7 @@ protected:
 		BOOL passwordReady = FALSE);
 
 public:
+	void SetFieldCodePage(uint32 codePage);
 	size_t	GetFieldText(MBCHAR *text, size_t maxCount);
 	BOOL	SetFieldText(const MBCHAR *text, size_t caretPos = -1);
 
@@ -119,13 +120,8 @@ public:
 		sint32 x,
 		sint32 y );
 
-	static WNDPROC	m_windowProc;
-#ifdef __AUI_USE_DIRECTX__
-	static void HitEnter( HWND hwnd );
-	static BOOL IsFileName(HWND hwnd);
-	static sint32 GetMaxFieldLen(HWND hwnd);
-#else
 	void HitEnter();
+#ifndef __AUI_USE_DIRECTX__
 	virtual bool HandleKey(uint32 wParam);
 #endif
 
@@ -134,6 +130,14 @@ public:
 	void SelectAll(void);
 
 protected:
+#ifdef __AUI_USE_DIRECTX__
+	static LRESULT CALLBACK TextFieldWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+	bool AcceptsCharacter(uint32 codePoint) const;
+	bool AcceptsPaste() const;
+	TextEncoding m_fieldEncoding;
+	WNDPROC m_windowProc = NULL;
+#endif
+
 	BOOL	m_blink;
 	BOOL	m_blinkThisFrame;
 
@@ -168,7 +172,6 @@ public:
 	virtual void	PostChildrenCallback(aui_MouseEvent * mouseData);
 
 #if defined(__AUI_USE_SDL__)
-	void SetFieldCodePage(uint32 codePage);
 	void SelectWordStart();
 	void SelectWordEnd();
 
@@ -181,7 +184,6 @@ public:
 
 
 #if defined(__AUI_USE_DIRECTX__)
-LRESULT CALLBACK TextFieldWindowProc( HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam );
 int CALLBACK EnumTextFontsProc( LOGFONT *lplf, TEXTMETRIC *lptm, DWORD dwType, LPARAM lParam );
 #elif defined(__AUI_USE_SDL__)
 // void TextFieldWindowProc(SDL_Event &event); //this does not exist and should process key-press events, using HandleKey instead similar to SDLMessageHandler (civ3_main.cpp) and aui_ListBox::HandleKey

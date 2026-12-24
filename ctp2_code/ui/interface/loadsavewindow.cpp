@@ -133,11 +133,17 @@ LoadSaveWindow::LoadSaveWindow(AUI_ERRCODE *retval, uint32 id,
 
 	m_gameTextBox = spNewTextEntry(retval, block, "GameTextBox");
 	m_gameTextBox->SetIsFileName(TRUE);
+#if defined(__AUI_USE_DIRECTX__)
+	m_gameTextBox->SetFieldCodePage(aui_BitmapFont::GetSingleByteAnsiCodePage());
+#endif
 
 	m_saveText = spNew_c3_Static(retval, block, "SaveText");
 
 	m_saveTextBox = spNewTextEntry(retval, block, "SaveTextBox");
 	m_saveTextBox->SetIsFileName(TRUE);
+#if defined(__AUI_USE_DIRECTX__)
+	m_saveTextBox->SetFieldCodePage(aui_BitmapFont::GetSingleByteAnsiCodePage());
+#endif
 	m_saveTextBox->SetActionFuncAndCookie(
 		[](aui_Control *field, uint32 action, uint32, Cookie cookie)
 		{

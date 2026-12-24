@@ -222,9 +222,7 @@ AUI_ERRCODE ChatWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	Assert( AUI_NEWOK(m_textField, errcode) );
 	if ( !AUI_NEWOK(m_textField, errcode) ) return AUI_ERRCODE_MEMALLOCFAILED;
 
-#if defined(__AUI_USE_SDL__)
 	m_textField->SetFieldCodePage(aui_BitmapFont::GetSingleByteAnsiCodePage());
-#endif
 	m_textField->SetMaxFieldLen(k_CHATBOX_LINE_LENGTH);
 
 	AddControl(m_textField);

@@ -30,7 +30,8 @@
 # - Encoding selects the single-byte mapping for translated text. Omit it
 #   to keep the original byte values. Supported names are windows-1250
 #   (Central European), windows-1251 (Cyrillic), windows-1252 (Western
-#   European) and windows-1253 (Greek). It does not change chat or input.
+#   European) and windows-1253 (Greek). Localized text fields use the
+#   same mapping. Chat keeps the system input encoding.
 # - Hidden allows you to hide a language from the ingame language chooser,
 #   however its folder can still be selected from UserProfile.txt,
 #   that is also true for Disabled labguages.
