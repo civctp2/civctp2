@@ -2,26 +2,30 @@
 #define xCHAT_LIST_H__
 
 #include "pointerlist.h"
+#include <string>
 
 #define k_CHAT_TEXT_TIME 15
 
 class ChatText
 {
   public:
-	MBCHAR *m_text;
+	ChatText(sint32 sender, const char *name, const char *text, bool priv)
+	:	m_sender(sender),
+		m_timeAdded(time(0)),
+		m_prefix(priv ? "[P] (" : "["),
+		m_text(text)
+	{
+		m_prefix += name;
+		m_prefix += priv ? ") " : "] ";
+	}
+
+	// System messages come from the language pack, just like sender names.
+	bool IsSystem() const { return m_sender == 0; }
+
 	sint32 m_sender;
 	time_t m_timeAdded;
-
-	ChatText(sint32 sender, const char *text) {
-		m_text = new MBCHAR[strlen(text) + 1];
-		strcpy(m_text, text);
-		m_sender = sender;
-		m_timeAdded = time(0);
-	}
-
-	~ChatText() {
-		delete [] m_text;
-	}
+	std::string m_prefix;
+	std::string m_text;
 };
 
 class ChatList
@@ -35,8 +39,11 @@ class ChatList
 		m_list.DeleteAll();
 	}
 
-	void AddLine(sint32 sender, const char *text) {
-		m_list.AddHead(new ChatText(sender, text));
+	const ChatText &AddLine(sint32 sender, const char *name, const char *text, bool priv)
+	{
+		ChatText *line = new ChatText(sender, name, text, priv);
+		m_list.AddHead(line);
+		return *line;
 	}
 
 	void RemoveExpired() {
