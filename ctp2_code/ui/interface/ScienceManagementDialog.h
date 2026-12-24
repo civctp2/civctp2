@@ -131,6 +131,9 @@ private:
 	ctp2_Static *m_scienceTurnValue;
 	ctp2_Static *m_scienceCurrentValue;
 	ctp2_Static *m_scienceTotalValue;
+	ctp2_Static *m_sciencePerTurnValue;
+	ctp2_Static *m_sciencePerTurnLabel;
+	ctp2_Static *m_researchPactPartners;
 
 	ctp2_HyperTextBox	*m_scienceDescription;
 
