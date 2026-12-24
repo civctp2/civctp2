@@ -890,6 +890,22 @@ Unit &Cell::AccessUnit(sint32 index)
 	return m_unit_army->Access(index);
 }
 
+Unit Cell::GetUnit(sint32 index) const
+{
+	Assert(m_unit_army);
+	if(!m_unit_army) {
+		return Unit();
+	}
+
+	Assert(index >= 0 && index < m_unit_army->Num());
+	if(index < 0 || index >= m_unit_army->Num()) {
+		return Unit();
+	}
+
+	return m_unit_army->Get(index);
+}
+
+
 void Cell::SetCity(const Unit &c)
 {
 	m_city.m_id = c.m_id;

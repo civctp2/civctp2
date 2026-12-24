@@ -565,7 +565,12 @@ void TiledMap::DrawHitMask(aui_Surface * surf, const MapPoint & pos)
 {
 	if (pos.z != m_viewPlane) return;
 	extern BOOL g_killMode;
-	Pixel16 color = GetColor(g_killMode ? COLOR_RED : g_curSelectColor);
+	DrawHitMaskColor(surf, pos, GetColor(g_killMode ? COLOR_RED : g_curSelectColor));
+}
+
+void TiledMap::DrawHitMaskColor(aui_Surface * surf, const MapPoint & pos, Pixel16 color)
+{
+	if (!surf) return;
 
 	sint32 x, y;
 	maputils_MapXY2PixelXY(pos.x, pos.y, &x, &y);
@@ -573,6 +578,12 @@ void TiledMap::DrawHitMask(aui_Surface * surf, const MapPoint & pos)
 	y += m_zoomTileHeadroom[m_zoomLevel];
 	sint32 offsetX = m_zoomTilePixelWidth[m_zoomLevel] / 2;
 	sint32 offsetY = m_zoomTilePixelHeight[m_zoomLevel] / 2;
+
+	// Skip tiles entirely outside the target surface: their line end points
+	// can be far outside the clipping range and must not reach the rasteriser.
+	if (x < -2 * offsetX || y < -2 * offsetY) return;
+	if (x > surf->Width()  + 2 * offsetX) return;
+	if (y > surf->Height() + 2 * offsetY) return;
 	primitives_ClippedLine16(*surf, x, y + offsetY, x + offsetX, y, color);  // north-west
 	primitives_ClippedLine16(*surf, x + offsetX, y, x + offsetX * 2, y + offsetY, color); // north-east
 	primitives_ClippedLine16(*surf, x, y + offsetY, x + offsetX, y + offsetY * 2, color); // south-west

@@ -68,6 +68,15 @@
 #include "player.h"
 #include "TileInfo.h"            // TileInfo::GoodViewer, IsHiddenGood
 
+#include "installation.h"
+#include "installationtree.h"
+#include "TerrainImprovementRecord.h"
+#include "terrainutil.h"
+#include "colorset.h"
+
+#include <vector>
+#include <cmath>
+
 extern sint32 g_fog_toggle;
 extern sint32 g_god;
 
@@ -108,6 +117,47 @@ static c3_Static   * s_tileITL     = NULL;
 static c3_Static   * s_tileITR     = NULL;
 static c3_Static   * s_tileIBL     = NULL;
 static c3_Static   * s_tileIBR     = NULL;
+
+// Improvements / owner / cost / sphere of influence rows:
+static c3_Static * s_tileImp        = NULL;
+static c3_Static * s_tileImpValue   = NULL;
+static c3_Static * s_tileCost       = NULL;
+static c3_Static * s_tileCostValue  = NULL;
+static c3_Static * s_tileOwner      = NULL;
+static c3_Static * s_tileOwnerValue = NULL;
+static c3_Static * s_tileSphere     = NULL;
+static c3_Static * s_tileSphereValue = NULL;
+static c3_Static * s_tileYieldsFood     = NULL;
+static c3_Static * s_tileYieldsFoodValue = NULL;
+static c3_Static * s_tileYieldsProd     = NULL;
+static c3_Static * s_tileYieldsProdValue = NULL;
+static c3_Static * s_tileYieldsGold     = NULL;
+static c3_Static * s_tileYieldsGoldValue = NULL;
+static c3_Static * s_tileUnits      = NULL;
+static c3_Static * s_tileUnitsValue = NULL;
+
+// Tiles highlighted on the main map while the tile info window is open
+// (sphere of influence of installations on the selected tile).
+struct TileInfoHighlight {
+	MapPoint pos;
+	Pixel16  color;
+};
+
+static void TileInfoSetText(c3_Static *field, const char *text)
+{
+	if (field) {
+		field->SetText(text ? text : "");
+	}
+}
+
+// Localized string for the tile info window. Returns an empty string when the
+// language file has no entry, so it can always be passed to snprintf.
+static const char *TileInfoString(const char *id)
+{
+	const MBCHAR *str = g_theStringDB ? g_theStringDB->GetNameStr(id) : NULL;
+	return str ? str : "";
+}
+static std::vector<TileInfoHighlight> s_tileHighlights;
 
 #define HELPTILE_WINDOWldl "HelpTileWindow"
 
@@ -158,6 +208,13 @@ sint32 helptile_Initialize()
 	g_helpTileWindow->AddClose(bExitPress);
 	g_helpTileWindow->AddTitle();
 
+	// Let the window be dragged by its title strip. The title controls are
+	// decoration only, so they must not swallow the grab (same trick as
+	// ctp2_Window, which disables its title bar for dragging).
+	g_helpTileWindow->SetDraggable(TRUE);
+	if (g_helpTileWindow->Title())     g_helpTileWindow->Title()->IgnoreEvents(TRUE);
+	if (g_helpTileWindow->TitleText()) g_helpTileWindow->TitleText()->IgnoreEvents(TRUE);
+
 	if (newC3Static(windowBlock, "RoutN", &s_tileRout)      != AUI_ERRCODE_OK) return -1;
 	if (newC3Static(windowBlock, "FoodN", &s_tileFood)      != AUI_ERRCODE_OK) return -1;
 	if (newC3Static(windowBlock, "ProdN", &s_tileProd)      != AUI_ERRCODE_OK) return -1;
@@ -184,6 +241,23 @@ sint32 helptile_Initialize()
 	if (newC3Static(windowBlock, "TileIBL",     &s_tileIBL)     != AUI_ERRCODE_OK) return -1;
 	if (newC3Static(windowBlock, "TileIBR",     &s_tileIBR)     != AUI_ERRCODE_OK) return -1;
 	if (newC3Static(windowBlock, "TileIBottom", &s_tileIBottom) != AUI_ERRCODE_OK) return -1;
+
+	if (newC3Static(windowBlock, "ImpN",  &s_tileImp)         != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "ImpV",  &s_tileImpValue)    != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "CstN",  &s_tileCost)        != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "CstV",  &s_tileCostValue)   != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "OwnN",  &s_tileOwner)       != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "OwnV",  &s_tileOwnerValue)  != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "InfN",  &s_tileSphere)       != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "InfV",  &s_tileSphereValue) != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "YldFN", &s_tileYieldsFood)      != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "YldFV", &s_tileYieldsFoodValue) != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "YldPN", &s_tileYieldsProd)      != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "YldPV", &s_tileYieldsProdValue) != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "YldCN", &s_tileYieldsGold)      != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "YldCV", &s_tileYieldsGoldValue) != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "UntN",  &s_tileUnits)           != AUI_ERRCODE_OK) return -1;
+	if (newC3Static(windowBlock, "UntV",  &s_tileUnitsValue)      != AUI_ERRCODE_OK) return -1;
 
 	sprintf(buttonBlock, "%s.%s", windowBlock, "TileImage");
 	s_tileImage = new TileControl(&errcode, aui_UniqueId(), buttonBlock);
@@ -236,7 +310,571 @@ void helptile_Cleanup()
 	cleanup(s_tileITR);
 	cleanup(s_tileIBL);
 	cleanup(s_tileIBR);
+	cleanup(s_tileImp);
+	cleanup(s_tileImpValue);
+	cleanup(s_tileCost);
+	cleanup(s_tileCostValue);
+	cleanup(s_tileOwner);
+	cleanup(s_tileOwnerValue);
+	cleanup(s_tileSphere);
+	cleanup(s_tileSphereValue);
+	cleanup(s_tileYieldsFood);
+	cleanup(s_tileYieldsFoodValue);
+	cleanup(s_tileYieldsProd);
+	cleanup(s_tileYieldsProdValue);
+	cleanup(s_tileYieldsGold);
+	cleanup(s_tileYieldsGoldValue);
+	cleanup(s_tileUnits);
+	cleanup(s_tileUnitsValue);
+	s_tileHighlights.clear();
 	cleanup(g_helpTileWindow);
+}
+
+// --------------------------------------------------------------------------
+// Sphere-of-influence highlight helpers
+// --------------------------------------------------------------------------
+
+static void TileInfoCivName(sint32 player, MBCHAR *buf, size_t bufSize)
+{
+	if (player >= 0 && player < k_MAX_PLAYERS &&
+	    g_player[player] && g_player[player]->m_civilisation) {
+		g_player[player]->m_civilisation->GetSingularCivName(buf);
+	} else if (s_stringTable) {
+		strncpy(buf, s_stringTable->GetString(STR_NONE), bufSize - 1);
+		buf[bufSize - 1] = '\0';
+	} else {
+		buf[0] = '\0';
+	}
+}
+
+static void TileInfoAddCircleTile(const MapPoint &p, Pixel16 color, bool skipExisting)
+{
+	if (skipExisting) {
+		for (size_t i = 0; i < s_tileHighlights.size(); ++i) {
+			if (s_tileHighlights[i].pos == p) return;
+		}
+	}
+
+	TileInfoHighlight t;
+	t.pos   = p;
+	t.color = color;
+	s_tileHighlights.push_back(t);
+}
+
+// Fill a circle measured in orthogonal map steps, exactly like Vision::FillCircle
+// does for real vision: the game's distances are orthogonal (MapPoint::GetSquaredDistance
+// even divides by two), so a circle drawn in raw map coordinates comes out far too wide.
+static void TileInfoAddOrthoCircle(const MapPoint &center, sint32 squaredRadius,
+								   Pixel16 color, bool skipExisting)
+{
+	// A tile improvement cannot plausibly claim more than this; anything bigger
+	// is bad data and would only burn cycles in the loops below.
+	if (squaredRadius <= 0 || squaredRadius > 4096) return;
+
+	const sint32 maxDelta =
+		static_cast<sint32>(sqrt(static_cast<double>(squaredRadius)) + 0.5);
+
+	for (sint32 du = maxDelta; du >= 0; --du)
+	{
+		bool inCircle = false;
+
+		for (sint32 dv = maxDelta; dv >= 0; --dv)
+		{
+			if (!inCircle && ((du * du) + (dv * dv)) > squaredRadius) continue;
+			inCircle = true;
+
+			OrthogonalPoint p1(center);
+			p1.Move(MapPointData(+du + dv, -du + dv));
+			if (p1.IsValid()) TileInfoAddCircleTile(p1.GetRC(), color, skipExisting);
+
+			if (du != 0) {
+				OrthogonalPoint p2(center);
+				p2.Move(MapPointData(-du + dv, +du + dv));
+				if (p2.IsValid()) TileInfoAddCircleTile(p2.GetRC(), color, skipExisting);
+			}
+
+			if (dv != 0) {
+				OrthogonalPoint p3(center);
+				p3.Move(MapPointData(+du - dv, -du - dv));
+				if (p3.IsValid()) TileInfoAddCircleTile(p3.GetRC(), color, skipExisting);
+			}
+
+			if ((du != 0) && (dv != 0)) {
+				OrthogonalPoint p4(center);
+				p4.Move(MapPointData(-du - dv, +du - dv));
+				if (p4.IsValid()) TileInfoAddCircleTile(p4.GetRC(), color, skipExisting);
+			}
+		}
+	}
+}
+
+static void TileInfoComputeHighlights(const MapPoint &pos)
+{
+	s_tileHighlights.clear();
+
+	if (!g_theWorld->IsInstallation(pos)) return;
+
+	DynamicArray<Installation> instArray;
+	if (!g_theInstallationTree || !g_theInstallationTree->GetAt(pos, instArray)) return;
+
+	// Pass 1: territory claims (forts) in the owner's colour.
+	for (sint32 i = 0; i < instArray.Num(); ++i) {
+		const TerrainImprovementRecord *rec = instArray[i].GetDBRec();
+		if (!rec) continue;
+
+		sint32 sqRad = 0;
+		if (!rec->GetSquaredBorderRadius(sqRad) || sqRad <= 0) continue;
+
+		const sint32 owner = instArray[i].GetOwner();
+		const Pixel16 color = (owner >= 0 && owner < k_MAX_PLAYERS)
+			? g_colorSet->GetPlayerColor(owner)
+			: g_colorSet->GetColor(COLOR_WHITE);
+
+		TileInfoAddOrthoCircle(pos, sqRad, color, false);
+	}
+
+	// Pass 2: vision / radar coverage in the owner's colour, like the territory
+	// claim above (never over a territory tile, it already carries that colour).
+	for (sint32 i = 0; i < instArray.Num(); ++i) {
+		const TerrainImprovementRecord *rec = instArray[i].GetDBRec();
+		if (!rec) continue;
+
+		const TerrainImprovementRecord::Effect *eff = terrainutil_GetTerrainEffect(rec, pos);
+		sint32 vision = 0, radar = 0;
+		const bool hasVision = eff && eff->GetVisionRange(vision);
+		const bool hasRadar  = eff && eff->GetRadarRange(radar);
+		if (!hasVision && !hasRadar) continue;
+
+		sint32 r = 0;
+		if (hasVision && vision > r) r = vision;
+		if (hasRadar  && radar  > r) r = radar;
+		if (r <= 0) continue;
+
+		const sint32 owner = instArray[i].GetOwner();
+		const Pixel16 color = (owner >= 0 && owner < k_MAX_PLAYERS)
+			? g_colorSet->GetPlayerColor(owner)
+			: g_colorSet->GetColor(COLOR_WHITE);
+
+		// Vision::FillCircle uses radius + 0.5 and squares the truncated value.
+		const double rr = static_cast<double>(r) + 0.5;
+		TileInfoAddOrthoCircle(pos, static_cast<sint32>(rr * rr), color, true);
+	}
+}
+
+void helptile_LogHighlights()
+{
+	for (size_t i = 0; i < s_tileHighlights.size(); ++i) {
+		DPRINTF(k_DBG_GAMESTATE, ("HL (%d,%d)\n",
+			s_tileHighlights[i].pos.x, s_tileHighlights[i].pos.y));
+	}
+}
+
+sint32 helptile_GetHighlightCount()
+{
+	return static_cast<sint32>(s_tileHighlights.size());
+}
+
+void helptile_DrawTileHighlight(aui_Surface *surf)
+{
+	if (s_tileHighlights.empty()) return;
+
+	for (size_t i = 0; i < s_tileHighlights.size(); ++i) {
+		g_tiledMap->DrawHitMaskColor(surf, s_tileHighlights[i].pos, s_tileHighlights[i].color);
+	}
+}
+
+// --------------------------------------------------------------------------
+// Improvement / cost / owner / sphere text
+// --------------------------------------------------------------------------
+
+static void TileInfoAppendImprovement(std::string &text, const TerrainImprovementRecord *rec,
+									  sint32 owner, bool underConstruction, sint32 percentComplete)
+{
+	if (!rec) return;
+
+	if (!text.empty()) text += ", ";
+	text += g_theStringDB->GetNameStr(rec->GetName());
+
+	if (underConstruction) {
+		char buf[32];
+		snprintf(buf, sizeof(buf),
+			TileInfoString("str_ldl_TileInfo_ImprovementPercentFormat"), percentComplete);
+		text += buf;
+	} else if (owner >= 0) {
+		MBCHAR civName[k_MAX_NAME_LEN];
+		TileInfoCivName(owner, civName, sizeof(civName));
+		char buf[128];
+		snprintf(buf, sizeof(buf),
+			TileInfoString("str_ldl_TileInfo_ImprovementOwnerFormat"), civName);
+		text += buf;
+	}
+}
+
+// terrainType >= 0 resolves the effect for that terrain (last-seen tiles must not
+// consult the live world); -1 resolves it for the given position.
+static void TileInfoAppendCost(std::string &text, sint32 impType, const MapPoint &pos,
+							   sint32 terrainType)
+{
+	const TerrainImprovementRecord *rec = g_theTerrainImprovementDB->Get(impType);
+	if (!rec) return;
+
+	const TerrainImprovementRecord::Effect *eff = (terrainType >= 0)
+		? terrainutil_GetTerrainEffect(rec, terrainType)
+		: terrainutil_GetTerrainEffect(rec, pos);
+	if (!eff) return;
+
+	char buf[64];
+
+	if (!text.empty()) text += ", ";
+	text += g_theStringDB->GetNameStr(rec->GetName());
+	text += ": ";
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_CostProdFormat"),
+		(terrainType >= 0)
+			? eff->GetProductionCost()
+			: terrainutil_GetProductionCost(impType, pos, 0));
+	text += buf;
+
+	sint32 gold = 0;
+	if (eff->GetGoldCost(gold) && gold > 0) {
+		text += ", ";
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_CostGoldFormat"), gold);
+		text += buf;
+	}
+}
+
+static void TileInfoAppendSphere(std::string &text, const MapPoint &pos,
+								 const TerrainImprovementRecord *rec, sint32 terrainType)
+{
+	if (!rec) return;
+
+	std::string seg;
+	char buf[64];
+
+	// The outline is drawn from the squared radius; derive the integer radius from
+	// the same field when the record has no explicit IntBorderRadius.
+	sint32 intRad = 0;
+	sint32 sqRad  = 0;
+	if (rec->GetIntBorderRadius(intRad) && intRad > 0) {
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerritoryFormat"), intRad);
+		seg += buf;
+	} else if (rec->GetSquaredBorderRadius(sqRad) && sqRad > 0) {
+		intRad = static_cast<sint32>(sqrt(static_cast<double>(sqRad)) + 0.5);
+		if (intRad > 0) {
+			snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerritoryFormat"), intRad);
+			seg += buf;
+		}
+	}
+
+	const TerrainImprovementRecord::Effect *eff = (terrainType >= 0)
+		? terrainutil_GetTerrainEffect(rec, terrainType)
+		: terrainutil_GetTerrainEffect(rec, pos);
+	sint32 vision = 0, radar = 0;
+	if (eff && eff->GetVisionRange(vision) && vision > 0) {
+		if (!seg.empty()) seg += ", ";
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_VisionFormat"), vision);
+		seg += buf;
+	}
+	if (eff && eff->GetRadarRange(radar) && radar > 0) {
+		if (!seg.empty()) seg += ", ";
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_RadarFormat"), radar);
+		seg += buf;
+	}
+
+	if (seg.empty()) return;
+
+	if (!text.empty()) text += "; ";
+	text += g_theStringDB->GetNameStr(rec->GetName());
+	text += ": ";
+	text += seg;
+}
+
+// What the tile yields, split the same way the game sums it up: terrain base
+// (env + river/city), the good on the tile, then each improvement's bonus.
+// One line per yield type so the breakdown stays readable.
+struct TileInfoYields
+{
+	std::string food;
+	std::string prod;
+	std::string gold;
+};
+
+static void TileInfoBuildYieldText(TileInfoYields &y, const Cell *tile, const MapPoint &pos)
+{
+	y.food.clear();
+	y.prod.clear();
+	y.gold.clear();
+
+	const bool hasGood = g_theWorld->IsGood(pos);
+
+	sint32 goodFood = 0, goodProd = 0, goodGold = 0;
+	StringId goodName = 0;
+	if (hasGood)
+	{
+		sint32 resType = 0;
+		if (g_theWorld->GetGood(pos, resType))
+		{
+			const ResourceRecord *res = g_theResourceDB->Get(resType);
+			if (res)
+			{
+				goodFood = res->GetFood();
+				goodProd = res->GetProduction();
+				goodGold = res->GetGold();
+				goodName = res->GetName();
+			}
+		}
+	}
+
+	char buf[128];
+
+	// GetFoodFromTerrain() already includes the good's bonus; subtract it back out.
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerrainYieldFormat"),
+		tile->GetFoodFromTerrain()    - goodFood);
+	y.food = buf;
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerrainYieldFormat"),
+		tile->GetShieldsFromTerrain() - goodProd);
+	y.prod = buf;
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TerrainYieldFormat"),
+		tile->GetGoldFromTerrain()    - goodGold);
+	y.gold = buf;
+
+	if (hasGood)
+	{
+		const char *const goodText = g_theStringDB->GetNameStr(goodName);
+		if (goodFood) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), goodText, goodFood); y.food += buf; }
+		if (goodProd) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), goodText, goodProd); y.prod += buf; }
+		if (goodGold) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), goodText, goodGold); y.gold += buf; }
+	}
+
+	for (sint32 i = 0; i < tile->GetNumBuiltImprovementTypes(); ++i)
+	{
+		const TerrainImprovementRecord *rec =
+			g_theTerrainImprovementDB->Get(tile->GetBuiltImprovementType(i));
+		if (!rec) continue;
+
+		const TerrainImprovementRecord::Effect *eff =
+			terrainutil_GetTerrainEffect(rec, tile->GetTerrainType());
+		if (!eff) continue;
+
+		const sint32 bFood = eff->HasBonusFood()       ? eff->GetBonusFood()       : 0;
+		const sint32 bProd = eff->HasBonusProduction() ? eff->GetBonusProduction() : 0;
+		const sint32 bGold = eff->HasBonusGold()       ? eff->GetBonusGold()       : 0;
+		if (bFood == 0 && bProd == 0 && bGold == 0) continue;
+
+		const char *const impText = g_theStringDB->GetNameStr(rec->GetName());
+		if (bFood) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), impText, bFood); y.food += buf; }
+		if (bProd) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), impText, bProd); y.prod += buf; }
+		if (bGold) { snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_BonusYieldFormat"), impText, bGold); y.gold += buf; }
+	}
+
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TotalYieldFormat"), tile->GetFoodProduced());
+	y.food += buf;
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TotalYieldFormat"), tile->GetShieldsProduced());
+	y.prod += buf;
+	snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_TotalYieldFormat"), tile->GetGoldProduced());
+	y.gold += buf;
+}
+
+static void TileInfoSetValues(const MapPoint &pos, const Cell *tile, bool tileVisible,
+							  const UnseenCell *unseen)
+{
+	if (!tile || !g_theWorld)
+		return;
+
+	std::string impText, costText, ownText, sphereText, unitText;
+	TileInfoYields yields;
+
+	if (tileVisible) {
+		// Finished built improvements (road, farm, mine, ...). Installations are
+		// also stored as built improvements; they are listed with their owner
+		// below, so skip them here to avoid a duplicate entry.
+		for (sint32 i = 0; i < tile->GetNumBuiltImprovementTypes(); ++i) {
+			const sint32 impType = tile->GetBuiltImprovementType(i);
+			if (terrainutil_IsInstallation(impType)) continue;
+			const TerrainImprovementRecord *rec = g_theTerrainImprovementDB->Get(impType);
+			if (!rec) continue;
+			TileInfoAppendImprovement(impText, rec, -1, false, 0);
+			TileInfoAppendCost(costText, impType, pos, -1);
+		}
+
+		// Installations (forts, listening posts, airfields):
+		DynamicArray<Installation> instArray;
+		if (g_theInstallationTree && g_theInstallationTree->GetAt(pos, instArray)) {
+			for (sint32 i = 0; i < instArray.Num(); ++i) {
+				const TerrainImprovementRecord *rec = instArray[i].GetDBRec();
+				if (!rec) continue;
+				TileInfoAppendImprovement(impText, rec, instArray[i].GetOwner(), false, 0);
+				TileInfoAppendCost(costText, instArray[i].GetType(), pos, -1);
+				TileInfoAppendSphere(sphereText, pos, rec, -1);
+			}
+		}
+
+		// Improvements still under construction:
+		for (sint32 i = 0; i < tile->GetNumUnfinishedImprovements(); ++i) {
+			const TerrainImprovement imp = tile->GetUnfinishedImprovement(i);
+			const TerrainImprovementRecord *rec =
+				g_theTerrainImprovementDB->Get(imp.GetType());
+			if (!rec) continue;
+			TileInfoAppendImprovement(impText, rec, imp.GetOwner(), true, imp.PercentComplete());
+		}
+
+		// Tile owner (territory) and the city claiming this tile:
+		const sint32 tileOwner = tile->GetOwner();
+		MBCHAR civName[k_MAX_NAME_LEN];
+		TileInfoCivName(tileOwner, civName, sizeof(civName));
+		ownText = civName;
+
+		const Unit claimCity = tile->GetCityOwner();
+		if (claimCity.IsValid()) {
+			char ownBuf[256];
+			snprintf(ownBuf, sizeof(ownBuf), TileInfoString("str_ldl_TileInfo_CityFormat"),
+				civName, claimCity.GetName());
+			ownText = ownBuf;
+		}
+
+		TileInfoBuildYieldText(yields, tile, pos);
+
+		// Units standing on the tile, only those this player can see. Hidden
+		// nationality units are shown as Vandals, like the info bar does.
+		// Cities have no unit row: the garrison is the city's business.
+		if (!tile->HasCity() && g_selected_item)
+		{
+			struct UnitEntry { std::string key; sint32 count; };
+			std::vector<UnitEntry> entries;
+
+			const PLAYER_INDEX vPlayer = g_selected_item->GetVisiblePlayer();
+
+			const bool havePlayer = (static_cast<sint32>(vPlayer) >= 0) &&
+				(static_cast<sint32>(vPlayer) < k_MAX_PLAYERS) &&
+				(static_cast<sint32>(vPlayer) < 32);
+			const uint32 playerMask = havePlayer
+				? (static_cast<uint32>(1) << static_cast<uint32>(vPlayer))
+				: 0;
+
+			for (sint32 i = 0; havePlayer && i < tile->GetNumUnits(); ++i) {
+				const Unit u = tile->GetUnit(i);
+				if (!u.IsValid()) continue;
+				if (!(u.GetVisibility() & playerMask)) continue;
+
+				sint32 owner = u.GetOwner();
+				if (u.IsHiddenNationality() && owner != static_cast<sint32>(vPlayer))
+					owner = PLAYER_INDEX_VANDALS;
+
+				MBCHAR civName[k_MAX_NAME_LEN];
+				TileInfoCivName(owner, civName, sizeof(civName));
+
+				char keyBuf[256];
+				snprintf(keyBuf, sizeof(keyBuf),
+					TileInfoString("str_ldl_TileInfo_UnitOwnerFormat"), u.GetName(), civName);
+				std::string key = keyBuf;
+
+				bool merged = false;
+				for (size_t k = 0; k < entries.size(); ++k) {
+					if (entries[k].key == key) { entries[k].count++; merged = true; break; }
+				}
+				if (!merged) {
+					UnitEntry e;
+					e.key   = key;
+					e.count = 1;
+					entries.push_back(e);
+				}
+			}
+
+			for (size_t k = 0; k < entries.size(); ++k) {
+				if (!unitText.empty()) unitText += ", ";
+				if (entries[k].count > 1) {
+					char cntBuf[128];
+					snprintf(cntBuf, sizeof(cntBuf),
+						TileInfoString("str_ldl_TileInfo_UnitCountFormat"),
+						entries[k].count, entries[k].key.c_str());
+					unitText += cntBuf;
+				} else {
+					unitText += entries[k].key;
+				}
+			}
+		}
+
+		TileInfoComputeHighlights(pos);
+	} else if (unseen) {
+		// Not visible right now: show what was seen last time.
+		PointerList<UnseenImprovementInfo> *imps = unseen->GetImprovements();
+		if (imps) {
+			PointerList<UnseenImprovementInfo>::Walker walker(imps);
+			while (walker.IsValid()) {
+				// Installations are listed separately below; skip them here.
+				if (!terrainutil_IsInstallation(walker.GetObj()->m_type)) {
+					const TerrainImprovementRecord *rec =
+						g_theTerrainImprovementDB->Get(walker.GetObj()->m_type);
+					if (rec) {
+						TileInfoAppendImprovement(impText, rec, -1,
+							walker.GetObj()->m_percentComplete < 100, walker.GetObj()->m_percentComplete);
+						TileInfoAppendCost(costText, walker.GetObj()->m_type, pos,
+							unseen->GetTerrainType());
+					}
+				}
+				walker.Next();
+			}
+		}
+
+		PointerList<UnseenInstallationInfo> *insts = unseen->GetInstallations();
+		if (insts) {
+			PointerList<UnseenInstallationInfo>::Walker walker(insts);
+			while (walker.IsValid()) {
+				const TerrainImprovementRecord *rec =
+					g_theTerrainImprovementDB->Get(walker.GetObj()->m_type);
+				if (rec) {
+					TileInfoAppendImprovement(impText, rec, -1, false, 0);
+					TileInfoAppendCost(costText, walker.GetObj()->m_type, pos,
+						unseen->GetTerrainType());
+					TileInfoAppendSphere(sphereText, pos, rec, unseen->GetTerrainType());
+				}
+				walker.Next();
+			}
+		}
+
+		MBCHAR civName[k_MAX_NAME_LEN];
+		TileInfoCivName(unseen->GetCellOwner(), civName, sizeof(civName));
+		ownText = civName;
+		if (unseen->GetCityName()) {
+			char ownBuf[256];
+			snprintf(ownBuf, sizeof(ownBuf), TileInfoString("str_ldl_TileInfo_CityFormat"),
+				civName, unseen->GetCityName());
+			ownText = ownBuf;
+		}
+
+		char buf[64];
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_LastSeenFormat"),
+			unseen->GetFoodProduced());
+		yields.food = buf;
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_LastSeenFormat"),
+			unseen->GetShieldsProduced());
+		yields.prod = buf;
+		snprintf(buf, sizeof(buf), TileInfoString("str_ldl_TileInfo_LastSeenFormat"),
+			unseen->GetGoldProduced());
+		yields.gold = buf;
+
+		// Never outline a tile that is not currently visible: the installation
+		// may have been destroyed since it was last seen.
+		s_tileHighlights.clear();
+	} else {
+		s_tileHighlights.clear();
+	}
+
+	if (impText.empty())     impText    = "-";
+	if (costText.empty())    costText   = "-";
+	if (sphereText.empty())  sphereText = "-";
+	if (yields.food.empty()) yields.food = "-";
+	if (yields.prod.empty()) yields.prod = "-";
+	if (yields.gold.empty()) yields.gold = "-";
+	if (unitText.empty())    unitText = "-";
+
+	TileInfoSetText(s_tileImpValue, impText.c_str());
+	TileInfoSetText(s_tileCostValue, costText.c_str());
+	TileInfoSetText(s_tileOwnerValue, ownText.c_str());
+	TileInfoSetText(s_tileSphereValue, sphereText.c_str());
+	TileInfoSetText(s_tileYieldsFoodValue, yields.food.c_str());
+	TileInfoSetText(s_tileYieldsProdValue, yields.prod.c_str());
+	TileInfoSetText(s_tileYieldsGoldValue, yields.gold.c_str());
+	TileInfoSetText(s_tileUnitsValue, unitText.c_str());
 }
 
 void helptile_displayData(const MapPoint & pos)
@@ -266,7 +904,9 @@ void helptile_displayData(const MapPoint & pos)
 	sint32 const rawTerrainType = tileVisible ? tile->GetTerrainType()
 			: ucell.m_unseenCell->GetTerrainType();
 	sint32 const shownTerrainType = TileInfo::DisplayTerrainType(rawTerrainType);
-	strcpy(name, g_theStringDB->GetNameStr(g_theTerrainDB->Get(shownTerrainType)->GetName()));
+	const MBCHAR *terrainName = g_theStringDB->GetNameStr(g_theTerrainDB->Get(shownTerrainType)->GetName());
+	snprintf(name, sizeof(name), TileInfoString("str_ldl_TileInfo_TitleFormat"),
+		terrainName ? terrainName : "", pos.x, pos.y);
 	sint32 const viewer    = TileInfo::GoodViewer();   // a good it can't see yet adds nothing
 	sint32 foodProduced    = tileVisible ? tile->GetFoodProduced(viewer)    : ucell.m_unseenCell->GetFoodProduced(viewer);
 	sint32 shieldsProduced = tileVisible ? tile->GetShieldsProduced(viewer) : ucell.m_unseenCell->GetShieldsProduced(viewer);
@@ -339,6 +979,8 @@ void helptile_displayData(const MapPoint & pos)
 	sprintf(text , "%.1f\n", moveCost / 100.0);
 	s_tileMoveValue->SetText(text);
 
+	TileInfoSetValues(pos, tile, tileVisible, tileVisible ? NULL : ucell.m_unseenCell);
+
 	if (s_tileImage) {
 		s_tileImage->SetMouseTile(pos);
 	}
@@ -379,4 +1021,5 @@ void helptile_closeWindow()
 	AUI_ERRCODE errCode = g_c3ui->RemoveWindow(g_helpTileWindow->Id());
 	Assert(errCode == AUI_ERRCODE_OK);
 	s_helptileIsShown = false;
+	s_tileHighlights.clear();
 }
