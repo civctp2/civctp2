@@ -192,6 +192,10 @@ void ProfileEdit::FillList()
 			Assert(label);
 			if(!label) break;
 
+			// Cover the gap between the caption and its control.
+			aui_Region *editor = box->GetChildByIndex(1);
+			if (editor && editor->X() > label->X())
+				label->Resize(editor->X() - label->X(), label->Height());
 			label->SetActionFuncAndCookie(RowAction, walk.GetObj());
 
 			char localId[k_MAX_NAME_LEN];
@@ -277,23 +281,41 @@ static bool pe_PointerOverControl(aui_Control *control)
 	    && p.y >= rect.top  && p.y < rect.bottom;
 }
 
+void ProfileEdit::UpdateRowHover(aui_Control *control, ProfileVar *var)
+{
+	aui_Region *box = control->GetParent();
+	if (!box || !var)
+		return;
+
+	aui_Control *label = static_cast<aui_Control *>(box->GetChildByIndex(0));
+	aui_Control *editor = static_cast<aui_Control *>(box->GetChildByIndex(1));
+	if (!label || !editor)
+		return;
+
+	// Both halves of the row share the highlight and the help pane.
+	const bool hovered = label->IsActive() || editor->IsActive() || pe_PointerOverControl(control);
+	if (var->m_type == PV_BOOL)
+		static_cast<ctp2_Button *>(editor)->Highlight(hovered);
+	else if (var->m_type == PV_NUM)
+		static_cast<ctp2_TextField *>(editor)->SetHoverFrame(hovered);
+
+	// A late leave from the previous row must not dismiss the current help.
+	if (hovered) {
+		s_helpOwner = editor->IsActive() ? editor : label;
+		ShowOptionInfo(var);
+	} else if (s_helpOwner == label || s_helpOwner == editor) {
+		s_helpOwner = NULL;
+		ShowOptionInfo(NULL);
+	}
+}
+
 void ProfileEdit::RowAction(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
 	if(!control || !cookie.m_voidPtr)
 		return;
 
 	if(action == 0) {
-		// Pointer entered or left the label: aui_Control clears/sets Active before
-		// calling us, and the leave also arrives for rows that were hovered
-		// earlier, long after another row took over. So decide from the pointer
-		// position and keep track of which row owns the help text.
-		if(control->IsActive() || pe_PointerOverControl(control)) {
-			s_helpOwner = control;
-			ShowOptionInfo((ProfileVar *)cookie.m_voidPtr);
-		} else if(s_helpOwner == control) {
-			s_helpOwner = NULL;
-			ShowOptionInfo(NULL);
-		}
+		UpdateRowHover(control, (ProfileVar *)cookie.m_voidPtr);
 		return;
 	}
 
@@ -308,14 +330,11 @@ void ProfileEdit::RowAction(aui_Control *control, uint32 action, uint32 data, Co
 	ProfileVar *var = (ProfileVar *)cookie.m_voidPtr;
 	ctp2_Static *box = (ctp2_Static *)control->GetParent();
 
-	if(var->m_type == PV_BOOL) {
-		// Toggle: the switch is kept in its off state below, so every click arrives as ON.
-		*var->m_numValue = *var->m_numValue ? 0 : 1;
-		if(box) {
-			ctp2_Button *toggle = (ctp2_Button *)box->GetChildByIndex(1);
-			if(toggle) {
-				toggle->SetText(*var->m_numValue ? "X" : " ");
-			}
+	if(var->m_type == PV_BOOL && box) {
+		ctp2_Button *toggle = (ctp2_Button *)box->GetChildByIndex(1);
+		if (toggle && !toggle->IsDisabled()) {
+			toggle->SetKeyboardFocus();
+			ToggleBoolVar(toggle, AUI_BUTTON_ACTION_EXECUTE, data, cookie);
 		}
 	} else if(var->m_type == PV_NUM && box) {
 		ctp2_TextField *field = (ctp2_TextField *)box->GetChildByIndex(1);
@@ -366,7 +385,18 @@ void ProfileEdit::ShowOptionInfo(ProfileVar *var)
 
 void ProfileEdit::ToggleBoolVar(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if (action == 0) {
+		UpdateRowHover(control, (ProfileVar *)cookie.m_voidPtr);
+		return;
+	}
+
 	if(action != AUI_BUTTON_ACTION_EXECUTE) return;
+
+	// A button clears Active before executing, so a direct click may have no leave event.
+	if (s_helpOwner == control) {
+		s_helpOwner = NULL;
+		ShowOptionInfo(NULL);
+	}
 
 	ProfileVar *var = (ProfileVar *)cookie.m_voidPtr;
 	Assert(g_theProfileDB);
@@ -383,6 +413,11 @@ void ProfileEdit::ToggleBoolVar(aui_Control *control, uint32 action, uint32 data
 
 void ProfileEdit::SetNumVar(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if (action == 0) {
+		UpdateRowHover(control, (ProfileVar *)cookie.m_voidPtr);
+		return;
+	}
+
 	if(action == AUI_TEXTFIELD_ACTION_EXECUTE || action == AUI_TEXTFIELD_ACTION_DISMISS) {
 		ctp2_TextField *field = (ctp2_TextField *)control;
 		char buf[50];

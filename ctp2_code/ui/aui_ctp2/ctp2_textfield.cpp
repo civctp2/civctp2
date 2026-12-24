@@ -8,6 +8,7 @@
 
 #include "pattern.h"
 
+#include "colorset.h"
 #include "primitives.h"
 #include "c3ui.h"
 
@@ -83,6 +84,17 @@ AUI_ERRCODE ctp2_TextField::InitCommon( sint32 bevelWidth )
 	return AUI_ERRCODE_OK;
 }
 
+void ctp2_TextField::SetHoverFrame(bool show)
+{
+	if (m_hoverFrame == show)
+		return;
+
+	m_hoverFrame = show;
+	// Restore the background under the bevel when the pointer leaves.
+	if (m_window)
+		m_window->ShouldDraw(k_AUI_REGION_DRAWFLAG_UPDATE);
+}
+
 AUI_ERRCODE ctp2_TextField::DrawThis( aui_Surface *surface, sint32 x, sint32 y )
 {
 
@@ -99,12 +111,13 @@ AUI_ERRCODE ctp2_TextField::DrawThis( aui_Surface *surface, sint32 x, sint32 y )
 	if (m_bevelWidth > 0)
 		primitives_BevelRect16( surface, &rect, m_bevelWidth, 1, 16, 16 );
 
-
-
-
-
-
-
+	if (m_hoverFrame && !IsDisabled() && rect.left >= 0 && rect.top >= 0 &&
+	    rect.right <= surface->Width() && rect.bottom <= surface->Height()) {
+		// Draw on the bevel only. FrameRect16 locks the window surface if needed.
+		RECT inner = { rect.left + 1, rect.top + 1, rect.right - 1, rect.bottom - 1 };
+		primitives_FrameRect16(surface, &rect, g_colorSet->GetColor(COLOR_ORANGE));
+		primitives_FrameRect16(surface, &inner, g_colorSet->GetColor(COLOR_SELECT_0));
+	}
 
 	aui_TextField::DrawThis( surface, x, y );
 
