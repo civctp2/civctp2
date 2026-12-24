@@ -18,21 +18,11 @@
 #if defined(__AUI_USE_SDL__)
 #include "aui_sdlsurface.h"
 #include <algorithm>
-#include <codecvt>
 #include <locale>
 #include <stdexcept>
 #endif
 
 #if defined(__AUI_USE_DIRECTX__)
-static std::wstring DecodeFieldText(const TextEncoding &encoding, const MBCHAR *text)
-{
-	std::wstring result;
-	if (text)
-		while (*text)
-			result += encoding.DecodeByte(static_cast<uint8>(*text++));
-	return result;
-}
-
 static WNDPROC SetFieldWindowProc(HWND hwnd, WNDPROC proc)
 {
 	LONG_PTR value = reinterpret_cast<LONG_PTR>(proc);
@@ -41,10 +31,6 @@ static WNDPROC SetFieldWindowProc(HWND hwnd, WNDPROC proc)
 		: SetWindowLongPtrA(hwnd, GWLP_WNDPROC, value));
 }
 
-void aui_TextField::SetFieldCodePage(uint32 codePage)
-{
-	m_fieldEncoding.Initialize(codePage);
-}
 #endif
 
 extern aui_Win* g_winFocus;
@@ -54,11 +40,13 @@ aui_TextField::aui_TextField(
 	uint32 id,
 	const MBCHAR *ldlBlock,
 	ControlActionCallback *ActionFunc,
-	Cookie cookie )
+	Cookie cookie,
+	const TextEncoding &encoding )
 	:
 	aui_ImageBase( ldlBlock ),
 	aui_TextBase( ldlBlock, (const MBCHAR *)NULL ),
 	aui_Win( retval, id, ldlBlock, ActionFunc, cookie ),
+	m_fieldEncoding(encoding),
 #ifndef __AUI_USE_DIRECTX__
 	m_Font( NULL ),
 #endif
@@ -191,10 +179,8 @@ AUI_ERRCODE aui_TextField::InitCommon(
 		style |= ES_PASSWORD;
 
 	// The Win32 edit control must not interpret translated bytes using the host ACP.
-	const uint32 codePage = aui_BitmapFont::GetLanguageCodePage();
-	SetFieldCodePage(codePage);
-	if (codePage)
-		m_hwnd = CreateWindowExW(0, L"EDIT", DecodeFieldText(m_fieldEncoding, text).c_str(),
+	if (m_fieldEncoding.CodePage())
+		m_hwnd = CreateWindowExW(0, L"EDIT", m_fieldEncoding.Decode(text).c_str(),
 			style, m_offscreen.x, m_offscreen.y, m_width, m_height,
 			g_ui->TheHWND(), NULL, g_ui->TheHINSTANCE(), NULL);
 
@@ -252,7 +238,8 @@ AUI_ERRCODE aui_TextField::InitCommon(
 	m_selStart = m_selEnd = static_cast<sint32>(strlen(m_Text));
 	m_viewStart = 0;
 
-	m_Font = g_ui->LoadBitmapFont(m_desiredFont, k_AUI_TEXTBASE_DEFAULT_FONTSIZE);
+	m_Font = g_ui->LoadBitmapFont(m_desiredFont, k_AUI_TEXTBASE_DEFAULT_FONTSIZE,
+	                           m_fieldEncoding.CodePage());
 	Assert(m_Font);
 	if (!m_Font) return AUI_ERRCODE_MEMALLOCFAILED;
 	if (fontheight)
@@ -309,16 +296,13 @@ size_t aui_TextField::GetFieldText( MBCHAR *text, size_t maxCount )
 
 	std::wstring value(n, L'\0');
 	const int count = GetWindowTextW(m_hwnd, &value[0], static_cast<int>(n));
-	for (int i = 0; i < count; ++i)
+	std::string bytes;
+	if (!m_fieldEncoding.Encode(value.data(), count, bytes))
 	{
-		if (!m_fieldEncoding.Encode(value[i], text[i]))
-		{
-			// Never commit a partial name or silently substitute another letter.
-			text[0] = '\0';
-			return 0;
-		}
+		text[0] = '\0';
+		return 0;
 	}
-	text[count] = '\0';
+	memcpy(text, bytes.c_str(), count + 1);
 	return count;
 #else
 	strncpy(text, m_Text, n-1);
@@ -333,7 +317,7 @@ BOOL aui_TextField::SetFieldText(const MBCHAR *text, size_t caretPos)
 
 #ifdef __AUI_USE_DIRECTX__
 	BOOL success = IsWindowUnicode(m_hwnd)
-		? SetWindowTextW(m_hwnd, DecodeFieldText(m_fieldEncoding, text).c_str())
+		? SetWindowTextW(m_hwnd, m_fieldEncoding.Decode(text).c_str())
 		: SetWindowTextA(m_hwnd, text);
 
 	if ( GetKeyboardFocus() == this ) SetFocus( m_hwnd );
@@ -572,16 +556,6 @@ AUI_ERRCODE aui_TextField::DrawThis( aui_Surface *surface, sint32 x, sint32 y )
 }
 
 #if defined(__AUI_USE_SDL__)
-void aui_TextField::SetFieldCodePage(uint32 codePage)
-{
-	aui_BitmapFont *font = g_ui->LoadBitmapFont(m_desiredFont, k_AUI_TEXTBASE_DEFAULT_FONTSIZE, codePage);
-	if (!font) return;
-
-	g_ui->UnloadBitmapFont(m_Font);
-	m_Font = font;
-	UpdateView();
-}
-
 size_t aui_TextField::GetInvisibleNumToSelStart()
 {
 	RECT  rect   = { 0, 0, m_width, m_height };
@@ -874,25 +848,27 @@ void aui_TextField::SelectAll(void)
 	SetSelection(0, GetTextLength());
 }
 
-#ifdef __AUI_USE_DIRECTX__
-bool aui_TextField::AcceptsCharacter(uint32 codePoint) const
+bool aui_TextField::AllowsCharacter(uint32 codePoint) const
 {
-	if (m_isFileName)
-	{
-		switch (codePoint)
-		{
-			case VK_RETURN:
-			case '\\': case '*': case '"': case '/': case ':':
-			case '|': case '?': case '<': case '>':
-				return false;
-		}
-	}
-
-	char byte;
-	return !IsWindowUnicode(m_hwnd) || m_fieldEncoding.Encode(codePoint, byte);
+	if (!m_multiLine && (codePoint == '\r' || codePoint == '\n')) return false;
+	return !m_isFileName || (codePoint >= ' ' &&
+		(codePoint >= 128 || !strchr("\\*\"/:|?<>", static_cast<int>(codePoint))));
 }
 
-bool aui_TextField::AcceptsPaste() const
+// Check the entire replacement before either backend discards a selection.
+bool aui_TextField::AllowsInsertion(const wchar_t *text, size_t count)
+{
+	size_t start = 0, end = 0;
+	GetSelection(&start, &end);
+	const size_t selected = start < end ? end - start : start - end;
+	if (GetTextLength() - selected + count >= m_maxFieldLen) return false;
+	for (size_t i = 0; i < count; ++i)
+		if (!AllowsCharacter(text[i])) return false;
+	return true;
+}
+
+#ifdef __AUI_USE_DIRECTX__
+bool aui_TextField::AcceptsPaste()
 {
 	if (!OpenClipboard(m_hwnd)) return false;
 	HANDLE data = GetClipboardData(CF_UNICODETEXT);
@@ -900,8 +876,9 @@ bool aui_TextField::AcceptsPaste() const
 	bool valid = text != NULL;
 	if (text)
 	{
-		for (; *text && valid; ++text)
-			valid = AcceptsCharacter(*text);
+		const size_t count = wcslen(text);
+		std::string bytes;
+		valid = AllowsInsertion(text, count) && m_fieldEncoding.Encode(text, count, bytes);
 		GlobalUnlock(data);
 	}
 	CloseClipboard();
@@ -915,7 +892,14 @@ LRESULT CALLBACK aui_TextField::TextFieldWindowProc(HWND hwnd, UINT message, WPA
 	switch (message)
 	{
 	case WM_CHAR:
-		if (!field->AcceptsCharacter(static_cast<uint32>(wParam))) return 0;
+		// Editing shortcuts and backspace belong to the native control.
+		if (wParam >= ' ' || wParam == VK_RETURN)
+		{
+			char byte;
+			if (!field->AllowsCharacter(static_cast<uint32>(wParam)) ||
+				(IsWindowUnicode(hwnd) && !field->m_fieldEncoding.Encode(static_cast<uint32>(wParam), byte)))
+				return 0;
+		}
 		break;
 	case WM_PASTE:
 		if (IsWindowUnicode(hwnd) && !field->AcceptsPaste()) return 0;
@@ -982,38 +966,30 @@ int CALLBACK EnumTextFontsProc( LOGFONT *lplf, TEXTMETRIC *lptm, DWORD dwType, L
 // SDL's clipboard is UTF-8. Field contents and positions stay single-byte.
 static bool CopyFieldText(const TextEncoding &encoding, const char *text, size_t length)
 {
-	std::wstring selected;
-	for (size_t i = 0; i < length; ++i)
-		selected += static_cast<wchar_t>(encoding.DecodeByte(static_cast<uint8>(text[i])));
-
-	std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
-	return SDL_SetClipboardText(converter.to_bytes(selected).c_str()) == 0;
+	return SDL_SetClipboardText(encoding.ToUtf8(text, length).c_str()) == 0;
 }
 
-static bool ReadFieldText(const TextEncoding &encoding, std::string &text)
+bool aui_TextField::InsertText(const wchar_t *text, size_t count)
+{
+	std::string bytes;
+	if (!count || !AllowsInsertion(text, count) || !m_fieldEncoding.Encode(text, count, bytes))
+		return false;
+
+	const size_t start = std::min(m_selStart, m_selEnd);
+	const size_t end = std::max(m_selStart, m_selEnd);
+	std::string result(m_Text);
+	result.replace(start, end - start, bytes);
+	return SetFieldText(result.c_str(), start + bytes.size()) != FALSE;
+}
+
+static bool ReadFieldText(std::wstring &text)
 {
 	char *clipboard = SDL_GetClipboardText();
 	if (!clipboard) return false;
 	const std::string utf8(clipboard);
 	SDL_free(clipboard);
 
-	try
-	{
-		std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
-		const std::wstring chars = converter.from_bytes(utf8);
-		if (chars.empty() || converter.converted() != utf8.size()) return false;
-		for (wchar_t c : chars)
-		{
-			char byte;
-			if (!encoding.Encode(c, byte)) return false;
-			text += byte;
-		}
-	}
-	catch (const std::range_error &)
-	{
-		return false;
-	}
-	return true;
+	return TextEncoding::DecodeUtf8(utf8, text);
 }
 
 /* 
@@ -1231,7 +1207,7 @@ bool aui_TextField::HandleKey(uint32 wParam)
 			{
 				const size_t start = std::min(m_selStart, m_selEnd);
 				const size_t end = std::max(m_selStart, m_selEnd);
-				if (start == end || !CopyFieldText(m_Font->GetEncoding(), m_Text + start, end - start))
+				if (start == end || !CopyFieldText(m_fieldEncoding, m_Text + start, end - start))
 					break;
 				if (wParam == SDLK_CUT)
 				{
@@ -1243,32 +1219,16 @@ bool aui_TextField::HandleKey(uint32 wParam)
 			}
 			case SDLK_PASTE:
 			{
-				std::string pasted;
-				if (!SDL_HasClipboardText() || !ReadFieldText(m_Font->GetEncoding(), pasted))
-					break;
-
-				const size_t start = std::min(m_selStart, m_selEnd);
-				const size_t end = std::max(m_selStart, m_selEnd);
-				std::string str(m_Text);
-				if (str.size() - (end - start) + pasted.size() >= GetMaxFieldLen())
-					break;
-
-				str.replace(start, end - start, pasted);
-				SetFieldText(str.c_str(), start + pasted.size());
+				std::wstring pasted;
+				if (SDL_HasClipboardText() && ReadFieldText(pasted))
+					InsertText(pasted.data(), pasted.size());
 				break;
 			}
 			default:
 			{
-				char byte;
-				if (!m_Font->GetEncoding().Encode(wParam, byte)) break;
-
-				const size_t start = std::min(m_selStart, m_selEnd);
-				const size_t end = std::max(m_selStart, m_selEnd);
-				std::string str(m_Text);
-				if (str.size() - (end - start) + 1 >= GetMaxFieldLen()) break;
-
-				str.replace(start, end - start, 1, byte);
-				SetFieldText(str.c_str(), start + 1);
+				if (wParam > 0xffff) break;
+				const wchar_t character = static_cast<wchar_t>(wParam);
+				if (!InsertText(&character, 1)) break;
 				g_soundManager->AddGameSound(GAMESOUNDS_EDIT_TEXT);// play key sound ;-)
 				break;
 			}

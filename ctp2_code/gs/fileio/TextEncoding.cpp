@@ -1,8 +1,12 @@
 // Localized resources are independent of the host system's ANSI code page.
 #include "c3.h"
 #include "TextEncoding.h"
+#include "CivPaths.h"
 
+#include <codecvt>
 #include <cstring>
+#include <locale>
+#include <stdexcept>
 
 #ifndef WIN32
 #include <iconv.h>
@@ -35,8 +39,73 @@ uint32 TextEncoding::CodePageFromName(const char *name)
 	return 0;
 }
 
+const TextEncoding &TextEncoding::Language()
+{
+	static const TextEncoding legacy;
+	return g_civPaths ? g_civPaths->GetLanguageEncoding() : legacy;
+}
+
+const TextEncoding &TextEncoding::Chat()
+{
+#ifdef WIN32
+	static const TextEncoding chat([]() -> uint32 {
+		const uint32 page = GetACP();
+		CPINFO info;
+		if (GetCPInfo(page, &info) && info.MaxCharSize == 1)
+			return page;
+		return 0;
+	}());
+	return chat;
+#else
+	// SDL supplies Unicode input. The chat buffer still holds single-byte text.
+	return Language();
+#endif
+}
+
+std::wstring TextEncoding::Decode(const char *text, size_t count) const
+{
+	if (!text) return std::wstring();
+	if (count == std::string::npos) count = strlen(text);
+	const char *end = text + count;
+	std::wstring result;
+	result.reserve(count);
+	while (text != end)
+		result.push_back(static_cast<wchar_t>(Next(text, end)));
+	return result;
+}
+
+std::string TextEncoding::ToUtf8(const char *text, size_t count) const
+{
+	std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
+	return converter.to_bytes(Decode(text, count));
+}
+
+bool TextEncoding::DecodeUtf8(const std::string &text, std::wstring &decoded)
+{
+	try
+	{
+		std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
+		decoded = converter.from_bytes(text);
+		return converter.converted() == text.size();
+	}
+	catch (const std::range_error &)
+	{
+		return false;
+	}
+}
+
+bool TextEncoding::Encode(const wchar_t *text, size_t count, std::string &bytes) const
+{
+	std::string result(count, '\0');
+	for (size_t i = 0; i < count; ++i)
+		if (!Encode(text[i], result[i])) return false;
+	bytes.swap(result);
+	return true;
+}
+
 void TextEncoding::Initialize(uint32 codePage)
 {
+	m_codePage = 0;
 	// Page zero and undefined bytes retain their original values.
 	for (uint16 i = 0; i < 256; ++i)
 		m_charCodes[i] = i;
@@ -81,4 +150,5 @@ void TextEncoding::Initialize(uint32 codePage)
 	}
 	iconv_close(converter);
 #endif
+	m_codePage = codePage;
 }

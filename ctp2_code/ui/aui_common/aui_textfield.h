@@ -65,7 +65,8 @@ public:
 		uint32 id,
 		const MBCHAR *ldlBlock,
 		ControlActionCallback *ActionFunc = NULL,
-		Cookie cookie = nullptr );
+		Cookie cookie = nullptr,
+		const TextEncoding &encoding = TextEncoding::Language() );
 	aui_TextField(
 		AUI_ERRCODE *retval,
 		uint32 id,
@@ -93,7 +94,6 @@ protected:
 		BOOL passwordReady = FALSE);
 
 public:
-	void SetFieldCodePage(uint32 codePage);
 	size_t	GetFieldText(MBCHAR *text, size_t maxCount);
 	BOOL	SetFieldText(const MBCHAR *text, size_t caretPos = -1);
 
@@ -130,12 +130,15 @@ public:
 	void SelectAll(void);
 
 protected:
+	TextEncoding m_fieldEncoding = TextEncoding::Language();
+	bool AllowsCharacter(uint32 codePoint) const;
+	bool AllowsInsertion(const wchar_t *text, size_t count);
 #ifdef __AUI_USE_DIRECTX__
 	static LRESULT CALLBACK TextFieldWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
-	bool AcceptsCharacter(uint32 codePoint) const;
-	bool AcceptsPaste() const;
-	TextEncoding m_fieldEncoding;
+	bool AcceptsPaste();
 	WNDPROC m_windowProc = NULL;
+#else
+	bool InsertText(const wchar_t *text, size_t count);
 #endif
 
 	BOOL	m_blink;

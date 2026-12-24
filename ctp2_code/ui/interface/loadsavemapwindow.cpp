@@ -132,9 +132,6 @@ AUI_ERRCODE LoadSaveMapWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	Assert(m_gameMapTextBox);
 	if (!m_gameMapTextBox) return AUI_ERRCODE_LOADFAILED;
 	m_gameMapTextBox->SetIsFileName(TRUE);
-#if defined(__AUI_USE_DIRECTX__)
-	m_gameMapTextBox->SetFieldCodePage(aui_BitmapFont::GetSingleByteAnsiCodePage());
-#endif
 
 	m_saveMapText = spNew_c3_Static(&errcode, block, "SaveMapText");
 	Assert(m_saveMapText);
@@ -144,9 +141,6 @@ AUI_ERRCODE LoadSaveMapWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	Assert(m_saveMapTextBox);
 	if (!m_saveMapTextBox) return AUI_ERRCODE_LOADFAILED;
 	m_saveMapTextBox->SetIsFileName(TRUE);
-#if defined(__AUI_USE_DIRECTX__)
-	m_saveMapTextBox->SetFieldCodePage(aui_BitmapFont::GetSingleByteAnsiCodePage());
-#endif
 
 	m_noteText = spNew_c3_Static(&errcode, block, "NoteText");
 	Assert(m_noteText);

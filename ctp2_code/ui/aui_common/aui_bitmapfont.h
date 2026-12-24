@@ -106,8 +106,6 @@ public:
 		sint32 *bold,
 		sint32 *italic,
 		uint32 *codePage = NULL );
-	static uint32 GetSingleByteAnsiCodePage();
-	static uint32 GetLanguageCodePage();
 
 protected:
 	aui_BitmapFont() : aui_Base() {}
@@ -126,7 +124,6 @@ public:
 
 	MBCHAR		*GetTTFFile( void ) const { return (MBCHAR *)m_ttffile; }
 	AUI_ERRCODE	SetTTFFile( const MBCHAR * ttffile );
-	const TextEncoding &GetEncoding() const { return m_encoding; }
 	sint32		GetPointSize( void ) const { return m_pointSize; }
 	AUI_ERRCODE	SetPointSize( sint32 pointSize );
 	sint32		GetBold( void ) const { return m_bold; }

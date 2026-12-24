@@ -125,7 +125,6 @@ CivPaths::CivPaths(AUI_ERRCODE &errcode)
 #endif
 	m_defaultPath(new MBCHAR[_MAX_PATH]),
 	m_localizedPath(new MBCHAR[_MAX_PATH]),
-	m_languageCodePage(0),
 	m_dataPath(new MBCHAR[_MAX_PATH]),
 	m_extraDataPaths(),
 	m_scenariosPath(new MBCHAR[_MAX_PATH]),
@@ -911,7 +910,7 @@ void CivPaths::FindAndSetLocalizedPath()
 
 void CivPaths::SetLocaleFromLanguage()
 {
-	m_languageCodePage = 0;
+	m_languageEncoding.Initialize(0);
 	for(sint32 i = 0; i < g_theLanguageDB->NumRecords(); i++)
 	{
 		const LanguageRecord* lanRec = g_theLanguageDB->Get(i);
@@ -920,8 +919,8 @@ void CivPaths::SetLocaleFromLanguage()
 			const char *encoding = NULL;
 			if (lanRec->GetEncoding(encoding))
 			{
-				m_languageCodePage = TextEncoding::CodePageFromName(encoding);
-				if (!m_languageCodePage)
+				m_languageEncoding.Initialize(TextEncoding::CodePageFromName(encoding));
+				if (!m_languageEncoding.CodePage())
 					DPRINTF(k_DBG_GAMESTATE, ("Unknown language encoding: %s\n", encoding));
 			}
 			std::setlocale(LC_COLLATE, lanRec->GetIsoCode());

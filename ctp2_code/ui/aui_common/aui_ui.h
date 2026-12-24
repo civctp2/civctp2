@@ -291,7 +291,7 @@ public:
 
 	// A bare filename needs the same cache key as a font from a text control.
 	aui_BitmapFont *LoadBitmapFont(const MBCHAR *filename, uint32 size,
-	                              uint32 codePage = aui_BitmapFont::GetLanguageCodePage())
+	                              uint32 codePage = TextEncoding::Language().CodePage())
 	{
 		MBCHAR descriptor[k_AUI_BITMAPFONT_MAXDESCLEN + 1];
 		aui_BitmapFont::AttributesToDescriptor(descriptor, filename, size, 0, 0, codePage);

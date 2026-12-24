@@ -41,6 +41,7 @@
 #define __CIVPATHS_H__ 1
 
 #include "c3files.h"
+#include "TextEncoding.h"
 #include <vector>	// list did not work: crashes on begin() for empty list
 
 class LanguageRecord;
@@ -53,7 +54,7 @@ private:
 #endif // USE_SDL
 	MBCHAR *m_defaultPath;
 	MBCHAR *m_localizedPath;
-	uint32  m_languageCodePage;
+	TextEncoding m_languageEncoding;
 
 	MBCHAR *m_dataPath;			                    // original data path (...\ctp2_data)
 	std::vector<MBCHAR const *> m_extraDataPaths;   // searched before m_dataPath
@@ -126,7 +127,7 @@ public:
 	void SetLocalizedPath(const MBCHAR *path);
 
 	void SetLocaleFromLanguage();
-	uint32 GetLanguageCodePage() const { return m_languageCodePage; }
+	const TextEncoding &GetLanguageEncoding() const { return m_languageEncoding; }
 
 private:
 

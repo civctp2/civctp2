@@ -16,6 +16,25 @@ class aui_Surface;
 
 extern HFONT g_hFont;
 
+#ifdef __AUI_USE_DIRECTX__
+#include <string>
+
+// Measure and draw the same characters, independent of the selected GDI font.
+class GdiText
+{
+public:
+	explicit GdiText(const char *text);
+	static HFONT SelectFont(HDC dc);
+	void Measure(HDC dc, SIZE &size) const;
+	void Draw(HDC dc, int x, int y) const;
+	void DrawWrapped(HDC dc, RECT *bounds) const;
+
+private:
+	const char *m_bytes;
+	std::wstring m_text;
+};
+#endif
+
 uint8 textutils_GetFontCharset(uint8 fallbackCharset);
 
 void	textutils_Initialize(void);

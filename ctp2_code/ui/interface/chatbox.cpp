@@ -214,15 +214,14 @@ AUI_ERRCODE ChatWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	Assert( AUI_NEWOK(m_textBox, errcode) );
 	if ( !AUI_NEWOK(m_textBox, errcode) ) return AUI_ERRCODE_MEMALLOCFAILED;
 	AddControl(m_textBox);
-	m_textBox->SetHyperTextCodePage(aui_BitmapFont::GetSingleByteAnsiCodePage());
+	m_textBox->SetHyperTextCodePage(TextEncoding::Chat().CodePage());
 
 	sprintf(controlBlock, "%s.%s", ldlBlock, "ChatTextField");
 	m_textField = new C3TextField(&errcode, aui_UniqueId(), controlBlock,
-									ChatWindow::ChatCallback, (void *)this);
+									ChatWindow::ChatCallback, (void *)this, TextEncoding::Chat());
 	Assert( AUI_NEWOK(m_textField, errcode) );
 	if ( !AUI_NEWOK(m_textField, errcode) ) return AUI_ERRCODE_MEMALLOCFAILED;
 
-	m_textField->SetFieldCodePage(aui_BitmapFont::GetSingleByteAnsiCodePage());
 	m_textField->SetMaxFieldLen(k_CHATBOX_LINE_LENGTH);
 
 	AddControl(m_textField);

@@ -123,22 +123,6 @@ void aui_BitmapFont::DescriptorToAttributes(
 	if (codePage) *codePage = parsedCodePage;
 }
 
-uint32 aui_BitmapFont::GetLanguageCodePage()
-{
-	return g_civPaths ? g_civPaths->GetLanguageCodePage() : 0;
-}
-
-uint32 aui_BitmapFont::GetSingleByteAnsiCodePage()
-{
-#ifdef WIN32
-	uint32 codePage = GetACP();
-	CPINFO info;
-	if (GetCPInfo(codePage, &info) && info.MaxCharSize == 1)
-		return codePage;
-#endif
-	return 0;
-}
-
 AUI_ERRCODE aui_BitmapFont::InitCommon( const MBCHAR *descriptor )
 {
 	AUI_ERRCODE errcode = SetFilename( descriptor );

@@ -267,18 +267,15 @@ TiledMap::TiledMap(MapPoint &size)
 
 		// Keep city labels and chat in distinct font cache entries when
 		// the language pack and the player's input use different encodings.
-		const uint32 languagePage = aui_BitmapFont::GetLanguageCodePage();
-		const uint32 chatPage = aui_BitmapFont::GetSingleByteAnsiCodePage();
+		const uint32 languagePage = TextEncoding::Language().CodePage();
+		const uint32 chatPage = TextEncoding::Chat().CodePage();
 		const sint32 pointSize = atoi(fontSizeString);
-		MBCHAR descriptor[k_AUI_BITMAPFONT_MAXDESCLEN + 1];
-		aui_BitmapFont::AttributesToDescriptor(descriptor, fontNameString, pointSize, 0, 0, languagePage);
-		m_font = g_c3ui->LoadBitmapFont(descriptor);
+		m_font = g_c3ui->LoadBitmapFont(fontNameString, pointSize, languagePage);
 		Assert(m_font);
 
 		if (chatPage != languagePage)
 		{
-			aui_BitmapFont::AttributesToDescriptor(descriptor, fontNameString, pointSize, 0, 0, chatPage);
-			m_chatFont = g_c3ui->LoadBitmapFont(descriptor);
+			m_chatFont = g_c3ui->LoadBitmapFont(fontNameString, pointSize, chatPage);
 			Assert(m_chatFont);
 		}
 
