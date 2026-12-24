@@ -70,7 +70,7 @@ public:
 		sint32           citySprite,
 		sint32           citySize = 0);
 
-	UnitActor(CivArchive & archive);
+	UnitActor(CivArchive & archive, sint32 citySprite = -1);
 
 	virtual ~UnitActor();
 

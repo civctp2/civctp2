@@ -991,7 +991,7 @@ void UnseenCell::Serialize(CivArchive &archive)
 		ReleaseActor();
 		if (hasActor)
 		{
-			m_actor = new UnitActor(archive);
+			m_actor = new UnitActor(archive, m_citySpriteIndex);
 		}
 
 		delete m_tileInfo;

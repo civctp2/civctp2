@@ -182,7 +182,7 @@ UnitActor::UnitActor(
 	Initialize();
 }
 
-UnitActor::UnitActor(CivArchive & archive)
+UnitActor::UnitActor(CivArchive & archive, sint32 citySprite)
 :
 	Actor                       (NULL),
 	m_unitID                    (),
@@ -227,11 +227,17 @@ UnitActor::UnitActor(CivArchive & archive)
 #endif
 {
 	Serialize(archive);
+	// The snapshot stores its own 16-bit sprite even in older saves.
+	if (m_type == GROUPTYPE_CITY && static_cast<uint32>(citySprite) < k_MAX_SPRITES)
+		m_spriteID = citySprite;
 	Initialize();
 }
 
 void UnitActor::Initialize()
 {
+	Assert(static_cast<uint32>(m_spriteID) < k_MAX_SPRITES);
+	if (static_cast<uint32>(m_spriteID) >= k_MAX_SPRITES)
+		m_spriteID = 0;
 	m_loadType = LOADTYPE_BASIC;
 	m_unitSpriteGroup = (UnitSpriteGroup *)
 			GetSpriteGroupList(m_type)->GetSprite((uint32)m_spriteID, m_type, m_loadType,(GAME_ACTION)0);
@@ -366,6 +372,9 @@ void UnitActor::ChangeImage(SpriteState * spriteState, sint32 type, const Unit &
 			}
 		}
 	}
+	Assert(static_cast<uint32>(spriteID) < k_MAX_SPRITES);
+	if (static_cast<uint32>(spriteID) >= k_MAX_SPRITES)
+		spriteID = 0;
 	m_spriteID = spriteID;
 
 	m_loadType = LOADTYPE_BASIC;
@@ -1451,7 +1460,8 @@ void UnitActor::Serialize(CivArchive &archive, MapPoint const *unitPosition)
 		}
 		m_type = (GROUPTYPE)archive.GetUINT8();
 
-		if (g_saveFileVersion >= 67) {
+		const bool wideIndices = g_saveFileVersion >= 67 || (USE_FORMAT_67 && g_saveFileVersion < 0);
+		if (wideIndices) {
 			archive >> m_spriteID;
 		} else {
 			m_spriteID = (sint32)archive.GetUINT8();
@@ -1460,7 +1470,7 @@ void UnitActor::Serialize(CivArchive &archive, MapPoint const *unitPosition)
 		m_playerNum = (sint32)archive.GetUINT8();
 		m_unitID    = Unit(archive.GetUINT32());
 
-		if (g_saveFileVersion >= 67) {
+		if (wideIndices) {
 			archive >> m_unitDBIndex;
 		} else {
 			m_unitDBIndex = (sint32)archive.GetUINT8();
