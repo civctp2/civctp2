@@ -73,7 +73,7 @@ AGE_NAME_DIAMOND	"Diamantová"
 
 CAPITALIZATION 	"Kapitalizace "
 INFRASTRUCTURE 	"Infrastruktura "
-BUILDINGNONE					"Empty"
+BUILDINGNONE					"Prázdno"
 
 DIPxxx3_AGREEMENT_END_POLLUTION "Eko Pakt"
 X_LAB "X-lab"
