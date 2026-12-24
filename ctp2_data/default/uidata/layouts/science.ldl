@@ -387,16 +387,18 @@ ScienceManagementDialog:CTP2_DIALOG_WINDOW {
 	}
 
 	ScrollCivilizationsLeft:CTP2_GENERIC_SIZABLE_TEXT_BUTTON {
-		int xpix 440
-		int ypix 329
-		int widthpix 26
+		int xpix 375
+		int ypix 354
+		int widthpix 33
+		bool nodatabase true
 		string text "<"
 	}
 
 	ScrollCivilizationsRight:CTP2_GENERIC_SIZABLE_TEXT_BUTTON {
-		int xpix 472
-		int ypix 329
-		int widthpix 26
+		int xpix 415
+		int ypix 354
+		int widthpix 33
+		bool nodatabase true
 		string text ">"
 	}
 
