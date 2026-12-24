@@ -104,6 +104,15 @@ char const * const k_affirmativeControls[] =
 		"ExitButton"
 	};
 
+// Controls that only hide a window (the message window's top-right X moves the
+// message to the message list). Used as a last resort when there is no real
+// close or confirmation control, so a right-click can dismiss such a window.
+char const * const k_minimizeControls[] =
+	{
+		"StandardMinimizeButton",
+		"MinimizeButton"
+	};
+
 	MBCHAR const * LdlBlockLeafName( void *object )
 	{
 		MBCHAR *block = aui_Ldl::GetBlock( object );
@@ -239,11 +248,20 @@ aui_Control * FindGameSpecificWindowCloseControl( aui_Window *window )
 	);
 	if ( control ) return control;
 
-	return FindCloseControlInList
+	control = FindCloseControlInList
 	(
 		window,
 		k_affirmativeControls,
 		sizeof( k_affirmativeControls ) / sizeof( k_affirmativeControls[0] ),
+		true
+	);
+	if ( control ) return control;
+
+	return FindCloseControlInList
+	(
+		window,
+		k_minimizeControls,
+		sizeof( k_minimizeControls ) / sizeof( k_minimizeControls[0] ),
 		true
 	);
 }
