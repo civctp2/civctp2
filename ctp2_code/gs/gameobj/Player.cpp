@@ -4060,7 +4060,7 @@ void Player::AddUnitVision(const MapPoint &pnt, double range)
 	}
 	else
 	{
-		g_director->AddAddVision(pnt, range);
+		g_director->AddAddVision(pnt, range, m_owner);
 	}
 }
 
@@ -4072,7 +4072,7 @@ void Player::RemoveUnitVision(const MapPoint &pnt, double range)
 	}
 	else
 	{
-		g_director->AddRemoveVision(pnt, range);
+		g_director->AddRemoveVision(pnt, range, m_owner);
 	}
 }
 
