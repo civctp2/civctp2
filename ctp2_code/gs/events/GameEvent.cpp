@@ -36,6 +36,7 @@
 
 #include "GameEventArgList.h"
 #include "GameEventManager.h"   // g_gevManager
+#include "GameEventArgument.h"
 
 #include "SlicEngine.h"
 #include "SlicObject.h"
@@ -103,6 +104,49 @@ GameEvent::~GameEvent()
 
 GAME_EVENT_ERR GameEvent::Process()
 {
+	// Events that take an army or unit argument can legitimately outlive the
+	// object: they are queued while it still exists, and it can be gone by the
+	// time the event is dispatched - a settler army founds a city and is
+	// deleted, an army is destroyed in an interleaved combat event, etc.
+	// Every hook already treats a missing army or unit as "nothing to do"
+	// (GameEventArgList::GetArmy()/GetUnit() return false). Unless the event
+	// came from a SLIC context - where an invalid object id is a script bug
+	// worth reporting - drop the event quietly instead of letting TestArgs()
+	// raise the invalid-argument dialog.
+	if(m_contextName == NULL)
+	{
+		bool missing = false;
+
+		sint32 const armyCount = m_argList->GetArgCount(GEA_Army);
+		for(sint32 i = 0; i < armyCount; i++)
+		{
+			GameEventArgument *arg = m_argList->GetArg(GEA_Army, i);
+			if(arg != NULL && !arg->IsValid())
+			{
+				missing = true;
+				break;
+			}
+		}
+
+		sint32 const unitCount = m_argList->GetArgCount(GEA_Unit);
+		for(sint32 i = 0; !missing && i < unitCount; i++)
+		{
+			GameEventArgument *arg = m_argList->GetArg(GEA_Unit, i);
+			if(arg != NULL && !arg->IsValid())
+			{
+				missing = true;
+				break;
+			}
+		}
+
+		if(missing)
+		{
+			DPRINTF(k_DBG_GAMESTATE, ("%s: object no longer exists - skipping event\n",
+			                          g_gevManager->GetEventName(m_type)));
+			return GEV_ERR_OK;
+		}
+	}
+
 	/// @todo Check whether there are valid situations when the data became invalid.
 	// When a unit is killed or consumed in the main execution phase of the event,
 	// its ID may have become invalid when reaching the 'post' execution phase.
