@@ -494,6 +494,18 @@ void Advances::ResetCanResearch(sint32 justGot)
 	sint32 i;
 	sint32 numEnabled = 0;
 
+	// The ending age is a property of the game (stored in the save), not of
+	// the profile: a profile change must not alter the rules of a game that
+	// is already in progress. See GameSettings::GameSettings for how the
+	// value gets into the save.
+	sint32 const maxAge = g_theAgeDB->NumRecords() - 1;
+	sint32 endingAge = g_theGameSettings ? g_theGameSettings->GetEndingAge() : -1;
+
+	if (endingAge < 0 || endingAge > maxAge)
+	{
+		endingAge = maxAge;	// -1 (no limit) becomes the last age
+	}
+
 	for(sint32 adv = 0; adv < m_size; adv++)
 	{
 		if(m_hasAdvance[adv])
@@ -506,9 +518,7 @@ void Advances::ResetCanResearch(sint32 justGot)
 			uint8 canResearch = TRUE;
 			BOOL  justEnabled = FALSE;
 
-			if((g_network.IsActive() && rec->GetAgeIndex() > g_theGameSettings->GetEndingAge())
-			    || (!g_network.IsActive() && g_theProfileDB->GetSPEndingAge() >= 0
-			    && rec->GetAgeIndex() > g_theProfileDB->GetSPEndingAge()))
+			if(rec->GetAgeIndex() > endingAge)
 			{
 				canResearch = FALSE;
 			}

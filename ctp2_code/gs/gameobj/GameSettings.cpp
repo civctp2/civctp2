@@ -35,6 +35,7 @@
 #include "civarchive.h"
 #include "network.h"
 #include "player.h"
+#include "AgeRecord.h"          // g_theAgeDB
 #include "EndGame.h"
 
 extern ProfileDB *g_theProfileDB;
@@ -90,8 +91,32 @@ GameSettings::GameSettings()
 	SetGoldPerCity              (g_theProfileDB->IsGoldPerCity()              != 0);
 	SetNoCityLimit              (g_theProfileDB->IsNoCityLimit()              != 0);
 
-	m_startingAge = g_network.GetStartingAge();
-	m_endingAge = g_network.GetEndingAge();
+	if (g_network.IsActive() || g_network.IsNetworkLaunch())
+	{
+		m_startingAge = g_network.GetStartingAge();
+		m_endingAge   = g_network.GetEndingAge();
+	}
+	else
+	{
+		// Single player: the starting and ending age are chosen in the game
+		// setup screen, which stores them in the profile. Copy them into the
+		// game here, once, and keep them in the save from then on: they are
+		// properties of this game, not of the machine's profile, which every
+		// single-player game shares and which the setup screens rewrite.
+		sint32 const maxAge = g_theAgeDB->NumRecords() - 1;
+
+		m_startingAge = g_theProfileDB->GetSPStartingAge();
+		if (m_startingAge < 0 || m_startingAge > maxAge)
+		{
+			m_startingAge = 0;
+		}
+
+		m_endingAge = g_theProfileDB->GetSPEndingAge();
+		if (m_endingAge < 0 || m_endingAge > maxAge)
+		{
+			m_endingAge = maxAge;	// -1 (no limit) becomes the last age
+		}
+	}
 }
 
 GameSettings::GameSettings(CivArchive &archive)
