@@ -1012,10 +1012,11 @@ namespace
 			char * dot = strrchr(name, '.');
 			if (dot) strcpy(dot, ".hd");
 
-			MBCHAR hiRes[_MAX_PATH];
+			MBCHAR relPath[_MAX_PATH];
+			snprintf(relPath, sizeof(relPath), "tiles%s%s", FILE_SEP, name);
 			MBCHAR path[_MAX_PATH];
-			snprintf(path, sizeof(path), "%s%stiles%s%s", g_civPaths->GetHiResPath(hiRes, sizeof(hiRes), scale),
-			         FILE_SEP, FILE_SEP, name);
+			if (!g_civPaths->FindHiResFile(relPath, scale, path, sizeof(path)))
+				return;
 			FILE * file = fopen(path, "rb");
 			if (!file) return;
 			fseek(file, 0, SEEK_END);

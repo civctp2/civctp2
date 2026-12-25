@@ -422,6 +422,35 @@ MBCHAR *CivPaths::GetHiResPath(MBCHAR * path, size_t size, sint32 scale) const
 	return path;
 }
 
+bool CivPaths::FindHiResFile(const MBCHAR * relPath, sint32 scale, MBCHAR * outPath, size_t size) const
+{
+	if (!relPath || !outPath || size == 0 || scale <= 1)
+		return false;
+
+	if (m_curScenarioPath && m_curScenarioPath[0])
+	{
+		snprintf(outPath, size, "%s%sredux_hires%s%dx%s%s", m_curScenarioPath, FILE_SEP, FILE_SEP, scale, FILE_SEP, relPath);
+		if (c3files_PathIsValid(outPath))
+			return true;
+	}
+
+	if (m_curScenarioPackPath && m_curScenarioPackPath[0])
+	{
+		snprintf(outPath, size, "%s%sredux_hires%s%dx%s%s", m_curScenarioPackPath, FILE_SEP, FILE_SEP, scale, FILE_SEP, relPath);
+		if (c3files_PathIsValid(outPath))
+			return true;
+	}
+
+	MBCHAR hiRes[_MAX_PATH];
+	GetHiResPath(hiRes, sizeof(hiRes), scale);
+	snprintf(outPath, size, "%s%s%s", hiRes, FILE_SEP, relPath);
+	if (c3files_PathIsValid(outPath))
+		return true;
+
+	outPath[0] = '\0';
+	return false;
+}
+
 MBCHAR *CivPaths::MakeAssetPath
 (
     MBCHAR *        fullPath,

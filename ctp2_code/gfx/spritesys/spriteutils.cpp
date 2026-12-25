@@ -906,10 +906,11 @@ namespace
 		void Open(sint32 a_Scale)
 		{
 			scale = a_Scale;
-			MBCHAR hiRes[_MAX_PATH];
+			MBCHAR relPath[_MAX_PATH];
+			snprintf(relPath, sizeof(relPath), "sprites%ssprites.hd", FILE_SEP);
 			MBCHAR path[_MAX_PATH];
-			snprintf(path, sizeof(path), "%s%ssprites%ssprites.hd",
-			         g_civPaths->GetHiResPath(hiRes, sizeof(hiRes), a_Scale), FILE_SEP, FILE_SEP);
+			if (!g_civPaths->FindHiResFile(relPath, a_Scale, path, sizeof(path)))
+				return;
 			file = fopen(path, "rb");
 			if (!file) return;
 			uint8  head[16];
