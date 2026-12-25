@@ -2184,8 +2184,13 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 #elif defined(__AUI_USE_DIRECTX__)
 
 		// Language switching also uses service windows owned by this UI thread.
-		while(PeekMessage(&msg, NULL, 0, 0, PM_REMOVE) && !g_letUIProcess)
+		while (!g_letUIProcess)
 		{
+			// PeekMessageA can already lose a letter before it reaches a Unicode EDIT.
+			const bool unicode = IsWindowUnicode(GetFocus()) != FALSE;
+			if (!(unicode ? PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)
+			              : PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)))
+				break;
 			if(WM_QUIT == msg.message)
 			{
 				gDone = TRUE;
@@ -2193,7 +2198,8 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 			else
 			{
 				TranslateMessage(&msg);
-				DispatchMessage(&msg);
+				if (unicode) DispatchMessageW(&msg);
+				else DispatchMessageA(&msg);
 			}
 #else
 #error "Implementation missing for non-SDL and non-DirectX builds"

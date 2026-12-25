@@ -22,7 +22,17 @@
 #include <stdexcept>
 #endif
 
-WNDPROC aui_TextField::m_windowProc = NULL;
+#if defined(__AUI_USE_DIRECTX__)
+static WNDPROC SetFieldWindowProc(HWND hwnd, WNDPROC proc)
+{
+	LONG_PTR value = reinterpret_cast<LONG_PTR>(proc);
+	return reinterpret_cast<WNDPROC>(IsWindowUnicode(hwnd)
+		? SetWindowLongPtrW(hwnd, GWLP_WNDPROC, value)
+		: SetWindowLongPtrA(hwnd, GWLP_WNDPROC, value));
+}
+
+#endif
+
 extern aui_Win* g_winFocus;
 
 aui_TextField::aui_TextField(
@@ -168,35 +178,26 @@ AUI_ERRCODE aui_TextField::InitCommon(
 	if ( m_passwordReady )
 		style |= ES_PASSWORD;
 
-	m_hwnd = CreateWindowEx(
-		0,
-		"EDIT",
-		text ? text : "",
-		style,
-		m_offscreen.x,
-		m_offscreen.y,
-		m_width,
-		m_height,
-		g_ui->TheHWND(),
-		NULL,
-		g_ui->TheHINSTANCE(),
-		NULL );
+	// The Win32 edit control must not interpret translated bytes using the host ACP.
+	if (m_fieldEncoding.CodePage())
+		m_hwnd = CreateWindowExW(0, L"EDIT", m_fieldEncoding.Decode(text).c_str(),
+			style, m_offscreen.x, m_offscreen.y, m_width, m_height,
+			g_ui->TheHWND(), NULL, g_ui->TheHINSTANCE(), NULL);
+
+	// Keep the native ANSI path for legacy packs and systems without Unicode EDIT.
+	if (!m_hwnd)
+		m_hwnd = CreateWindowExA(0, "EDIT", text ? text : "",
+			style, m_offscreen.x, m_offscreen.y, m_width, m_height,
+			g_ui->TheHWND(), NULL, g_ui->TheHINSTANCE(), NULL);
 	Assert( m_hwnd != NULL );
 	if ( !m_hwnd ) return AUI_ERRCODE_MEMALLOCFAILED;
 
 	g_ui->AddWin( m_hwnd );
 
-#if defined(_WIN64)
-	if ( !m_windowProc )
-		m_windowProc = (WNDPROC)GetWindowLongPtr( m_hwnd, GWLP_WNDPROC );
-
-	SetWindowLongPtr( m_hwnd, GWLP_WNDPROC, (LONG_PTR)TextFieldWindowProc );
-#else
-	if (!m_windowProc)
-		m_windowProc = (WNDPROC)GetWindowLong(m_hwnd, GWL_WNDPROC);
-
-	SetWindowLong(m_hwnd, GWL_WNDPROC, (LONG)TextFieldWindowProc);
-#endif
+	SetWindowLongPtr(m_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+	m_windowProc = SetFieldWindowProc(m_hwnd, TextFieldWindowProc);
+	if (m_maxFieldLen > 1)
+		SendMessage(m_hwnd, EM_SETLIMITTEXT, m_maxFieldLen - 1, 0);
 
 	UpdateWindow( m_hwnd );
 
@@ -267,12 +268,11 @@ aui_TextField::~aui_TextField()
 		m_hfont = NULL;
 	}
 
-	if ( m_winRefCount == 1 && m_windowProc )
-#if defined(_WIN64)
-		SetWindowLongPtr(m_hwnd, GWLP_WNDPROC, (LONG_PTR)m_windowProc);
-#else
-		SetWindowLong(m_hwnd, GWL_WNDPROC, (LONG)m_windowProc);
-#endif
+	if (m_windowProc)
+	{
+		SetFieldWindowProc(m_hwnd, m_windowProc);
+		SetWindowLongPtr(m_hwnd, GWLP_USERDATA, 0);
+	}
 
 	g_ui->RemoveWin(m_hwnd);
 #else
@@ -288,11 +288,23 @@ aui_TextField::~aui_TextField()
 
 size_t aui_TextField::GetFieldText( MBCHAR *text, size_t maxCount )
 {
+	const size_t n = std::min(m_maxFieldLen, maxCount);
+	if (!text || !n) return 0;
 #ifdef __AUI_USE_DIRECTX__
-	return GetWindowText(m_hwnd, text, std::min(m_maxFieldLen, maxCount));
-#else
-	size_t n = std::min(m_maxFieldLen, maxCount);
+	if (!IsWindowUnicode(m_hwnd))
+		return GetWindowTextA(m_hwnd, text, static_cast<int>(n));
 
+	std::wstring value(n, L'\0');
+	const int count = GetWindowTextW(m_hwnd, &value[0], static_cast<int>(n));
+	std::string bytes;
+	if (!m_fieldEncoding.Encode(value.data(), count, bytes))
+	{
+		text[0] = '\0';
+		return 0;
+	}
+	memcpy(text, bytes.c_str(), count + 1);
+	return count;
+#else
 	strncpy(text, m_Text, n-1);
 	text[n-1] = '\0';
 	return strlen(text);
@@ -304,7 +316,9 @@ BOOL aui_TextField::SetFieldText(const MBCHAR *text, size_t caretPos)
 	m_draw |= m_drawMask & k_AUI_REGION_DRAWFLAG_UPDATE;
 
 #ifdef __AUI_USE_DIRECTX__
-	BOOL success = SetWindowText( m_hwnd, text );
+	BOOL success = IsWindowUnicode(m_hwnd)
+		? SetWindowTextW(m_hwnd, m_fieldEncoding.Decode(text).c_str())
+		: SetWindowTextA(m_hwnd, text);
 
 	if ( GetKeyboardFocus() == this ) SetFocus( m_hwnd );
 
@@ -379,7 +393,10 @@ size_t aui_TextField::SetMaxFieldLen( size_t maxFieldLen )
 
 	if (m_maxFieldLen != prevMaxFieldLen)
 	{
-#if !defined(__AUI_USE_DIRECTX__)
+#if defined(__AUI_USE_DIRECTX__)
+		if (maxFieldLen > 1)
+			SendMessage(m_hwnd, EM_SETLIMITTEXT, maxFieldLen - 1, 0);
+#else
 		char* newText = new char[maxFieldLen + 1];
 		strncpy(newText, m_Text, maxFieldLen);
 		newText[maxFieldLen] = '\0';
@@ -411,54 +428,16 @@ AUI_ERRCODE aui_TextField::ReleaseKeyboardFocus( void )
 	return aui_Win::ReleaseKeyboardFocus();
 }
 
-#ifdef __AUI_USE_DIRECTX__
-void aui_TextField::HitEnter( HWND hwnd )
-#else
-void aui_TextField::HitEnter() // Is this ; intended?
-#endif // __AUI_USE_DIRECTX__
+void aui_TextField::HitEnter()
 {
 #ifdef __AUI_USE_DIRECTX__
-	aui_TextField *textfield = (aui_TextField *)GetWinFromHWND( hwnd );
-	Assert( textfield != NULL );
-	if ( !textfield ) return;
-
-	if ( textfield->IsMultiLine() ) return;
-#else
-	aui_TextField *textfield = this;
+	if (IsMultiLine()) return;
 #endif
-
-	if ( textfield->GetActionFunc() )
-		textfield->GetActionFunc()(
-			textfield,
-			AUI_TEXTFIELD_ACTION_EXECUTE,
-			0,
-			textfield->GetCookie() );
-	else if ( textfield->GetAction() )
-		textfield->GetAction()->Execute(
-			textfield,
-			AUI_TEXTFIELD_ACTION_EXECUTE,
-			0 );
+	if (GetActionFunc())
+		GetActionFunc()(this, AUI_TEXTFIELD_ACTION_EXECUTE, 0, GetCookie());
+	else if (GetAction())
+		GetAction()->Execute(this, AUI_TEXTFIELD_ACTION_EXECUTE, 0);
 }
-
-#if defined(__AUI_USE_DIRECTX__)
-BOOL aui_TextField::IsFileName( HWND hwnd )
-{
-	aui_TextField *textfield = (aui_TextField *)GetWinFromHWND( hwnd );
-	Assert( textfield != NULL );
-	if ( !textfield ) return FALSE;
-
-	return textfield->IsFileName();
-}
-
-sint32 aui_TextField::GetMaxFieldLen( HWND hwnd )
-{
-	aui_TextField *textfield = (aui_TextField *)GetWinFromHWND( hwnd );
-	Assert( textfield != NULL );
-	if ( !textfield ) return FALSE;
-
-	return textfield->GetMaxFieldLen();
-}
-#endif // __AUI_USE_DIRECTX__
 
 AUI_ERRCODE aui_TextField::DrawThis( aui_Surface *surface, sint32 x, sint32 y )
 {
@@ -858,7 +837,7 @@ void aui_TextField::GetSelection(size_t *start, size_t *end)
 size_t aui_TextField::GetTextLength()
 {
 #ifdef __AUI_USE_DIRECTX__
-	return GetWindowTextLength(m_hwnd);
+	return IsWindowUnicode(m_hwnd) ? GetWindowTextLengthW(m_hwnd) : GetWindowTextLengthA(m_hwnd);
 #else
 	return strlen(m_Text);
 #endif
@@ -889,38 +868,41 @@ bool aui_TextField::AllowsInsertion(const wchar_t *text, size_t count)
 }
 
 #ifdef __AUI_USE_DIRECTX__
-LRESULT CALLBACK TextFieldWindowProc( HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam )
+bool aui_TextField::AcceptsPaste()
 {
-	switch ( message )
+	if (!OpenClipboard(m_hwnd)) return false;
+	HANDLE data = GetClipboardData(CF_UNICODETEXT);
+	const WCHAR *text = data ? static_cast<const WCHAR *>(GlobalLock(data)) : NULL;
+	bool valid = text != NULL;
+	if (text)
+	{
+		const size_t count = wcslen(text);
+		std::string bytes;
+		valid = AllowsInsertion(text, count) && m_fieldEncoding.Encode(text, count, bytes);
+		GlobalUnlock(data);
+	}
+	CloseClipboard();
+	return valid;
+}
+
+LRESULT CALLBACK aui_TextField::TextFieldWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+	aui_TextField *field = reinterpret_cast<aui_TextField *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
+	WNDPROC original = field->m_windowProc;
+	switch (message)
 	{
 	case WM_CHAR:
+		// Editing shortcuts and backspace belong to the native control.
+		if (wParam >= ' ' || wParam == VK_RETURN)
 		{
-		MBCHAR	ch = (MBCHAR)wParam;
-		if ( aui_TextField::IsFileName( hwnd ) ) {
-
-			switch (ch) {
-			case VK_RETURN: // HitEnter handles this key on WM_KEYDOWN.
+			char byte;
+			if (!field->AllowsCharacter(static_cast<uint32>(wParam)) ||
+				(IsWindowUnicode(hwnd) && !field->m_fieldEncoding.Encode(static_cast<uint32>(wParam), byte)))
 				return 0;
-			case '\\':
-			case '*':
-			case '"':
-			case '/':
-			case ':':
-			case '|':
-			case '?':
-			case '<':
-			case '>':
-				return 0;
-			}
 		}
-
-		// Don't let any more characters in if you're at the max.
-		// Backspace is ok.  FIXME - are there any other legal characters here?
-		static MBCHAR text[ 1025 ];
-		GetWindowText( hwnd, text, 1024 );
-		if ( (sint32)strlen( text ) >= aui_TextField::GetMaxFieldLen( hwnd )
-			&& ch != VK_BACK ) return 0;
-		}
+		break;
+	case WM_PASTE:
+		if (IsWindowUnicode(hwnd) && !field->AcceptsPaste()) return 0;
 		break;
 	case WM_KEYDOWN:
 		switch ( wParam )
@@ -928,7 +910,7 @@ LRESULT CALLBACK TextFieldWindowProc( HWND hwnd, UINT message, WPARAM wParam, LP
 		// Have to handle the enter key here so that buffered input will
 		// be handled correctly with the Windows message queue.
 		case VK_RETURN:
-			aui_TextField::HitEnter( hwnd );
+			field->HitEnter();
 			break;
 		// No tags allowed, they are for "tabbing focus" between controls.
 		case VK_TAB:
@@ -945,15 +927,9 @@ LRESULT CALLBACK TextFieldWindowProc( HWND hwnd, UINT message, WPARAM wParam, LP
 		return 0;
 	}
 
-#if defined(_WIN64)
-	return CallWindowProc(
-		(__int64(__stdcall *)(HWND, unsigned int, unsigned __int64, __int64))aui_TextField::m_windowProc,
-		hwnd, message, wParam, lParam);
-#else
-	return CallWindowProc(
-		(long(__stdcall *)(HWND, unsigned int, unsigned int, long))aui_TextField::m_windowProc,
-		hwnd, message, wParam, lParam );
-#endif
+	return IsWindowUnicode(hwnd)
+		? CallWindowProcW(original, hwnd, message, wParam, lParam)
+		: CallWindowProcA(original, hwnd, message, wParam, lParam);
 }
 
 // Font enumeration proc

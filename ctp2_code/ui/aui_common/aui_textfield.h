@@ -120,13 +120,8 @@ public:
 		sint32 x,
 		sint32 y );
 
-	static WNDPROC	m_windowProc;
-#ifdef __AUI_USE_DIRECTX__
-	static void HitEnter( HWND hwnd );
-	static BOOL IsFileName(HWND hwnd);
-	static sint32 GetMaxFieldLen(HWND hwnd);
-#else
 	void HitEnter();
+#ifndef __AUI_USE_DIRECTX__
 	virtual bool HandleKey(uint32 wParam);
 #endif
 
@@ -138,7 +133,11 @@ protected:
 	TextEncoding m_fieldEncoding = TextEncoding::Language();
 	bool AllowsCharacter(uint32 codePoint) const;
 	bool AllowsInsertion(const wchar_t *text, size_t count);
-#ifndef __AUI_USE_DIRECTX__
+#ifdef __AUI_USE_DIRECTX__
+	static LRESULT CALLBACK TextFieldWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+	bool AcceptsPaste();
+	WNDPROC m_windowProc = NULL;
+#else
 	bool InsertText(const wchar_t *text, size_t count);
 #endif
 
@@ -188,7 +187,6 @@ public:
 
 
 #if defined(__AUI_USE_DIRECTX__)
-LRESULT CALLBACK TextFieldWindowProc( HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam );
 int CALLBACK EnumTextFontsProc( LOGFONT *lplf, TEXTMETRIC *lptm, DWORD dwType, LPARAM lParam );
 #elif defined(__AUI_USE_SDL__)
 // void TextFieldWindowProc(SDL_Event &event); //this does not exist and should process key-press events, using HandleKey instead similar to SDLMessageHandler (civ3_main.cpp) and aui_ListBox::HandleKey
