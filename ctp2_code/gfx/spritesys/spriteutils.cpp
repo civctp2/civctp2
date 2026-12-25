@@ -677,6 +677,56 @@ void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height,
 							DPRINTF(k_DBG_FIX,
 								("spriteutils_ConvertPixelFormat: row %d feathered run runs past the frame buffer - file %s, %dx%d\n",
 								 j, filename ? filename : "?", width, height));
+							Assert(FALSE);
+							table[j] = k_EMPTY_TABLE_ENTRY;
+							tag = 0xF000;
+							continue;
+						}
+#ifdef CLEAN_INSTEAD_OF_CONVERT
+							if (*rowData == 0x0000)
+								*rowData = 0x0001;
+#else
+							*rowData = pixelutils_Convert565to555(*rowData);
+							if (!*rowData)
+								*rowData = 1;
+#endif
+							rowData++;
+						break;
+					default:
+						// A tag byte outside the known run-IDs means the
+						// pixel payload itself is corrupt (not a container/
+						// size problem) - log which sprite file so other
+						// bad assets can be identified the same way GU059.SPR
+						// (UNIT_SEA_ENGINEER) was.
+						DPRINTF(k_DBG_FIX,
+							("spriteutils_ConvertPixelFormat: unrecognized run tag 0x%x at row %d - file %s, %dx%d\n",
+							 tag, j, filename ? filename : "?", width, height));
+						Assert(FALSE);
+						// Blank this row, so the drawing code skips it instead
+						// of reading the corrupt runs, and go on with the next
+						// row: rows are independent (each has its own entry in
+						// the table). A stock example is GU059.SPR (#454).
+						table[j] = k_EMPTY_TABLE_ENTRY;
+						tag = 0xF000;    // ends this row's loop
+						continue;
+				}
+				if (rowData >= bufferEnd) {
+					DPRINTF(k_DBG_FIX,
+						("spriteutils_ConvertPixelFormat: row %d runs past the frame buffer without a terminating tag - file %s, %dx%d\n",
+						 j, filename ? filename : "?", width, height));
+					Assert(FALSE);
+					table[j] = k_EMPTY_TABLE_ENTRY;
+					break;
+				}
+				tag = *rowData++;
+			}
+		}
+	}
+}
+
+
+
+
 Pixel16 * spriteutils_ScaleFrame(Pixel16 const *frame, sint32 scale, size_t *size)
 {
 	if (!frame || scale <= 1) return NULL;
@@ -750,56 +800,6 @@ Pixel16 * spriteutils_ScaleFrame(Pixel16 const *frame, sint32 scale, size_t *siz
 	if (size) *size = count * sizeof(Pixel16);
 	return scaled;
 }
-
-							Assert(FALSE);
-							table[j] = k_EMPTY_TABLE_ENTRY;
-							tag = 0xF000;
-							continue;
-						}
-#ifdef CLEAN_INSTEAD_OF_CONVERT
-							if (*rowData == 0x0000)
-								*rowData = 0x0001;
-#else
-							*rowData = pixelutils_Convert565to555(*rowData);
-							if (!*rowData)
-								*rowData = 1;
-#endif
-							rowData++;
-						break;
-					default:
-						// A tag byte outside the known run-IDs means the
-						// pixel payload itself is corrupt (not a container/
-						// size problem) - log which sprite file so other
-						// bad assets can be identified the same way GU059.SPR
-						// (UNIT_SEA_ENGINEER) was.
-						DPRINTF(k_DBG_FIX,
-							("spriteutils_ConvertPixelFormat: unrecognized run tag 0x%x at row %d - file %s, %dx%d\n",
-							 tag, j, filename ? filename : "?", width, height));
-						Assert(FALSE);
-						// Blank this row, so the drawing code skips it instead
-						// of reading the corrupt runs, and go on with the next
-						// row: rows are independent (each has its own entry in
-						// the table). A stock example is GU059.SPR (#454).
-						table[j] = k_EMPTY_TABLE_ENTRY;
-						tag = 0xF000;    // ends this row's loop
-						continue;
-				}
-				if (rowData >= bufferEnd) {
-					DPRINTF(k_DBG_FIX,
-						("spriteutils_ConvertPixelFormat: row %d runs past the frame buffer without a terminating tag - file %s, %dx%d\n",
-						 j, filename ? filename : "?", width, height));
-					Assert(FALSE);
-					table[j] = k_EMPTY_TABLE_ENTRY;
-					break;
-				}
-				tag = *rowData++;
-			}
-		}
-	}
-}
-
-
-
 
 void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 height, size_t bufferSize)
 {
