@@ -289,8 +289,20 @@ aui_TextField::~aui_TextField()
 size_t aui_TextField::GetFieldText( MBCHAR *text, size_t maxCount )
 {
 	const size_t n = std::min(m_maxFieldLen, maxCount);
-	if (!text || !n) return 0;
 #ifdef __AUI_USE_DIRECTX__
+	return GetNativeText(text, n);
+#else
+	if (!text || !n) return 0;
+	strncpy(text, m_Text, n-1);
+	text[n-1] = '\0';
+	return strlen(text);
+#endif
+}
+
+#ifdef __AUI_USE_DIRECTX__
+size_t aui_TextField::GetNativeText(MBCHAR *text, size_t n)
+{
+	if (!text || !n) return 0;
 	if (!IsWindowUnicode(m_hwnd))
 		return GetWindowTextA(m_hwnd, text, static_cast<int>(n));
 
@@ -304,12 +316,8 @@ size_t aui_TextField::GetFieldText( MBCHAR *text, size_t maxCount )
 	}
 	memcpy(text, bytes.c_str(), count + 1);
 	return count;
-#else
-	strncpy(text, m_Text, n-1);
-	text[n-1] = '\0';
-	return strlen(text);
-#endif
 }
+#endif
 
 BOOL aui_TextField::SetFieldText(const MBCHAR *text, size_t caretPos)
 {

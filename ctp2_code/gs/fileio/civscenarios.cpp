@@ -408,43 +408,49 @@ BOOL CivScenarios::FindScenarioFromSaveFile(MBCHAR *saveName, ScenarioPack **pac
 
 
 
+bool CivScenarios::FindSavedGame(const MBCHAR *directory, SavePath &path)
+{
+	if (!directory || !*directory) return false;
+
+	const SavePath folder(directory);
+	path = folder.Child(k_SCENARIO_DEFAULT_SAVED_GAME_NAME);
+	if (path.Exists()) return true;
+
+#ifndef WIN32
+	// A scenario from Windows may spell savegame.c2g differently.
+	// Keep the actual filename for both the header and the game. If two
+	// files match, directory order must not decide which game to start.
+	const std::string expected = path.SystemPath();
+	bool found = false;
+	for (const SavePath &file : folder.List(SavePath::Kind::FILES))
+	{
+		if (strcasecmp(file.SystemPath().c_str(), expected.c_str()) != 0) continue;
+		if (found) return false;
+		path = file;
+		found = true;
+	}
+	return found;
+#else
+	return false;
+#endif
+}
+
 BOOL CivScenarios::ScenarioHasSavedGame(Scenario *scen)
 {
-	MBCHAR	tempPath[_MAX_PATH];
-
-	if (!scen) return FALSE;
-
-	sprintf(tempPath, "%s%s%s",
-						scen->m_path, FILE_SEP,
-						k_SCENARIO_DEFAULT_SAVED_GAME_NAME);
-
-	if (c3files_PathIsValid(tempPath)) {
-		return TRUE;
-	}
-
-	return FALSE;
+	SavePath path;
+	return scen && FindSavedGame(scen->m_path, path);
 }
 
 SaveInfo *CivScenarios::LoadSaveInfo(Scenario *scen)
 {
-	MBCHAR	tempPath[_MAX_PATH];
+	SavePath path;
+	if (!scen || !FindSavedGame(scen->m_path, path)) return NULL;
 
-	if (!scen) return NULL;
+	SaveInfo *info = new SaveInfo;
+	info->pathName = path;
+	if (GameFile::FetchExtendedSaveInfo(path, info)) return info;
 
-	sprintf(tempPath, "%s%s%s",
-						scen->m_path, FILE_SEP,
-						k_SCENARIO_DEFAULT_SAVED_GAME_NAME);
-
-	if (c3files_PathIsValid(tempPath)) {
-		SaveInfo *info = new SaveInfo;
-		if(!GameFile::FetchExtendedSaveInfo(tempPath, info)) {
-			delete info;
-			return NULL;
-		} else {
-			return info;
-		}
-	}
-
+	delete info;
 	return NULL;
 }
 

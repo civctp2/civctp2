@@ -66,11 +66,9 @@ void LaunchGame( void )
 				Scenario *scen;
 				if(g_civScenarios->FindScenario(g_scenarioName,
 												&pack, &scen)) {
-					MBCHAR path[_MAX_PATH];
-					sprintf(path, "%s\\%s",
-							scen->m_path,
-							k_SCENARIO_DEFAULT_SAVED_GAME_NAME);
-					g_civApp->PostLoadSaveGameAction(path);
+					SavePath path;
+					if (CivScenarios::FindSavedGame(scen->m_path, path))
+						g_civApp->PostLoadSaveGameAction(path);
 					break;
 				}
 			}
