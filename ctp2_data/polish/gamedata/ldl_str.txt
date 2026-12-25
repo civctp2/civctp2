@@ -73,7 +73,7 @@ AGE_NAME_DIAMOND	"Diamond"
 
 CAPITALIZATION					"Kapitalizacja "
 INFRASTRUCTURE					"Infrastruktura "
-BUILDINGNONE					"Empty"
+BUILDINGNONE					"Pusto"
 
 DIPxxx3_AGREEMENT_END_POLLUTION "Eco Pact"
 X_LAB "X-lab"
