@@ -52,7 +52,7 @@ IA_BREAK_TREATY				"Durch einen Verstoß gegen unser Abkommen mit den {player[1].
 IA_BREAK_CEASE_FIRE			"{player[0].leader_name#SIR_CAP}, seid Ihr sicher, dass Ihr gegen unser Waffenstillstandsabkommen mit den {player[1].civ_name_plural#DAT} verstoßen wollt?"
 IA_BREAK_NO_PIRACY			"{player[0].leader_name#SIR_CAP}, seid Ihr sicher, dass wir diesen Handelsweg überfallen sollen, obwohl wir doch versprochen haben, eben jene Nation zu verschonen?"
 IA_AUTO_UNLOAD				"Sollen unsere Einheiten hier aussteigen, {player[0].leader_name#SIR_CAP}?"
-IA_ENTERING_LANDS			"{player[0].leader_name#SIR_CAP}, seid Ihr sicher, dass unsere Truppen in das Territorium {player[1].civ_name_plural#ARTICLE_GEN} vordringen sollen?"
+IA_ENTERING_LANDS			"{player[0].leader_name#SIR_CAP}, wir haben ein Abkommen mit den {player[1].civ_name_plural#DAT}, ihr Gebiet nicht zu betreten. Wenn wir fortfahren, brechen wir das Abkommen, und der Verstoß wird gegen unsere Diplomatie vermerkt. Wollt Ihr dennoch vordringen?"
 IA_OUT_OF_FUEL				"Wenn wir diesen Befehl ausführen, wird unseren Flugzeugen der Treibstoff ausgehen und sie werden abstürzen. Wollt Ihr sie tatsächlich auf diese Weise zerstören, {player[0].leader_name#SIR_CAP}?"
 IA_BREAK_ECOPACT			"{player[0].leader_name#SIR_CAP}, die Umweltverschmutzung in unseren Städten ist eindeutig zu hoch. Nicht mehr lange und wir verstoßen damit gegen unser Umweltschutzabkommen mit den {player[1].civ_name_plural#DAT}."
 IA_BREAK_LEAVE_OUR_LANDS		"{player[0].leader_name#SIR_CAP}, da wir uns einverstanden erklärt haben, {player[1].civ_name_singular#ARTICLE_PLURAL_ACC} Grenzgebiete zu respektieren, wäre der Vormarsch unserer Truppen ein klarer Akt der Provokation. Ist das wirklich Eure Absicht?"
