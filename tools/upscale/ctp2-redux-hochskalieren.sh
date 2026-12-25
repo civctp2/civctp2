@@ -1,0 +1,358 @@
+#!/usr/bin/env bash
+# ctp2-redux: upscales the graphics of your own Call to Power II
+# installation for the HD display (sharp scaling 2x to 4x). Linux
+# counterpart of ctp2-redux-hochskalieren.ps1; same files, same format.
+#
+#   tools/upscale/ctp2-redux-hochskalieren.sh [--install DIR] [--scale N] [--force]
+#                                              [--no-images] [--no-videos] [--language en|de]
+#
+# Reads the images of the game (packages pic565.zfs/pat565.zfs and loose
+# .tga files in graphics/pictures and graphics/patterns), enlarges them with
+# Real-ESRGAN (model realesr-animevideov3, downloaded once from the official
+# GitHub release) and writes them to ctp2_data/redux_hires/<scale>x. The
+# original files are not touched; deleting redux_hires undoes everything.
+# The game takes the HD version of an image when the folder for its
+# scaling exists.
+#
+# The videos (videos/*.avi) go the same way frame by frame and become
+# redux_hires/<scale>x/videos/<name>.mkv (H.264, original sound); needs
+# ffmpeg on the PATH (apt/dnf/pacman install ffmpeg).
+#
+# The pixel work (ZFS/RIM/TGA decode, PNG, the upscaled image back into a
+# Targa) is done by ctp2_assets.py, next to this script; needs python3
+# (numpy recommended, for a smooth mask edge: pip install numpy).
+
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+assets_py="$script_dir/ctp2_assets.py"
+
+install=""
+scale=0
+force=0
+no_images=0
+no_videos=0
+language=""
+
+esrgan_url="https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip"
+esrgan_exe="realesrgan-ncnn-vulkan"
+model="realesr-animevideov3"
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --install) install="$2"; shift 2 ;;
+        --scale) scale="$2"; shift 2 ;;
+        --force) force=1; shift ;;
+        --no-images) no_images=1; shift ;;
+        --no-videos) no_videos=1; shift ;;
+        --language) language="$2"; shift 2 ;;
+        -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+        *) echo "unknown argument: $1" >&2; exit 1 ;;
+    esac
+done
+
+say() { echo "$@"; }
+fail() { echo; echo "ERROR: $*" >&2; exit 1; }
+
+command -v python3 >/dev/null 2>&1 || fail "python3 not found."
+
+# --- the installation ---------------------------------------------------------
+[ -n "$install" ] || install="$script_dir"
+install="$(cd "$install" && pwd)"
+data="$install/ctp2_data"
+[ -f "$data/default/graphics/pictures/pic565.zfs" ] || \
+    fail "No game data found in '$data'. The script belongs in the game folder (where ctp2_data is)."
+
+# the program folder (GOG: ctp2_program/ctp, working copy: ctp2_code/ctp)
+program=""
+for p in ctp2_program/ctp ctp2_code/ctp; do
+    if [ -d "$install/$p" ]; then program="$install/$p"; break; fi
+done
+
+# --- the scaling --------------------------------------------------------------
+get_profile_scale() {
+    [ -n "$program" ] || return 1
+    for f in userprofile.txt x64/userprofile.txt; do
+        if [ -f "$program/$f" ]; then
+            local line
+            line=$(grep -m1 '^DisplayScale=' "$program/$f" 2>/dev/null || true)
+            if [ -n "$line" ]; then echo "${line#DisplayScale=}"; return 0; fi
+        fi
+    done
+    return 1
+}
+
+get_auto_scale() {
+    # the same rule as the game: the largest factor that leaves 1024 x 768
+    local res w h s=1
+    res=$(command -v xrandr >/dev/null 2>&1 && xrandr --current 2>/dev/null | grep -m1 '\*' | awk '{print $1}' || true)
+    if [ -z "$res" ]; then echo 1; return; fi
+    w="${res%x*}"; h="${res#*x}"
+    while [ "$s" -lt 4 ] && [ $((w / (s + 1))) -ge 1024 ] && [ $((h / (s + 1))) -ge 768 ]; do
+        s=$((s + 1))
+    done
+    echo "$s"
+}
+
+if [ "$scale" -le 0 ]; then
+    if profile_scale=$(get_profile_scale); then
+        if [ "$profile_scale" -lt 0 ]; then
+            fail "Scaling is off in the game (Options -> Graphics). Turn it on or start the script with --scale 2, 3 or 4."
+        elif [ "$profile_scale" -eq 0 ]; then
+            scale=$(get_auto_scale)
+            say "Scaling: automatic -> ${scale}x"
+        else
+            scale="$profile_scale"
+            say "Scaling from the game profile: ${scale}x"
+        fi
+    else
+        scale=$(get_auto_scale)
+        say "Scaling: automatic -> ${scale}x"
+    fi
+fi
+if [ "$scale" -lt 2 ] || [ "$scale" -gt 4 ]; then
+    say "Nothing to upscale at ${scale}x (possible: 2, 3, 4)."
+    exit 0
+fi
+
+# --- the language folder (localized images override default ones) -----------
+game_language="english"
+if [ -n "$program" ]; then
+    for f in civpaths.txt x64/civpaths.txt; do
+        if [ -f "$program/$f" ]; then
+            line=$(awk 'NF{c++; if (c==4) {print; exit}}' "$program/$f")
+            [ -n "$line" ] && game_language="$(echo "$line" | tr -d '[:space:]')"
+            break
+        fi
+    done
+fi
+[ -n "$language" ] || language="$game_language"
+
+# --- folders --------------------------------------------------------------------
+hires="$data/redux_hires"
+target="$hires/${scale}x"
+tools="$hires/_werkzeug"
+work="$hires/_arbeit"
+in_dir="$work/ein"
+out_dir="$work/aus"
+orig_dir="$work/original"
+mkdir -p "$target" "$tools" "$in_dir" "$out_dir" "$orig_dir"
+
+skipped_list="$target/_uebersprungen.txt"
+touch "$skipped_list"
+
+cleanup() { rm -rf "$work"; }
+trap cleanup EXIT
+
+# --- Real-ESRGAN, once ----------------------------------------------------------
+esrgan=$(find "$tools" -type f -name "$esrgan_exe" 2>/dev/null | head -n1 || true)
+if [ -z "$esrgan" ]; then
+    say "Downloading Real-ESRGAN (once, about 45 MB) from github.com/xinntao/Real-ESRGAN ..."
+    zip="$tools/realesrgan.zip"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fL "$esrgan_url" -o "$zip" || fail "Download failed."
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q "$esrgan_url" -O "$zip" || fail "Download failed."
+    else
+        fail "Neither curl nor wget found."
+    fi
+    mkdir -p "$tools/realesrgan"
+    unzip -oq "$zip" -d "$tools/realesrgan"
+    rm -f "$zip"
+    esrgan=$(find "$tools" -type f -name "$esrgan_exe" 2>/dev/null | head -n1 || true)
+    [ -n "$esrgan" ] || fail "Real-ESRGAN was not found."
+    chmod +x "$esrgan"
+fi
+
+say "Game folder: $install"
+say "Language: $game_language, target: $target"
+
+# --- upscale (the work folder must hold only the pictures of this step) -------
+invoke_esrgan() {
+    local from="$1" to="$2" format="$3"
+    local count
+    count=$(find "$from" -maxdepth 1 -type f | wc -l)
+    for extra in "" "-g -1"; do
+        if [ -n "$extra" ]; then
+            say "The graphics card did not work, trying the processor (slow) ..."
+        fi
+        # shellcheck disable=SC2086
+        "$esrgan" -i "$from" -o "$to" -n "$model" -s "$scale" -f "$format" $extra \
+            > "$work/esrgan-out.log" 2> "$work/esrgan.log" || true
+        local done_count
+        done_count=$(find "$to" -maxdepth 1 -type f | wc -l)
+        if [ "$done_count" -ge "$count" ]; then return 0; fi
+    done
+    return 1
+}
+
+ok=0
+if [ "$no_images" -eq 0 ]; then
+    declare -A src_type src_path src_black
+    sources=()
+
+    declare -A rim_zfs rim_name
+    declare -A loose_path
+    for dir in default "$game_language"; do
+        for kindinfo in "pictures:pic565.zfs" "patterns:pat565.zfs"; do
+            folder="${kindinfo%%:*}"; zfsname="${kindinfo#*:}"
+            base="$data/$dir/graphics/$folder"
+            zfs="$base/$zfsname"
+            if [ -f "$zfs" ]; then
+                while IFS=$'\t' read -r basekey origname; do
+                    [ -n "$basekey" ] || continue
+                    rim_zfs["$basekey"]="$zfs"
+                    rim_name["$basekey"]="$origname"
+                done < <(python3 "$assets_py" zfs-list "$zfs")
+            fi
+            if [ -d "$base" ]; then
+                while IFS= read -r -d '' f; do
+                    bn="$(basename "$f")"; bn="${bn%.*}"; bn="$(echo "$bn" | tr '[:upper:]' '[:lower:]')"
+                    loose_path["$bn"]="$f"
+                done < <(find "$base" -maxdepth 1 -iname '*.tga' -print0)
+            fi
+        done
+    done
+    # a loose .tga overrides the picture of the package; where both exist the
+    # package version is kept as <name>_rim (the game's LoadHD takes it for
+    # name.rim, used for the original title screen)
+    for key in "${!rim_zfs[@]}"; do
+        dest="$key"
+        if [ -n "${loose_path[$key]+x}" ]; then dest="${key}_rim"; fi
+        sources+=("$dest"); src_type["$dest"]="rim"; src_path["$dest"]="${rim_zfs[$key]}|${rim_name[$key]}"
+    done
+    for key in "${!loose_path[@]}"; do
+        sources+=("$key"); src_type["$key"]="tga"; src_path["$key"]="${loose_path[$key]}"
+    done
+    # the mouse cursors (black is their transparent color)
+    for dir in default "$game_language"; do
+        base="$data/$dir/graphics/cursors"
+        if [ -d "$base" ]; then
+            while IFS= read -r -d '' f; do
+                bn="$(basename "$f")"; bn="${bn%.*}"; bn="$(echo "$bn" | tr '[:upper:]' '[:lower:]')"
+                sources+=("$bn"); src_type["$bn"]="tga"; src_path["$bn"]="$f"; src_black["$bn"]=1
+            done < <(find "$base" -maxdepth 1 -iname '*.tga' -print0)
+        fi
+    done
+    say "Images found: ${#sources[@]}"
+
+    todo=()
+    for name in "${sources[@]}"; do
+        if [ "$force" -eq 0 ] && { grep -qxF "$name" "$skipped_list" 2>/dev/null || [ -f "$target/$name.tga" ]; }; then
+            continue
+        fi
+        blackflag=""
+        [ -n "${src_black[$name]+x}" ] && blackflag="--black"
+        if [ "${src_type[$name]}" = "rim" ]; then
+            zfs="${src_path[$name]%%|*}"; origname="${src_path[$name]#*|}"
+            tmp="$work/_extract.rim"
+            if python3 "$assets_py" zfs-extract "$zfs" "$origname" "$tmp" 2>"$work/export.log" \
+                && python3 "$assets_py" export-rim "$tmp" "$name" "$in_dir" "$orig_dir" $blackflag 2>>"$work/export.log"; then
+                todo+=("$name")
+            else
+                say "  skipped: $name"
+                grep -qxF "$name" "$skipped_list" 2>/dev/null || echo "$name" >> "$skipped_list"
+            fi
+        else
+            if python3 "$assets_py" export-tga "${src_path[$name]}" "$name" "$in_dir" "$orig_dir" $blackflag 2>"$work/export.log"; then
+                todo+=("$name")
+            else
+                say "  skipped: $name"
+                grep -qxF "$name" "$skipped_list" 2>/dev/null || echo "$name" >> "$skipped_list"
+            fi
+        fi
+    done
+
+    if [ "${#todo[@]}" -eq 0 ]; then
+        say "Images: all upscaled already. (--force makes them again.)"
+    else
+        say "To upscale: ${#todo[@]} images"
+        say "Upscaling with Real-ESRGAN ($model, ${scale}x) ... depending on the graphics card this takes some minutes."
+        invoke_esrgan "$in_dir" "$out_dir" png || true
+
+        for name in "${todo[@]}"; do
+            up="$out_dir/$name.png"
+            if [ ! -f "$up" ]; then say "  missing: $name"; continue; fi
+            blackflag=""
+            [ -n "${src_black[$name]+x}" ] && blackflag="--black"
+            if python3 "$assets_py" import "$up" "$orig_dir/$name.png" "$scale" "$target/$name.tga" $blackflag 2>"$work/import.log"; then
+                ok=$((ok + 1))
+            else
+                say "  failed: $name ($(tail -n1 "$work/import.log" 2>/dev/null))"
+            fi
+        done
+        say "Images: $ok of ${#todo[@]} done."
+    fi
+fi
+
+# --- the videos -------------------------------------------------------------------
+video_ok=0
+if [ "$no_videos" -eq 0 ] && command -v ffmpeg >/dev/null 2>&1; then
+    declare -A video_path
+    for dir in default "$game_language"; do
+        base="$data/$dir/videos"
+        if [ -d "$base" ]; then
+            while IFS= read -r -d '' f; do
+                bn="$(basename "$f")"; bn="${bn%.*}"; bn="$(echo "$bn" | tr '[:upper:]' '[:lower:]')"
+                video_path["$bn"]="$f"
+            done < <(find "$base" -maxdepth 1 -iname '*.avi' -print0)
+        fi
+    done
+    video_dir="$target/videos"
+    video_todo=()
+    for name in "${!video_path[@]}"; do
+        if [ "$force" -eq 1 ] || [ ! -f "$video_dir/$name.mkv" ]; then video_todo+=("$name"); fi
+    done
+
+    if [ "${#video_path[@]}" -eq 0 ]; then
+        :
+    elif [ "${#video_todo[@]}" -eq 0 ]; then
+        say "Videos: all upscaled already."
+    else
+        mkdir -p "$video_dir"
+        say "Videos: ${#video_todo[@]} to upscale ..."
+        frames="$work/video_ein"
+        up_frames="$work/video_aus"
+        bitrate="$((scale * scale * 500))k"
+        n=0
+        for name in "${video_todo[@]}"; do
+            n=$((n + 1))
+            say "  ($n/${#video_todo[@]}) $name"
+            source="${video_path[$name]}"
+            rm -rf "$frames" "$up_frames"; mkdir -p "$frames" "$up_frames"
+
+            # the frame rate of the original (all of them have 15)
+            rate=$(ffmpeg -hide_banner -i "$source" 2>&1 | grep -m1 -oP '[\d.]+(?= fps)' || echo 15)
+
+            if ! ffmpeg -hide_banner -y -i "$source" -fps_mode passthrough "$frames/%05d.bmp" \
+                > "$work/ffmpeg-out.log" 2> "$work/ffmpeg.log"; then
+                say "    skipped: video not readable"; continue
+            fi
+            if ! invoke_esrgan "$frames" "$up_frames" webp; then
+                say "    skipped: upscaling failed"; continue
+            fi
+
+            # H.264, MPEG-4 as fallback; the sound stays. Written under a
+            # temporary name, so a cancelled run leaves no half video
+            out="$video_dir/$name.tmp.mkv"
+            encode_from=(-framerate "$rate" -i "$up_frames/%05d.webp" -i "$source" -map 0:v -map 1:a? -c:a copy)
+            if ffmpeg -hide_banner -y "${encode_from[@]}" -c:v libx264 -b:v "$bitrate" -pix_fmt yuv420p "$out" \
+                > "$work/ffmpeg-out.log" 2> "$work/ffmpeg.log" \
+                || ffmpeg -hide_banner -y "${encode_from[@]}" -c:v mpeg4 -q:v 2 "$out" \
+                    > "$work/ffmpeg-out.log" 2> "$work/ffmpeg.log"; then
+                mv -f "$out" "$video_dir/$name.mkv"
+                video_ok=$((video_ok + 1))
+            else
+                rm -f "$out"
+                say "    failed (see ffmpeg)"
+            fi
+        done
+        say "Videos: $video_ok of ${#video_todo[@]} done."
+    fi
+elif [ "$no_videos" -eq 0 ]; then
+    say "Videos: ffmpeg not found on the PATH, the videos stay original."
+fi
+
+say ""
+say "Done. HD files in $target."
+say "The HD files are for the chosen scaling. To undo: delete the folder redux_hires."
