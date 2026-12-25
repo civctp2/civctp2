@@ -5,7 +5,8 @@
 #
 #   tools/upscale/ctp2-redux-hochskalieren.sh [--install DIR] [--scale N] [--force]
 #                                              [--no-images] [--no-videos] [--no-terrain]
-#                                              [--terrain-model NAME] [--language en|de]
+#                                              [--no-sprites] [--terrain-model NAME]
+#                                              [--sprite-model NAME] [--language en|de]
 #
 # Reads the images of the game (packages pic565.zfs/pat565.zfs and loose
 # .tga files in graphics/pictures and graphics/patterns), enlarges them with
@@ -25,9 +26,18 @@
 # the photo model realesrgan-x4plus (--terrain-model picks another one); the
 # x4 family only makes 4x, so the result is made smaller to the scale.
 #
+# The sprites of the map (units, cities, goods, effects) come from the game
+# itself: ctp2 spriteexport:<folder> (before any window opens) writes every
+# frame as a 32 bit Targa named after a hash of its data; the upscaled result
+# goes into redux_hires/<scale>x/sprites/sprites.hd (see spriteutils_HDFrame),
+# with the photo model realesrgan-x4plus (--sprite-model picks another one).
+# A picture that comes out noisy is upscaled once more on its own; still
+# noisy, it stays enlarged by the game instead (not upscaled by this script).
+#
 # The pixel work (ZFS/RIM/TGA decode, PNG, the upscaled image back into a
-# Targa) is done by ctp2_assets.py, the terrain by ctp2_tiles.py, both next
-# to this script; needs python3 (numpy recommended, for a smooth mask edge:
+# Targa) is done by ctp2_assets.py, the terrain by ctp2_tiles.py, the sprites
+# by ctp2_sprites.py, all three next to this script; needs python3 (numpy
+# recommended, for a smooth mask edge and faster terrain/sprite resizing:
 # pip install numpy).
 
 set -euo pipefail
@@ -35,6 +45,7 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 assets_py="$script_dir/ctp2_assets.py"
 tiles_py="$script_dir/ctp2_tiles.py"
+sprites_py="$script_dir/ctp2_sprites.py"
 
 install=""
 scale=0
@@ -42,12 +53,14 @@ force=0
 no_images=0
 no_videos=0
 no_terrain=0
+no_sprites=0
 language=""
 
 esrgan_url="https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip"
 esrgan_exe="realesrgan-ncnn-vulkan"
 model="realesr-animevideov3"
 terrain_model="realesrgan-x4plus"   # terrain: photo model (2026-10-28 comparison)
+sprite_model="realesrgan-x4plus"    # sprites: photo model, same comparison
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -57,9 +70,11 @@ while [ $# -gt 0 ]; do
         --no-images) no_images=1; shift ;;
         --no-videos) no_videos=1; shift ;;
         --no-terrain) no_terrain=1; shift ;;
+        --no-sprites) no_sprites=1; shift ;;
         --terrain-model) terrain_model="$2"; shift 2 ;;
+        --sprite-model) sprite_model="$2"; shift 2 ;;
         --language) language="$2"; shift 2 ;;
-        -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,41p' "$0"; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 1 ;;
     esac
 done
@@ -202,22 +217,51 @@ say "Game folder: $install"
 say "Language: $game_language, target: $target"
 
 # --- upscale (the work folder must hold only the pictures of this step) -------
+# Real-ESRGAN over a folder, in batches of at most 2000 pictures, each in a
+# process of its own: one process over many thousand pictures starts to give
+# noise after a while (seen with 60000 sprite pictures on an RTX 5090)
+esrgan_batch=2000
 invoke_esrgan() {
     local from="$1" to="$2" format="$3" use_model="${4:-$model}" use_scale="${5:-$scale}"
     local count
     count=$(find "$from" -maxdepth 1 -type f | wc -l)
-    for extra in "" "-g -1"; do
-        if [ -n "$extra" ]; then
-            say "The graphics card did not work, trying the processor (slow) ..."
-        fi
-        # shellcheck disable=SC2086
-        "$esrgan" -i "$from" -o "$to" -n "$use_model" -s "$use_scale" -f "$format" $extra \
-            > "$work/esrgan-out.log" 2> "$work/esrgan.log" || true
-        local done_count
-        done_count=$(find "$to" -maxdepth 1 -type f | wc -l)
-        if [ "$done_count" -ge "$count" ]; then return 0; fi
+    local batches=("$from")
+    if [ "$count" -gt "$esrgan_batch" ]; then
+        batches=()
+        local files=()
+        mapfile -t files < <(find "$from" -maxdepth 1 -type f | sort)
+        local i=0 n=${#files[@]}
+        while [ "$i" -lt "$n" ]; do
+            local dir="$from/_teil$((i / esrgan_batch))"
+            mkdir -p "$dir"
+            local j=$i
+            while [ "$j" -lt "$n" ] && [ "$j" -lt $((i + esrgan_batch)) ]; do
+                mv "${files[$j]}" "$dir/"
+                j=$((j + 1))
+            done
+            batches+=("$dir")
+            i=$((i + esrgan_batch))
+        done
+    fi
+    local batch
+    for batch in "${batches[@]}"; do
+        local expected
+        expected=$(( $(find "$batch" -maxdepth 1 -type f | wc -l) + $(find "$to" -maxdepth 1 -type f | wc -l) ))
+        local batch_ok=0
+        for extra in "" "-g -1"; do
+            if [ -n "$extra" ]; then
+                say "The graphics card did not work, trying the processor (slow) ..."
+            fi
+            # shellcheck disable=SC2086
+            "$esrgan" -i "$batch" -o "$to" -n "$use_model" -s "$use_scale" -f "$format" $extra \
+                > "$work/esrgan-out.log" 2> "$work/esrgan.log" || true
+            local done_count
+            done_count=$(find "$to" -maxdepth 1 -type f | wc -l)
+            if [ "$done_count" -ge "$expected" ]; then batch_ok=1; break; fi
+        done
+        [ "$batch_ok" -eq 1 ] || return 1
     done
-    return 1
+    return 0
 }
 
 ok=0
@@ -348,6 +392,64 @@ if [ "$no_terrain" -eq 0 ]; then
             say "Terrain: $made parts done."
         else
             say "Terrain: upscaling failed."
+        fi
+    fi
+fi
+
+# --- the sprites of the map (units, cities, goods, effects) ---------------------
+# the game exports every frame (ctp2 spriteexport:<folder>, no window); they
+# go to one file with an index by the hash of each frame (spriteutils_HDFrame)
+sprite_file="$target/sprites/sprites.hd"
+game_exe=$(program_file ctp2) || game_exe=""
+if [ "$no_sprites" -eq 0 ]; then
+    if [ -f "$sprite_file" ] && [ "$force" -eq 0 ]; then
+        say "Units and cities: upscaled already."
+    elif [ -z "$game_exe" ]; then
+        say "Units and cities: ctp2 not found."
+    else
+        sprite_tga="$work/sprites_tga"
+        sprite_in="$work/sprites_ein"
+        sprite_out="$work/sprites_aus"
+        mkdir -p "$sprite_tga" "$sprite_in" "$sprite_out" "$(dirname "$sprite_file")"
+        say "Units and cities: the game writes out the frames ..."
+        ( cd "$(dirname "$game_exe")" && exec "./$(basename "$game_exe")" "spriteexport:$sprite_tga" )
+        if [ ! -f "$sprite_tga/_export.txt" ]; then
+            say "Units and cities: the export of the game failed."
+        else
+            count=$(python3 "$sprites_py" export "$sprite_tga" "$sprite_in")
+            say "Units and cities: $count frames"
+            # models of the realesrgan-x4 family only make 4x; their results are
+            # made smaller to the scale
+            sprite_factor="$scale"
+            case "$sprite_model" in realesrgan-x4*) sprite_factor=4 ;; esac
+            if invoke_esrgan "$sprite_in" "$sprite_out" png "$sprite_model" "$sprite_factor"; then
+                if [ "$sprite_factor" -ne "$scale" ]; then
+                    python3 "$tiles_py" resize "$sprite_out" "$scale" "$sprite_factor"
+                fi
+                sprite_state="$work/sprites_state.pkl"
+                rm -f "$sprite_state"
+                mapfile -t failed < <(python3 "$sprites_py" collect "$sprite_tga" "$sprite_out" "$scale" "$sprite_state" | tail -n +2)
+                # pictures with noise once more on their own (else they stay enlarged)
+                if [ "${#failed[@]}" -gt 0 ]; then
+                    say "Units and cities: ${#failed[@]} pictures faulty, upscaling them again ..."
+                    retry_in="$work/sprites_nochmal_ein"
+                    retry_out="$work/sprites_nochmal_aus"
+                    mkdir -p "$retry_in" "$retry_out"
+                    for name in "${failed[@]}"; do
+                        find "$sprite_in" -name "${name}.*" -exec cp {} "$retry_in/" \;
+                    done
+                    if invoke_esrgan "$retry_in" "$retry_out" png "$sprite_model" "$sprite_factor"; then
+                        if [ "$sprite_factor" -ne "$scale" ]; then
+                            python3 "$tiles_py" resize "$retry_out" "$scale" "$sprite_factor"
+                        fi
+                        python3 "$sprites_py" collect "$sprite_tga" "$retry_out" "$scale" "$sprite_state" > /dev/null
+                    fi
+                fi
+                made=$(python3 "$sprites_py" write "$scale" "$sprite_state" "$sprite_file")
+                say "Units and cities: $made of $count frames done (too large ones stay enlarged)."
+            else
+                say "Units and cities: upscaling failed."
+            fi
         fi
     fi
 fi
