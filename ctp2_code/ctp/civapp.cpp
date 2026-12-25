@@ -1277,6 +1277,10 @@ sint32 CivApp::InitializeApp(HINSTANCE hInstance, int iCmdShow)
 	// SDL keeps the desktop from blanking or idling by default, so an open
 	// game left alone counted as someone at the desk. Play is input anyway.
 	SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
+	// ctp2-redux: real pixels with Windows display scaling (e.g. 200 % on 4K);
+	// without it Windows reports a smaller desktop and blurs the picture
+	// up, so the sharp scaling (display_ApplyScale) would scale twice
+	SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
 	int rc = SDL_Init(flags);
 	if (rc != 0)
 	{
