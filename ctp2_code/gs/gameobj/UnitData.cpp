@@ -2944,7 +2944,13 @@ void UnitData::UndoVision()
 
 void UnitData::KillVision()
 {
-	if(!Flag(k_UDF_IS_IN_TRANSPORT) && !Flag(k_UDF_HAS_LEFT_MAP) && !IsTempSlaveUnit())
+	// A unit that is still in the unloading state is not on the map yet and
+	// only receives its vision in CompleteUnload.  If a debarking force
+	// loses the combat that MoveIntoForeigner() starts before the landing
+	// completes, KillVision() is called for a unit in that state, so treat
+	// it like a loaded unit and leave the (non-existent) vision alone.
+	if(!Flag(k_UDF_IS_IN_TRANSPORT) && !Flag(k_UDF_HAS_LEFT_MAP)
+	&& !IsTempSlaveUnit() && !m_unloadingTransport.m_id)
 	{
 		RemoveUnitVision();
 		UndoVision();
