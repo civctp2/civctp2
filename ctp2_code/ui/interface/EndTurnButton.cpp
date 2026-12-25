@@ -14,6 +14,9 @@ m_endTurn(static_cast<ctp2_Button*>(aui_Ldl::GetObject(ldlBlock, "TurnButton")))
 {
 	Assert(m_endTurn);
 
+	for (size_t i = 0; i < m_endTurn->NumChildren(); ++i)
+		m_endTurn->GetChildByIndex(i)->IgnoreEvents(TRUE);
+
 	m_endTurn->SetActionFuncAndCookie(EndTurnButtonActionCallback, this);
 	m_endTurn->SetRightClickActionFuncAndCookie(EndTurnButtonRightClickCallback, this);
 
