@@ -11,6 +11,7 @@
 #   pwsh tools/mptest.ps1 -ShotEvery 5         # screenshot every 5th round (0 = none)
 #   pwsh tools/mptest.ps1 -Idle                # test players only end their turns
 #   pwsh tools/mptest.ps1 -Single -Scale 3     # frame at 3x (HD path)
+#   pwsh tools/mptest.ps1 -Seed 12345          # fixed random seed (same map again)
 #
 # By default the two test players play a simple turn (settle, walk, fill
 # build queues, pick research), so their actions go over the network.
@@ -39,10 +40,12 @@ param(
     [switch]$Idle,
     [switch]$Single,
     [string]$Port = '21157',
-    [string]$JoinAddress = ''
+    [string]$JoinAddress = '',
+    [int]$Seed = 0             # fixed random seed, so a run makes the same map again
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Seed) { $env:CTP2_TEST_SEED = "$Seed" } else { Remove-Item Env:CTP2_TEST_SEED -ErrorAction SilentlyContinue }
 $root   = Split-Path -Parent $PSScriptRoot
 $ctpDir = Join-Path $root 'ctp2_code\ctp'
 $build  = Join-Path $ctpDir 'x64'

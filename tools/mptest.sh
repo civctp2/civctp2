@@ -11,6 +11,7 @@
 #   tools/mptest.sh --idle                 # test players only end their turns
 #   tools/mptest.sh --single               # single player comparison run instead
 #   tools/mptest.sh --single --scale 3     # frame at 3x (HD path)
+#   tools/mptest.sh --seed 12345           # fixed random seed (same map again)
 #
 # By default the two test players play a simple turn (settle, walk, fill
 # build queues, pick research), so their actions go over the network.
@@ -43,6 +44,7 @@ idle=0
 single=0
 port=21157
 scale=1
+seed=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -56,9 +58,13 @@ while [ $# -gt 0 ]; do
         --single) single=1; shift ;;
         --port) port=$2; shift 2 ;;
         --scale) scale=$2; shift 2 ;;
+        --seed) seed=$2; shift 2 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
 done
+
+# fixed random seed, so a run makes the same map again
+if [ "$seed" -ne 0 ]; then export CTP2_TEST_SEED="$seed"; else unset CTP2_TEST_SEED; fi
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 ctp_dir="$root/ctp2_code/ctp"
