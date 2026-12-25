@@ -74,6 +74,43 @@ CivScenarios::~CivScenarios()
 }
 
 
+static bool ReadScenarioLine(FILE *file, MBCHAR *line, size_t capacity)
+{
+	size_t length = 0;
+	int ch;
+	while ((ch = fgetc(file)) != EOF && ch != '\n') {
+		if (ch == '\r')
+			continue;
+		if (ch == 0 || length + 1 >= capacity)
+			return false;
+		line[length++] = static_cast<MBCHAR>(ch);
+	}
+	line[length] = '\0';
+	return length != 0 && !ferror(file);
+}
+
+bool ScenarioText::LoadLocalized(const MBCHAR *directory, const MBCHAR *fileName)
+{
+	const MBCHAR *language = g_civPaths->GetLocalizedPath();
+	if (!language || !*language)
+		return false;
+
+	MBCHAR path[_MAX_PATH];
+	const int length = snprintf(path, sizeof(path), "%s%s%s%s%s",
+	                            directory, FILE_SEP, language, FILE_SEP, fileName);
+	if (length < 0 || static_cast<size_t>(length) >= sizeof(path))
+		return false;
+
+	FILE *file = fopen(path, "r");
+	if (!file)
+		return false;
+
+	const bool valid = ReadScenarioLine(file, name, sizeof(name))
+	                && ReadScenarioLine(file, description, sizeof(description));
+	fclose(file);
+	return valid;
+}
+
 void CivScenarios::LoadScenarioData(Scenario *scenario, MBCHAR *scenPath)
 {
 	FILE				*scenFile;
