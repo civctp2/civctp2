@@ -4,7 +4,8 @@
 # counterpart of ctp2-redux-hochskalieren.ps1; same files, same format.
 #
 #   tools/upscale/ctp2-redux-hochskalieren.sh [--install DIR] [--scale N] [--force]
-#                                              [--no-images] [--no-videos] [--language en|de]
+#                                              [--no-images] [--no-videos] [--no-terrain]
+#                                              [--language en|de]
 #
 # Reads the images of the game (packages pic565.zfs/pat565.zfs and loose
 # .tga files in graphics/pictures and graphics/patterns), enlarges them with
@@ -18,20 +19,27 @@
 # redux_hires/<scale>x/videos/<name>.mkv (H.264, original sound); needs
 # ffmpeg on the PATH (apt/dnf/pacman install ffmpeg).
 #
+# The terrain of the map (gtset565.til: tiles, transitions, hats, rivers,
+# improvements) is upscaled the same way into one file in the format of the
+# game, redux_hires/<scale>x/tiles/gtset565.hd (see TileSet::ScaleUp).
+#
 # The pixel work (ZFS/RIM/TGA decode, PNG, the upscaled image back into a
-# Targa) is done by ctp2_assets.py, next to this script; needs python3
-# (numpy recommended, for a smooth mask edge: pip install numpy).
+# Targa) is done by ctp2_assets.py, the terrain by ctp2_tiles.py, both next
+# to this script; needs python3 (numpy recommended, for a smooth mask edge:
+# pip install numpy).
 
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 assets_py="$script_dir/ctp2_assets.py"
+tiles_py="$script_dir/ctp2_tiles.py"
 
 install=""
 scale=0
 force=0
 no_images=0
 no_videos=0
+no_terrain=0
 language=""
 
 esrgan_url="https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip"
@@ -45,8 +53,9 @@ while [ $# -gt 0 ]; do
         --force) force=1; shift ;;
         --no-images) no_images=1; shift ;;
         --no-videos) no_videos=1; shift ;;
+        --no-terrain) no_terrain=1; shift ;;
         --language) language="$2"; shift 2 ;;
-        -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 1 ;;
     esac
 done
@@ -304,6 +313,31 @@ if [ "$no_images" -eq 0 ]; then
         done
         say "Images: $ok of ${#todo[@]} done."
         [ "$ok" -eq "${#todo[@]}" ] && mark_language bilder
+    fi
+fi
+
+# --- the terrain of the map (base tiles, transitions, hats, rivers, roads) ------
+# goes to one file in the format of the game, which reads it when the map
+# is drawn in the pixels of the frame (TileSet::ScaleUp)
+tile_source="$data/default/graphics/tiles/gtset565.til"
+terrain_file="$target/tiles/gtset565.hd"
+if [ "$no_terrain" -eq 0 ]; then
+    if [ ! -f "$tile_source" ]; then
+        say "Terrain: gtset565.til not found."
+    elif [ -f "$terrain_file" ] && [ "$force" -eq 0 ]; then
+        say "Terrain: upscaled already."
+    else
+        tiles_in="$work/gelaende_ein"
+        tiles_out="$work/gelaende_aus"
+        mkdir -p "$tiles_in" "$tiles_out" "$(dirname "$terrain_file")"
+        count=$(python3 "$tiles_py" export "$tile_source" "$tiles_in")
+        say "Terrain: $count parts (tiles, transitions, hills and forests, rivers, improvements)"
+        if invoke_esrgan "$tiles_in" "$tiles_out" png; then
+            made=$(python3 "$tiles_py" import "$tile_source" "$tiles_out" "$scale" "$terrain_file")
+            say "Terrain: $made parts done."
+        else
+            say "Terrain: upscaling failed."
+        fi
     fi
 fi
 
