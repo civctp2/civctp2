@@ -243,22 +243,57 @@ invoke_esrgan() {
             i=$((i + esrgan_batch))
         done
     fi
+    # Real-ESRGAN sometimes hangs at the end of a batch (seen with one picture
+    # left of 2000): without a new result for some minutes it is stopped, and
+    # only the pictures without a result go again, on the graphics card once
+    # more, then on a second one if there is one (Real-ESRGAN has no
+    # processor mode: -g -1 is "invalid gpu device")
+    local attempt_extra=("" "" "-g 1")
+    local stall_seconds=180
     local batch
     for batch in "${batches[@]}"; do
-        local expected
-        expected=$(( $(find "$batch" -maxdepth 1 -type f | wc -l) + $(find "$to" -maxdepth 1 -type f | wc -l) ))
+        local rest="$batch/_rest"
         local batch_ok=0
-        for extra in "" "-g -1"; do
-            if [ -n "$extra" ]; then
-                say "The graphics card did not work, trying the processor (slow) ..."
+        local a
+        for a in 0 1 2 3; do
+            local missing=() f base noext
+            while IFS= read -r f; do
+                base=$(basename "$f")
+                noext="${base%.*}"
+                [ -f "$to/$noext.$format" ] || missing+=("$f")
+            done < <(find "$batch" -maxdepth 1 -type f)
+            if [ "${#missing[@]}" -eq 0 ]; then batch_ok=1; break; fi
+            [ "$a" -eq 3 ] && break
+            local source="$batch"
+            if [ "$a" -gt 0 ]; then
+                if [ -n "${attempt_extra[$a]}" ]; then
+                    say "The graphics card did not work, trying a second one ..."
+                else
+                    say "Real-ESRGAN got stuck, upscaling the missing pictures (${#missing[@]}) again ..."
+                fi
+                rm -rf "$rest"; mkdir -p "$rest"
+                cp "${missing[@]}" "$rest/"
+                source="$rest"
             fi
             # shellcheck disable=SC2086
-            "$esrgan" -i "$batch" -o "$to" -n "$use_model" -s "$use_scale" -f "$format" $extra \
-                > "$work/esrgan-out.log" 2> "$work/esrgan.log" || true
-            local done_count
-            done_count=$(find "$to" -maxdepth 1 -type f | wc -l)
-            if [ "$done_count" -ge "$expected" ]; then batch_ok=1; break; fi
+            "$esrgan" -i "$source" -o "$to" -n "$use_model" -s "$use_scale" -f "$format" ${attempt_extra[$a]} \
+                > "$work/esrgan-out.log" 2> "$work/esrgan.log" &
+            local pid=$! last=-1 since
+            since=$(date +%s)
+            while kill -0 "$pid" 2>/dev/null; do
+                sleep 1
+                local done_count
+                done_count=$(find "$to" -maxdepth 1 -type f | wc -l)
+                if [ "$done_count" -ne "$last" ]; then last=$done_count; since=$(date +%s); fi
+                if [ $(( $(date +%s) - since )) -ge "$stall_seconds" ]; then
+                    kill "$pid" 2>/dev/null || true
+                    sleep 1
+                    kill -9 "$pid" 2>/dev/null || true
+                fi
+            done
+            wait "$pid" 2>/dev/null || true
         done
+        rm -rf "$rest"
         [ "$batch_ok" -eq 1 ] || return 1
     done
     return 0
