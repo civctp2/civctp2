@@ -1101,13 +1101,15 @@ PRIMITIVES_ERRCODE primitives_DropTextCentered(
 	hr = pDirectSurface->ReleaseDC(hdc);
 	Assert(hr == AUI_ERRCODE_OK);
 	if (hr != AUI_ERRCODE_OK) return PRIMITIVES_ERRCODE_SURFACEUNLOCKFAILED;
-#else	
-	aui_BitmapFont *font= getBitmapFont();
-
-	if(font)
+#else
+	aui_BitmapFont *font = getBitmapFont();
+	if (font)
 	{
 		RECT clipRect = primitives_GetScreenAdjustedRectCopy(pDirectSurface, *destRect);
-		font->DrawString(pDirectSurface, destRect, &clipRect, pString, k_AUI_BITMAPFONT_DRAWFLAG_VERTCENTER, color, 0); // no bg correspondence
+		font->DrawString(pDirectSurface, destRect, &clipRect, pString,
+		                 k_AUI_BITMAPFONT_DRAWFLAG_JUSTCENTER | k_AUI_BITMAPFONT_DRAWFLAG_VERTCENTER,
+		                 color, 0);
+		freeBitmapFont(font);
 	}
 #endif // __AUI_USE_DIRECTX__
 
@@ -1175,7 +1177,9 @@ PRIMITIVES_ERRCODE primitives_ColoredDropTextCentered(
 	if(font)
 	{
 		RECT clipRect = primitives_GetScreenAdjustedRectCopy(pDirectSurface, *destRect);
-		font->DrawString(pDirectSurface, destRect, &clipRect, pString, k_AUI_BITMAPFONT_DRAWFLAG_VERTCENTER, textColor, 0); // no bg correspondence, not handling dropColor
+		font->DrawString(pDirectSurface, destRect, &clipRect, pString,
+		                 k_AUI_BITMAPFONT_DRAWFLAG_JUSTCENTER | k_AUI_BITMAPFONT_DRAWFLAG_VERTCENTER,
+		                 textColor, 0);
 
 		freeBitmapFont(font);
 	}
