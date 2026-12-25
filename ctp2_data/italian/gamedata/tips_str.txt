@@ -258,9 +258,9 @@ STATUSBAR_TILEIMP_OCEANMTN_BUTTON			"Trasforma una qualsiasi casella oceanica in
 TOOLTIP_TILEIMP_OCEANMTN_BUTTON				"Montagne sottomarine"
 
 # Messages Tab
-STATUSBAR_MESSAGES_MAINTAB				"Qui vengono archiviati tutti i messaggi di gioco."
+STATUSBAR_MESSAGES_MAINTAB				"Qui vengono archiviati tutti i messaggi di gioco. Fai clic destro per il menu popup."
 TOOLTIP_MESSAGES_MAINTAB				"Messaggi di gioco"
-STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Clicca qui per leggere tutto il messaggio."
+STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Doppio clic sinistro per saltare alla posizione del messaggio."
 TOOLTIP_MESSAGES_READMESSAGE_BUTTON			"Apre il messaggio"
 STATUSBAR_MESSAGES_READNEWSPAPER_BUTTON			"Clicca qui per leggere questo giornale."
 TOOLTIP_MESSAGES_READNEWSPAPER_BUTTON			"Apre il giornale"

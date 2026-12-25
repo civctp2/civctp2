@@ -258,9 +258,9 @@ STATUSBAR_TILEIMP_OCEANMTN_BUTTON			"Terraformar cualquier c. de océano en monta
 TOOLTIP_TILEIMP_OCEANMTN_BUTTON				"Montaña oceánica"
 
 # Messages Tab
-STATUSBAR_MESSAGES_MAINTAB				"Todos los mensajes del juego se archivan aquí."
+STATUSBAR_MESSAGES_MAINTAB				"Todos los mensajes del juego se archivan aquí. Clic derecho para el menú emergente."
 TOOLTIP_MESSAGES_MAINTAB				"Mensajes del juego"
-STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Pulsa para leer el mensaje entero."
+STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Doble clic izquierdo para ir a la ubicación del mensaje."
 TOOLTIP_MESSAGES_READMESSAGE_BUTTON			"Leer mensaje"
 STATUSBAR_MESSAGES_READNEWSPAPER_BUTTON			"Pulsa para leer el periódico."
 TOOLTIP_MESSAGES_READNEWSPAPER_BUTTON			"Leer periódico"

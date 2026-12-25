@@ -2881,6 +2881,8 @@ CONTEXT_CITY_DISBAND "  Rozpustit Mesto"
 CONTEXT_ARMY_MANAGEMENT "Manazer Armády"
 CONTEXT_AUTO_EXPLORE "Automatický prùzkum"
 CONTEXT_CLEAR_ORDERS "Vymazat Príkazy"
+CONTEXT_MSG_CLEAR_ALL				"Smazat všechny zprávy"
+CONTEXT_MSG_MARK_READ				"Oznaèit všechny zprávy jako pøeètené"
 
 ADVANCE_GIVES_UNITS "Units:"
 ADVANCE_GIVES_BUILDINGS "Buildings:"

@@ -3085,8 +3085,8 @@ void ControlPanelWindow::ShowMessageLogContextMenu()
 		return;
 
 	m_contextMenu->Clear();
-	m_contextMenu->AddItem("Clear all messages", NULL, (void *)k_CONTEXT_MSG_CLEAR_ALL);
-	m_contextMenu->AddItem("Mark all messages as read", NULL, (void *)k_CONTEXT_MSG_MARK_READ);
+	m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_MSG_CLEAR_ALL"), NULL, (void *)k_CONTEXT_MSG_CLEAR_ALL);
+	m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_MSG_MARK_READ"), NULL, (void *)k_CONTEXT_MSG_MARK_READ);
 	m_contextMenu->SetOpenAbove(true);
 	m_contextMenu->Open();
 	m_contextMenu->SetOpenAbove(false);

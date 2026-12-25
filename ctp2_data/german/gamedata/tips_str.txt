@@ -258,9 +258,9 @@ STATUSBAR_TILEIMP_OCEANMTN_BUTTON			"Wandelt ein beliebiges Wasserfeld in ein Fe
 TOOLTIP_TILEIMP_OCEANMTN_BUTTON				"Unterwassergebirge"
 
 # Messages Tab
-STATUSBAR_MESSAGES_MAINTAB				"Hier werden alle während des Spiels erhaltenen Nachrichten archiviert."
+STATUSBAR_MESSAGES_MAINTAB				"Hier werden alle während des Spiels erhaltenen Nachrichten archiviert. Rechtsklick für das Popup-Menü."
 TOOLTIP_MESSAGES_MAINTAB				"Nachrichten"
-STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Hier klicken, um die ganze Nachricht zu lesen."
+STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Doppelklick mit links springt zum Ort der Nachricht."
 TOOLTIP_MESSAGES_READMESSAGE_BUTTON			"Meldung lesen"
 STATUSBAR_MESSAGES_READNEWSPAPER_BUTTON			"Hier klicken, um diese Zeitung zu lesen."
 TOOLTIP_MESSAGES_READNEWSPAPER_BUTTON			"Zeitung lesen"
