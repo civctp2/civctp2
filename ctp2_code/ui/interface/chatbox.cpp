@@ -218,7 +218,7 @@ AUI_ERRCODE ChatWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 
 	sprintf(controlBlock, "%s.%s", ldlBlock, "ChatTextField");
 	m_textField = new C3TextField(&errcode, aui_UniqueId(), controlBlock,
-									ChatWindow::ChatCallback, (void *)this);
+									ChatWindow::ChatCallback, (void *)this, TextEncoding::Chat());
 	Assert( AUI_NEWOK(m_textField, errcode) );
 	if ( !AUI_NEWOK(m_textField, errcode) ) return AUI_ERRCODE_MEMALLOCFAILED;
 

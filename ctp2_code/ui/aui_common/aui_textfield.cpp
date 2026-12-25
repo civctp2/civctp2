@@ -13,12 +13,13 @@
 #include "chatbox.h"
 
 #include "ldl_data.hpp"
+#include <string>
 
 #if defined(__AUI_USE_SDL__)
 #include "aui_sdlsurface.h"
-#include <string>
-#include <codecvt>
+#include <algorithm>
 #include <locale>
+#include <stdexcept>
 #endif
 
 WNDPROC aui_TextField::m_windowProc = NULL;
@@ -29,11 +30,13 @@ aui_TextField::aui_TextField(
 	uint32 id,
 	const MBCHAR *ldlBlock,
 	ControlActionCallback *ActionFunc,
-	Cookie cookie )
+	Cookie cookie,
+	const TextEncoding &encoding )
 	:
 	aui_ImageBase( ldlBlock ),
 	aui_TextBase( ldlBlock, (const MBCHAR *)NULL ),
 	aui_Win( retval, id, ldlBlock, ActionFunc, cookie ),
+	m_fieldEncoding(encoding),
 #ifndef __AUI_USE_DIRECTX__
 	m_Font( NULL ),
 #endif
@@ -234,17 +237,10 @@ AUI_ERRCODE aui_TextField::InitCommon(
 	m_selStart = m_selEnd = static_cast<sint32>(strlen(m_Text));
 	m_viewStart = 0;
 
-	// This supposed to set the font size as far as I understand it. However,
-	// it doesn't do it without SetPointSize. At least it fixes an assert.
-	m_Font = g_ui->LoadBitmapFont(m_desiredFont, k_AUI_TEXTBASE_DEFAULT_FONTSIZE);
+	m_Font = g_ui->LoadBitmapFont(m_desiredFont, k_AUI_TEXTBASE_DEFAULT_FONTSIZE,
+	                           m_fieldEncoding.CodePage());
 	Assert(m_Font);
-	// FIXME: HACK: I'm setting the font size here because it doesn't seem to be
-	// being set anywhere else, which was causing textboxes to display no text.
-	// With this fix they do display text, but it's usually of the wrong size.
-	// More needs to be done on this problem
-
-	// m_Font->SetMaxHeight(m_textHeight); //adjusting font to boxhight does not work
-	m_Font->SetPointSize(k_AUI_TEXTBASE_DEFAULT_FONTSIZE);
+	if (!m_Font) return AUI_ERRCODE_MEMALLOCFAILED;
 	if (fontheight)
 		m_textHeight = fontheight;
 	else
@@ -873,6 +869,25 @@ void aui_TextField::SelectAll(void)
 	SetSelection(0, GetTextLength());
 }
 
+bool aui_TextField::AllowsCharacter(uint32 codePoint) const
+{
+	if (!m_multiLine && (codePoint == '\r' || codePoint == '\n')) return false;
+	return !m_isFileName || (codePoint >= ' ' &&
+		(codePoint >= 128 || !strchr("\\*\"/:|?<>", static_cast<int>(codePoint))));
+}
+
+// Check the entire replacement before either backend discards a selection.
+bool aui_TextField::AllowsInsertion(const wchar_t *text, size_t count)
+{
+	size_t start = 0, end = 0;
+	GetSelection(&start, &end);
+	const size_t selected = start < end ? end - start : start - end;
+	if (GetTextLength() - selected + count >= m_maxFieldLen) return false;
+	for (size_t i = 0; i < count; ++i)
+		if (!AllowsCharacter(text[i])) return false;
+	return true;
+}
+
 #ifdef __AUI_USE_DIRECTX__
 LRESULT CALLBACK TextFieldWindowProc( HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam )
 {
@@ -972,6 +987,35 @@ int CALLBACK EnumTextFontsProc( LOGFONT *lplf, TEXTMETRIC *lptm, DWORD dwType, L
 	return TRUE;
 }
 #elif defined(__AUI_USE_SDL__)
+// SDL's clipboard is UTF-8. Field contents and positions stay single-byte.
+static bool CopyFieldText(const TextEncoding &encoding, const char *text, size_t length)
+{
+	return SDL_SetClipboardText(encoding.ToUtf8(text, length).c_str()) == 0;
+}
+
+bool aui_TextField::InsertText(const wchar_t *text, size_t count)
+{
+	std::string bytes;
+	if (!count || !AllowsInsertion(text, count) || !m_fieldEncoding.Encode(text, count, bytes))
+		return false;
+
+	const size_t start = std::min(m_selStart, m_selEnd);
+	const size_t end = std::max(m_selStart, m_selEnd);
+	std::string result(m_Text);
+	result.replace(start, end - start, bytes);
+	return SetFieldText(result.c_str(), start + bytes.size()) != FALSE;
+}
+
+static bool ReadFieldText(std::wstring &text)
+{
+	char *clipboard = SDL_GetClipboardText();
+	if (!clipboard) return false;
+	const std::string utf8(clipboard);
+	SDL_free(clipboard);
+
+	return TextEncoding::DecodeUtf8(utf8, text);
+}
+
 /* 
 Handling key input for text field with SDL
 
@@ -1183,111 +1227,32 @@ bool aui_TextField::HandleKey(uint32 wParam)
 				SelectAll();
 				break;
 			case SDLK_COPY:
-			{
-				if(m_selStart != m_selEnd)
-				{
-					size_t start  = (m_selStart < m_selEnd) ? m_selStart : m_selEnd;
-					size_t end    = (m_selStart < m_selEnd) ? m_selEnd : m_selStart;
-					size_t length = end - start;
-
-					std::string str(m_Text);
-					SDL_SetClipboardText(str.substr(start, length).c_str());
-				}
-
-				break;
-			}
 			case SDLK_CUT:
 			{
-				if(m_selStart != m_selEnd)
+				const size_t start = std::min(m_selStart, m_selEnd);
+				const size_t end = std::max(m_selStart, m_selEnd);
+				if (start == end || !CopyFieldText(m_fieldEncoding, m_Text + start, end - start))
+					break;
+				if (wParam == SDLK_CUT)
 				{
-					size_t start  = (m_selStart < m_selEnd) ? m_selStart : m_selEnd;
-					size_t end    = (m_selStart < m_selEnd) ? m_selEnd : m_selStart;
-					size_t length = end - start;
-
 					std::string str(m_Text);
-					SDL_SetClipboardText(str.substr(start, length).c_str());
-
-					str.erase(start, length);
-					SetFieldText(str.c_str(), start); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-					m_selStart = start;
-					m_selEnd = start;
+					str.erase(start, end - start);
+					SetFieldText(str.c_str(), start);
 				}
-
 				break;
 			}
 			case SDLK_PASTE:
 			{
-				if(!SDL_HasClipboardText())
-					break;
-
-				char* clipboardText = SDL_GetClipboardText();
-
-				size_t selLength = (m_selStart < m_selEnd) ? m_selEnd - m_selStart: m_selStart - m_selEnd;
-
-				if(GetTextLength() + strlen(clipboardText) - selLength >= GetMaxFieldLen() - 1)
-				{
-					SDL_free(clipboardText);
-					break;
-				}
-
-				std::string str(m_Text);
-
-				if(m_selStart != m_selEnd)
-				{
-					size_t start  = (m_selStart < m_selEnd) ? m_selStart : m_selEnd;
-					size_t end    = (m_selStart < m_selEnd) ? m_selEnd : m_selStart;
-					size_t length = end - start;
-
-					str.erase(start, length);
-					m_selStart = start;
-					m_selEnd = start;
-				}
-
-				str.insert(m_selStart, clipboardText);
-				SetFieldText(str.c_str(), m_selStart + strlen(clipboardText)); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-
-				SDL_free(clipboardText);
-
+				std::wstring pasted;
+				if (SDL_HasClipboardText() && ReadFieldText(pasted))
+					InsertText(pasted.data(), pasted.size());
 				break;
 			}
-			case ' ':
-			// fprintf(stderr, "%s L%d: space!\n", __FILE__, __LINE__);
 			default:
-			{ // append char to char array, apparently easiest with std::string
-
-				size_t selLength = (m_selStart < m_selEnd) ? m_selEnd - m_selStart: m_selStart - m_selEnd;
-				// Don't let any more characters in if you're at the max.
-				if ( (sint32)strlen( m_Text ) - selLength >= GetMaxFieldLen() - 1) break;
-
-#if 0
-				// Attempt to put unicode characters in, but does not work
-				// Maybe the whole thing has to be converted
-				std::string source(m_Text); // char array to c++ string
-				std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
-				std::wstring wide_str = converter.from_bytes(source);
-
-				wide_str += static_cast<wchar_t>(wParam); // Append wide char to wide string
-				std::string str = converter.to_bytes(wide_str);
-#else
-				std::string str(m_Text); // char array to c++ string
-
-				if (m_selEnd > m_selStart)
-				{
-					str.erase(m_selStart, m_selEnd - m_selStart);
-					m_selEnd = m_selStart;
-				}
-				else if(m_selEnd < m_selStart)
-				{
-					str.erase(m_selEnd, m_selStart - m_selEnd);
-					m_selStart = m_selEnd;
-				}
-
-
-				str.insert(m_selStart, 1, static_cast<char>(wParam));
-				m_selStart++;
-				m_selEnd++;
-#endif
-				SetFieldText(str.c_str(), m_selStart); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
+			{
+				if (wParam > 0xffff) break;
+				const wchar_t character = static_cast<wchar_t>(wParam);
+				if (!InsertText(&character, 1)) break;
 				g_soundManager->AddGameSound(GAMESOUNDS_EDIT_TEXT);// play key sound ;-)
 				break;
 			}
