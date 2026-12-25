@@ -48,6 +48,7 @@ struct  aui_MouseEvent;
 class   aui_Surface;
 //class   ctp2_ListItem;
 class   ctp2_MenuButton;
+class   ctp2_Menu;
 
 class ctp2_ListBox : public aui_ListBox, public PatternBase
 {
@@ -128,6 +129,7 @@ protected:
 
 	AUI_ERRCODE ReformatItemFromHeader(aui_Item *item);
 
+	void PostChildrenCallback(aui_MouseEvent *mouseData) override;
 	virtual void	MouseLDragAway(aui_MouseEvent * mouseData);
 
 private:
@@ -135,6 +137,7 @@ private:
 	sint32		m_bevelType;
 
 	ctp2_MenuButton *m_menuButton;
+	ctp2_Menu *m_menu = nullptr;
 
 	RECT m_borderOffset;
 };

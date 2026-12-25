@@ -68,6 +68,8 @@ ctp2_Menu::~ctp2_Menu()
 {
 	m_owner = NULL;   // the button may be going away too
 	Close();
+	if (m_list)
+		m_list->m_menu = nullptr;
 
 	if(m_window) {
 
@@ -129,7 +131,7 @@ void ctp2_Menu::Init(const MBCHAR *block, bool atMouse, CTP2MenuCallback *callba
 	if(m_list) {
 		m_list->Clear();
 		m_list->SetActionFuncAndCookie(ctp2_Menu::StaticListCallback, this);
-		m_list->SetMouseMoveFuncAndCookie(ctp2_Menu::StaticMouseMoveCallback, this);
+		m_list->m_menu = this;
 		m_list->SetIgnoreOutsideDrops(true);
 
 		// Read borderOffset and position correctly
@@ -376,6 +378,7 @@ void ctp2_Menu::Open()
 		Move(m_window->X(), y);
 	}
 
+	SetHoverIndex(-1);
 	g_c3ui->AddWindow(m_window);
 	m_window->ResetCurrentMouseState();
 }
@@ -391,6 +394,7 @@ void ctp2_Menu::Close()
 		return;
 	}
 
+	SetHoverIndex(-1);
 	g_c3ui->RemoveWindow(m_window->Id());
 
 	if (m_owner)
@@ -406,29 +410,6 @@ void ctp2_Menu::Move(sint32 x, sint32 y)
 		return;
 
 	m_window->Move(x, y);
-}
-
-void ctp2_Menu::MouseMoveCallback(aui_Control *control, uint32 action, uint32 data)
-{
-	// List items ignore mouse events, so WhichSeesMouse is not usable to find
-	// the hovered row; compute the item index from the pointer position
-	// (window-local Y minus the list and pane offsets, divided by item height).
-	sint32 relY = g_c3ui->TheMouse()->Y() - m_window->Y() - m_list->Y()
-		- (m_list->GetPane() ? m_list->GetPane()->Y() : 0);
-	sint32 idx = -1;
-	if (m_maxItemHeight > 0 && relY >= 0) {
-		idx = relY / m_maxItemHeight;
-		if (idx >= GetNumItems())
-			idx = -1;
-	}
-	SetHoverIndex(idx);
-}
-
-void ctp2_Menu::StaticMouseMoveCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
-{
-	ctp2_Menu *menu = (ctp2_Menu *)cookie.m_voidPtr;
-	if (menu)
-		menu->MouseMoveCallback(control, action, data);
 }
 
 void ctp2_Menu::SetHoverIndex(sint32 index)
@@ -547,6 +528,7 @@ void ctp2_Menu::WeaklyModalCancel(aui_MouseEvent *event, ctp2_Window *window, Co
 	Assert(menu);
 
 	if(menu) {
+		menu->SetHoverIndex(-1);
 		if(menu->m_siblingArea) {
 			if((event->position.x >= menu->m_siblingArea->X()) &&
 			   (event->position.x <= menu->m_siblingArea->X() + menu->m_siblingArea->Width()) &&

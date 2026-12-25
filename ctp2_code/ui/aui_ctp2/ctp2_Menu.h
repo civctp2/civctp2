@@ -64,8 +64,7 @@ private:
 	void ListCallback(aui_Control *control, uint32 action, uint32 data);
 	static void StaticListCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 
-	void MouseMoveCallback(aui_Control *control, uint32 action, uint32 data);
-	static void StaticMouseMoveCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+	friend class ctp2_ListBox;
 	void SetHoverIndex(sint32 index);
 
 	void Resize();
