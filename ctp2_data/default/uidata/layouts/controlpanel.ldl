@@ -1587,6 +1587,9 @@ ControlPanelWindow:CTP2_WINDOW {
 					int		xpix			260
 					int		ypix			0
 
+					# Tooltip
+					string	statustext	"STATUSBAR_TILEIMP_MAINTAB"
+
 					# Name.
 					Label {
 						string	text			"str_ldl_TileTabTitle"

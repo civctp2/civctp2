@@ -2427,7 +2427,7 @@ str_ldl_CivTabTitle 			"帝国"
 str_ldl_MsgTabTitle 			"ﾒｯｾｰｼﾞ"
 str_ldl_CityTabTitle 			"都市"
 str_ldl_UnitTabTitle 			"ﾕﾆｯﾄ"
-str_ldl_TileTabTitle 			"地形改善"
+str_ldl_TileTabTitle 			"公共労働"
 
 #
 # メニュー バーのストリング

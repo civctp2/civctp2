@@ -2238,7 +2238,7 @@ str_ldl_CivTabTitle 			"Imperium"
 str_ldl_MsgTabTitle 			"Wiadomosci"
 str_ldl_CityTabTitle 			"Miasta"
 str_ldl_UnitTabTitle 			"Jednostki"
-str_ldl_TileTabTitle 			"Segmenty"
+str_ldl_TileTabTitle 			"RP"
 
 #
 # Menu Bar Strings

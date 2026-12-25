@@ -2238,7 +2238,7 @@ str_ldl_CivTabTitle 			"帝国"
 str_ldl_MsgTabTitle 			"讯息"
 str_ldl_CityTabTitle 			"城市"
 str_ldl_UnitTabTitle 			"部队"
-str_ldl_TileTabTitle 			"地形"
+str_ldl_TileTabTitle 			"公建"
 
 #
 # Menu Bar Strings

@@ -2238,7 +2238,7 @@ str_ldl_CivTabTitle				"Reich"
 str_ldl_MsgTabTitle				"Nachr."
 str_ldl_CityTabTitle				"Stadt"
 str_ldl_UnitTabTitle				"Einheit"
-str_ldl_TileTabTitle				"Feld"
+str_ldl_TileTabTitle				"SB"
 
 #
 # Menu Bar Strings

@@ -2238,7 +2238,7 @@ str_ldl_CivTabTitle				"Empire"
 str_ldl_MsgTabTitle				"Mess."
 str_ldl_CityTabTitle				"Ville"
 str_ldl_UnitTabTitle				"Unité"
-str_ldl_TileTabTitle				"Case"
+str_ldl_TileTabTitle				"TP"
 
 #
 # Menu Bar Strings
