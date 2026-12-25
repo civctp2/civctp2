@@ -10,6 +10,7 @@
 #   tools/mptest.sh --shot-every 5         # screenshot every 5th round (0 = none)
 #   tools/mptest.sh --idle                 # test players only end their turns
 #   tools/mptest.sh --single               # single player comparison run instead
+#   tools/mptest.sh --single --scale 3     # frame at 3x (HD path)
 #
 # By default the two test players play a simple turn (settle, walk, fill
 # build queues, pick research), so their actions go over the network.
@@ -41,6 +42,7 @@ shot_every=1
 idle=0
 single=0
 port=21157
+scale=1
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -53,6 +55,7 @@ while [ $# -gt 0 ]; do
         --idle) idle=1; shift ;;
         --single) single=1; shift ;;
         --port) port=$2; shift 2 ;;
+        --scale) scale=$2; shift 2 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
 done
@@ -70,7 +73,7 @@ prepare_instance() {
     mkdir -p "$dir/dll/map"
     cp "$build/ctp2" "$build/civpaths.txt" "$build/anet.inf" "$build/appstr.txt" "$dir/"
     cp "$build"/dll/map/*.so "$dir/dll/map/" 2>/dev/null || true
-    cat > "$dir/userprofile.txt" <<'EOF'
+    cat > "$dir/userprofile.txt" <<EOF
 WindowedMode=Yes
 ScreenResWidth=800
 ScreenResHeight=600
@@ -79,6 +82,7 @@ FullScreenMovies=No
 SfxVolume=0
 VoiceVolume=0
 MusicVolume=0
+DisplayScale=$scale
 EOF
     echo "$dir"
 }

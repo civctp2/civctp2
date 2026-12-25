@@ -10,6 +10,7 @@
 #   pwsh tools/mptest.ps1 -JoinAddress '[::1]:21157'   # client joins over IPv6
 #   pwsh tools/mptest.ps1 -ShotEvery 5         # screenshot every 5th round (0 = none)
 #   pwsh tools/mptest.ps1 -Idle                # test players only end their turns
+#   pwsh tools/mptest.ps1 -Single -Scale 3     # frame at 3x (HD path)
 #
 # By default the two test players play a simple turn (settle, walk, fill
 # build queues, pick research), so their actions go over the network.
@@ -27,6 +28,7 @@
 # the AI civilisations (cities, units, gold, advances).
 
 param(
+    [int]$Scale = 0,           # DisplayScale of the test profiles (frame in monitor pixels), 0 = 1
     [int]$Turns = 20,
     [int]$AIPlayers = 2,
     [int]$TimeoutMinutes = 30,
@@ -70,6 +72,7 @@ function Prepare-Instance([string]$name) {
     $settings = [ordered]@{
         WindowedMode = 'Yes'; ScreenResWidth = '1024'; ScreenResHeight = '768'; TryWindowsResolution = 'No'
         FullScreenMovies = 'No'; SfxVolume = '0'; VoiceVolume = '0'; MusicVolume = '0'
+        DisplayScale = $(if ($Scale -gt 0) { "$Scale" } else { '1' })
     }
     $shared = Join-Path $ctpDir 'userprofile.txt'
     $profile = @(if (Test-Path $shared) { Get-Content $shared | Where-Object { $_ -notmatch "^($($settings.Keys -join '|'))=" } })
