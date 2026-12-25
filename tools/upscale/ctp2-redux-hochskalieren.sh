@@ -69,17 +69,25 @@ for p in ctp2_program/ctp ctp2_code/ctp; do
     if [ -d "$install/$p" ]; then program="$install/$p"; break; fi
 done
 
-# --- the scaling --------------------------------------------------------------
-get_profile_scale() {
+# its files (profile, paths) count first where the game runs (x64 in a build)
+program_first=""
+[ -n "$program" ] && [ -f "$program/x64/ctp2" ] && program_first="x64/"
+program_file() {
     [ -n "$program" ] || return 1
-    for f in userprofile.txt x64/userprofile.txt; do
-        if [ -f "$program/$f" ]; then
-            local line
-            line=$(grep -m1 '^DisplayScale=' "$program/$f" 2>/dev/null || true)
-            if [ -n "$line" ]; then echo "${line#DisplayScale=}"; return 0; fi
-        fi
+    local sub
+    for sub in "$program_first" "x64/" ""; do
+        if [ -f "$program/$sub$1" ]; then echo "$program/$sub$1"; return 0; fi
     done
     return 1
+}
+
+# --- the scaling --------------------------------------------------------------
+get_profile_scale() {
+    local path line
+    path=$(program_file userprofile.txt) || return 1
+    line=$(grep -m1 '^DisplayScale=' "$path" 2>/dev/null || true)
+    [ -n "$line" ] || return 1
+    echo "${line#DisplayScale=}"
 }
 
 get_auto_scale() {
@@ -116,15 +124,15 @@ if [ "$scale" -lt 2 ] || [ "$scale" -gt 4 ]; then
 fi
 
 # --- the language folder (localized images override default ones) -----------
+# like the game: LanguageDirectory of the profile, else the 4th line of civpaths
 game_language="english"
-if [ -n "$program" ]; then
-    for f in civpaths.txt x64/civpaths.txt; do
-        if [ -f "$program/$f" ]; then
-            line=$(awk 'NF{c++; if (c==4) {print; exit}}' "$program/$f")
-            [ -n "$line" ] && game_language="$(echo "$line" | tr -d '[:space:]')"
-            break
-        fi
-    done
+if path=$(program_file civpaths.txt); then
+    line=$(awk 'NF{c++; if (c==4) {print; exit}}' "$path")
+    [ -n "$line" ] && game_language="$(echo "$line" | tr -d '[:space:]')"
+fi
+if path=$(program_file userprofile.txt); then
+    line=$(grep -m1 '^LanguageDirectory=' "$path" 2>/dev/null || true)
+    [ -n "$line" ] && game_language="${line#LanguageDirectory=}"
 fi
 [ -n "$language" ] || language="$game_language"
 
@@ -140,6 +148,19 @@ mkdir -p "$target" "$tools" "$in_dir" "$out_dir" "$orig_dir"
 
 skipped_list="$target/_uebersprungen.txt"
 touch "$skipped_list"
+
+# the language the images and videos were made for: localized ones differ,
+# so after a change of language a part counts as not done
+made_for_other_language() {
+    local file="$target/_sprache_$1.txt"
+    [ -f "$file" ] || return 1
+    [ "$(head -n1 "$file" 2>/dev/null)" != "$game_language" ]
+}
+mark_language() { echo "$game_language" > "$target/_sprache_$1.txt"; }
+redo_images=$force
+redo_videos=$force
+made_for_other_language bilder && redo_images=1
+made_for_other_language videos && redo_videos=1
 
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT
@@ -238,7 +259,7 @@ if [ "$no_images" -eq 0 ]; then
 
     todo=()
     for name in "${sources[@]}"; do
-        if [ "$force" -eq 0 ] && { grep -qxF "$name" "$skipped_list" 2>/dev/null || [ -f "$target/$name.tga" ]; }; then
+        if [ "$redo_images" -eq 0 ] && { grep -qxF "$name" "$skipped_list" 2>/dev/null || [ -f "$target/$name.tga" ]; }; then
             continue
         fi
         blackflag=""
@@ -282,6 +303,7 @@ if [ "$no_images" -eq 0 ]; then
             fi
         done
         say "Images: $ok of ${#todo[@]} done."
+        [ "$ok" -eq "${#todo[@]}" ] && mark_language bilder
     fi
 fi
 
@@ -301,7 +323,7 @@ if [ "$no_videos" -eq 0 ] && command -v ffmpeg >/dev/null 2>&1; then
     video_dir="$target/videos"
     video_todo=()
     for name in "${!video_path[@]}"; do
-        if [ "$force" -eq 1 ] || [ ! -f "$video_dir/$name.mkv" ]; then video_todo+=("$name"); fi
+        if [ "$redo_videos" -eq 1 ] || [ ! -f "$video_dir/$name.mkv" ]; then video_todo+=("$name"); fi
     done
 
     if [ "${#video_path[@]}" -eq 0 ]; then
@@ -348,6 +370,7 @@ if [ "$no_videos" -eq 0 ] && command -v ffmpeg >/dev/null 2>&1; then
             fi
         done
         say "Videos: $video_ok of ${#video_todo[@]} done."
+        [ "$video_ok" -eq "${#video_todo[@]}" ] && mark_language videos
     fi
 elif [ "$no_videos" -eq 0 ]; then
     say "Videos: ffmpeg not found on the PATH, the videos stay original."
