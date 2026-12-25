@@ -39,6 +39,7 @@
 
 #include "c3.h"
 #include "c3files.h"
+#include "CivPaths.h"
 
 #include "StrRec.h"
 #include "StrDB.h"
@@ -642,11 +643,19 @@ bool StringDB::Parse(MBCHAR * filename)
 	// Nice way to find duplicates in the string database.
 //	Export("AllStrings.txt");
 	Btree2Array();		// re-index all entries
-	return true;
-}
 
-#include "CivPaths.h"
-extern CivPaths *g_civPaths;
+#ifdef _PLAYTEST
+	// Saved message buttons refer to numeric string IDs. Append the optional
+	// console strings after indexing so help text cannot renumber them.
+	MBCHAR path[_MAX_PATH];
+	if (g_civPaths->FindFile(C3DIR_GAMEDATA, "console_str.txt", path, true))
+	{
+		Token console(path, C3DIR_DIRECT);
+		while (ParseAStringEntryNoDuplicates(&console)) {}
+	}
+#endif
+	return !g_abort_parse;
+}
 
 void StringDB::Export(MBCHAR * file)
 {
