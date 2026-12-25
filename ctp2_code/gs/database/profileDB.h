@@ -442,6 +442,9 @@ private:
     /// Play the intro movie at startup (the nointromovie command line
     /// option skips it too)
     sint32 m_playIntroMovie;
+    /// ctp2-redux: sharp integer scaling of the picture: -1 off (the
+    /// resolution is stretched to the screen), 0 automatic, 1 to 4 fixed
+    sint32 m_displayScale;
 
     PointerList<ProfileVar> *m_vars;
     BOOL m_loadedFromTutorial;
@@ -653,6 +656,7 @@ public:
     void SetSleepingUnitsBoard(BOOL val)                { m_sleepingUnitsBoard = val; }
     void SetMinimapPercent(sint32 val)                  { m_minimapPercent = val; }
     void SetPlayIntroMovie(BOOL val)                    { m_playIntroMovie = val; }
+    void SetDisplayScale(sint32 scale)                  { m_displayScale = scale; }
 
     sint32      GetNPlayers() const             { return m_nPlayers; }
 
@@ -940,6 +944,7 @@ public:
     BOOL    IsSleepingUnitsBoard() const        { return m_sleepingUnitsBoard; }
     sint32  GetMinimapPercent() const           { return m_minimapPercent; }
     BOOL    IsPlayIntroMovie() const            { return m_playIntroMovie; }
+    sint32  GetDisplayScale() const             { return m_displayScale; }
 };
 
 extern ProfileDB *g_theProfileDB;

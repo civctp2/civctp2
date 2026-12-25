@@ -281,6 +281,7 @@ ProfileDB::ProfileDB()
     m_sleepingUnitsBoard                (FALSE),
     m_minimapPercent                    (33),
     m_playIntroMovie                    (TRUE),
+    m_displayScale                      (0),
     // Add above this line new profile options
     m_vars                              (new PointerList<ProfileVar>),
     m_loadedFromTutorial                (FALSE),
@@ -520,6 +521,7 @@ ProfileDB::ProfileDB()
 	// Play the intro movie at startup (the nointromovie command line option
 	// skips it too)
 	Var("PlayIntroMovie"             , PV_BOOL  , &m_playIntroMovie             , NULL);
+	Var("DisplayScale"                , PV_NUM   , &m_displayScale               , NULL, false);
 }
 
 void ProfileDB::DefaultSettings(void)
