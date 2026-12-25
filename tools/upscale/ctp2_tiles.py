@@ -380,7 +380,9 @@ def do_import(model, out_dir, scale, target_path):
             for x in range(ws):
                 at = y * ws + x
                 src = src_kind[(y // scale) * W + x // scale]
-                visible = (mask[at * 3 + 1] >= 128) if mask is not None else (src == COPY)
+                # what the original shows stays (the mask loses thin parts, such as
+                # the edges of hats along the diamond)
+                visible = (src == COPY) or (mask is not None and mask[at * 3 + 1] >= 128)
                 if visible:
                     kind[at] = COPY
                     color[at] = _to565(up, at)
