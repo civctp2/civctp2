@@ -64,7 +64,6 @@ public:
 	C3TextField	*       GetTextField(void) const { return m_textField; }
 	ChatBox	*           GetChatBox(void) const { return m_chatBox; }
 
-	std::string ColorizeString(const MBCHAR *srcString, COLORREF colorRef);
 
 	static void ChatCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie) ;
 
@@ -86,7 +85,7 @@ public:
 	void SetActive(bool active);
 
 	void AddText(const MBCHAR *text);
-	void AddLine(sint32 playerNum, const MBCHAR *text);
+	void AddLine(sint32 playerNum, const MBCHAR *text, const MBCHAR *prefix = NULL);
 
 private:
 
