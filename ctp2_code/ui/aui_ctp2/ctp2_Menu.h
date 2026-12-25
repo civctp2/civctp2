@@ -38,6 +38,8 @@ private:
 		ctp2_ListItem *m_item;
 		MBCHAR *m_shortcut;
 		Cookie m_cookie;
+		COLORREF m_textColor;
+		COLORREF m_shortcutColor;
 	};
 
 	ctp2_Window *m_window;

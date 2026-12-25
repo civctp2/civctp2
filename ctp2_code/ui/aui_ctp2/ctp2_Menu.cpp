@@ -221,6 +221,8 @@ ctp2_Menu::Item *ctp2_Menu::CreateItem(const MBCHAR *block, const MBCHAR *text, 
 		return menuItem;
 
 	shortcutBox->SetText(shortcut);
+	menuItem->m_textColor = textBox->GetTextColor();
+	menuItem->m_shortcutColor = shortcutBox->GetTextColor();
 
 	m_items->AddTail(menuItem);
 
@@ -417,29 +419,25 @@ void ctp2_Menu::SetHoverIndex(sint32 index)
 	if (index == m_hoverIndex)
 		return;
 
+	const sint32 previous = m_hoverIndex;
 	m_hoverIndex = index;
+	m_window->ShouldDraw();
 
-	COLORREF normal = g_colorSet->GetColorRef(COLOR_BLACK);
-	COLORREF hot = g_colorSet->GetColorRef(COLOR_BLUE);
+	const COLORREF hot = g_colorSet->GetColorRef(COLOR_BLUE);
 
 	sint32 i = 0;
 	PointerList<Item>::Walker walk(m_items);
 	while (walk.IsValid()) {
 		Item *info = walk.GetObj();
-		if (info && info->m_item) {
+		if ((i == previous || i == index) && info && info->m_item) {
 			ctp2_Static *box = (ctp2_Static *)info->m_item->GetChildByIndex(0);
 			if (box) {
 				ctp2_Static *textBox = (ctp2_Static *)box->GetChildByIndex(0);
 				ctp2_Static *shortcutBox = (ctp2_Static *)box->GetChildByIndex(1);
-				COLORREF color = (i == index) ? hot : normal;
-				if (textBox) {
-					textBox->SetTextColor(color);
-					textBox->ShouldDraw(TRUE);
-				}
-				if (shortcutBox) {
-					shortcutBox->SetTextColor(color);
-					shortcutBox->ShouldDraw(TRUE);
-				}
+				if (textBox)
+					textBox->SetTextColor(i == index ? hot : info->m_textColor);
+				if (shortcutBox)
+					shortcutBox->SetTextColor(i == index ? hot : info->m_shortcutColor);
 			}
 		}
 		i++;
