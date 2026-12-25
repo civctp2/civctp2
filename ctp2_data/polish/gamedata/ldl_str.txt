@@ -2975,6 +2975,8 @@ CONTEXT_CITY_DISBAND "  Zlikwiduj miasto"
 CONTEXT_ARMY_MANAGEMENT "Zarzadca Wojskowy"
 CONTEXT_AUTO_EXPLORE "Automatyczna eksploracja"
 CONTEXT_CLEAR_ORDERS "Anuluj rozkazy"
+CONTEXT_MSG_CLEAR_ALL				"Usuñ wszystkie wiadomoœci"
+CONTEXT_MSG_MARK_READ				"Oznacz wszystkie wiadomoœci jako przeczytane"
 
 ADVANCE_GIVES_UNITS "Jednostki:"
 ADVANCE_GIVES_BUILDINGS "Budowle:"

@@ -226,6 +226,9 @@ public:
 
 	void    ActivateSelectedInfo(sint32 type);
 	void    DeActivateSelectedInfo();
+	void    ShowMessageLogContextMenu();
+	void    ClearAllMessages();
+	void    MarkAllMessagesRead();
 
 	void    BuildList(sint32 index);
 

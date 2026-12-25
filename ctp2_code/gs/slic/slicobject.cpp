@@ -43,6 +43,7 @@
 #include "Advances.h"
 #include "SlicFrame.h"
 #include "MessageData.h"
+#include "SlicEyePoint.h"
 #include "MessagePool.h"
 #include "player.h"             // g_player
 #include "SelItem.h"            // g_selected_item
@@ -340,6 +341,27 @@ void SlicObject::Execute()
 	}
 
 	m_frame->Run();
+
+	if (m_segment->GetType() == SLIC_OBJECT_MESSAGEBOX)
+	{
+		// A savegame keeps the SLIC code it was started with, so a message
+		// box from an older save may not call EyePoint() although the object
+		// has a city. Fall back to the first city this object was given, so
+		// the message still has a working eye button.
+		MessageData * const messageData = m_frame->GetMessageData();
+
+		if (messageData && messageData->GetNumEyePoints() == 0 &&
+			GetNumCities() > 0)
+		{
+			const Unit city = GetCity(0);
+
+			if (city.IsValid())
+			{
+				messageData->AddEyePoint(new SlicEyePoint(city.RetPos(),
+					NULL, 0, EYE_POINT_TYPE_CITY, city, 0, NULL));
+			}
+		}
+	}
 
 	if (!g_slicEngine->AtBreak())
     {

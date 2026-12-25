@@ -2975,6 +2975,8 @@ CONTEXT_CITY_DISBAND				"  Disband City"
 CONTEXT_ARMY_MANAGEMENT				"Army Manager"
 CONTEXT_AUTO_EXPLORE				"Auto-Explore"
 CONTEXT_CLEAR_ORDERS				"Clear Orders"
+CONTEXT_MSG_CLEAR_ALL				"Clear all messages"
+CONTEXT_MSG_MARK_READ				"Mark all messages as read"
 
 ADVANCE_GIVES_UNITS				"Units:"
 ADVANCE_GIVES_BUILDINGS				"Buildings:"

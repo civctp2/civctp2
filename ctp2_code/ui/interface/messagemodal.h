@@ -79,6 +79,7 @@ public:
 protected:
 	virtual void	MouseLGrabInside(aui_MouseEvent * mouseData);
 	virtual void	MouseLDragAway(aui_MouseEvent * mouseData);
+	virtual void	MouseLDoubleClickInside(aui_MouseEvent * mouseData);
 
 	AUI_ERRCODE CreateWindowEdges( const MBCHAR *ldlBlock );
 	AUI_ERRCODE CreateResponses( const MBCHAR *ldlBlock );
@@ -95,6 +96,7 @@ private:
 	Message							m_message;
 
 	MessageEyePoint					m_messageEyePoint;
+	MESSAGE_EYEPOINT_STYLE				m_eyePointStyle;
 
 	aui_Static						*m_leftBar;
 	aui_Static						*m_rightBar;

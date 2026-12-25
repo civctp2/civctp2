@@ -51,6 +51,7 @@
 #include "messageiconwindow.h"
 #include "messagewindow.h"
 #include "MessagePool.h"
+#include "profileDB.h"			// g_theProfileDB
 
 #include "TurnYearStatus.h"
 
@@ -111,6 +112,7 @@ AUI_ERRCODE MessageWindow::InitCommon( Message data,
 	m_player = data.GetOwner();
 
 	SetDraggable( TRUE );
+	SetDoubleClickTimeOut( 600 );
 
 	strcpy( windowBlock, "StandardMessageWindow" );
 
@@ -157,6 +159,38 @@ AUI_ERRCODE MessageWindow::InitCommon( Message data,
 	SetDynamic(TRUE);
 
 	return AUI_ERRCODE_OK;
+}
+
+// Double-clicking a message jumps to its first eyepoint (city, unit or map
+// location), mirroring the eyepoint button. Clicks on the controls keep their
+// own actions; only the message text area triggers the jump.
+void MessageWindow::MouseLDoubleClickInside( aui_MouseEvent *mouseData )
+{
+	if ( IsDisabled() ) return;
+
+	if ( !mouseData || !m_messageText || !g_theMessagePool->IsValid( m_message ) )
+	{
+		C3Window::MouseLDoubleClickInside( mouseData );
+		return;
+	}
+
+	sint32 const localX = mouseData->position.x - m_x;
+	sint32 const localY = mouseData->position.y - m_y;
+
+	if ( !m_messageText->IsInside( localX, localY ) )
+	{
+		C3Window::MouseLDoubleClickInside( mouseData );
+		return;
+	}
+
+	m_mouseCode = AUI_ERRCODE_HANDLEDEXCLUSIVE;
+
+	Message targetMessage(m_message);
+	if ( message_EyeAction( &targetMessage ) &&
+	     g_theMessagePool->IsValid( targetMessage ) )
+	{
+		targetMessage.Minimize();
+	}
 }
 
 AUI_ERRCODE MessageWindow::CreateWindowEdges( const MBCHAR *ldlBlock )

@@ -259,9 +259,9 @@ STATUSBAR_TILEIMP_OCEANMTN_BUTTON			"Terraform any ocean-based tile to mid-ocean
 TOOLTIP_TILEIMP_OCEANMTN_BUTTON				"Mid-ocean Mountains"
 
 # Messages Tab
-STATUSBAR_MESSAGES_MAINTAB				"All in-game messages are archived here."
+STATUSBAR_MESSAGES_MAINTAB				"All in-game messages are archived here. Right-click for popup menu."
 TOOLTIP_MESSAGES_MAINTAB				"Game Messages"
-STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Click to read the entire message."
+STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Double left click to jump to message location."
 TOOLTIP_MESSAGES_READMESSAGE_BUTTON			"Read Message"
 STATUSBAR_MESSAGES_READNEWSPAPER_BUTTON			"Click to read this newspaper."
 TOOLTIP_MESSAGES_READNEWSPAPER_BUTTON			"Read Newspaper"

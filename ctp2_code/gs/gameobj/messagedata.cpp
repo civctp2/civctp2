@@ -593,13 +593,45 @@ MESSAGE_EYEPOINT_STYLE MessageData::GetEyePointStyle( void )
 	sint32 count = GetNumEyePoints();
 
 	if ( count == 0 )
-		return MESSAGE_EYEPOINT_STYLE_NONE;
+		return MESSAGE_EYEPOINT_STYLE_STANDARD;	// eye button on every message
 	else if ( count == 1 )
 		return MESSAGE_EYEPOINT_STYLE_STANDARD;
 	else if ( GetEyePointName( 0 ) )
 		return MESSAGE_EYEPOINT_STYLE_DROPDOWN;
 	else
 		return MESSAGE_EYEPOINT_STYLE_LIST;
+}
+
+MESSAGE_EYE_ACTION MessageData::GetEyeAction( void ) const
+{
+	if (m_slicSegment)
+	{
+		const MBCHAR *name = m_slicSegment->GetName();
+		if (name)
+		{
+			// War / peace messages whose icon type is not DIPLOMATIC.
+			if (strcmp(name, "128CivStartedWar") == 0
+			 || strcmp(name, "401WarOver") == 0
+			 || strcmp(name, "999CivStartedWarWithUs") == 0)
+				return MESSAGE_EYE_ACTION_DIPLOMACY;
+		}
+	}
+
+	if (!g_theMessageIconFileDB)
+		return MESSAGE_EYE_ACTION_NONE;
+
+	if (m_msgType == g_theMessageIconFileDB->FindTypeIndex("TRADE"))
+		return MESSAGE_EYE_ACTION_TRADE;
+
+	if (m_msgType == g_theMessageIconFileDB->FindTypeIndex("DIPLOMATIC")
+	 || m_msgType == g_theMessageIconFileDB->FindTypeIndex("ANTIDIPLOMATIC")
+	 || m_msgType == g_theMessageIconFileDB->FindTypeIndex("DEMANDS")
+	 || m_msgType == g_theMessageIconFileDB->FindTypeIndex("TREATY")
+	 || m_msgType == g_theMessageIconFileDB->FindTypeIndex("GIFT")
+	 || m_msgType == g_theMessageIconFileDB->FindTypeIndex("EXCHANGE"))
+		return MESSAGE_EYE_ACTION_DIPLOMACY;
+
+	return MESSAGE_EYE_ACTION_NONE;
 }
 
 MESSAGE_RESPONSE_STYLE MessageData::GetResponseStyle( void )

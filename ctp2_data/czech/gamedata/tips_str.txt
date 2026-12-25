@@ -259,9 +259,9 @@ STATUSBAR_TILEIMP_OCEANMTN_BUTTON			"Pøemìní jakékoli moøské políèko na støedooc
 TOOLTIP_TILEIMP_OCEANMTN_BUTTON				"Støedooceánské hory"
 
 # Messages Tab
-STATUSBAR_MESSAGES_MAINTAB				"Všechny zprávy ve høe jsou zde archivovány."
+STATUSBAR_MESSAGES_MAINTAB				"Všechny zprávy ve høe jsou zde archivovány. Kliknìte pravým tlaèítkem pro popup menu."
 TOOLTIP_MESSAGES_MAINTAB				"Herní zprávy"
-STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Klikni pro pøeètení celé zprávy."
+STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Dvojklikem levým tlaèítkem pøejdìte na místo zprávy."
 TOOLTIP_MESSAGES_READMESSAGE_BUTTON			"Pøeèíst zprávu"
 STATUSBAR_MESSAGES_READNEWSPAPER_BUTTON			"Klikni pro pøeètení tìchto novin."
 TOOLTIP_MESSAGES_READNEWSPAPER_BUTTON			"Pøeèíst noviny"

@@ -190,8 +190,11 @@ void SlicEyePoint::Callback()
 		case EYE_POINT_TYPE_CITY:
 		case EYE_POINT_TYPE_GENERIC:
 			if(m_unit.m_id != (0)) {
+				// A message about a city captured by another player still has to
+				// jump to that city.
 				if(g_theUnitPool->IsValid(m_unit) &&
-				   m_unit.GetOwner() == g_selected_item->GetVisiblePlayer()) {
+				   (m_unit.GetOwner() == g_selected_item->GetVisiblePlayer() ||
+				    m_unit.IsCity())) {
 					const Unit mapUnit = m_unit.IsBeingTransported() ? m_unit.GetTransport() : m_unit;
 					if (!mapUnit.IsValid())
 						break;

@@ -51,113 +51,133 @@ int_t AgeYear;
 messagebox '04CitiesKilledByCalamity' {
 	Text(ID_CITIES_KILLED_BY_CALAMITY);
 	MessageType("STARVE");
+	EyePoint(city[0]);
 }
 
 messagebox '10aInvestigateCityFailed' {
 	Show();
 	Text(ID_INVESTIGATE_CITY_FAILED_VICTIM);
 	MessageType("INVESTIGATE_CITY_ICON");
+	EyePoint(city[0]);
 }
 messagebox '10aInvestigateCityFailedEsc' {
 	Show();
 	Text(ID_INVESTIGATE_CITY_FAILED_ESC_VICTIM);
 	MessageType("INVESTIGATE_CITY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '10bStealTechnologyFailed' {
 	Show();
 	Text(ID_STEAL_TECHNOLOGY_FAILED_VICTIM);
 	MessageType("STEAL_ADVANCE_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '10cInciteRevolutionFailed' {
 	Show();
 	Text(ID_INCITE_REVOLUTION_FAILED_VICTIM);
 	MessageType("INCITE");
+	EyePoint(city[0]);
 }
 
 messagebox '10dAssassinationFailed' {
 	Show();
 	Text(ID_CONDUCTHIT_FAILED_VICTIM);
 	MessageType("BOMB_CABINET");
+	EyePoint(city[0]);
 }
 
 messagebox '10gNukeFailed' {
 	Show();
 	Text(ID_NUKE_FAILED_VICTIM) ;
 	MessageType("PLANT_NUKE_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '10gSafeFromNukes' {
 	Text(ID_SAFE_FROM_NUKES_VICTIM);
 	MessageType("MILITARY");
+	EyePoint(city[0]);
 }
 
 messagebox '10hImmuneToNanoTerror' {
 	Text(ID_IMMUNE_TO_NANO_TERROR_VICTIM);
 	MessageType("NANOVIRUS");
+	EyePoint(city[0]);
 }
 
 messagebox '10hNanoTerrorFailed' {
 	Show();
 	Text(ID_NANO_TERROR_FAILED_VICTIM);
 	MessageType("NANOVIRUS");
+	EyePoint(city[0]);
 }
 
 messagebox '10hNanoTerrorComplete' {
 	Text(ID_NANO_TERROR_COMPLETE_VICTIM);
 	MessageType("NANOVIRUS");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '10iImmuneToBioInfect' {
 	Text(ID_IMMUNE_TO_BIOINFECT_VICTIM);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '10iBioInfectComplete' {
 	Text(ID_BIOINFECT_COMPLETE_VICTIM);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '10iBioInfectFailed' {
 	Show();
 	Text(ID_BIOINFECT_FAILED_VICTIM);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '10jImmuneToPlague' {
 	Show();
 	Text(ID_IMMUNE_TO_PLAGUE_VICTIM);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '10jPlagueComplete' {
 	Text(ID_PLAGUE_COMPLETE_VICTIM);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '10jPlagueFailed' {
 	Show();
 	Text(ID_PLAGUE_FAILED_VICTIM);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '10zStoppedBySpies' {
 	Show();
 	Text(ID_STOPPED_BY_SPIES_VICTIM);
 	MessageType("SPY");
+	EyePoint(city[0]);
 }
 
 messagebox '11aInvestigateCityFailed' {
 	Show();
 	Text(ID_INVESTIGATE_CITY_FAILED_AGRESSOR);
 	MessageType("INVESTIGATE_CITY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '11aInvestigateCityFailedEsc' {
 	Show();
 	Text(ID_INVESTIGATE_CITY_FAILED_ESC_AGRESSOR);
 	MessageType("INVESTIGATE_CITY_ICON");
+	EyePoint(city[0]);
 }
 
 alertbox '11bStealTechnologyFailed' {
@@ -187,23 +207,27 @@ messagebox '11cInciteRevolutionFailed' {
 	Show();
 	Text(ID_INCITE_REVOLUTION_FAILED_AGRESSOR);
 	MessageType("INCITE");
+	EyePoint(city[0]);
 }
 
 messagebox '11dAssassinationFailed' {
 	Show();
 	Text(ID_CONDUCTHIT_FAILED_ATTACK);
 	MessageType("BOMB_CABINET");
+	EyePoint(city[0]);
 }
 
 messagebox '11gSafeFromNukes' {
 	Text(ID_SAFE_FROM_NUKES_AGRESSOR);
 	MessageType("MILITARY");
+	EyePoint(city[0]);
 }
 
 messagebox '11gNukeFailed' {
 	Show();
 	Text(ID_NUKE_FAILED_AGRESSOR);
 	MessageType("PLANT_NUKE_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '11hNanoTerrorFailed' {
@@ -222,11 +246,13 @@ messagebox '11iImmuneToBioInfect' {
 	Show();
 	Text(ID_IMMUNE_TO_BIOINFECT_AGRESSOR);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '11iBioInfectComplete' {
 	Text(ID_BIOINFECT_COMPLETE_AGRESSOR);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '11iBioInfectFailed' {
@@ -239,23 +265,27 @@ messagebox '11jImmuneToPlague' {
 	Show();
 	Text(ID_IMMUNE_TO_PLAGUE_AGRESSOR);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '11jPlagueComplete' {
 	Text(ID_PLAGUE_COMPLETE_AGRESSOR);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '11jPlagueFailed' {
 	Show();
 	Text(ID_PLAGUE_FAILED_AGRESSOR);
 	MessageType("INFECT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '11zStoppedBySpies' {
 	Show();
 	Text(ID_STOPPED_BY_SPIES_AGRESSOR);
 	MessageType("SPY");
+	EyePoint(city[0]);
 }
 
 //============================================================================
@@ -678,6 +708,7 @@ messagebox '30SpecialDiscovery' {
 messagebox '31CrisisCitiesInRevolt' {
 	Text(ID_CRISIS_CITIES_IN_REVOLT);
 	MessageType("REVOLT");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '32CrisisStarvingCities' {
@@ -688,6 +719,7 @@ messagebox '32CrisisStarvingCities' {
 
 messagebox '33CrisisCityInfected' {
 	Text(ID_CRISIS_CITY_IS_INFECTED);
+	EyePoint(city[0]);
 }
 
 messagebox '37CityQueueIsEmpty' {
@@ -775,6 +807,7 @@ messagebox '39CitiesInefficient' {
 messagebox '40CityIsCelebratingHappiness' {
 	Text(ID_CITY_IS_CELEBRATING_HAPPINESS);
 	Duration(1);
+	EyePoint(city[0]);
 }
 
 messagebox '41UnitDisbandedOnGovChange' {
@@ -814,6 +847,7 @@ messagebox '46WonderComplete' {
 	MessageType("IWONDER");
 	Text(ID_WONDER_COMPLETE_OWNER);
 	Duration(2);
+	EyePoint(city[0]);
 }
 
 messagebox '47WonderComplete' {
@@ -1100,12 +1134,14 @@ messagebox '99AdvanceFromCapturingCity' {
 	Show();
 	Text(ID_ADVANCE_FROM_CAPTURING_CITY);
 	MessageType("KNOWLEDGE");
+	EyePoint(city[0]);
 }
 
 messagebox '99aAdvanceFromCapturingCityVictim' {
 	Show();
 	Text(ID_ADVANCE_FROM_CAPTURING_CITY_VICTIM);
 	MessageType("STEAL_ADVANCE_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '100CityRioting' {
@@ -1465,6 +1501,7 @@ MessageClass(420);
 		AddOrder(unit[0], location[0]);
 		Kill();
 	}
+	EyePoint(unit[0]);
 }
 
 alertBox '12IABreakTradePact' {
@@ -1479,6 +1516,7 @@ MessageClass(420);
 		AddOrder(unit[0], location[0]);
 		Kill();
 	}
+	EyePoint(unit[0]);
 }
 
 alertBox '13IAEnteringLands' {
@@ -1493,6 +1531,7 @@ MessageClass(420);
 		AddOrder(unit[0], location[0]);
 		Kill();
 	}
+	EyePoint(unit[0]);
 }
 
 alertBox '14IAAutoUnload' {
@@ -1512,6 +1551,7 @@ alertBox '14IAAutoUnload' {
 		DoAutoUnload(location[0], 1);
 		Abort();
 	}
+	EyePoint(location[0]);
 }
 
 alertBox '15IALandInOcean' {
@@ -1718,11 +1758,13 @@ messagebox '010NewCiv' {
 	Show();
 	Text(ID_NEW_CIV) ;
 	MessageType("CIVILIZATION");
+	EyePoint(city[0]);
 }
 
 messagebox '011CityJoinedYourCiv' {
 	Text(ID_CITY_JOINE_YOUR_CIV) ;
 	MessageType("CIVILIZATION");
+	EyePoint(city[0]);
 }
 
 messagebox '012CivNewGov' {
@@ -1757,6 +1799,7 @@ messagebox '015SpaceCityOthers' {
 messagebox '016SeaCityBuilder' {
 	Text(ID_SEA_CITY_BUILDER) ;
 	MessageType("CIVILIZATION");
+	EyePoint(city[0]);
 }
 
 messagebox '017SeaCityOthers' {
@@ -1771,11 +1814,13 @@ messagebox '027NotEnoughGold' {
 
 messagebox '029NoMaint' {
 	Text(ID_NO_MAINT) ;
+	EyePoint(city[0]);
 }
 
 messagebox '033BarbarianWarning' {
 	Text(ID_BARBARIAN_WARNING) ;
 	MessageType("MILITARY");
+	EyePoint(city[0]);
 }
 
 messagebox '040GrossPolluter' {
@@ -1793,6 +1838,7 @@ messagebox '043TradePiratedBonus' {
 messagebox '044TradePirateGold' {
 	Text(ID_TRADE_PIRATE_GOLD);
 	MessageType("TRADE");
+	EyePoint(city[0]);
 }
 
 messagebox '045TradePirated' {
@@ -1895,6 +1941,7 @@ messagebox '097WonderDestroyed' {
 	Text(ID_WONDER_DESTROYED) ;
 	MessageType("IWONDER");
 	Duration(2);
+	EyePoint(city[0]);
 }
 
 messagebox '097aWonderObsolete' {
@@ -1927,6 +1974,7 @@ messagebox '120NoSupport' {
 messagebox '123CitiesCapturedVictim' {
 	Text(ID_CITIES_CAPTURED_VICTIM);
 	MessageType("MILITARY");
+	EyePoint(city[0]);
 }
 
 messagebox '126CapitalCityCapturedAttacker' {
@@ -1937,6 +1985,7 @@ messagebox '126CapitalCityCapturedAttacker' {
 messagebox '127CapitalCityCapturedVictim' {
 	Text(ID_CAPITAL_CITY_CAPTURED_VICTIM);
 	MessageType("MILITARY");
+	EyePoint(city[0]);
 }
 
 messagebox '128CivStartedWar' {
@@ -1958,6 +2007,7 @@ messagebox '132NewAgeOthers' {
 messagebox '135ReformCity' {
 	Text(ID_REFORM_CITY) ;
 	MessageType("REFORM_CITY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '135ReformCityVictim' {
@@ -2018,11 +2068,13 @@ messagebox '141ProtectedFromSlaveryAttacker' {
 messagebox '143EmbassyVictim' {
 	Text(ID_EMBASSY_VICTIM) ;
 	MessageType("ESTABLISH_EMBASSY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '144EmbassyAttacker' {
 	Text(ID_EMBASSY_ATTACKER) ;
 	MessageType("ESTABLISH_EMBASSY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '145NoEmbassiesWonder' {
@@ -2040,37 +2092,44 @@ messagebox '146GossipCompleteAttacker' {
 messagebox '149PartyCompleteVictim' {
 	Text(ID_PARTY_COMPLETE_VICTIM) ;
 	MessageType("THROW_PARTY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '150PartyCompleteAttacker' {
 	Text(ID_PARTY_COMPLETE_ATTACKER);
 	MessageType("THROW_PARTY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '151ConvertCompleteVictim' {
 	Text(ID_CONVERT_COMPLETE_VICTIM) ;
 	MessageType("CONVERT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '152ConvertFailedVictim' {
 	Text(ID_CONVERT_FAILED_VICTIM) ;
 	MessageType("CONVERT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '153ConvertFailedAttacker' {
 	Show();
 	Text(ID_CONVERT_FAILED_ATTACKER) ;
 	MessageType("CONVERT_CITY");
+	EyePoint(city[0]);
 }
 
 messagebox '155IndulgenceCompleteVictim' {
 	Text(ID_INDULGENCE_COMPLETE_VICTIM) ;
 	MessageType("INDULGENCE");
+	EyePoint(city[0]);
 }
 
 messagebox '157SoothsayCompleteVictim' {// Just 911SoothsayCompleteVictim in the ctp2.exe
 	Text(ID_SOOTHSAY_COMPLETE_VICTIM) ;
 	MessageType("SOOTHSAY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '159InjunctionCompleteVictim' {
@@ -2088,11 +2147,13 @@ messagebox '161SueCompleteVictim' {
 messagebox '163FreeslaveCompleteVictim' {
 	Text(ID_FREESLAVE_COMPLETE_VICTIM) ;
 	MessageType("FREE_SLAVE");
+	EyePoint(city[0]);
 }
 
 messagebox '164FreeslaveFailedVictim' {
 	Text(ID_FREESLAVE_FAILED_VICTIM) ;
 	MessageType("FREE_SLAVE");
+	EyePoint(city[0]);
 }
 
 messagebox '165FreeslaveCompleteAgressor' {
@@ -2105,6 +2166,7 @@ messagebox '166FreeslaveFailedAgressor' {
 	Show();
 	Text(ID_FREESLAVE_FAILED_AGRESSOR) ;
 	MessageType("FREE_SLAVE");
+	EyePoint(city[0]);
 }
 
 messagebox '167FreeslaveNoSlavesToFree' {
@@ -2115,26 +2177,31 @@ messagebox '167FreeslaveNoSlavesToFree' {
 messagebox '171InciteRevolutionCompleteVictim' {
 	Text(ID_INCITE_REVOLUTION_COMPLETE_VICTIM) ;
 	MessageType("REVOLT");
+	EyePoint(city[0]);
 }
 
 messagebox '176AssassinationCompleteVictim' {
 	Text(ID_CONDUCTHIT_COMPLETE_VICTIM) ;
 	MessageType("BOMB_CABINET");
+	EyePoint(city[0]);
 }
 
 messagebox '177AssassinationCompleteAggressor' {
 	Text(ID_CONDUCTHIT_COMPLETE_ATTACKER) ;
 	MessageType("BOMB_CABINET");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '178NukeCompleteVictim' {
 	Text(ID_NUKE_COMPLETE_VICTIM) ;
 	MessageType("PLANT_NUKE_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '186StealTechnologyVictim' {
 	Text(ID_STEAL_TECHNOLOGY_VICTIM) ;
 	MessageType("STEAL_ADVANCE_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '190DefuseMineCompleteVictim' {
@@ -2156,27 +2223,32 @@ messagebox '195BranchFailedVictim' {
 messagebox '197AdvertiseCompleteVictim' {
 	Text(ID_ADVERTISE_COMPLETE_VICTIM) ;
 	MessageType("ADVERTISE");
+	EyePoint(city[0]);
 }
 
 messagebox '206CrisisSlaveRevolt' {
 	Text(ID_CRISIS_SLAVE_REVOLT) ;
 	MessageType("UPRISING");
+	EyePoint(city[0]);
 }
 
 messagebox '208UprisingCompleteVictim' {
 	Text(ID_UPRISING_COMPLETE_VICTIM) ;
 	MessageType("UPRISING");
+	EyePoint(city[0]);
 }
 
 messagebox '209UprisingFailedAttacker' {
 	Show();
 	Text(ID_UPRISING_FAILED_ATTACKER) ;
 	MessageType("UPRISING");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '210UprisingFailedVictim' {
 	Text(ID_UPRISING_FAILED_VICTIM) ;
 	MessageType("UPRISING");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '227TerrorhackCompleteAttacker' {
@@ -2429,11 +2501,13 @@ alertbox '355SessionLost' {
 messagebox '358TradePassingPirated' {
 	Text(ID_TRADE_PASS_PIRATED) ;
 	MessageType("PIRATE");
+	EyePoint(city[0]);
 }
 
 messagebox '359TradePassing' {
 	Text(ID_TRADE_PASS) ;
 	MessageType("TRADE");
+	EyePoint(city[0]);
 }
 
 messagebox '360SenderCreatedTradeRoute' {
@@ -2450,6 +2524,7 @@ messagebox '360SenderKilledTradeRoute' {
 
 messagebox '361IAProtectedFromConversionByWonder' {
 	Text(ID_PROTECTED_FROM_CONVERSION_BY_WONDER);
+	EyePoint(city[0]);
 }
 
 alertbox '362IAOneOrMoreUnitsWillCrash' {
@@ -2615,62 +2690,74 @@ messagebox '911CityWillStarveInitialWarning' {
 	Show();
 	Text(ID_IA_CITY_WILL_STARVE_INITIAL_WARNING);
 	MessageType("STARVE");
+	EyePoint(city[0]);
 }
 
 messagebox '911CityWillStarveFoodStoresLow' {
 	Show();
 	Text(ID_IA_CITY_WILL_STARVE_FOOD_STORES_LOW);
 	MessageType("STARVE");
+	EyePoint(city[0]);
 }
 
 messagebox '911CrisisCityIsNanoInfected' {
 	Text(ID_CRISIS_CITY_IS_NANO_INFECTED);
 	MessageType("NANOVIRUS");
+	EyePoint(city[0]);
 }
 
 messagebox '911NaniteCleanseCompleteVictim' {
 	Text(ID_NANITE_CLEANSE_COMPLETE_VICTIM);
 	MessageType("NANOVIRUS");
+	EyePoint(city[0]);
 }
 
 messagebox '911NaniteCleanseFailedVictim' {
 	Text(ID_NANITE_CLEANSE_FAILED_VICTIM);
 	MessageType("NANOVIRUS");
+	EyePoint(city[0]);
 }//String is not part of the ctp2.exe
 
 messagebox '911NaniteCleanseCompleteAttack' {
 	Text(ID_NANITE_CLEANSE_COMPLETE_ATTACK);
 	MessageType("NANOVIRUS");
+	EyePoint(city[0]);
 }//String is not part of the ctp2.exe
 
 messagebox '911NaniteCleanseFailedAttack' {
 	Text(ID_NANITE_CLEANSE_FAILED_ATTACK);
 	MessageType("NANOVIRUS");
+	EyePoint(city[0]);
 }//String is not part of the ctp2.exe
 
 messagebox '911CityNewOwner' {
 	Text(ID_CITY_NEW_OWNER);
 	MessageType("CIVILIZATION");
+	EyePoint(city[0]);
 }
 
 messagebox '911FaithHealVictim' {
 	Text(ID_FAITH_HEAL_VICTIM);
 	MessageType("SOOTHSAY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '911FaithHealAttacker' {
 	Text(ID_FAITH_HEAL_ATTACKER);
 	MessageType("SOOTHSAY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '911InjunctionCompleteAttack' {
 	Text(ID_INJUNCTION_COMPLETE_ATTACK);
 	MessageType("FILE_INJUNCTION");
+	EyePoint(city[0]);
 }
 
 messagebox '911NukeCompleteAggressor' {
 	Text(ID_NUKE_COMPLETE_AGRESSOR);
 	MessageType("PLANT_NUKE_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '911ForbiddenCityPeace' {
@@ -2715,66 +2802,79 @@ messagebox '411DipOfferAdvanceNone' {
 messagebox '911AdvertiseCompleteAttacker' {
 	Text(ID_ADVERTISE_COMPLETE_ATTACKER);
 	MessageType("ADVERTISE");
+	EyePoint(city[0]);
 }
 
 messagebox '911ConductHitCompleteVictim' {
 	Text(ID_CONDUCTHIT_COMPLETE_VICTIM);
 	MessageType("CONDUCT_HIT");
+	EyePoint(city[0]);
 }
 
 messagebox '911ConductHitFailedVictim' {
 	Text(ID_CONDUCTHIT_FAILED_VICTIM);
 	MessageType("CONDUCT_HIT");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '911ConductHitCompleteAttacker' {
 	Text(ID_CONDUCTHIT_COMPLETE_ATTACKER);
 	MessageType("CONDUCT_HIT");
+	EyePoint(city[0]);
 }
 
 messagebox '911ConductHitFailedAttack' {
 	Text(ID_CONDUCTHIT_FAILED_ATTACK);
 	MessageType("CONDUCT_HIT");
+	EyePoint(city[0]);
 }
 
 messagebox '911IndulgenceCompleteVictim' {
 	Text(ID_INDULGENCE_COMPLETE_VICTIM);
 	MessageType("INDULGENCE");
+	EyePoint(city[0]);
 }
 
 messagebox '911IndulgenceFailedVictim' {
 	Text(ID_INDULGENCE_FAILED_VICTIM);
 	MessageType("INDULGENCE");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '911IndulgenceCompleteAttacker' {
 	Text(ID_INDULGENCE_COMPLETE_ATTACKER);
 	MessageType("INDULGENCE");
+	EyePoint(city[0]);
 }
 
 messagebox '911IndulgenceFailedAttacker' {
 	Text(ID_INDULGENCE_FAILED_ATTACKER);
 	MessageType("INDULGENCE");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '911SoothsayCompleteVictim' {
 	Text(ID_SOOTHSAY_COMPLETE_VICTIM);
 	MessageType("SOOTHSAY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '911SoothsayFailedVictim' {
 	Text(ID_SOOTHSAY_FAILED_VICTIM);
 	MessageType("SOOTHSAY_ICON");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '911SoothsayCompleteAttacker' {
 	Text(ID_SOOTHSAY_COMPLETE_ATTACKER);
 	MessageType("SOOTHSAY_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '911SoothsayFailedAttacker' {
 	Text(ID_SOOTHSAY_FAILED_ATTACKER);
 	MessageType("SOOTHSAY_ICON");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '911SueFailedVictim' {
@@ -2801,26 +2901,31 @@ messagebox '911SueFranchiseCompleteVictim' {
 messagebox '911SueFranchiseFailedVictim' {
 	Text(ID_SUE_FRANCHISE_FAILED_VICTIM);
 	MessageType("SUE_ICON");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '911SueFranchiseCompleteAttacker' {
 	Text(ID_SUE_FRANCHISE_COMPLETE_ATTACKER);
 	MessageType("SUE_ICON");
+	EyePoint(city[0]);
 }
 
 messagebox '911SueFranchiseFailedAttacker' {
 	Text(ID_SUE_FRANCHISE_FAILED_ATTACKER);
 	MessageType("SUE_ICON");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox '911PartyCompleteVictim' {
 	Text(ID_PARTY_COMPLETE_VICTIM);
 	MessageType("THROW_PARTY_ICON");
+	EyePoint(city[0]);
 }//No such string in the ctp2.exe just 149PartyCompleteVictim 
 
 messagebox '911PartyCompleteAttacker' {
 	Text(ID_PARTY_COMPLETE_ATTACKER);
 	MessageType("THROW_PARTY_ICON");
+	EyePoint(city[0]);
 }//No such string in the ctp2.exe just 150PartyCompleteAttacker 
 
 messagebox 'GCDiscoveredSolarisProjectUs' {
@@ -2917,6 +3022,7 @@ messagebox 'GCCoresDestroyed' {
 	Show();
 	Text(ID_GC_CORES_DESTROYED);
 	MessageType("ENDGAME");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox 'GCCompletedFirstCoreThem' {
@@ -2952,6 +3058,7 @@ messagebox 'GCEnemyActivationStoppedByThem' {
 messagebox '411SettlingTooClose' {
 	Text(ID_IA_SETTLING_TOO_CLOSE);
 	MessageType("CIVILIZATION");
+	EyePoint(city[0]);
 }// String is not part of the ctp2.exe
 
 messagebox 'TrustLostCivilianUnit' {
@@ -3086,6 +3193,7 @@ messagebox  '999InsurgentSpawn' {
 	Show();
 	Text(ID_INSURGENT_SPAWN) ;
 	MessageType("MILITARY");
+	EyePoint(city[0]);
 }
 messagebox  '999GuerrillaSpawn' {
 	Show();
@@ -3105,6 +3213,7 @@ messagebox '999GreatLeaderSpawn' {
 messagebox '999RiotCasulaties'{
 	Text(ID_RIOT_CASUALTIES);
 	MessageType("INCITE");
+	EyePoint(city[0]);
 }
 #include "feats.slc"
 

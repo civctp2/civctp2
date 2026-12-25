@@ -87,6 +87,16 @@ enum MESSAGE_EYEPOINT_STYLE
 	MESSAGE_EYEPOINT_STYLE_LIST
 };
 
+// Default action performed by the eye button / message double-click when the
+// message has no eyepoint, or when the action takes priority over the eyepoint
+// (trade messages open the trade manager instead of jumping to a city).
+enum MESSAGE_EYE_ACTION
+{
+	MESSAGE_EYE_ACTION_NONE,
+	MESSAGE_EYE_ACTION_DIPLOMACY,
+	MESSAGE_EYE_ACTION_TRADE
+};
+
 enum MESSAGE_RESPONSE_STYLE
 {
 	MESSAGE_RESPONSE_STYLE_NONE,
@@ -180,6 +190,7 @@ public:
 	MESSAGE_EYEPOINT_STYLE GetEyePointStyle(void);
 	const MBCHAR *GetEyePointName( sint32 index );
 	BOOL GetEyePointMapPosition( sint32 index, MapPoint &point );
+	MESSAGE_EYE_ACTION GetEyeAction(void) const;
 
 	MESSAGE_RESPONSE_STYLE GetResponseStyle(void);
 
