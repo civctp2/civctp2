@@ -767,14 +767,12 @@ PRIMITIVES_ERRCODE primitives_DrawText(
 
 	oldColor = SetTextColor(hdc, color);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -828,20 +826,18 @@ PRIMITIVES_ERRCODE primitives_DrawBoundedText(
 
 	oldColor = SetTextColor(hdc, g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_DROP));
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
-	DrawText(hdc,pString,-1,bound,DT_WORDBREAK);
+	text.DrawWrapped(hdc, bound);
 
 	oldColor = SetTextColor(hdc, color);
 
 	RECT bound2 = *bound;
 	OffsetRect(&bound2, -1, -1);
-	DrawText(hdc,pString,-1,&bound2,DT_WORDBREAK);
+	text.DrawWrapped(hdc, &bound2);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -895,22 +891,18 @@ PRIMITIVES_ERRCODE primitives_DrawTextBatch(
 	if (bg)
 		oldMode = SetBkMode(hdc,TRANSPARENT);
 
-	GetTextMetrics(hdc,&tm);
-
 	oldColor = SetTextColor(hdc, color);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	GetTextMetrics(hdc, &tm);
 
 	for (sint32 i=0;i < numStrings;i++)
 	{
-		TextOut(hdc,x,y,pString[i],strlen(pString[i]));
+		GdiText(pString[i]).Draw(hdc, x, y);
 		y += tm.tmHeight + tm.tmExternalLeading;
 	}
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -969,20 +961,18 @@ PRIMITIVES_ERRCODE primitives_DropText(
 
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
 	COLORREF	dropTextColor = g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_DROP);
 
 	SetTextColor(hdc, dropTextColor);
-	TextOut(hdc,x+1,y+1,pString,strlen(pString));
+	text.Draw(hdc, x+1, y+1);
 
 	SetTextColor(hdc, color);
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -1029,18 +1019,16 @@ PRIMITIVES_ERRCODE primitives_ColoredDropText(
 
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
 	SetTextColor(hdc, dropColor);
-	TextOut(hdc,x+1,y+1,pString,strlen(pString));
+	text.Draw(hdc, x+1, y+1);
 
 	SetTextColor(hdc, textColor);
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -1087,25 +1075,23 @@ PRIMITIVES_ERRCODE primitives_DropTextCentered(
 
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
 	COLORREF	dropTextColor = g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_DROP);
 
-	GetTextExtentPoint32(hdc, pString, strlen(pString),  &size);
+	text.Measure(hdc, size);
 
 	x = destRect->left + (destRect->right-destRect->left)/2 - size.cx/2;
 	y = destRect->top + (destRect->bottom-destRect->top)/2 - size.cy/2;
 
 	SetTextColor(hdc, dropTextColor);
-	TextOut(hdc,x+1,y+1,pString,strlen(pString));
+	text.Draw(hdc, x+1, y+1);
 
 	SetTextColor(hdc, color);
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -1159,23 +1145,21 @@ PRIMITIVES_ERRCODE primitives_ColoredDropTextCentered(
 
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
-	GetTextExtentPoint32(hdc, pString, strlen(pString),  &size);
+	text.Measure(hdc, size);
 
 	x = destRect->left + (destRect->right-destRect->left)/2 - size.cx/2;
 	y = destRect->top + (destRect->bottom-destRect->top)/2 - size.cy/2;
 
 	SetTextColor(hdc, dropColor);
-	TextOut(hdc,x+1,y+1,pString,strlen(pString));
+	text.Draw(hdc, x+1, y+1);
 
 	SetTextColor(hdc, textColor);
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -1230,13 +1214,10 @@ PRIMITIVES_ERRCODE primitives_DropTextBatch(
 	if (bg)
 		oldMode = SetBkMode(hdc,TRANSPARENT);
 
-	GetTextMetrics(hdc,&tm);
-
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	GetTextMetrics(hdc, &tm);
 
 	COLORREF	dropTextColor = g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_DROP);
 
@@ -1245,7 +1226,7 @@ PRIMITIVES_ERRCODE primitives_DropTextBatch(
 	sint32 i;
 	for (i = 0; i < numStrings; i++)
 	{
-		TextOut(hdc,x+1,y+1,pString[i],strlen(pString[i]));
+		GdiText(pString[i]).Draw(hdc, x+1, y+1);
 		y += tm.tmHeight + tm.tmExternalLeading;
 	}
 
@@ -1254,12 +1235,11 @@ PRIMITIVES_ERRCODE primitives_DropTextBatch(
 
 	for (i = 0; i < numStrings; i++)
 	{
-		TextOut(hdc,x,y,pString[i],strlen(pString[i]));
+		GdiText(pString[i]).Draw(hdc, x, y);
 		y += tm.tmHeight + tm.tmExternalLeading;
 	}
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 

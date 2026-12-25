@@ -62,6 +62,14 @@ chat encoding, or supply missing font glyphs. Bitmap/FreeType fonts and their
 character maps are unchanged. Explicit symbol fonts retain their character set.
 Right-to-left and multibyte languages may require additional engine support.
 
+Language packs
+--------------
+The CodePage field in gamedata/Language.txt describes the bytes in the pack.
+1250 means windows-1250 and 1251 means windows-1251. For example, save Turkish
+text as windows-1254 and set CodePage 1254 in the Turkish language record.
+Use an ASCII-compatible single-byte encoding available on the target system.
+FontCharset can remain on auto. The font still needs the required glyphs.
+
 This UTF-8 file is documentation only, not another configuration file.
 
 
@@ -124,4 +132,11 @@ https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-translatech
 Настройка не меняет системную кодовую страницу, сетевой чат, bitmap/FreeType
 или наличие глифов в файле шрифта. Явные символьные шрифты сохраняют свой набор.
 Для письма справа налево и многобайтовых языков одной этой настройки недостаточно.
+ЯЗЫКОВЫЕ ПАКЕТЫ
+Поле CodePage в gamedata/Language.txt задаёт кодировку файлов перевода.
+1250 означает windows-1250, 1251 означает windows-1251. Например, сохраните
+турецкий текст в windows-1254 и укажите CodePage 1254 в записи турецкого языка.
+Выбирайте доступную в системе однобайтовую кодировку, совместимую с ASCII.
+FontCharset можно оставить в режиме auto. В шрифте нужны глифы для языка.
+
 Этот файл — справка UTF-8, не дополнительный конфиг.

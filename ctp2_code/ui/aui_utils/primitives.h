@@ -93,12 +93,9 @@ extern C3UI			*g_c3ui;
 
 inline aui_BitmapFont * getBitmapFont()
 {
-	aui_BitmapFont *font= NULL;
-
-	font = g_c3ui->LoadBitmapFont("arialbd.ttf"); // using hard coded font name (from TiledMapFontStringTable) because this is needed in the debug version before DB initialization
+	// The debug console also draws before the font database is available.
+	aui_BitmapFont *font = g_c3ui->LoadBitmapFont("arialbd.ttf", 9);
 	Assert(font);
-	font->SetPointSize(9); // size set for TiledMapFontStringTable
-
 	return font;
 }
 

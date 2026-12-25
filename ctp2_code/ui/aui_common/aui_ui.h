@@ -286,8 +286,17 @@ public:
 
 
 
-	aui_BitmapFont	*LoadBitmapFont( const MBCHAR *name, uint32 size = 0 )
-		{ return m_bitmapFontResource->Load( name, C3DIR_DIRECT, size ); }
+	aui_BitmapFont *LoadBitmapFont(const MBCHAR *descriptor)
+		{ return m_bitmapFontResource->Load(descriptor, C3DIR_DIRECT); }
+
+	// A bare filename needs the same cache key as a font from a text control.
+	aui_BitmapFont *LoadBitmapFont(const MBCHAR *filename, uint32 size,
+	                              uint32 codePage = TextEncoding::Language().CodePage())
+	{
+		MBCHAR descriptor[k_AUI_BITMAPFONT_MAXDESCLEN + 1];
+		aui_BitmapFont::AttributesToDescriptor(descriptor, filename, size, 0, 0, codePage);
+		return LoadBitmapFont(descriptor);
+	}
 
 	AUI_ERRCODE	UnloadBitmapFont( aui_BitmapFont *resource )
 		{ return m_bitmapFontResource->Unload( resource ); }
