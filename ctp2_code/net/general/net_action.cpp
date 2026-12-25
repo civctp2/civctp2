@@ -772,7 +772,18 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				g_network.Resync(index);
 				break;
 			}
-			army->GroupUnit(unit);
+			if (army.GetOwner() != index || unit.GetOwner() != index ||
+			    (army.Num() && army->RetPos() != unit.RetPos()))
+			{
+				g_network.Resync(index);
+				break;
+			}
+			if (unit.GetArmy() != army)
+			{
+				army->GroupUnit(unit);
+				if (unit.GetArmy() != army)
+					g_network.Resync(index);
+			}
 			break;
 		}
 		case NET_ACTION_UNGROUP_ARMY:

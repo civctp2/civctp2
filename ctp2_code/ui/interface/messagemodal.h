@@ -114,6 +114,7 @@ private:
 
 int     messagemodal_CreateModalMessage(Message data);
 void    messagemodal_DestroyModalMessage(void);
+void    messagemodal_CheckCaptureAfterResync(void);
 void    messagemodal_PrepareDestroyWindow(void);
 
 #endif

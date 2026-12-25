@@ -109,6 +109,7 @@ extern sint32 g_debugOwner;
 #include "installation.h"
 #include "DiplomaticRequest.h"
 #include "DiplomaticRequestPool.h"
+#include "messagemodal.h"
 #include "message.h"
 #include "TradePool.h"
 #include "TurnCnt.h"
@@ -3564,6 +3565,8 @@ void Network::SetAllPlayersReady()
 		// before the whole empire is available. Refresh after the last city.
 		if (IsClient())
 		{
+			messagemodal_CheckCaptureAfterResync();
+
 			for (sint32 i = 0; i < k_MAX_PLAYERS; ++i)
 				if (g_player[i] && g_player[i]->GetTimedHappiness() != 0)
 					g_player[i]->CalcAllHappiness();
