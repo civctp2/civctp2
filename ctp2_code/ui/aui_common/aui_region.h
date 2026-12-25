@@ -151,6 +151,7 @@ public:
 	BOOL	IsInside( DWORD point ) const;
 	BOOL	IsInside( LPPOINT point ) const;
 	BOOL	IsInside( LONG x, LONG y ) const;
+	BOOL	IsMouseInside() const { return m_isMouseInside; }
 
 	virtual AUI_ERRCODE	Show( void );
 	virtual AUI_ERRCODE	Hide( void );

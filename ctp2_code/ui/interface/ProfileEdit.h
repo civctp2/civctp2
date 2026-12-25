@@ -13,6 +13,8 @@ class ProfileEdit
 	ctp2_ListBox *m_list;
 	ctp2_Static *m_info;
 
+	static void UpdateRowHover(aui_Control *control, ProfileVar *var);
+
   public:
 	ProfileEdit(AUI_ERRCODE *err);
 	~ProfileEdit();
