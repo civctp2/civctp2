@@ -65,7 +65,8 @@ public:
 		uint32 id,
 		const MBCHAR *ldlBlock,
 		ControlActionCallback *ActionFunc = NULL,
-		Cookie cookie = nullptr );
+		Cookie cookie = nullptr,
+		const TextEncoding &encoding = TextEncoding::Language() );
 	aui_TextField(
 		AUI_ERRCODE *retval,
 		uint32 id,
@@ -134,6 +135,13 @@ public:
 	void SelectAll(void);
 
 protected:
+	TextEncoding m_fieldEncoding = TextEncoding::Language();
+	bool AllowsCharacter(uint32 codePoint) const;
+	bool AllowsInsertion(const wchar_t *text, size_t count);
+#ifndef __AUI_USE_DIRECTX__
+	bool InsertText(const wchar_t *text, size_t count);
+#endif
+
 	BOOL	m_blink;
 	BOOL	m_blinkThisFrame;
 
