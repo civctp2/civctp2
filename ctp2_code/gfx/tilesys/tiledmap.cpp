@@ -1362,10 +1362,17 @@ sint16 TiledMap::TryRiver(BOOL bc, BOOL bn, BOOL bne, BOOL be, BOOL bse, BOOL bs
 #define IS_SHALLOW(x)	((g_theTerrainDB->Get(x)->GetMovementTypeShallowWater()))
 #define IS_TRENCHSHELF(x) ((x == TERRAIN_WATER_SHELF) || (x == TERRAIN_WATER_TRENCH))
 
+static inline bool MatchesDeepWater(uint16 center, uint16 neighbor)
+{
+	// A ridge marks the deep side of a shelf or trench. Ridge tiles still
+	// need to distinguish adjoining ridges from open water to join correctly.
+	return IS_DEEP(neighbor) || (neighbor == TERRAIN_WATER_RIFT && IS_TRENCHSHELF(center));
+}
+
 #define MATCH_ALL(transform)				(transform == WILDCARD_ALL)
 #define MATCH_WATER(transform, map)			((transform == WILDCARD_WATER) && IS_WATER(map))
 #define MATCH_LAND(transform, map)			((transform == WILDCARD_LAND) && IS_LAND(map))
-#define MATCH_DEEP(transform, map)			((transform == WILDCARD_DEEP) && IS_DEEP(map))
+#define MATCH_DEEP(transform, map)			((transform == WILDCARD_DEEP) && MatchesDeepWater(c, map))
 #define MATCH_SHALLOW(transform, map)		((transform == WILDCARD_SHALLOW) && IS_SHALLOW(map))
 #define MATCH_TRENCHSHELF(transform, map)	((transform == WILDCARD_TRENCHSHELF) && IS_TRENCHSHELF(map))
 #define MATCH_ALL_BUT_SELF(transform, map)  ((transform == WILDCARD_ALL_BUT_SELF) && ((c) != (map)))
@@ -1414,21 +1421,21 @@ bool TiledMap::TryTransforms(MapPoint &pos, uint16 c, uint16 n, uint16 ne, uint1
 
 				if (!legal) return false;
 
-				TileInfo *  ti      = GetTileInfo(pos);
-				sint32      which   = ti->GetTransform() % k_MAX_TRANSFORM_TO_LIST;
+				const sint32 start = GetTileInfo(pos)->GetTransform() % k_MAX_TRANSFORM_TO_LIST;
+				sint32 which = start;
 
 				do {
-					xform = (sint16)GetTileSetForPlane(pos.z)->GetTransform((uint16)i, (uint16)(k_TRANSFORM_TO_LIST_FIRST + which));
-					which--;
-					if(which < 0) {
-						which = k_MAX_TRANSFORM_TO_LIST;
+					xform = GetTileSetForPlane(pos.z)->GetTransform(i, k_TRANSFORM_TO_LIST_FIRST + which);
+					if (xform != k_TRANSFORM_TO_LIST_ID && GetTileSetForPlane(pos.z)->GetBaseTile(xform) != NULL) {
+						*newIndex = xform;
+						return true;
 					}
-					if(which == ti->GetTransform() % k_MAX_TRANSFORM_TO_LIST) {
-						return false;
+					if (--which < 0) {
+						which = k_MAX_TRANSFORM_TO_LIST - 1;
 					}
-				} while (xform == k_TRANSFORM_TO_LIST_ID || GetTileSetForPlane(pos.z)->GetBaseTile(xform) == NULL);
+				} while (which != start);
 
-				*newIndex = xform;
+				return false;
 			} else {
 
 				*newIndex = tNew;

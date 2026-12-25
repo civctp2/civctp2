@@ -449,7 +449,7 @@ CityData::CityData(PLAYER_INDEX owner, Unit hc, const MapPoint &center_point)
     m_pos                               (center_point),
     m_home_city                         (hc),
     m_owner                             (owner),
-    m_slaveBits                         (0),
+    m_legacySlaveBits                   (0),
 
     m_accumulated_food                  (0),
     m_shieldstore                       (0),
@@ -656,7 +656,7 @@ void CityData::Serialize(CivArchive &archive)
 		sint32 tmp   = 0;
 
 		archive.PutSINT32(m_owner);
-		archive.PutUINT32(m_slaveBits);
+		archive.PutUINT32(GetSlaveBits());
 		archive.PutSINT32(m_accumulated_food);
 		archive.PutSINT32(m_shieldstore);
 		archive.PutSINT32(m_shieldstore_at_begin_turn);
@@ -817,7 +817,7 @@ void CityData::Serialize(CivArchive &archive)
 		sint8 empty = 0; // Needed
 
 		m_owner                          = archive.GetSINT32();
-		m_slaveBits                      = archive.GetUINT32();
+		const uint32 slaveBits           = archive.GetUINT32();
 		m_accumulated_food               = archive.GetSINT32();
 		m_shieldstore                    = archive.GetSINT32();
 		m_shieldstore_at_begin_turn      = archive.GetSINT32();
@@ -893,6 +893,7 @@ void CityData::Serialize(CivArchive &archive)
 		m_partialPopulation              = archive.GetSINT32();
 
 		archive.LoadChunk((uint8 *)&m_numSpecialists, ((uint8 *)&m_numSpecialists) + sizeof(m_numSpecialists));
+		RestoreSlaveBits(slaveBits);
 		empty                            = archive.GetUINT8();// pad
 		empty                            = archive.GetUINT8();// pad
 
@@ -1405,7 +1406,8 @@ void CityData::Copy(CityData *copy)
 	}
 
 	m_owner                              = copy->m_owner;
-	m_slaveBits                          = copy->m_slaveBits;
+	m_legacySlaveBits                    = copy->m_legacySlaveBits;
+	m_slaveOrigins                       = copy->m_slaveOrigins;
 	m_accumulated_food                   = copy->m_accumulated_food;
 	m_shieldstore                        = copy->m_shieldstore;
 	m_shieldstore_at_begin_turn          = copy->m_shieldstore_at_begin_turn;
@@ -4937,15 +4939,12 @@ bool CityData::PayWages(bool projectedOnly)
 
 		if (m_net_gold < 0)
 		{
-			if (IsBankrupting())
-			{
-				g_player[m_owner]->m_gold->SubIncome(g_player[m_owner]->GetGold());
-				return false;
-			}
-			else
-			{
-				g_player[m_owner]->m_gold->SubIncome(-m_net_gold);
-			}
+			// SupportBuildings processes any remaining deficit next.
+			// Leave only wages the treasury could not cover on the bill.
+			const sint32 payment = std::min<sint32>(-m_net_gold, g_player[m_owner]->GetGold());
+			g_player[m_owner]->m_gold->SubIncome(payment);
+			m_net_gold += payment;
+			return m_net_gold == 0;
 		}
 	}
 
@@ -5910,10 +5909,8 @@ void CityData::NewGovernment(sint32 government_type)
 {
 	m_build_queue.RemoveIllegalItems(true);
 
-	if (government_type == g_player[m_owner]->m_government_type)
-		return;
-
-	// Recalculation of resources?
+	// The owner can still be using the old government while its cities update.
+	buildingutil_GetDefendersBonus(GetEffectiveBuildings(), m_defensiveBonus, m_owner, government_type);
 }
 
 double CityData::GetDefendersBonus() const
@@ -6398,7 +6395,7 @@ void CityData::RemoveOneSlave(PLAYER_INDEX p)
 {
 	if (SlaveCount() > 0)
 	{
-		ChangeSpecialists(POP_SLAVE, -1);
+		ChangeSpecialists(POP_SLAVE, -1, p);
 		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_KillPop,
 		                       GEA_City,        m_home_city.m_id,
 		                       GEA_End
@@ -7014,7 +7011,9 @@ void CityData::ResetCityOwner(sint32 owner)
 	// reclaim pass: the captured city has not been added to its new owner's
 	// city list yet, so run the reclaim only after the owner switch and the
 	// city's own GenerateBorders below, letting it place its claim first.
+	g_network.Block(owner);
 	RemoveBorders(false);
+	g_network.Unblock(owner);
 
 	if (m_owner != owner)
 	{
@@ -7238,63 +7237,27 @@ sint32 CityData::HowMuchLonger() const
 	if(m_build_queue.GetLen() < 1)
 		return 0x7fffffff;
 
-	sint32 prod_remaining = m_build_queue.GetProductionRemaining(m_shieldstore);
-
-	sint32 prod = GetNetCityProduction();
-
-	if(m_contribute_military)
-	{
-		sint32 mil = (sint32)ceil((double)prod * g_player[m_owner]->m_readiness->GetPecentLastTurn());
-		prod -= mil;
-	}
-
-	if(m_contribute_materials)
-	{
-		sint32 mat = (sint32)ceil((double)prod * g_player[m_owner]->m_materialsTax);
-		prod -= mat;
-	}
-
-	if (prod <= 0)
-		return 0x7fffffff;
-
-	sint32 turns_remaining = (sint32)ceil((double)prod_remaining / prod);
-
-	if ( turns_remaining < 1 )
-	{
+	const sint32 turns = HowMuchLonger(m_build_queue.GetProductionRemaining(m_shieldstore));
+	if (turns != 0x7fffffff && m_buyFront && m_paidForBuyFront)
 		return 1;
-	}
 
-	if(m_buyFront && m_paidForBuyFront)
-	{
-		return 1;
-	}
-
-	return turns_remaining;
+	return turns;
 }
 
 // Used? - Yes.
 sint32 CityData::HowMuchLonger(sint32 productionRemaining) const
 {
-	sint32 prod_remaining = productionRemaining;
-
-	sint32 prod = GetNetCityProduction();
-
-	if(m_contribute_military)
-	{
-		sint32 mil = (sint32)ceil((double)prod * g_player[m_owner]->m_readiness->GetPecentLastTurn());
-		prod -= mil;
-	}
-
-	if(m_contribute_materials)
-	{
-		sint32 mat = (sint32)ceil((double)prod * g_player[m_owner]->m_materialsTax);
-		prod -= mat;
-	}
+	const sint32 militaryPaid = m_contribute_military
+		? g_player[m_owner]->GetProjectedMilitaryPaid(m_home_city)
+		: 0;
+	// Public works take whole shields from the production left after upkeep.
+	const sint32 prod = GetNetCityProduction() - militaryPaid
+		- ComputeMaterialsPaid(g_player[m_owner]->m_materialsTax, militaryPaid);
 
 	if (prod <= 0)
 		return 0x7fffffff;
 
-	sint32 turns_remaining = (sint32)ceil((double)prod_remaining / prod);
+	sint32 turns_remaining = (sint32)ceil((double)productionRemaining / prod);
 
 	if ( turns_remaining < 1 )
 	{
@@ -7338,7 +7301,16 @@ void CityData::SellBuilding(sint32 which, bool byChoice)
 			g_player[m_owner]->m_gold->AddGold(gold);
 		else
 			m_net_gold += gold;
-		m_built_improvements &= ~((uint64)1 << uint64(which));
+		const uint64 building = uint64(1) << which;
+		m_built_improvements &= ~building;
+
+		// Upkeep and obsolescence can sell buildings without a SellBuilding event.
+		if (GaiaController::sm_endgameBuildings & building)
+		{
+			GaiaController *gaia = g_player[m_owner]->GetGaiaController();
+			if (gaia)
+				gaia->HandleBuildingChange(which, m_home_city, -1);
+		}
 
 //		g_player[m_owner]->RegisterLostBuilding(m_home_city, which); Maybe worth of reimplementation
 		m_build_queue.RemoveIllegalItems(true);
@@ -8676,27 +8648,6 @@ void CityData::EliminateNukes()
 	m_build_queue.RemoveIllegalItems();
 }
 
-bool CityData::BreakOneSourceRoute(ROUTE_TYPE type, sint32 resource)
-{
-	for (sint32 i = 0; i < m_tradeSourceList.Num(); i++)
-	{
-		ROUTE_TYPE t;
-		sint32 r;
-		m_tradeSourceList[i].GetSourceResource(t, r);
-
-		if(t == type && r == resource)
-		{
-			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_KillTradeRoute,
-			                       GEA_TradeRoute, m_tradeSourceList[i],
-			                       GEA_Int, (sint32)CAUSE_KILL_TRADE_ROUTE_CHANGED_DESTINATION,
-			                       GEA_End);
-			return true;
-		}
-	}
-
-	return false;
-}
-
 void CityData::KillAllTradeRoutes()
 {
 	sint32 i;
@@ -8819,16 +8770,107 @@ void CityData::Disband()
 	// crash the KillCity execution.
 }
 
-void CityData::AddSlaveBit(sint32 player)
+static uint32 SlaveOriginBits(const CityData::SlaveOrigins &origins)
 {
-	if(player >= 0 && player < k_MAX_PLAYERS) {
-		m_slaveBits |= (1 << player);
-	}
+	uint32 bits = 0;
+	for (sint32 i = 0; i < k_MAX_PLAYERS; ++i)
+		if (origins[i])
+			bits |= uint32(1) << i;
+	return bits;
 }
 
-uint32 CityData::GetSlaveBits()
+uint32 CityData::GetSlaveBits() const
 {
-	return (m_numSpecialists[POP_SLAVE] > 0) ? m_slaveBits : 0;
+	if (SlaveCount() <= 0)
+		return 0;
+	return m_legacySlaveBits ? m_legacySlaveBits : SlaveOriginBits(m_slaveOrigins);
+}
+
+sint32 CityData::UnknownSlaveCount() const
+{
+	sint32 count = SlaveCount();
+	for (uint16 known : m_slaveOrigins)
+		count -= known;
+	return count;
+}
+
+bool CityData::HasUnknownSlaves() const
+{
+	return SlaveCount() > 0 && !m_legacySlaveBits && UnknownSlaveCount() > 0;
+}
+
+void CityData::RestoreSlaveBits(uint32 bits)
+{
+	m_slaveOrigins.fill(0);
+	m_legacySlaveBits = SlaveCount() > 0 ? bits : 0;
+	if (!m_legacySlaveBits)
+		return;
+
+	// With one colour, assume all slaves came from that player unless
+	// the optional counts say otherwise. Never guess a split for old saves.
+	for (sint32 i = 0; i < k_MAX_PLAYERS; ++i)
+		if (bits == (uint32(1) << i))
+		{
+			m_slaveOrigins[i] = static_cast<uint16>(SlaveCount());
+			m_legacySlaveBits = 0;
+			break;
+		}
+}
+
+bool CityData::NeedsSlaveOrigins() const
+{
+	// Only mixed populations need more than the standard total and colour mask.
+	if (SlaveCount() > 0)
+		for (uint16 count : m_slaveOrigins)
+			if (count)
+				return count != SlaveCount();
+	return false;
+}
+
+bool CityData::RestoreSlaveOrigins(const SlaveOrigins &origins)
+{
+	sint32 total = 0;
+	for (uint16 count : origins)
+		total += count;
+	if (total > SlaveCount() || SlaveOriginBits(origins) != GetSlaveBits())
+		return false;
+
+	m_slaveOrigins = origins;
+	m_legacySlaveBits = 0;
+	return true;
+}
+
+// Called before updating POP_SLAVE. The difference between the total and the
+// known counts includes unrecorded origins and slaves created by buildings.
+void CityData::ChangeSlaveOrigins(sint32 delta, PLAYER_INDEX origin)
+{
+	m_legacySlaveBits = 0;
+	const bool known = origin >= 0 && origin < k_MAX_PLAYERS;
+	if (delta > 0)
+	{
+		if (known)
+			m_slaveOrigins[origin] += static_cast<uint16>(delta);
+		return;
+	}
+
+	// Free a compatriot first. Otherwise take an unknown origin, then use
+	// player order for deterministic losses (including starvation).
+	if (known)
+	{
+		const sint32 freed = std::min<sint32>(-delta, m_slaveOrigins[origin]);
+		m_slaveOrigins[origin] -= static_cast<uint16>(freed);
+	}
+
+	// Remove only the known counts that would exceed the new total.
+	sint32 excess = -delta - UnknownSlaveCount();
+	for (uint16 &count : m_slaveOrigins)
+	{
+		if (excess <= 0)
+			break;
+		const sint32 lost = std::min<sint32>(excess, count);
+		count -= static_cast<uint16>(lost);
+		excess -= lost;
+	}
 }
 
 void CityData::AddGoods(SlicObject *obj)
@@ -9038,7 +9080,7 @@ void CityData::SendSpecialistUpdate()
 	g_network.Unblock(m_owner);
 }
 
-void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta)
+void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta, PLAYER_INDEX origin)
 {
 	Assert(type != POP_WORKER);
 	if(type == POP_WORKER)
@@ -9057,14 +9099,11 @@ void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta)
 			return;
 	}
 
+	if (type == POP_SLAVE && delta != 0)
+		ChangeSlaveOrigins(delta, origin);
+
 	m_numSpecialists[POP_WORKER] -= (sint16)delta;
 	m_numSpecialists[type] += (sint16)delta;
-
-	if(type == POP_SLAVE)
-	{
-		if(m_numSpecialists[POP_SLAVE] <= 0)
-			m_slaveBits = 0;
-	}
 
 	AdjustSizeIndices();
 
@@ -9265,6 +9304,8 @@ void CityData::ChangePopulation(sint32 delta)
 		{
 			sint16 convertCount = std::min<sint16>
 			                          (m_numSpecialists[i], -m_numSpecialists[POP_WORKER]);
+			if (i == POP_SLAVE)
+				ChangeSlaveOrigins(-convertCount, PLAYER_INDEX_INVALID);
 			m_numSpecialists[i]          -= convertCount;
 			m_numSpecialists[POP_WORKER] += convertCount;
 		}
@@ -9575,6 +9616,9 @@ void CityData::AddSellBuilding(sint32 building)
 //----------------------------------------------------------------------------
 bool CityData::PayForBuyFront()
 {
+	if (!m_build_queue.GetHead())
+		return false;
+
 	Player *		player	= g_player[m_owner];
 	sint32 const	cost	= GetOvertimeCost();
 
@@ -10050,8 +10094,13 @@ void CityData::SplitScience(bool projectedOnly, sint32 &gold, sint32 &science, s
 //----------------------------------------------------------------------------
 void CityData::CollectOtherGold(const bool projectedOnly)
 {
+	// During a real turn SupportBuildings draws a shortfall directly
+	// from the treasury. Only the remaining income gets gold modifiers.
+	const sint32 deficit = projectedOnly && m_net_gold < 0 ? m_net_gold : 0;
+	m_net_gold -= deficit;
 	ProcessGold(m_net_gold);
 	CalcGoldLoss(projectedOnly, m_net_gold, m_convertedGold, m_gold_lost_to_crime);
+	m_net_gold += deficit;
 
 	if(!projectedOnly)
 	{
@@ -10225,6 +10274,9 @@ void CityData::CalcGoldLoss(const bool projectedOnly, sint32 &gold, sint32 &conv
 //----------------------------------------------------------------------------
 sint32 CityData::GetProjectedScience()
 {
+	if (m_population <= 0)
+		return 0;
+
 	// Resource bonuses are derived and are not restored from a save or NetCity.
 	PreResourceCalculation();
 #if defined(NEW_RESOURCE_PROCESS)

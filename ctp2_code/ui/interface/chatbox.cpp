@@ -157,14 +157,8 @@ void ChatBox::AddLine(sint32 playerNum, const MBCHAR *text)
 	COLOR		color = g_colorSet->ComputePlayerColor(playerNum);
 	COLORREF	colorRef = g_colorSet->GetColorRef(color);
 
-	MBCHAR			coloredText[_MAX_PATH];
-	memset(coloredText, 0, _MAX_PATH);
-
-	m_chatWindow->ColorizeString(coloredText, text, colorRef);
-
-	strcat(coloredText, "\n");
-
-	m_chatWindow->GetTextBox()->AppendHyperText(coloredText);
+	std::string coloredText = m_chatWindow->ColorizeString(text, colorRef) + "\n";
+	m_chatWindow->GetTextBox()->AppendHyperText(coloredText.c_str());
 
 	aui_Ranger *ranger = m_chatWindow->GetTextBox()->GetRanger();
 	ranger->SetValue(ranger->GetValueX(), ranger->GetMaximumY());
@@ -236,12 +230,9 @@ AUI_ERRCODE ChatWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	return AUI_ERRCODE_OK;
 }
 
-void ChatWindow::ColorizeString(MBCHAR *destString, const MBCHAR *srcString, COLORREF colorRef)
+std::string ChatWindow::ColorizeString(const MBCHAR *srcString, COLORREF colorRef)
 {
-	if (!destString) return;
-	if (!srcString) return;
-
-	destString[0] = '\0';
+	if (!srcString) return std::string();
 
 	uint32 r = (colorRef & 0x000000FF);
 	uint32 g = (colorRef & 0x0000FF00) >> 8;
@@ -249,11 +240,7 @@ void ChatWindow::ColorizeString(MBCHAR *destString, const MBCHAR *srcString, COL
 
 	MBCHAR		colorString[20];
 	sprintf(colorString, "<c:%u,%u,%u>", r, g, b);
-	strcat(destString, colorString);
-	strcat(destString, srcString);
-
-	sprintf(colorString, "<e>");
-	strcat(destString, colorString);
+	return std::string(colorString) + srcString + "<e>";
 }
 
 void ChatWindow::ChatCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)

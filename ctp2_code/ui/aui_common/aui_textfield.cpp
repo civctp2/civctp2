@@ -328,6 +328,7 @@ BOOL aui_TextField::SetFieldText(const MBCHAR *text, size_t caretPos)
 
 	if ( GetKeyboardFocus() == this ) g_winFocus = this;
 
+	m_viewStart = 0;
 	UpdateView();
 
 	return TRUE;

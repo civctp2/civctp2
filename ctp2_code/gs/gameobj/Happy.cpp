@@ -611,19 +611,16 @@ void Happy::CalcHappiness(CityData &cd, bool projectedOnly,
 
 	if(cd.m_owner == PLAYER_INDEX_VANDALS)
 	{
+		SetFullHappinessTurns(0);
 		return;
 	}
 
 	CalcTimedChanges(cd, p, projectedOnly, isFirstPass);
 
-	if(m_fullHappinessTurns > 0)
-	{
-		m_happiness = 100;
-		if(isFirstPass)
-			m_fullHappinessTurns--;
-		m_tracker->SetHappiness(HAPPY_REASON_WONDER_TURNS_REMAINING, m_fullHappinessTurns);
+	const bool wasCelebrating = m_fullHappinessTurns > 0;
+	SetFullHappinessTurns(p->m_global_happiness->GetFullHappinessTurns());
+	if (m_fullHappinessTurns > 0)
 		return;
-	}
 
 	if(wonderutil_GetAllCitizensContent(p->m_builtWonders))
 	{
@@ -641,14 +638,20 @@ void Happy::CalcHappiness(CityData &cd, bool projectedOnly,
 	if(isFirstPass)
 	{
 		m_happiness += CalcConquestDistress(cd, p);
-		m_happiness += CalcDistanceFromCapitol(cd, p);
 	}
 	else
 	{
+		if (wasCelebrating)
+		{
+			// The celebration skipped distance updates. Restore distress without decaying it twice.
+			CalcDistanceFromCapitol(cd, p);
+			m_tracker->SetHappiness(HAPPY_REASON_CONQUEST_DISTRESS, m_conquest_distress);
+		}
 		m_happiness += m_conquest_distress;
-		m_happiness += m_empire_dist;
 	}
 
+	// The path cost is cached, but a wonder can change its penalty between turns.
+	m_happiness += CalcDistanceFromCapitol(cd, p);
 	m_happiness += CalcEnemyAction();
 	m_happiness += CalcPollution(cd, p);
 
@@ -870,9 +873,14 @@ void Happy::ForceRevolt(void)
 
 void Happy::SetFullHappinessTurns(sint32 turns)
 {
+	if (turns > 0)
+	{
+		if (m_fullHappinessTurns == 0)
+			m_tracker->ClearEntries(HAPPY_REASON_SMOKING_CRACK, HAPPY_REASON_MAX);
+		m_happiness = 100;
+	}
 	m_fullHappinessTurns = turns;
-	m_happiness = 100;
-	m_tracker->ClearEntries(HAPPY_REASON_SMOKING_CRACK, HAPPY_REASON_MAX);
+	m_tracker->SetHappiness(HAPPY_REASON_WONDER_TURNS_REMAINING, turns);
 }
 
 

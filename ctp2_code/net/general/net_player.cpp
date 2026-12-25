@@ -105,6 +105,10 @@ void NetPlayer::Packetize(uint8* buf, uint16& size)
 	}
 
 	PUSHLONG(m_player->m_age);
+
+	// A joining player needs the remaining penalty even during anarchy.
+	PUSHLONG(m_player->m_assasinationModifier);
+	PUSHLONG(m_player->m_assasinationTimer);
 }
 
 void NetPlayer::Unpacketize(uint16 id, uint8* buf, uint16 size)
@@ -204,6 +208,13 @@ void NetPlayer::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 	sint32 previousAge = p->m_age;
 	PULLLONG(p->m_age);
+
+	// Older hosts end the player packet after the age.
+	if (g_network.IsClient() && size - pos >= static_cast<sint32>(2 * sizeof(sint32)))
+	{
+		PULLLONG(p->m_assasinationModifier);
+		PULLLONG(p->m_assasinationTimer);
+	}
 	if (p->m_age != previousAge) {
 		UnitDynamicArray *cities = p->GetAllCitiesList();
 		for (sint32 cityIndex = 0; cityIndex < cities->Num(); ++cityIndex) {

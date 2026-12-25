@@ -560,7 +560,7 @@ protected:
 				sint32 bioInfectedOnwer, sint32 nanoInfectedOwner, sint32 convertedOwner, sint32 convertedLoss,
 				sint32 franchiseOwner, sint32 franchiseLoss, sint32 injoinedOwner, sint32 happinessAttackOwner,
 				bool hasAirport, bool isPollutionRisk, uint8 alpha);
-	RECT     DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, sint32 owner, uint32 slaveBits,
+	RECT     DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, uint32 slaveBits, bool unknown,
 				uint8 alpha);
 	//EMOD to add Civ4 Style Icons
 	RECT     DrawCityReligionIcons(aui_Surface & surf, const MapPoint & pos, sint32 owner, const RECT & rect,

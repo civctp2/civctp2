@@ -354,13 +354,13 @@ static void SetRowExplanation(const MBCHAR *ldlBlock, const char *rowPath,
 	SetRowTipByPath(ldlBlock, rowPath, value, title, body);
 }
 
-static void BuildFeatsWondersFoodTip(Player *player, sint32 perCity, sint32 cityCount,
-                                     MBCHAR *out, size_t outSize)
+static void BuildFeatsWondersFoodTip(Player *player, sint32 percent, sint32 cityCount,
+                                     sint32 total, MBCHAR *out, size_t outSize)
 {
 	out[0] = 0;
 	MBCHAR const *fmt = RowTipFormat("str_ldl_DD_FW_FOOD_TIP", "ddd",
-		"Wonders add +%d food per city in all %d cities (+%d total).");
-	snprintf(out, outSize, fmt, perCity, cityCount, perCity * cityCount);
+		"Wonders increase the harvest by %d%% across %d cities (+%d food in total).");
+	snprintf(out, outSize, fmt, percent, cityCount, total);
 	bool any = false;
 	uint64 const mask = player->m_builtWonders;
 	for (sint32 w = 0; w < 64 && w < g_theWonderDB->NumRecords(); ++w)
@@ -372,7 +372,7 @@ static void BuildFeatsWondersFoodTip(Player *player, sint32 perCity, sint32 city
 		sint32 const value = wonderutil_GetIncreaseFoodAllCities((uint64)1 << w);
 		if (value != 0)
 		{
-			AppendWonderTipLine(out, outSize, w, value, false);
+			AppendWonderTipLine(out, outSize, w, value, true);
 			any = true;
 		}
 	}
@@ -556,7 +556,7 @@ static void BuildGovernmentTip(Player *player, sint32 baseBeforeGov, double coef
 		roundDown ? "str_ldl_DD_GOV_TIP_ROW_GOLD" : "str_ldl_DD_GOV_TIP_ROW", "ddd",
 		roundDown
 			? "Row = sum over cities of (base x %d%%, rounded down) - %d = %d"
-			: "Row = sum over cities of (base x %d%%, rounded up) - %d = %d");
+			: "At %d%% of a base harvest of %d, the change in food is %d.");
 	snprintf(line, sizeof(line), rowFmt, coefPct, baseBeforeGov, rowValue);
 	AppendTipLine(out, outSize, line);
 }
@@ -905,12 +905,13 @@ m_summaryCommerceConversionsGold(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ld
 	m_tab->SetActionFuncAndCookie(CauseAndEffectTabActionCallback, this);
 }
 
-void CauseAndEffectTab::Update()
+void CauseAndEffectTab::Update(bool recalculateCities)
 {
 	if(g_network.GetSensitiveUIBlocked())
 		return;
 
-	UpdateCities();
+	if (recalculateCities)
+		UpdateCities();
 
 	UpdateGeneral();
 
@@ -1023,12 +1024,11 @@ void CauseAndEffectTab::UpdateFoodValues()
 	double totalFoodRequired = 0.0, totalFood = 0.0,
 		totalFoodCrime = 0.0, totalFoodConsumed = 0.0,
 		totalTerrainFood = 0.0, totalFoodFromBuildings = 0.0,
-		totalFoodGovBonus = 0.0, totalFoodFarmers = 0.0,
-		totalFeatWonderFood = 0.0;
+		totalFoodGovBonus = 0.0, totalFoodFarmers = 0.0;
 	sint32 totalFarmerCount = 0;
-	double totalFoodGovBase = 0.0;
 
 	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
+	const sint32 foodWonderPercent = wonderutil_GetIncreaseFoodAllCities(player->m_builtWonders);
 
 	UnitDynamicArray *cityList = player->GetAllCitiesList();
 	for(sint32 cityIndex = 0; cityIndex < cityList->Num(); cityIndex++)
@@ -1045,23 +1045,16 @@ void CauseAndEffectTab::UpdateFoodValues()
 		// Buildings.
 		double foodBonus;
 		buildingutil_GetFoodPercent(cityData->GetEffectiveBuildings(), foodBonus, cityData->GetOwner());
-		double foodBuildingBonus = noBonusesGrossFood * foodBonus;
 
-		// Farmer specialists.
-		double farmersFood = cityData->GetSpecialistsResources(POP_FARMER) * cityData->FarmerCount();
+		// Farmers add food before the city applies its building modifiers.
+		const double farmersFood = cityData->GetSpecialistsResources(POP_FARMER) * cityData->FarmerCount();
 		totalFarmerCount += cityData->FarmerCount();
+		const double foodBuildingBonus = (noBonusesGrossFood + farmersFood) * foodBonus;
 
-		// Feats & Wonder bonuses (no food feat ability yet - 13-Jul-2009-Maq)
-		double featWonderFood = static_cast<double>(wonderutil_GetIncreaseFoodAllCities(
-			player->m_builtWonders));
-
-		// Gov bonus.
-		double totalFoodWithoutGov = noBonusesGrossFood + foodBuildingBonus
-			+ farmersFood + featWonderFood;
-		double foodGovBonus = ceil(totalFoodWithoutGov
-			* g_theGovernmentDB->Get(player->m_government_type)->GetFoodCoef());
-		foodGovBonus -= totalFoodWithoutGov;
-		totalFoodGovBase += totalFoodWithoutGov;
+		// Food modifiers add to a single coefficient. Keep fractional food
+		// until the empire total is formatted, just as the harvest does.
+		const double foodGovBonus = (noBonusesGrossFood + farmersFood)
+			* (g_theGovernmentDB->Get(player->m_government_type)->GetFoodCoef() - 1.0);
 
 		// Crime.
 		double foodCrime = cityData->GetFoodCrime();
@@ -1076,10 +1069,12 @@ void CauseAndEffectTab::UpdateFoodValues()
 		totalFoodGovBonus += foodGovBonus;
 		totalFoodRequired += foodRequired;
 		totalFood += food;
-		totalFeatWonderFood += featWonderFood;
 		totalFoodCrime += foodCrime;
 		totalFoodConsumed += foodConsumed;
 	}
+
+	// Apply the percentage once to avoid adding rounded fractions from each city.
+	const double totalFeatWonderFood = (totalTerrainFood + totalFoodFarmers) * foodWonderPercent / 100.0;
 
 	double subTotal = totalFoodCrime + totalFoodConsumed;
 	double totalFoodStored = totalFood - subTotal;
@@ -1136,15 +1131,14 @@ void CauseAndEffectTab::UpdateFoodValues()
 	// Hover popups: per-row explanations and breakdowns.
 	MBCHAR infoTip[2048];
 
-	BuildFeatsWondersFoodTip(player,
-		wonderutil_GetIncreaseFoodAllCities(player->m_builtWonders),
-		cityList->Num(), infoTip, sizeof(infoTip));
+	BuildFeatsWondersFoodTip(player, foodWonderPercent, cityList->Num(),
+	                         RoundToNearestInt(totalFeatWonderFood), infoTip, sizeof(infoTip));
 	SetRowTipByPath(m_ldlBlock, "Food.InformationDetails.FeatsWonders",
 	                m_detailsFoodFeatWonder,
 	                g_theStringDB->GetNameStr("str_ldl_DD_FEATS_AND_WONDERS_LABEL"),
 	                infoTip);
 
-	BuildGovernmentTip(player, RoundToNearestInt(totalFoodGovBase),
+	BuildGovernmentTip(player, RoundToNearestInt(totalTerrainFood + totalFoodFarmers),
 	                   g_theGovernmentDB->Get(player->GetGovernmentType())->GetFoodCoef(),
 	                   RoundToNearestInt(totalFoodGovBonus),
 	                   infoTip, sizeof(infoTip));
@@ -1196,7 +1190,6 @@ void CauseAndEffectTab::UpdateProductionValues()
 		totalFranchiseBioLoss = 0.0, totalFeatWonderProd = 0.0,
 		totalWorkdayBonus = 0.0;
 	sint32 totalLaborerCount = 0;
-	double totalProdGovBase = 0.0;
 	sint32 totalBioLossInt = 0;
 	sint32 totalVictimFranchiseLoss = 0;
 	sint32 enemyCityCount = 0;
@@ -1216,40 +1209,28 @@ void CauseAndEffectTab::UpdateProductionValues()
 		// Terrain (raw terrain values).
 		double prodNoBonuses = cityData->GetGrossCityProdBeforeBonuses();
 
-		// Workday bonus (terrain * workday - terrain).
-		double workdayBonus = ceil(prodNoBonuses * player->GetWorkdayPerPerson());
-		workdayBonus -= prodNoBonuses;
-
-		// Buildings bonus (terrain * building).
-		double prodBuildingBonus;
-		double prodBonus;
-		buildingutil_GetProductionPercent(cityData->GetEffectiveBuildings(), prodBonus, cityData->GetOwner());
-		prodBuildingBonus = ceil(prodBonus * (prodNoBonuses + workdayBonus));
-
-		double buildingsWorkdayAndBaseProd = prodNoBonuses + workdayBonus + prodBuildingBonus;
-
-		// Feats and wonders.
-		double featWonderProd = 0.0;
-		double featProd = 0.0;
-		double wonderProd = 0.0;
-		sint32 featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_PRODUCTION, cityData->GetOwner());
-		featProd = ceil(buildingsWorkdayAndBaseProd * (static_cast<double>(featPercent) / 100.0));
-		wonderProd = ceil((buildingsWorkdayAndBaseProd + featProd) *
-		                    (wonderutil_GetIncreaseProduction(player->m_builtWonders) * 0.01));
-
-		featWonderProd = (featProd + wonderProd);
-
-		// Labourers bonus.
-		double laborersProd = cityData->GetSpecialistsResources(POP_LABORER) * cityData->LaborerCount();
+		// CityData::ProcessProduction includes laborers before applying the
+		// combined production coefficient. Show the change in whole shields
+		// at each step, with the workday compared to a normal day.
+		const double laborersProd = cityData->GetSpecialistsResources(POP_LABORER) * cityData->LaborerCount();
 		totalLaborerCount += cityData->LaborerCount();
+		const double base = prodNoBonuses + laborersProd;
+		double bonus = g_theGovernmentDB->Get(player->m_government_type)->GetProductionCoef() - 1.0;
+		const sint32 withGovernment = static_cast<sint32>(base * (bonus + 1.0));
+		const double prodGovBonus = withGovernment - base;
 
-		// Gov bonus.
-		double totalProdWithoutGov = prodNoBonuses + workdayBonus
-			+ prodBuildingBonus + laborersProd + featWonderProd;
-		double prodGovBonus = ceil(totalProdWithoutGov
-			* g_theGovernmentDB->Get(player->m_government_type)->GetProductionCoef());
-		prodGovBonus -= totalProdWithoutGov;
-		totalProdGovBase += totalProdWithoutGov;
+		double buildingPercent;
+		buildingutil_GetProductionPercent(cityData->GetEffectiveBuildings(), buildingPercent, cityData->GetOwner());
+		bonus += buildingPercent;
+		const sint32 withBuildings = static_cast<sint32>(base * (bonus + 1.0));
+		const sint32 prodBuildingBonus = withBuildings - withGovernment;
+
+		bonus += g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_PRODUCTION, cityData->GetOwner()) / 100.0;
+		bonus += wonderutil_GetIncreaseProduction(player->m_builtWonders) * 0.01;
+		const sint32 normalDay = static_cast<sint32>(base * (bonus + 1.0));
+		const sint32 featWonderProd = normalDay - withBuildings;
+
+		const sint32 workdayBonus = static_cast<sint32>(base * (bonus + player->GetWorkdayPerPerson())) - normalDay;
 
 		// Franchise and bio infection losses.
 		sint32 tmpProduction = 0, crimeLoss = 0, franchiseLoss = 0;
@@ -1448,10 +1429,10 @@ void CauseAndEffectTab::UpdateProductionValues()
 	                g_theStringDB->GetNameStr("str_ldl_DD_FEATS_AND_WONDERS_LABEL"),
 	                infoTip);
 
-	BuildGovernmentTip(player, RoundToNearestInt(totalProdGovBase),
+	BuildGovernmentTip(player, RoundToNearestInt(totalTerrainProd + totalLaborersProd),
 	                   g_theGovernmentDB->Get(player->GetGovernmentType())->GetProductionCoef(),
 	                   RoundToNearestInt(totalProdGovBonus),
-	                   infoTip, sizeof(infoTip));
+	                   infoTip, sizeof(infoTip), true);
 	SetRowTipByPath(m_ldlBlock, "Production.InformationDetails.ProdGovBonus",
 	                m_detailsProductionGovBonusTotal,
 	                g_theStringDB->GetNameStr("str_ldl_DD_GOVERNMENT_LABEL"), infoTip);
@@ -1641,77 +1622,67 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		// These are the terrain values for science and gold.
 		double s;
 		player->GetScienceTaxRate(s);
-		sint32 scienceFromCommerce = static_cast<sint32>(ceil(commerce * s));
+		// CityData::SplitScience only taxes a surplus. A deficit is paid
+		// in gold and does not subtract research from other cities.
+		const sint32 scienceFromCommerce = commerce > 0
+			? static_cast<sint32>(ceil(commerce * s)) : 0;
 		sint32 goldFromCommerce = commerce - scienceFromCommerce;
 
-		// Buildings (building bonus * terrain science or savings).
-		sint32 commerceScience = scienceFromCommerce;// Terrain city science.
+		// Buildings also boost science from specialists and population.
+		const sint32 scientistsScie = cityData->ScientistCount() * cityData->GetSpecialistsResources(POP_SCIENTIST);
+		const sint32 populationScience = static_cast<sint32>(buildingutil_GetIncreaseSciencePerPop(
+			cityData->GetEffectiveBuildings(), cityData->GetOwner()) * (cityData->PopCount() - cityData->SlaveCount()));
+		const sint32 scienceBase = scienceFromCommerce + populationScience + scientistsScie;
 		double ss;
 		buildingutil_GetSciencePercent(cityData->GetEffectiveBuildings(), ss, cityData->GetOwner());
-		sint32 scienceBuildingsBonus = static_cast<sint32>(ceil(commerceScience * ss));
+		// SplitScience truncates the city output after adding the rates.
+		// Credit buildings with the extra whole points they produce.
+		const double knowledge = player->GetKnowledgeCoef();
+		sint32 scienceBuildingsBonus = static_cast<sint32>(scienceBase * (knowledge + ss))
+			- static_cast<sint32>(scienceBase * knowledge);
 
-		scienceBuildingsBonus += static_cast<sint32>(buildingutil_GetIncreaseSciencePerPop(cityData->GetEffectiveBuildings(), cityData->GetOwner())
-			* static_cast<double>(cityData->PopCount() - cityData->SlaveCount()));
+		scienceBuildingsBonus += populationScience;
 
 		sint32 commerceSavings = cityData->GetNetCityGold();// final gold savings figure
 
-		sint32 terrainSavings = goldFromCommerce;
-		sint32 goldBuildingsBonus = 0;
+		// A shortfall paid out of the treasury earns no income bonuses.
+		const sint32 terrainSavings = goldFromCommerce > 0 ? goldFromCommerce : 0;
+		// Merchants, trade routes and flat gold per citizen all earn
+		// the building percentage in CityData::ProcessGold.
+		const sint32 merchantsGold = cityData->MerchantCount() * cityData->GetSpecialistsResources(POP_MERCHANT);
+		cityData->CalculateTradeRoutes(true);
+		sint32 goldLostToPiracy = 0;
+		const sint32 goldTradeRoutes = cityData->CalculateGoldFromTradeRoutes(&goldLostToPiracy);
+		totalGoldLostToPiracy += goldLostToPiracy;
+		const sint32 populationGold = buildingutil_GetGoldPerCitizen(
+			cityData->GetEffectiveBuildings(), cityData->GetOwner()) * cityData->PopCount();
+		const sint32 goldBase = terrainSavings + merchantsGold + goldTradeRoutes + populationGold;
 		double goldBonus;
 		buildingutil_GetCommercePercent(cityData->GetEffectiveBuildings(), goldBonus, player->GetOwner());
-		goldBuildingsBonus += static_cast<sint32>(terrainSavings * goldBonus);
+		// The city adds percentages and truncates its output only once.
+		const double goldCoef = g_theGovernmentDB->Get(player->m_government_type)->GetGoldCoef();
+		const double goldWithBuildings = goldCoef + goldBonus;
+		const sint32 buildingIncome = static_cast<sint32>(goldBase * goldWithBuildings);
+		sint32 goldBuildingsBonus = buildingIncome - static_cast<sint32>(goldBase * goldCoef);
 
-		// FEATS AND WONDERS.
-		// - science
-		sint32 buildingAndTaxScience = commerceScience + scienceBuildingsBonus;
-
-		// science feats multiply terrain scie + buildings scie - see citydata::splitscience.
-		sint32 featWonderScie = 0;
+		// Feats and wonders add to the same coefficient as buildings.
+		// Only the change in whole science points reaches the report.
 		sint32 featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_SCIENCE, player->GetOwner());
-		sint32 featScie = static_cast<sint32>(ceil(buildingAndTaxScience * (static_cast<double>(featPercent) / 100.0)));
+		const double beforeWonders = knowledge + ss;
+		const double withWonders = beforeWonders + featPercent / 100.0
+			+ 0.01 * wonderutil_GetIncreaseKnowledgePercentage(player->GetBuiltWonders());
+		const sint32 featWonderScie = static_cast<sint32>(scienceBase * withWonders)
+			- static_cast<sint32>(scienceBase * beforeWonders);
 
-		// science wonders multiply terrain scie + buildings scie + feats scie - see citydata::splitscience.
-		buildingAndTaxScience += featScie;
-		double ws = 0.01 * wonderutil_GetIncreaseKnowledgePercentage(player->GetBuiltWonders());
-		sint32 wonderScie = static_cast<sint32>(ceil(buildingAndTaxScience * ws));
-
-		featWonderScie = (featScie + wonderScie);
-
-		// - gold savings
-		sint32 featGold = 0;
-		sint32 buildingAndTaxGold = goldFromCommerce + goldBuildingsBonus;
-
-		// Gold savings feat multiplies terrain gold + buildings gold.
+		// Credit each modifier with the change in whole coins.
 		featPercent = g_featTracker->GetAdditiveEffect(FEAT_EFFECT_INCREASE_COMMERCE, player->GetOwner());
-		featGold = static_cast<sint32>(buildingAndTaxGold * featPercent / 100.0);
+		const sint32 featGold = static_cast<sint32>(goldBase * (goldWithBuildings + featPercent / 100.0))
+			- buildingIncome;
 
-		// Gold wonders are done on an empire-wide basis.
+		goldBuildingsBonus += populationGold;
 
-		// NOTE: goldpercitizen buildings are not modified by feat bonus so have to be added after.
-		sint32 goldPerCitizen =
-			buildingutil_GetGoldPerCitizen(cityData->GetEffectiveBuildings(), cityData->GetOwner());
-		goldBuildingsBonus += goldPerCitizen * cityData->PopCount();
-
-		// Specialists.
-		sint32 scientistsScie = 0;
-		if(cityData->ScientistCount() > 0)
-		{
-			scientistsScie = cityData->ScientistCount() * cityData->GetSpecialistsResources(POP_SCIENTIST);
-		}
-
-		sint32 merchantsGold = 0;
-		if(cityData->MerchantCount() > 0)
-		{
-			merchantsGold = cityData->MerchantCount() * cityData->GetSpecialistsResources(POP_MERCHANT);
-		}
 		totalScientistCount += cityData->ScientistCount();
 		totalMerchantCount += cityData->MerchantCount();
-
-		// Savings from trade routes.
-		cityData->CalculateTradeRoutes(true); // Update trade routes
-		sint32 goldLostToPiracy = 0;
-		sint32 goldTradeRoutes = cityData->CalculateGoldFromTradeRoutes(&goldLostToPiracy);
-		totalGoldLostToPiracy += goldLostToPiracy;
 
 		// Trade Pact bonus: the part of the route gold that the pact coefficient adds.
 		// The route value already contains it - this is a breakdown for display only.
@@ -1752,20 +1723,11 @@ void CauseAndEffectTab::UpdateCommerceValues()
 		}
 
 		// Government modifiers to science and savings.
-		sint32 totalScieWithoutGov = scienceFromCommerce + scienceBuildingsBonus +
-			featWonderScie + scientistsScie;
-		sint32 totalGoldWithoutGov = goldFromCommerce + goldBuildingsBonus +
-			featGold + merchantsGold + goldTradeRoutes;
+		const sint32 scienceGov = static_cast<sint32>(scienceBase * knowledge) - scienceBase;
 
-		sint32 scienceGov = static_cast<sint32>(ceil(totalScieWithoutGov
-			* g_theGovernmentDB->Get(player->m_government_type)->GetKnowledgeCoef()));
-		scienceGov -= totalScieWithoutGov;
-
-		sint32 goldGov = static_cast<sint32>(totalGoldWithoutGov
-			* g_theGovernmentDB->Get(player->m_government_type)->GetGoldCoef());
-		goldGov -= totalGoldWithoutGov;
-		totalScieGovBase += totalScieWithoutGov;
-		totalGoldGovBase += totalGoldWithoutGov;
+		const sint32 goldGov = static_cast<sint32>(goldBase * goldCoef) - goldBase;
+		totalScieGovBase += scienceBase;
+		totalGoldGovBase += goldBase;
 
 		// Gold lost to conversion.
 		sint32 GoldConversionLoss = cityData->GetConvertedGold();
@@ -2228,9 +2190,8 @@ void CauseAndEffectTab::UpdateCommerceValues()
 	                g_theStringDB->GetNameStr("str_ldl_DD_FEATS_AND_WONDERS_LABEL"),
 	                infoTip);
 
-	BuildGovernmentTip(player, totalScieGovBase,
-	                   g_theGovernmentDB->Get(player->GetGovernmentType())->GetKnowledgeCoef(),
-	                   totalScienceGov, infoTip, sizeof(infoTip));
+	BuildGovernmentTip(player, totalScieGovBase, player->GetKnowledgeCoef(),
+	                   totalScienceGov, infoTip, sizeof(infoTip), true);
 	SetRowTipByPath(m_ldlBlock, "Commerce.InformationDetails.ScieGovBonus",
 	                m_detailsCommerceScienceGov,
 	                g_theStringDB->GetNameStr("str_ldl_DD_GOVERNMENT_LABEL"), infoTip);

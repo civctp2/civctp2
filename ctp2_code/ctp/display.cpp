@@ -325,6 +325,13 @@ int display_Initialize(HINSTANCE hInstance, int iCmdShow)
 	BOOL foundRes = FALSE;
 
 	if (g_theProfileDB->IsTryWindowsResolution()) {
+#ifdef __AUI_USE_SDL__
+		SDL_DisplayMode desktop;
+		if (SDL_GetDesktopDisplayMode(0, &desktop) == 0) {
+			g_ScreenWidth  = desktop.w;
+			g_ScreenHeight = desktop.h;
+		}
+#endif
 		if (display_IsLegalResolution(g_ScreenWidth, g_ScreenHeight))
 			foundRes = TRUE;
 	}

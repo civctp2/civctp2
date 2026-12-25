@@ -273,6 +273,7 @@ NetPlayerHappy::Packetize(uint8 *buf, uint16 &size)
     PUSHDOUBLE(m_playerHappiness->m_dist_overseas);
     PUSHDOUBLE(m_playerHappiness->m_overseas);
     PUSHDOUBLE(m_playerHappiness->m_warDiscontent);
+    PUSHLONG(m_playerHappiness->m_fullHappinessTurns);
 }
 
 void
@@ -309,5 +310,14 @@ NetPlayerHappy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
     if (size - pos >= static_cast<sint32>(sizeof(double)))
     {
         PULLDOUBLE(m_playerHappiness->m_warDiscontent);
+
+        // Hosts predating empire celebrations omit this final field.
+        if (size - pos >= static_cast<sint32>(sizeof(sint32)))
+        {
+            sint32 turns;
+            PULLLONG(turns);
+            if (!g_network.IsHost() && turns >= 0 && turns != m_playerHappiness->GetFullHappinessTurns())
+                g_player[m_owner]->SetFullHappinessTurns(turns);
+        }
     }
 }

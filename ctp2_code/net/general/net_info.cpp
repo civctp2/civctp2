@@ -38,7 +38,6 @@
 #include "Cell.h"
 
 #include "network.h"
-#include "ScienceManagementDialog.h"
 #include "net_info.h"
 #include "net_util.h"
 #include "net_action.h"
@@ -897,7 +896,6 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 								m_data, m_data2));
 			if(g_player[m_data]) {
 				g_player[m_data]->ActuallySetGovernment(m_data2);
-				ScienceManagementDialog::RefreshForecast();
 			}
 			break;
 		}
@@ -1218,6 +1216,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				if(g_player[cd->GetOwner()]) {
 					g_player[cd->GetOwner()]->AddWonder(m_data, city);
 				}
+				Player::RefreshCityResources(cd->GetOwner());
 				cd->GetBuildQueue()->SendMsgWonderComplete(cd, m_data);
 			}
 			break;
@@ -1627,7 +1626,14 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		{
 			DPRINTF(k_DBG_NET, ("Server says it's round %d for player %d\n", m_data2, m_data));
 			if(g_player[m_data]) {
-				g_player[m_data]->m_current_round = m_data2;
+				Player *player = g_player[m_data];
+				// Other clients skip this player's PeaceMovement event.
+				// A repeated round announcement must not cost another turn.
+				if (!g_network.IsLocalPlayer(m_data) &&
+				    player->m_current_round < static_cast<sint32>(m_data2))
+					player->AdvanceAssassinationTimer();
+
+				player->m_current_round = m_data2;
 			}
 			break;
 		}
@@ -1747,7 +1753,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 					 m_data2, m_data, m_data3
 					)
 				   );
-			if (g_player[m_data2])
+			if (g_network.IsClient() && g_featTracker && m_data2 < k_MAX_PLAYERS && g_player[m_data2])
 			{
 				g_featTracker->AddFeat(m_data, m_data2, m_data3);
 			}

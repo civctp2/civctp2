@@ -2713,15 +2713,24 @@ void Diplomat::ConsiderResponse( const PLAYER_INDEX & foreignId,
 	if (response.priority <= 0)
 		return;
 
-	Diplomat & sender_diplomat =
-		Diplomat::GetDiplomat(response.senderId);
-
-	const NewProposal & sender_proposal =
-		sender_diplomat.GetMyLastNewProposal(m_playerId);
-
-	if (response.type == RESPONSE_ACCEPT &&
-		!CanAfford(-1, sender_proposal.receiverId, sender_proposal.detail))
-		return;
+	if (response.type == RESPONSE_ACCEPT)
+	{
+		// The proposer accepts the other player's counteroffer. Looking up
+		// the proposer's own proposal to itself would skip the funds check.
+		const Diplomat &other = GetDiplomat(foreignId);
+		if (m_playerId == response.senderId)
+		{
+			const Response &offer = other.GetMyLastResponse(m_playerId);
+			if (!CanAfford(m_playerId, foreignId, offer.counter))
+				return;
+		}
+		else
+		{
+			const NewProposal &offer = other.GetMyLastNewProposal(m_playerId);
+			if (!CanAfford(-1, offer.receiverId, offer.detail))
+				return;
+		}
+	}
 	else if (response.type == RESPONSE_COUNTER &&
 		!CanAfford(-1, response.receiverId, response.counter))
 		return;

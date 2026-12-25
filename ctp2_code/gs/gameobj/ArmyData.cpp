@@ -6384,7 +6384,8 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 	//EMOD
 	// add WonderCheck for EnablesPunativeAirstrikes
 	bool Punstrike = true;
-	if(!wonderutil_GetEnablesPunativeAirstrikes(g_player[m_owner]->m_builtWonders)
+	if(!AlltaSneakBombard
+	&& !wonderutil_GetEnablesPunativeAirstrikes(g_player[m_owner]->m_builtWonders)
 	&& !m_array[i].GetMovementTypeAir()
 //	&& !m_array[i].GetDBRec()->GetMovementTypeAir()
 	){

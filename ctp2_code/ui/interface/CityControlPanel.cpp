@@ -435,7 +435,7 @@ void CityControlPanel::UpdateBuildItem()
 	sint32       numberOfItems = m_cityListDropDown->GetListBox()->NumItems();
 	BuildQueue * queue         = cityData ? cityData->GetBuildQueue() : NULL;
 	BuildNode  * head          = queue ? queue->GetHead() : NULL;
-	sint32 const cost          = cityData ? cityData->GetOvertimeCost() : 0;
+	sint32 const cost          = head ? cityData->GetOvertimeCost() : 0;
 	bool const   isMyTurn      = visiblePlayer == g_selected_item->GetCurPlayer();
 
 	// Do update the rush buy button, even when the production has not changed.
@@ -543,6 +543,8 @@ void CityControlPanel::ClearBuildItem()
 
 		m_buildItemIconButton->Enable(false);
 		m_buildItemTurnButton->Enable(false);
+		m_buildRushBuy->Enable(false);
+		m_rushBuyCost->SetText("---");
 		m_currentItem = -2;
 	}
 }
