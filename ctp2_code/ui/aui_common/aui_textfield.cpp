@@ -688,8 +688,18 @@ void aui_TextField::MouseLGrabInside(aui_MouseEvent * mouseData)
 
 static const std::locale &WordLocale()
 {
-	// A user's locale can be valid even when SDL has no preferred language.
+	// Classify decoded letters even if the process started in the ASCII C locale.
 	static const std::locale locale = [] {
+#ifdef __linux__
+		try
+		{
+			return std::locale("C.UTF-8");
+		}
+		catch (const std::runtime_error &)
+		{
+			// A minimal system may only provide its native locale.
+		}
+#endif
 		try
 		{
 			return std::locale("");
@@ -700,6 +710,39 @@ static const std::locale &WordLocale()
 		}
 	}();
 	return locale;
+}
+
+static bool IsWordCharacter(uint32 codePoint)
+{
+	return std::isalnum(static_cast<wchar_t>(codePoint), WordLocale());
+}
+
+size_t aui_TextField::FindBoundary(size_t offset, TextStep step) const
+{
+	const bool left = step == TextStep::Left || step == TextStep::WordLeft;
+	const bool word = step == TextStep::WordLeft || step == TextStep::WordRight;
+	const char *limit = left ? m_Text : m_Text + strlen(m_Text);
+	const char *cursor = m_Text + offset;
+	bool inWord = false;
+
+	while (cursor != limit)
+	{
+		const char *next = cursor;
+		const uint32 character = left ? m_fieldEncoding.Previous(next, limit)
+		                              : m_fieldEncoding.Next(next, limit);
+		if (word)
+		{
+			// Skip separators before a word, then stop at its far edge.
+			if (IsWordCharacter(character))
+				inWord = true;
+			else if (inWord)
+				break;
+		}
+
+		cursor = next;
+		if (!word) break;
+	}
+	return cursor - m_Text;
 }
 
 void aui_TextField::MouseLDoubleClickInside(aui_MouseEvent * mouseData)
@@ -717,63 +760,22 @@ void aui_TextField::MouseLDoubleClickInside(aui_MouseEvent * mouseData)
 
 	m_Font->GetLineInfo(&rect, &penPos, NULL, NULL, &start, stop, true, true);
 
-	const std::locale &loc = WordLocale();
+	if (start == stop)
+		m_fieldEncoding.Previous(start, m_Text);
 
-	const MBCHAR* wordStart = start;
-	for(; wordStart > m_Text && std::isalnum(*wordStart, loc); wordStart--)
+	const char *next = start;
+	const uint32 character = m_fieldEncoding.Next(next, stop);
+	m_selStart = start - m_Text;
+	m_selEnd = next - m_Text;
+	if (IsWordCharacter(character))
 	{
-		// Nothing to do
+		m_selStart = FindBoundary(m_selEnd, TextStep::WordLeft);
+		m_selEnd = FindBoundary(start - m_Text, TextStep::WordRight);
 	}
 
-	// If we are at the beginning and it is a word character, we don't add if space or something else we must add one
-	m_selStart = wordStart - m_Text + (std::isalnum(*wordStart, loc) ? 0 : 1);
-
-	if(m_selStart < m_viewStart)
+	if (m_selStart < m_viewStart)
 		m_viewStart = m_selStart;
-
-	const MBCHAR* wordEnd = start;
-	for(; wordEnd < stop && std::isalnum(*wordEnd, loc); wordEnd++)
-	{
-		// Nothing to do
-	}
-
-	m_selEnd = wordEnd - m_Text;
-
 	UpdateView();
-}
-
-void aui_TextField::SelectWordStart()
-{
-	const std::locale &loc = WordLocale();
-
-	const MBCHAR* wordStart = m_Text + m_selEnd;
-	const MBCHAR*      stop = m_Text + GetTextLength();
-
-	bool isNotAlphaNum = true;
-	for(; wordStart > m_Text && (std::isalnum(*wordStart, loc) || isNotAlphaNum); wordStart--)
-	{
-		if(isNotAlphaNum)
-			isNotAlphaNum = !std::isalnum(*wordStart, loc);
-
-		m_selEnd--;
-	}
-}
-
-void aui_TextField::SelectWordEnd()
-{
-	const std::locale &loc = WordLocale();
-
-	const MBCHAR* wordEnd = m_Text + m_selEnd;
-	const MBCHAR*    stop = m_Text + GetTextLength();
-
-	bool isNotAlphaNum = true;
-	for(; wordEnd < stop && (std::isalnum(*wordEnd, loc) || isNotAlphaNum); wordEnd++)
-	{
-		if(isNotAlphaNum)
-			isNotAlphaNum = !std::isalnum(*wordEnd, loc);
-
-		m_selEnd++;
-	}
 }
 
 #endif
@@ -960,8 +962,11 @@ bool aui_TextField::InsertText(const wchar_t *text, size_t count)
 	if (!count || !AllowsInsertion(text, count) || !m_fieldEncoding.Encode(text, count, bytes))
 		return false;
 
-	const size_t start = std::min(m_selStart, m_selEnd);
-	const size_t end = std::max(m_selStart, m_selEnd);
+	return ReplaceRange(std::min(m_selStart, m_selEnd), std::max(m_selStart, m_selEnd), bytes);
+}
+
+bool aui_TextField::ReplaceRange(size_t start, size_t end, const std::string &bytes)
+{
 	std::string result(m_Text);
 	result.replace(start, end - start, bytes);
 	return SetFieldText(result.c_str(), start + bytes.size()) != FALSE;
@@ -1032,156 +1037,57 @@ bool aui_TextField::HandleKey(uint32 wParam)
 			//	fprintf(stderr, "%s L%d: Tab ignored in TextField!\n", __FILE__, __LINE__);
 				return false;
 			case VK_BACK:
-			{
-				std::string str(m_Text); // char array to c++ string
-				if (m_selStart == m_selEnd)
-				{
-					if (str.length() > 0 && m_selStart > 0)
-					{
-						if (str.length() <= m_selStart)
-						{
-							str.pop_back(); //lop off character
-							SetFieldText(str.c_str()); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-						}
-						else
-						{
-							m_selStart--;
-							m_selEnd--;
-							str.erase(m_selStart, 1);
-							SetFieldText(str.c_str(), m_selStart); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-						}
-					}
-				}
-				else if(m_selEnd > m_selStart)
-				{
-					str.erase(m_selStart, m_selEnd - m_selStart);
-					SetFieldText(str.c_str(), m_selStart); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-					m_selEnd = m_selStart;
-				}
-				else if(m_selEnd < m_selStart)
-				{
-					str.erase(m_selEnd, m_selStart - m_selEnd);
-					SetFieldText(str.c_str(), m_selEnd); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-					m_selStart = m_selEnd;
-				}
-				else
-				{
-					Assert(0);
-				}
-				break;
-			}
 			case SDLK_DELETE:
 			{
-				std::string str(m_Text); // char array to c++ string
-				if(m_selStart == m_selEnd)
+				size_t start = std::min(m_selStart, m_selEnd);
+				size_t end = std::max(m_selStart, m_selEnd);
+				if (start == end)
 				{
-					if (str.length() > 0 && static_cast<size_t>(m_selStart) < str.length())
-					{
-						str.erase(m_selStart, 1);
-						SetFieldText(str.c_str(), m_selStart); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-					}
+					if (wParam == VK_BACK)
+						start = FindBoundary(start, TextStep::Left);
+					else
+						end = FindBoundary(end, TextStep::Right);
 				}
-				else if(m_selEnd > m_selStart)
-				{
-					str.erase(m_selStart, m_selEnd - m_selStart);
-					SetFieldText(str.c_str(), m_selStart); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-					m_selEnd = m_selStart;
-				}
-				else if(m_selEnd < m_selStart)
-				{
-					str.erase(m_selEnd, m_selStart - m_selEnd);
-					SetFieldText(str.c_str(), m_selEnd); // c++ string to char array, use SetFieldText (not just modify m_Text) to cause re-drawing
-					m_selStart = m_selEnd;
-				}
-				else
-				{
-					Assert(0);
-				}
+				if (start != end)
+					ReplaceRange(start, end, "");
 				break;
 			}
 			case SDLK_UP    + 256:
-		//		if(m_multiLine) /* ToDo: Implement multiline */;
-				break;
 			case SDLK_DOWN  + 256:
-		//		if (m_multiLine) /* ToDo: Implement multiline */;
-				break;
+			case SDLK_UP    + 512:
+			case SDLK_DOWN  + 512:
+			case SDLK_UP    + 768:
+			case SDLK_DOWN  + 768:
+			case SDLK_UP    + 1024:
+			case SDLK_DOWN  + 1024:
+				break; // Multiline editing is not implemented.
 			case SDLK_LEFT  + 256:
-				if(m_selStart == m_selEnd)
-				{
-					if(m_selEnd > 0) m_selEnd--;
-
-					m_selStart = m_selEnd;
-				}
-				else if(m_selEnd > m_selStart)
-				{
-					m_selEnd = m_selStart;
-				}
-				else if(m_selEnd < m_selStart)
-				{
-					m_selStart = m_selEnd;
-				}
-
+				m_selEnd = m_selStart == m_selEnd ? FindBoundary(m_selEnd, TextStep::Left)
+				                                  : std::min(m_selStart, m_selEnd);
+				m_selStart = m_selEnd;
 				UpdateView();
 				break;
 			case SDLK_RIGHT + 256:
-				if(m_selStart == m_selEnd)
-				{
-					if(strlen(m_Text) > m_selEnd) m_selEnd++;
-					m_selStart = m_selEnd;
-				}
-				else if(m_selEnd > m_selStart)
-				{
-					m_selStart = m_selEnd;
-				}
-				else if(m_selEnd < m_selStart)
-				{
-					m_selEnd = m_selStart;
-				}
-
+				m_selEnd = m_selStart == m_selEnd ? FindBoundary(m_selEnd, TextStep::Right)
+				                                  : std::max(m_selStart, m_selEnd);
+				m_selStart = m_selEnd;
 				UpdateView();
-				break;
-			case SDLK_UP    + 512:
-				//		if(m_multiLine) /* ToDo: Implement multiline */;
-				break;
-			case SDLK_DOWN  + 512:
-				//		if (m_multiLine) /* ToDo: Implement multiline */;
 				break;
 			case SDLK_LEFT  + 512:
-				if(m_selEnd > 0) m_selEnd--;
-				UpdateView();
-				break;
 			case SDLK_RIGHT + 512:
-				if(strlen(m_Text) > m_selEnd) m_selEnd++;
+				m_selEnd = FindBoundary(m_selEnd, wParam == SDLK_LEFT + 512 ? TextStep::Left : TextStep::Right);
 				UpdateView();
-				break;
-			case SDLK_UP    + 768:
-				//		if(m_multiLine) /* ToDo: Implement multiline */;
-				break;
-			case SDLK_DOWN  + 768:
-				//		if (m_multiLine) /* ToDo: Implement multiline */;
 				break;
 			case SDLK_LEFT  + 768:
-				SelectWordStart();
-				m_selStart = m_selEnd;
+			case SDLK_LEFT  + 1024:
+				m_selEnd = FindBoundary(m_selEnd, TextStep::WordLeft);
+				if (wParam == SDLK_LEFT + 768) m_selStart = m_selEnd;
 				UpdateView();
 				break;
 			case SDLK_RIGHT + 768:
-				SelectWordEnd();
-				m_selStart = m_selEnd;
-				UpdateView();
-				break;
-			case SDLK_UP    + 1024:
-				//		if(m_multiLine) /* ToDo: Implement multiline */;
-				break;
-			case SDLK_DOWN  + 1024:
-				//		if (m_multiLine) /* ToDo: Implement multiline */;
-				break;
-			case SDLK_LEFT  + 1024:
-				SelectWordStart();
-				UpdateView();
-				break;
 			case SDLK_RIGHT + 1024:
-				SelectWordEnd();
+				m_selEnd = FindBoundary(m_selEnd, TextStep::WordRight);
+				if (wParam == SDLK_RIGHT + 768) m_selStart = m_selEnd;
 				UpdateView();
 				break;
 			case SDLK_SELECT:
@@ -1195,11 +1101,7 @@ bool aui_TextField::HandleKey(uint32 wParam)
 				if (start == end || !CopyFieldText(m_fieldEncoding, m_Text + start, end - start))
 					break;
 				if (wParam == SDLK_CUT)
-				{
-					std::string str(m_Text);
-					str.erase(start, end - start);
-					SetFieldText(str.c_str(), start);
-				}
+					ReplaceRange(start, end, "");
 				break;
 			}
 			case SDLK_PASTE:
