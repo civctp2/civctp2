@@ -35,6 +35,8 @@
 #ifndef __KEYMAP_H__
 #define __KEYMAP_H__ 1
 
+#include <string>
+
 // Don't change the order of the following otherwise you have also to update
 // six km_screen.ldl files. For each language one file.
 // And next time check before you fix anything if it was really broken.
@@ -177,10 +179,22 @@ enum KEY_FUNCTION
     KEY_FUNCTION_CONTROL_NEXT,
     KEY_FUNCTION_CONTROL_PREV,
     KEY_FUNCTION_AUTO_EXPLORE,
+    KEY_FUNCTION_FORCE_END_TURN,
 
     // Placeholder for counting, keep this one at the end
     KEY_FUNCTION_LAST_NOOP
 };
+
+namespace Shortcut
+{
+    // Keep shortcuts outside the ranges used by Unicode and SDL keycodes.
+    enum Modifier : uint32 { Ctrl = 1u << 24, Shift = 1u << 25, Alt = 1u << 26 };
+
+    inline bool IsShortcut(uint32 code) { return (code & (Ctrl | Shift | Alt)) != 0; }
+    uint32 FromScan(uint32 scan, uint32 modifiers);
+    uint32 Parse(const char *text);
+    std::string Name(uint32 code, const char *ctrl = "Ctrl");
+}
 
 struct FUNC_TABLE {
     unsigned long keycode;
@@ -188,26 +202,15 @@ struct FUNC_TABLE {
     char str[80];
 };
 
-struct KEYPRESS_MAP {
-    unsigned long keycode;
-    KEY_FUNCTION function;
-};
-
-#define MAX_KEYPRESS_MAP 512
-#define MASK_MAX_KEYPRESS_MAP 0x01ff
-
 class KEYMAP
 {
-    KEYPRESS_MAP key2func[MAX_KEYPRESS_MAP];
-
-    uint32 hash_32to16(unsigned long val);
-    void load(FILE *fin, bool onlyUnbound);
+    void load(FILE *file, bool onlyUnbound);
 
 public:
     KEYMAP(BOOL useDefault);
     KEY_FUNCTION get_function(unsigned long wParam);
     uint32 get_keycode( KEY_FUNCTION key );
-    sint32 remap_key( KEY_FUNCTION key, uint32 wParam, uint32 oldKeycode );
+    void remap_key(KEY_FUNCTION action, uint32 code);
     void save();
 };
 

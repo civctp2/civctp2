@@ -47,6 +47,7 @@
 #include "aui.h"
 #include "c3ui.h"
 #include "aui_window.h"
+#include "aui_textfield.h"
 #include "radarwindow.h"
 #include "statuswindow.h"
 #include "primitives.h"
@@ -271,6 +272,25 @@ sint32 g_keypress_stop_player;
 
 BOOL	commandMode = FALSE;
 
+uint32 ui_GetShortcut(uint32 scan, uint32 modifiers)
+{
+	if (!modifiers || !theKeyMap) return 0;
+
+	const uint32 code = Shortcut::FromScan(scan, modifiers);
+	if (g_isKMScreen) return code;
+
+	// Unbound Shift+= still produces '+' for zoom. An explicit binding
+	// consumes the keystroke so zoom does not fire as a second action.
+	if (!code || theKeyMap->get_function(code) == KEY_FUNCTION_NOOP) return 0;
+
+	// Leave editing shortcuts and text composition to the focused control.
+	if (commandMode || (g_chatBox && g_chatBox->IsActive())
+	    || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus()))
+		return 0;
+
+	return code;
+}
+
 sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 {
 	WORLD_DIRECTION d;
@@ -400,7 +420,8 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		topWindow = g_modalMessage;
 	if(topWindow && (!g_controlPanel || topWindow != g_controlPanel->GetWindow()) && topWindow != g_statusWindow)
 	{
-		if(topWindow->HandleKey(static_cast<uint32>(wParam)))
+		const uint32 key = static_cast<uint32>(wParam);
+		if (EditQueue::HandleKey(topWindow, key) || topWindow->HandleKey(key))
 			return 0;
 	}
 
@@ -427,7 +448,8 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 
 	if (!theKeyMap) return 0;
 
-	if (g_slicEngine && g_slicEngine->RunKeyboardTrigger(static_cast<char>(wParam)))
+	if (!Shortcut::IsShortcut(static_cast<uint32>(wParam)) && g_slicEngine
+	    && g_slicEngine->RunKeyboardTrigger(static_cast<char>(wParam)))
 	{
 		return 0;
 	}
@@ -908,7 +930,11 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 #endif
 
+	case KEY_FUNCTION_FORCE_END_TURN:
 	case KEY_FUNCTION_NEXT_ROUND:
+		if (kf == KEY_FUNCTION_FORCE_END_TURN && (!isMyTurn || g_modalMessage || g_utilityTextMessage))
+			break;
+
 		if(g_modalMessage)
 		{
 			Message *msg = g_modalMessage->GetMessage();
@@ -933,7 +959,7 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			{
 				DPRINTF(k_DBG_GAMESTATE, ("Keypress end turn, %d\n", g_selected_item->GetCurPlayer()));
 				g_selected_item->RegisterManualEndTurn();
-				g_gevManager->EndTurnRequest();
+				g_gevManager->EndTurnRequest(kf == KEY_FUNCTION_FORCE_END_TURN);
 			}
 			else
 			{
@@ -1670,6 +1696,7 @@ bool keypress_IsGameFunction(KEY_FUNCTION kf)
 		case KEY_FUNCTION_EXPEL:
 		case KEY_FUNCTION_SLEEP:
 		case KEY_FUNCTION_END_UNIT_TURN:
+		case KEY_FUNCTION_FORCE_END_TURN:
 		case KEY_FUNCTION_NEXT_ROUND:
 		case KEY_FUNCTION_ENDTURN:
 		case KEY_FUNCTION_PARADROP:

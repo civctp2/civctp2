@@ -98,6 +98,8 @@ public:
 	void SetType(uint32 type);
 	uint32 GetType() { return m_type; }
 	bool IsLoadMode() const;
+	virtual bool HandleKey(uint32 wParam);
+	void QueueFileActivation(sint32 index) { m_doubleClickedFile = index; }
 
 	void SetGameName(const MBCHAR *name);
 	void SetSaveName(const MBCHAR *name);
@@ -136,6 +138,10 @@ public:
 	SaveInfo *PrepareSave(bool &overwrite, const MBCHAR *usePath = NULL, const MBCHAR *useName = NULL);
 
 private:
+	void PostChildrenCallback(aui_MouseEvent *mouseData) override;
+	void ActivateFile(sint32 index);
+	sint32 m_doubleClickedFile = -1;
+
 	bool        CreateSaveInfoIfNeeded(SaveInfo *& info);
 	static void CapturePowerGraph(SaveInfo *info, sint32 width, sint32 height);
 

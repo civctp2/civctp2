@@ -246,7 +246,7 @@ public:
 	GAME_EVENT GetProcessingEvent() const { return m_processingEvent; };
 
 	GameEvent* GetHeadEvent(){ return m_eventList->GetHead(); };
-	void EndTurnRequest();
+	void EndTurnRequest(bool skipArmyOrders = false);
 private:
 	bool CheckArg(sint32 num, char got, char want);
 	bool VerifyArgs(GAME_EVENT type, const GAME_EVENT_ARGUMENT* argTypes, const void** args);

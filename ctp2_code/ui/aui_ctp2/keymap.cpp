@@ -33,12 +33,15 @@
 #include "c3.h"
 #include "Globals.h"
 #include "keymap.h"
+#if defined(__AUI_USE_SDL__)
+#include <SDL2/SDL_scancode.h>
+#else
+#include <dinput.h>
+#endif
 #include "CivPaths.h"
 #include "c3files.h"
 #include "c3errors.h"
 #include "controlpanelwindow.h"
-
-extern CivPaths *g_civPaths;
 
 static FUNC_TABLE func2key[] = {
 
@@ -164,308 +167,231 @@ static FUNC_TABLE func2key[] = {
 	{ 0, KEY_FUNCTION_CONTROL_BUILD, "CONTROL_BUILD"},
 	{ 0, KEY_FUNCTION_CONTROL_NEXT, "CONTROL_NEXT"},
 	{ 0, KEY_FUNCTION_CONTROL_PREV, "CONTROL_PREV"},
-	{ 0, KEY_FUNCTION_AUTO_EXPLORE, "AUTO_EXPLORE"}
+	{ 0, KEY_FUNCTION_AUTO_EXPLORE, "AUTO_EXPLORE"},
+	{ 0, KEY_FUNCTION_FORCE_END_TURN, "FORCE_END_TURN"}
 };
+
+namespace Shortcut
+{
+// Use physical positions so a layout switch never changes the shortcut.
+#if defined(__AUI_USE_SDL__)
+#define SCAN(directInput, sdl) SDL_SCANCODE_##sdl
+#else
+#define SCAN(directInput, sdl) DIK_##directInput
+#endif
+#define KEY(key) { #key, SCAN(key, key) }
+
+struct Key
+{
+    const char *name;
+    uint32 scan;
+    char symbol = 0;
+};
+
+static const Key keys[] = {
+    KEY(A), KEY(B), KEY(C), KEY(D), KEY(E), KEY(F), KEY(G), KEY(H), KEY(I),
+    KEY(J), KEY(K), KEY(L), KEY(M), KEY(N), KEY(O), KEY(P), KEY(Q), KEY(R),
+    KEY(S), KEY(T), KEY(U), KEY(V), KEY(W), KEY(X), KEY(Y), KEY(Z),
+    KEY(0), KEY(1), KEY(2), KEY(3), KEY(4), KEY(5), KEY(6), KEY(7), KEY(8), KEY(9),
+    KEY(F1), KEY(F2), KEY(F3), KEY(F4), KEY(F5), KEY(F6), KEY(F7), KEY(F8),
+    KEY(F9), KEY(F10), KEY(F11), KEY(F12), KEY(F13), KEY(F14), KEY(F15),
+
+    {"Grave", SCAN(GRAVE, GRAVE), '`'}, {"Minus", SCAN(MINUS, MINUS), '-'},
+    {"Equal", SCAN(EQUALS, EQUALS), '='}, {"Backslash", SCAN(BACKSLASH, BACKSLASH), '\\'},
+    {"LeftBracket", SCAN(LBRACKET, LEFTBRACKET), '['},
+    {"RightBracket", SCAN(RBRACKET, RIGHTBRACKET), ']'},
+    {"Semicolon", SCAN(SEMICOLON, SEMICOLON), ';'},
+    {"Apostrophe", SCAN(APOSTROPHE, APOSTROPHE), '\''},
+    {"Comma", SCAN(COMMA, COMMA), ','}, {"Period", SCAN(PERIOD, PERIOD), '.'},
+    {"Slash", SCAN(SLASH, SLASH), '/'}, {"IntlBackslash", SCAN(OEM_102, NONUSBACKSLASH)},
+
+    {"Space", SCAN(SPACE, SPACE)}, {"Enter", SCAN(RETURN, RETURN)},
+    {"Tab", SCAN(TAB, TAB)}, {"Backspace", SCAN(BACK, BACKSPACE)},
+    {"Escape", SCAN(ESCAPE, ESCAPE)}, {"Delete", SCAN(DELETE, DELETE)},
+    {"Insert", SCAN(INSERT, INSERT)}, {"Home", SCAN(HOME, HOME)}, {"End", SCAN(END, END)},
+    {"PageUp", SCAN(PRIOR, PAGEUP)}, {"PageDown", SCAN(NEXT, PAGEDOWN)},
+    {"Left", SCAN(LEFT, LEFT)}, {"Right", SCAN(RIGHT, RIGHT)},
+    {"Up", SCAN(UP, UP)}, {"Down", SCAN(DOWN, DOWN)},
+
+    {"NumPad0", SCAN(NUMPAD0, KP_0)}, {"NumPad1", SCAN(NUMPAD1, KP_1)},
+    {"NumPad2", SCAN(NUMPAD2, KP_2)}, {"NumPad3", SCAN(NUMPAD3, KP_3)},
+    {"NumPad4", SCAN(NUMPAD4, KP_4)}, {"NumPad5", SCAN(NUMPAD5, KP_5)},
+    {"NumPad6", SCAN(NUMPAD6, KP_6)}, {"NumPad7", SCAN(NUMPAD7, KP_7)},
+    {"NumPad8", SCAN(NUMPAD8, KP_8)}, {"NumPad9", SCAN(NUMPAD9, KP_9)},
+    {"NumPadEnter", SCAN(NUMPADENTER, KP_ENTER)}, {"NumPadDecimal", SCAN(DECIMAL, KP_PERIOD)},
+    {"NumPadPlus", SCAN(ADD, KP_PLUS)}, {"NumPadMinus", SCAN(SUBTRACT, KP_MINUS)},
+    {"NumPadMultiply", SCAN(MULTIPLY, KP_MULTIPLY)}, {"NumPadDivide", SCAN(DIVIDE, KP_DIVIDE)}
+};
+#undef KEY
+
+uint32 FromScan(uint32 scan, uint32 modifiers)
+{
+    if (!modifiers) return 0;
+    if ((modifiers & Alt) && (scan == SCAN(TAB, TAB) || scan == SCAN(F4, F4)
+                             || scan == SCAN(SPACE, SPACE))) return 0;
+    if ((modifiers & (Ctrl | Alt)) && scan == SCAN(ESCAPE, ESCAPE)) return 0;
+
+    for (const Key &key : keys)
+        if (key.scan == scan)
+            return modifiers | scan;
+    return 0;
+}
+#undef SCAN
+
+uint32 Parse(const char *text)
+{
+    uint32 modifiers = 0;
+    while (const char *plus = strchr(text, '+'))
+    {
+        if (!strnicmp(text, "Ctrl+", 5))       modifiers |= Ctrl;
+        else if (!strnicmp(text, "Shift+", 6)) modifiers |= Shift;
+        else if (!strnicmp(text, "Alt+", 4))   modifiers |= Alt;
+        else return 0;
+        text = plus + 1;
+    }
+
+    for (const Key &key : keys)
+        if (!stricmp(text, key.name) || (text[0] && !text[1] && text[0] == key.symbol))
+            return FromScan(key.scan, modifiers);
+    return 0;
+}
+
+std::string Name(uint32 code, const char *ctrl)
+{
+    std::string name;
+    if (code & Ctrl)  name += std::string(ctrl) + "+";
+    if (code & Shift) name += "Shift+";
+    if (code & Alt)   name += "Alt+";
+
+    for (const Key &key : keys)
+        if (key.scan == (code & ~(Ctrl | Shift | Alt)))
+            return name + key.name;
+    return {};
+}
+} // namespace Shortcut
+
+static uint32 ParseKey(const char *text)
+{
+    if (!text[1]) return static_cast<unsigned char>(*text);
+    if (!stricmp(text, "SPACE"))     return ' ';
+    if (!stricmp(text, "ENTER"))     return '\r' + 128;
+    if (!stricmp(text, "TAB"))       return '\t' + 128;
+    if (!stricmp(text, "BACKSPACE")) return 8 + 128;
+
+    // Legacy ^1..^0, ^! and ^@ are function keys. ^S means Ctrl+S.
+    if (*text == '^' && !text[2])
+    {
+        if (strchr("0123456789!@", text[1])) return text[1] + 128;
+        if (isalpha(static_cast<unsigned char>(text[1])))
+            return Shortcut::Parse((std::string("Ctrl+") + text[1]).c_str());
+        return 0;
+    }
+    return Shortcut::Parse(text);
+}
+
+static std::string KeyToken(uint32 code)
+{
+    if (Shortcut::IsShortcut(code))
+    {
+        const std::string name = Shortcut::Name(code);
+        if (name.size() == 6 && name.compare(0, 5, "Ctrl+") == 0 && isalpha(name[5]))
+            return std::string("^") + static_cast<char>(tolower(name[5]));
+        return name;
+    }
+    switch (code)
+    {
+        case ' ':        return "SPACE";
+        case '\r' + 128: return "ENTER";
+        case '\t' + 128: return "TAB";
+        case 8 + 128:    return "BACKSPACE";
+    }
+    if (code > 128 && code < 256 && strchr("0123456789!@", code - 128))
+        return std::string("^") + static_cast<char>(code - 128);
+    if (code >= 32 && code < 127)
+        return std::string(1, static_cast<char>(code));
+    return {};
+}
 
 KEYMAP::KEYMAP(BOOL useDefault)
 {
-	sint32 i;
+    for (auto &entry : func2key)
+        entry.keycode = 0;
 
-	for (i=0; i< MAX_KEYPRESS_MAP; i++)
-	{
-		key2func[i].keycode = 0;
-		key2func[i].function = KEY_FUNCTION_NOOP;
-	}
+    FILE *user = useDefault ? NULL : c3files_fopen(C3DIR_APPBASE, "userkeymap.txt", "r");
+    if (user) load(user, false);
 
-	for (i=0; i < KEY_FUNCTION_LAST_NOOP; i++)
-	{
-		func2key[i].keycode  = 0;
-	}
+    // Keep user choices and add new commands only if their default keys are free.
+    FILE *defaults = c3files_fopen(C3DIR_UIDATA, "keymap.txt", "r");
+    if (defaults)
+        load(defaults, user != NULL);
+    else if (!user)
+        c3errors_FatalDialog("keymap.txt", "Could not open keymap.txt or userkeymap.txt");
 
-	FILE *fin = NULL;
-	if(!useDefault)
-		fin = c3files_fopen(C3DIR_APPBASE, "userkeymap.txt", "r");
-	if (fin)
-	{
-		load(fin, false);
-		// Functions added since userkeymap.txt was saved get their default key, if it is free
-		fin = c3files_fopen(C3DIR_UIDATA, "keymap.txt", "r");
-		if (fin)
-			load(fin, true);
-		return;
-	}
+    if (!get_keycode(KEY_FUNCTION_AUTO_EXPLORE) && get_function('i') == KEY_FUNCTION_NOOP)
+        remap_key(KEY_FUNCTION_AUTO_EXPLORE, 'i');
+    if (!get_keycode(KEY_FUNCTION_TOGGLE_SPACE) && get_function('v') == KEY_FUNCTION_NOOP)
+        remap_key(KEY_FUNCTION_TOGGLE_SPACE, 'v');
 
-	fin = c3files_fopen(C3DIR_UIDATA, "keymap.txt", "r");
-	if (fin == NULL)
-	{
-		c3errors_FatalDialog ("keymap.txt", "Could not open keymap.txt or userkeymap.txt");
-	}
-	load(fin, false);
+    const uint32 code = Shortcut::Parse("Ctrl+Enter");
+    if (!get_keycode(KEY_FUNCTION_FORCE_END_TURN) && get_function(code) == KEY_FUNCTION_NOOP)
+        remap_key(KEY_FUNCTION_FORCE_END_TURN, code);
 }
 
-void KEYMAP::load(FILE *fin, bool onlyUnbound)
+void KEYMAP::load(FILE *file, bool onlyUnbound)
 {
-	sint32 i;
-	sint32 k, old;
-	char funcstr[80];
-	char keystr[80];
-	char line[1024];
-	sint32 searching;
-
-	do
-	{
-		if(!fgets(line, 1023, fin))
-			break;
-
-		char *space = strchr(line, ' ');
-		if(!space)
-			continue;
-		if(space - line > 79)
-			continue;
-		strncpy(keystr, line, space - line);
-		keystr[space - line] = 0;
-
-		if(strlen(space+1) > 79)
-			continue;
-
-		strcpy(funcstr, space + 1);
-		char *eol = &funcstr[strlen(funcstr) - 1];
-		while((*eol == '\r' || *eol == '\n') && eol > funcstr)
-		{
-			*eol = 0;
-			eol--;
-		}
-
-		unsigned long val;
-		if(stricmp(keystr, "SPACE") == 0)
-		{
-			val = ' ';
-		}
-		else if(stricmp(keystr, "ENTER") == 0)
-		{
-			val = '\r' + 128;
-		}
-		else if(stricmp(keystr, "TAB") == 0)
-		{
-			val = '\t' + 128;
-		}
-		else if(stricmp(keystr, "BACKSPACE") == 0)
-		{
-			val = 8 + 128;
-		}
-		else if(keystr[0] == '^')
-		{
-			if(keystr[1] >= 'A' && keystr[1] <= 'Z')
-			{
-				val = keystr[1] - 'A' + 1;
-			}
-			else if(keystr[1] >= 'a' && keystr[1] <= 'z')
-			{
-				val = keystr[1] - 'a' + 1;
-			} else if(keystr[1] >= '0' && keystr[1] <= '9')
-			{
-				val = keystr[1] + 128;
-			}
-			else if(keystr[1] == '!')
-			{
-				val = keystr[1] + 128;
-			} else if(keystr[1] == '@')
-			{
-				val = keystr[1] + 128;
-			}
-			else
-			{
-				val = 0;
-			}
-		}
-		else
-		{
-			val = static_cast<unsigned long>(keystr[0]);
-		}
-
-		k = hash_32to16(val) & MASK_MAX_KEYPRESS_MAP;
-		old = k;
-
-		searching = TRUE;
-
-		for (i = 0; i < KEY_FUNCTION_LAST_NOOP; ++i)
-		{
-			if (strcmp(funcstr, func2key[i].str) == 0)
-			{
-				if (onlyUnbound && (func2key[i].keycode != 0 || get_function(val) != KEY_FUNCTION_NOOP))
-				{
-					searching = FALSE;
-					break;
-				}
-
-				do
-				{
-					if (key2func[k].function == KEY_FUNCTION_NOOP)
-					{
-						key2func[k].function = KEY_FUNCTION(i);
-						key2func[k].keycode = val;
-						searching = FALSE;
-						func2key[i].keycode = val;
-						break;
-					}
-					else
-					{
-						k = (k + 1) % MAX_KEYPRESS_MAP;
-					}
-				}
-				while (k != old);
-				Assert(!searching);
-				break;
-			}
-		}
-		Assert (!searching);
-	}
-	while (!feof(fin));
-	fclose(fin);
-
-	// Add defaults to older saved keymaps only when their keys remain free.
-	struct DefaultBinding
-	{
-		KEY_FUNCTION function;
-		unsigned long key;
-	};
-	const DefaultBinding defaults[] = {
-		{ KEY_FUNCTION_AUTO_EXPLORE, 'i' },
-		{ KEY_FUNCTION_TOGGLE_SPACE, 'v' }
-	};
-	for (const DefaultBinding &binding : defaults)
-	{
-		if (func2key[binding.function].keycode != 0)
-			continue;
-
-		uint32 slot = hash_32to16(binding.key) & MASK_MAX_KEYPRESS_MAP;
-		uint32 first = slot;
-		while (key2func[slot].function != KEY_FUNCTION_NOOP &&
-		       key2func[slot].keycode != binding.key)
-		{
-			slot = (slot + 1) % MAX_KEYPRESS_MAP;
-			if (slot == first)
-				return;
-		}
-		if (key2func[slot].function == KEY_FUNCTION_NOOP)
-		{
-			key2func[slot].keycode = binding.key;
-			key2func[slot].function = binding.function;
-			func2key[binding.function].keycode = binding.key;
-		}
-	}
+    char line[1024], key[80], action[80];
+    while (fgets(line, sizeof(line), file))
+    {
+        if (sscanf(line, "%79s %79s", key, action) != 2) continue;
+        const uint32 code = ParseKey(key);
+        if (!code) continue;
+        for (auto &entry : func2key)
+        {
+            if (strcmp(entry.str, action) == 0)
+            {
+                if (!onlyUnbound || (!entry.keycode && get_function(code) == KEY_FUNCTION_NOOP))
+                    entry.keycode = code;
+                break;
+            }
+        }
+    }
+    fclose(file);
 }
 
-uint32 KEYMAP::hash_32to16(unsigned long val)
-
+KEY_FUNCTION KEYMAP::get_function(unsigned long code)
 {
-	unsigned char a, b, c, d;
-
-	a = static_cast<unsigned char>(val >> 24);
-	b = static_cast<unsigned char>(val >> 16);
-	c = static_cast<unsigned char>(val >> 8);
-	d = static_cast<unsigned char>(val);
-
-	return a^b^c^d;
+    if (!code) return KEY_FUNCTION_NOOP;
+    for (const auto &entry : func2key)
+        if (entry.keycode == code) return entry.function;
+    return KEY_FUNCTION_NOOP;
 }
 
-KEY_FUNCTION KEYMAP::get_function(unsigned long wParam)
+uint32 KEYMAP::get_keycode(KEY_FUNCTION key)
 {
-	uint32 val = hash_32to16(wParam) & MASK_MAX_KEYPRESS_MAP;
-	uint32 old = val;
-
-	do
-	{
-		if (key2func[val].function == KEY_FUNCTION_NOOP)
-		{
-			return KEY_FUNCTION_NOOP;
-		}
-		else if (key2func[val].keycode == wParam)
-		{
-			return key2func[val].function;
-		}
-		else
-		{
-			val = (val + 1) % MAX_KEYPRESS_MAP;
-		}
-	}
-	while (val != old);
-
-	Assert(0);
-
-	return KEY_FUNCTION_NOOP;
+    return func2key[key].keycode;
 }
 
-uint32 KEYMAP::get_keycode( KEY_FUNCTION key )
+void KEYMAP::remap_key(KEY_FUNCTION action, uint32 code)
 {
-	return func2key[key].keycode;
-}
-
-sint32 KEYMAP::remap_key( KEY_FUNCTION keyFunc, uint32 wParam, uint32 oldKeycode )
-{
-	uint32 val = hash_32to16( wParam ) & MASK_MAX_KEYPRESS_MAP;
-	uint32 oldVal = hash_32to16( oldKeycode ) & MASK_MAX_KEYPRESS_MAP;
-
-	KEY_FUNCTION oldFunc = key2func[val].function;
-
-	func2key[oldFunc].keycode = 0;
-
-	func2key[keyFunc].keycode = wParam;
-
-	key2func[oldVal].keycode = 0;
-	key2func[oldVal].function = KEY_FUNCTION_NOOP;
-
-	key2func[val].keycode = wParam;
-	key2func[val].function = keyFunc;
-
-	return 0;
+    func2key[get_function(code)].keycode = 0;
+    func2key[action].keycode = code;
 }
 
 void KEYMAP::save()
 {
-	FILE *file = c3files_fopen(C3DIR_APPBASE, "userkeymap.txt", "w");
-	Assert(file);
-	if(!file) {
-		c3errors_ErrorDialog("keymap.txt", "Could not open userkeymap.txt");
-		return;
-	}
+    FILE *file = c3files_fopen(C3DIR_APPBASE, "userkeymap.txt", "w");
+    if (!file)
+    {
+        c3errors_ErrorDialog("keymap.txt", "Could not open userkeymap.txt");
+        return;
+    }
 
-	sint32 i;
-	for(i = KEY_FUNCTION_NOOP + 1; i < KEY_FUNCTION_LAST_NOOP; i++) {
-		sint32 code = func2key[i].keycode;
-		if(code != 0) {
-			switch(code) {
-				case ' ':
-					fprintf(file, "SPACE ");
-					break;
-				case '\r' + 128:
-					fprintf(file, "ENTER ");
-					break;
-				case '\t' + 128:
-					fprintf(file, "TAB ");
-					break;
-				case 8 + 128:
-					fprintf(file, "BACKSPACE ");
-					break;
-				default:
-					if(isprint(code) && !(code & 0x80)) {
-						fprintf(file, "%c ", code);
-					} else if(code >= 'a' - 'a' + 1 && code <= 'z' - 'a' + 1) {
-						fprintf(file, "^%c ", code + 'a' - 1);
-					} else if(code >= ('0' | 0x80) && code <= ('9' | 0x80)) {
-						fprintf(file, "^%c ", code & 0x7f);
-					} else if(code == '!' + 128) {
-						fprintf(file, "^! ");
-					} else if(code == '@' + 128) {
-						fprintf(file, "^@ ");
-					} else {
-						fprintf(file, "^# ");
-					}
-					break;
-			}
-			fprintf(file, "%s\n", func2key[i].str);
-		}
-	}
-	fclose(file);
-	ControlPanelWindow::RebuildMenus();
+    for (const auto &entry : func2key)
+    {
+        const std::string key = KeyToken(entry.keycode);
+        if (!key.empty())
+            fprintf(file, "%s %s\n", key.c_str(), entry.str);
+    }
+    fclose(file);
+    ControlPanelWindow::RebuildMenus();
 }

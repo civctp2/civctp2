@@ -1339,9 +1339,15 @@ aui_Ranger *WheelRanger(aui_Region *region)
 }
 }
 
-aui_Window *aui_UI::HandleMouseWheel(sint32 deltaY)
+aui_Window *aui_UI::HandleMouseWheel(sint32 delta, bool horizontalOnly)
 {
-	if (!m_mouse || !deltaY || aui_Control::GetMouseOwnership()) return NULL;
+	if (!m_mouse || !delta || aui_Control::GetMouseOwnership()) return NULL;
+
+#if defined(__AUI_USE_SDL__)
+	const bool shift = (SDL_GetModState() & KMOD_SHIFT) != 0;
+#else
+	const bool shift = GetKeyState(VK_SHIFT) < 0;
+#endif
 
 	const sint32 x = m_mouse->X();
 	const sint32 y = m_mouse->Y();
@@ -1374,14 +1380,22 @@ aui_Window *aui_UI::HandleMouseWheel(sint32 deltaY)
 				target = child;
 		}
 
-		for (aui_Region *region = target; region && region != this; region = region->GetParent())
+		aui_Region *child = NULL;
+		for (aui_Region *region = target; region && region != this; child = region, region = region->GetParent())
 		{
 			aui_Ranger *ranger = WheelRanger(region);
 			if (!ranger) continue;
-			if (!region->IsDisabled() && !ranger->IsDisabled())
+			if (region->IsDisabled()) return NULL;
+			if (aui_ListBox *list = dynamic_cast<aui_ListBox *>(region))
 			{
-				if (deltaY < 0) ranger->IncrementDownY();
-				else ranger->IncrementUpY();
+				const bool sideways = horizontalOnly || shift || !ranger->GetMaximumY()
+				                   || (child && child == list->GetHorizontalRanger());
+				if (sideways && list->ScrollHorizontal(delta)) return NULL;
+			}
+			if (!horizontalOnly && !ranger->IsDisabled())
+			{
+				// Lists step in rows, hypertext in pixels. SetValue clamps once per event.
+				ranger->SetValue(ranger->GetValueX(), ranger->GetValueY() + delta * ranger->GetIncrementY());
 			}
 			// A list owns its event even when short, disabled or at either end.
 			// Its existing ranger callback preserves selection and keyboard focus.

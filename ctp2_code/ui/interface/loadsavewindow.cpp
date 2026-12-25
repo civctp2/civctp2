@@ -42,6 +42,8 @@
 #include "aui_ldl.h"
 #include "ldl_data.hpp"
 #include "aui_control.h"
+#include "aui_mouse.h"
+#include "aui_ranger.h"
 #include "aui_surface.h"
 #include "aui_uniqueid.h"
 #include "aui_imagebase.h"
@@ -810,6 +812,7 @@ void LoadSaveWindow::SetGameInfo(GameInfo *info)
 
 void LoadSaveWindow::SetSaveInfo(SaveInfo *info)
 {
+	m_doubleClickedFile = -1;
 	m_saveInfo = info;
 
 	if (info != NULL) {
@@ -1209,4 +1212,72 @@ LSSavesListItem::~LSSavesListItem()
 sint32 LSSavesListItem::Compare(c3_ListItem *item2, uint32 column)
 {
 	return 0;
+}
+
+void LoadSaveWindow::PostChildrenCallback(aui_MouseEvent *mouseData)
+{
+	c3_PopupWindow::PostChildrenCallback(mouseData);
+
+	// A list reports the double-click on button down. Wait for release so
+	// the same click cannot press OK in the overwrite prompt under the pointer.
+	if (m_doubleClickedFile < 0 || mouseData->lbutton)
+		return;
+
+	const sint32 index = m_doubleClickedFile;
+	m_doubleClickedFile = -1;
+	if (m_listTwo->IsInside(mouseData->position.x - X(), mouseData->position.y - Y()))
+		ActivateFile(index);
+}
+
+void LoadSaveWindow::ActivateFile(sint32 index)
+{
+	m_doubleClickedFile = -1;
+	if (index < 0 || index != m_listTwo->GetSelectedItemIndex() || !m_saveInfo)
+		return;
+	if (!m_listTwo->IsDisabled() && !m_listTwo->IsHidden() && !Ok()->IsDisabled() && !Ok()->IsHidden())
+		Ok()->SendKeyboardAction();
+}
+
+bool LoadSaveWindow::HandleKey(uint32 wParam)
+{
+	if (wParam == '\r' + 128 && aui_Control::GetKeyboardFocus() == m_listTwo)
+	{
+		ActivateFile(m_listTwo->GetSelectedItemIndex());
+		return true;
+	}
+	if (wParam == '\t' + 128)
+	{
+		c3_ListBox *list = aui_Control::GetKeyboardFocus() == m_listOne ? m_listTwo : m_listOne;
+		if (!list->IsDisabled() && !list->IsHidden()) list->SetKeyboardFocus();
+		return true;
+	}
+#if defined(__AUI_USE_SDL__)
+	if (wParam == SDLK_UP + 256) wParam = VK_UP + 256;
+	if (wParam == SDLK_DOWN + 256) wParam = VK_DOWN + 256;
+#endif
+	if (wParam == VK_UP + 256 || wParam == VK_DOWN + 256)
+	{
+		aui_Control *focus = aui_Control::GetKeyboardFocus();
+		c3_ListBox *list = focus == m_listOne ? m_listOne :
+			focus == m_listTwo ? m_listTwo : NULL;
+		if (list && !list->IsDisabled() && !list->IsHidden())
+		{
+			if (!list->NumItems()) return true;
+			sint32 index = list->GetSelectedItemIndex();
+			if (index < 0) index = 0;
+			else index += wParam == VK_UP + 256 ? -1 : 1;
+			index = std::max<sint32>(0, std::min<sint32>(index, list->NumItems() - 1));
+			if (index != list->GetSelectedItemIndex()) list->SelectItem(index);
+			aui_Ranger *ranger = list->GetVerticalRanger();
+			if (ranger)
+			{
+				sint32 top = ranger->GetValueY();
+				sint32 page = std::max<sint32>(1, ranger->GetPageY());
+				if (index < top) ranger->SetValue(ranger->GetValueX(), index);
+				else if (index >= top + page) ranger->SetValue(ranger->GetValueX(), index - page + 1);
+			}
+			return true;
+		}
+	}
+	return c3_PopupWindow::HandleKey(wParam);
 }

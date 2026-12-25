@@ -224,6 +224,12 @@ public:
 	virtual bool HandleKey(uint32 wParam);
 
 	void SetKeyboardActionControl(aui_Control *control);
+	void SetHorizontalScrollButtons(aui_Control *left, aui_Control *right)
+	{
+		m_scrollLeft = left;
+		m_scrollRight = right;
+	}
+	bool ScrollHorizontal(sint32 direction);
 
 
 
@@ -313,6 +319,8 @@ protected:
 	bool        m_ignoreEmptyLeftClicks;
 
 	aui_Control *m_keyboardActionControl;
+	aui_Control *m_scrollLeft = nullptr;
+	aui_Control *m_scrollRight = nullptr;
 
 	bool        m_sendRightClicks;
 

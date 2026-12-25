@@ -28,6 +28,9 @@ public:
 	}
 
 	BOOL GetExclusiveMode(void) { return m_exclusiveMode; }
+	// Forward this request to the main thread instead of resizing inside the event filter.
+	static constexpr Sint32 k_ToggleFullscreen = 1;
+
 	static SDL_Surface *DD() { return m_lpdd; }
 
 protected:

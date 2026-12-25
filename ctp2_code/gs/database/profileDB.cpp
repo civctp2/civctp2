@@ -215,6 +215,8 @@ ProfileDB::ProfileDB()
     m_mapFullResolution                 (FALSE),
     m_mouseScrollIntervalMs             (k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS),
     m_keyboardScrollSteps              (k_DEFAULT_KEYBOARD_SCROLL_STEPS),
+    m_wheelScrollLines                  (1),
+    m_mapWheelScrollSteps               (1),
     m_recordReplay                      (FALSE),
     m_autoRenameCities                  (FALSE),
     m_autoOpenCityWindow                (TRUE),
@@ -440,7 +442,9 @@ ProfileDB::ProfileDB()
 	Var("FairStarts"                 , PV_BOOL  , &m_fairStarts                 , NULL);
 	Var("MapFullResolution"          , PV_BOOL  , &m_mapFullResolution          , NULL);
 	Var("MouseScrollIntervalMs"      , PV_NUM   , &m_mouseScrollIntervalMs      , NULL, false);
-	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL, false);
+	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL);
+	Var("WheelScrollLines"           , PV_NUM   , &m_wheelScrollLines           , NULL, false);
+	Var("MapWheelScrollSteps"        , PV_NUM   , &m_mapWheelScrollSteps        , NULL, false);
 	Var("RecordReplay"               , PV_BOOL  , &m_recordReplay               , NULL);
 
 	Var("AutoSwitchTabs"             , PV_BOOL  , &m_autoSwitchTabs             , NULL);

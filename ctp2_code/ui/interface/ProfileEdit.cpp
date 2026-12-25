@@ -48,6 +48,9 @@
 #include "ProfileEdit.h"
 #include "StrDB.h"
 
+#include <cerrno>
+#include <climits>
+
 #include "CriticalMessagesPrefs.h"
 
 #include "civapp.h"
@@ -388,7 +391,21 @@ void ProfileEdit::SetNumVar(aui_Control *control, uint32 action, uint32 data, Co
 		char buf[50];
 		field->GetFieldText(buf, 50);
 		ProfileVar *var = (ProfileVar *)cookie.m_voidPtr;
-		*var->m_numValue = atoi(buf);
+		if (strcmp(var->m_name, "KeyboardScrollSteps") == 0) {
+			char *end;
+			errno = 0;
+			long value = strtol(buf, &end, 10);
+			if (end != buf && *end == '\0' && errno != ERANGE &&
+			    value > 0 && value <= INT_MAX) {
+				*var->m_numValue = static_cast<sint32>(value);
+			}
+
+			*var->m_numValue = g_theProfileDB->GetKeyboardScrollSteps();
+			sprintf(buf, "%d", *var->m_numValue);
+			field->SetFieldText(buf);
+		} else {
+			*var->m_numValue = atoi(buf);
+		}
 	}
 }
 
