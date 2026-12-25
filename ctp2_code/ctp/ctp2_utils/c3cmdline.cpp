@@ -43,6 +43,10 @@
 #ifdef _PLAYTEST
 #include "c3cmdline.h"
 
+#include <cstdio>
+#include <cstring>
+#include <string>
+
 #include "CivilisationRecord.h"
 #include "ConstRecord.h"
 #include "c3ui.h"
@@ -584,177 +588,199 @@ CommandLine g_commandLine;
 COMMAND(ShowVisCommand);
 ShowVisCommand g_showVisCommand;
 
+// Resolve at display time: loaddb can replace the whole string database.
+// Translated formats must use exactly the conversions supplied by the caller.
+static const char *ConsoleText(const char *key, const char *fallback)
+{
+	MBCHAR *text = NULL;
+	if (!g_theStringDB || !g_theStringDB->GetText(key, &text) || !text || !*text)
+		return fallback;
+
+	const char *expected = strchr(fallback, '%');
+	const char *actual = strchr(text, '%');
+	while (expected && actual)
+	{
+		const size_t length = expected[1] == 'z' ? 3 : 2;
+		if (strncmp(expected, actual, length) != 0)
+			return fallback;
+
+		expected = strchr(expected + length, '%');
+		actual = strchr(actual + length, '%');
+	}
+	return expected || actual ? fallback : text;
+}
+
 CommandRecord commands[] = {
 	{"help", &g_helpCommand,
-	"help [page] - this text, default is page 0"},
+	"CONSOLE_HELP_HELP", "help [page] - ", "this text, default is page 0", ""},
 	{"helplines", &g_helpLinesCommand,
-	"helplines <lines> - this many lines for 1 page of help text"},
+	"CONSOLE_HELP_HELPLINES", "helplines <lines> - ", "this many lines for 1 page of help text", ""},
 	{"clear", &g_clearTextCommand,
-	"clear - clear debug text from the screen"},
+	"CONSOLE_HELP_CLEAR", "clear - ", "clear debug text from the screen", ""},
 	{"build", &g_buildCommand,
-	"build <city_idx> <unit_type> [player] - enter unit in build queue for city"},
+	"CONSOLE_HELP_BUILD", "build <city_idx> <unit_type> [player] - ", "enter unit in build queue for city", ""},
 	{"cityup", &g_upgradeCity,
-	"cityup <city_idx> <upgrade_level 1-9 (0 is original base city)> - Change city to an upgraded city"},
+	"CONSOLE_HELP_CITYUP", "cityup <city_idx> <upgrade_level 1-9 (0 is original base city)> - ", "Change city to an upgraded city", ""},
 	{"zb", &g_zbCommand,
-	"zb - toggle a zoomed batllefield - on/off, using the current screen center point as the focus for the battle"},
+	"CONSOLE_HELP_ZB", "zb - ", "toggle a zoomed batllefield - on/off, using the current screen center point as the focus for the battle", ""},
 	{"create", &g_createCommand,
-	"create <home_city_idx> <unit_type> [x] [y] [z] [player] - instantly create unit"},
+	"CONSOLE_HELP_CREATE", "create <home_city_idx> <unit_type> [x] [y] [z] [player] - ", "instantly create unit", ""},
 	{"tax", &g_taxCommand,
-	"tax <science> <gold> <luxury> [player] - set taxes"},
+	"CONSOLE_HELP_TAX", "tax <science> <gold> <luxury> [player] - ", "set taxes", ""},
 	{"save", &g_saveCommand,
-	"save <filename> - save current game to file name specified"},
+	"CONSOLE_HELP_SAVE", "save <filename> - ", "save current game to file name specified", ""},
 	{"load", &g_restoreCommand,
-	"load <filename> - restore previously saved game from file name specified"},
+	"CONSOLE_HELP_LOAD", "load <filename> - ", "restore previously saved game from file name specified", ""},
 	{"loadaip", &g_loadAIPCommand,
-	"loadaip <filename> <team_idx> - force the loading of the aip file from aip directory for specified team"},
+	"CONSOLE_HELP_LOADAIP", "loadaip <filename> <team_idx> - ", "force the loading of the aip file from aip directory for specified team", ""},
 
-	{"whoami", &g_whoAmICommand, "whoami - what aip is loaded up"},
+	{"whoami", &g_whoAmICommand, "CONSOLE_HELP_WHOAMI", "whoami - ", "what aip is loaded up", ""},
 	{"logai", &g_logAICommand,
-	"logai <log_level> <team_idx> - set AI's level of logging"},
-	{"diplogon", &g_dipLogOnCommand, "diplogon [player] - turn on diplomacy logging for player"},
-	{"diplogoff", &g_dipLogOffCommand, "diplogoff [player] - turn off diplomacy logging for player"},
+	"CONSOLE_HELP_LOGAI", "logai <log_level> <team_idx> - ", "set AI's level of logging", ""},
+	{"diplogon", &g_dipLogOnCommand, "CONSOLE_HELP_DIPLOGON", "diplogon [player] - ", "turn on diplomacy logging for player", ""},
+	{"diplogoff", &g_dipLogOffCommand, "CONSOLE_HELP_DIPLOGOFF", "diplogoff [player] - ", "turn off diplomacy logging for player", ""},
 	{"restart", &g_restartCommand,
-	"restart - restart game (Rereading profile.txt)"},
+	"CONSOLE_HELP_RESTART", "restart - ", "restart game (Rereading profile.txt)", ""},
 	{"improve", &g_improveCommand,
-	"improve <city_idx> <improvement> [player] - insert improvement in build queue"},
+	"CONSOLE_HELP_IMPROVE", "improve <city_idx> <improvement> [player] - ", "insert improvement in build queue", ""},
 	{"crc", &g_calcChecksumCommand,
-	"crc - show crc's"},
+	"CONSOLE_HELP_CRC", "crc - ", "show crc's", ""},
 	{"dumpcrc", &g_dumpChecksumCommand,
-	"dumpcrc - dump crc's to log"},
+	"CONSOLE_HELP_DUMPCRC", "dumpcrc - ", "dump crc's to log", ""},
 	{"crcstart", &g_displayChecksumCommand,
-	"crcstart - keep showing crc's"},
+	"CONSOLE_HELP_CRCSTART", "crcstart - ", "keep showing crc's", ""},
 	{"crcoff", &g_displayChecksumOffCommand,
-	"crcoff - stop showing crc's"},
+	"CONSOLE_HELP_CRCOFF", "crcoff - ", "stop showing crc's", ""},
 	{"rtest", &g_randTestCommand,
-	"rtest <num commands> <wait factor> - make <num commands> random moves"},
+	"CONSOLE_HELP_RTEST", "rtest <num commands> <wait factor> - ", "make <num commands> random moves", ""},
 	{"stayon", &g_stayOnCommand,
-	"stayon - stay in command mode after enter"},
+	"CONSOLE_HELP_STAYON", "stayon - ", "stay in command mode after enter", ""},
 	{"turnoff", &g_turnOffCommand,
-	"turnoff - leave command mode after enter"},
+	"CONSOLE_HELP_TURNOFF", "turnoff - ", "leave command mode after enter", ""},
 	{"trade", &g_tradeRouteCommand,
-	"trade <source_idx> <src_type> <src_resource> <dest_player> <dest_idx> - create a trade route"},
+	"CONSOLE_HELP_TRADE", "trade <source_idx> <src_type> <src_resource> <dest_player> <dest_idx> - ", "create a trade route", ""},
 	{"untrade", &g_untradeRouteCommand,
-	"untrade <route_idx> - Remove a trade route (index is into global routes array)"},
+	"CONSOLE_HELP_UNTRADE", "untrade <route_idx> - ", "Remove a trade route (index is into global routes array)", ""},
 	{"cityresources", &g_cityResourcesCommand,
-	"cityresources - show what cities have what resources"},
+	"CONSOLE_HELP_CITYRESOURCES", "cityresources - ", "show what cities have what resources", ""},
 	{"offer", &g_offerCommand,
-	"offer <city_idx> <type> <resource> <ask_type> <ask_resource> - Offer something in trade"},
+	"CONSOLE_HELP_OFFER", "offer <city_idx> <type> <resource> <ask_type> <ask_resource> - ", "Offer something in trade", ""},
 	{"showoffers", &g_showOffersCommand,
-	"showoffers - Display outstanding trade offers"},
+	"CONSOLE_HELP_SHOWOFFERS", "showoffers - ", "Display outstanding trade offers", ""},
 	{"withdraw", &g_withdrawOfferCommand,
-	"withdraw <offer_idx> - withdraw a trade offer"},
+	"CONSOLE_HELP_WITHDRAW", "withdraw <offer_idx> - ", "withdraw a trade offer", ""},
 	{"acceptoffer", &g_acceptOfferCommand,
-	 "acceptoffer <player_index> <offer_index> <city1> <city2> - accept a trade offer"},
+	 "CONSOLE_HELP_ACCEPTOFFER", "acceptoffer <player_index> <offer_index> <city1> <city2> - ", "accept a trade offer", ""},
 	{"intercept", &g_interceptCommand,
-	"intercept <route_idx> - intercept a trade route (index is into the selected item's cell's list)"},
+	"CONSOLE_HELP_INTERCEPT", "intercept <route_idx> - ", "intercept a trade route (index is into the selected item's cell's list)", ""},
 	{"flood", &g_floodCommand,
-	"flood - <phase> flood landscape"},
+	"CONSOLE_HELP_FLOOD", "flood - ", "<phase> flood landscape", ""},
 	{"tfog", &g_toggleFogCommand,
-	"tfog - toggle to fog off and on"},
+	"CONSOLE_HELP_TFOG", "tfog - ", "toggle to fog off and on", ""},
 	{"tsmooth", &g_toggleSmoothScrollCommand,
-	"tsmooth - toggle smooth scroll on and off"},
+	"CONSOLE_HELP_TSMOOTH", "tsmooth - ", "toggle smooth scroll on and off", ""},
 #ifdef WIN32
 	{"dumpcallstack", &g_dumpCallStackCommand,
-	"dumpcallstack - test callstack dumpage to file callstack.txt"},
+	"CONSOLE_HELP_DUMPCALLSTACK", "dumpcallstack - ", "test callstack dumpage to file callstack.txt", ""},
 #endif
 	{"tquitfast", &g_toggleQuitFastCommand,
-	"tquitfast - turn this on to NOT log memory at quit"},
+	"CONSOLE_HELP_TQUITFAST", "tquitfast - ", "turn this on to NOT log memory at quit", ""},
 	{"timprove", &g_terrainImprovementCommand,
-	"timprove <type> [transformType] - build a terrain improvement at mouse"},
+	"CONSOLE_HELP_TIMPROVE", "timprove <type> [transformType] - ", "build a terrain improvement at mouse", ""},
 	{"cimprove", &g_terrainImprovementCompleteCommand,
-	"cimprove - complete any terrain improvements under the cursor"},
+	"CONSOLE_HELP_CIMPROVE", "cimprove - ", "complete any terrain improvements under the cursor", ""},
 	{"readiness", &g_readinessCommand,
-	"readiness <level> - set player's military readiness"},
+	"CONSOLE_HELP_READINESS", "readiness <level> - ", "set player's military readiness", ""},
 	{"givecity", &g_giveCityCommand,
-	"givecity <player> - hand over currently selected city to player #"},
+	"CONSOLE_HELP_GIVECITY", "givecity <player> - ", "hand over currently selected city to player #", ""},
 	{"exchangecity", &g_exchangeCityCommand,
-	"exchangecity <player> <city 1> <city 2>- give city 1 to player # and city 2 to current player"},
+	"CONSOLE_HELP_EXCHANGECITY", "exchangecity <player> <city 1> <city 2>- ", "give city 1 to player # and city 2 to current player", ""},
 	{"giveadvance", &g_giveAdvanceCommand,
-	"giveadvance <player> <advance> - hand over advance # to player #"},
+	"CONSOLE_HELP_GIVEADVANCE", "giveadvance <player> <advance> - ", "hand over advance # to player #", ""},
 	{"givegold", &g_giveGoldCommand,
-	"givegold <recipient> <amount> - hand over amount of gold to recipient player #"},
+	"CONSOLE_HELP_GIVEGOLD", "givegold <recipient> <amount> - ", "hand over amount of gold to recipient player #", ""},
 	{"giveunit", &g_giveUnitCommand,
-	"giveunit <source player> <target player> <unit index> - hand over unit # player # to player #"},
+	"CONSOLE_HELP_GIVEUNIT", "giveunit <source player> <target player> <unit index> - ", "hand over unit # player # to player #", ""},
 	{"stoptradingwith", &g_stopTradingWithCommand,
-	"stoptradingwith <player> - stop trading with player #"},
+	"CONSOLE_HELP_STOPTRADINGWITH", "stoptradingwith <player> - ", "stop trading with player #", ""},
 	{"dumpallies", &g_dumpAlliesCommand,
-	"dumpallies - dump allies of this player"},
+	"CONSOLE_HELP_DUMPALLIES", "dumpallies - ", "dump allies of this player", ""},
 	{"formalliance", &g_formAllianceCommand,
-	"formalliance <player> - form a permanent alliance with player #"},
+	"CONSOLE_HELP_FORMALLIANCE", "formalliance <player> - ", "form a permanent alliance with player #", ""},
 	{"breakalliance", &g_breakAllianceCommand,
-	"breakalliance <player> - break an alliance with player #"},
+	"CONSOLE_HELP_BREAKALLIANCE", "breakalliance <player> - ", "break an alliance with player #", ""},
 	{"exchangemap", &g_exchangeMapCommand,
-	"exchangemap <player> - exchange known world map with player #"},
+	"CONSOLE_HELP_EXCHANGEMAP", "exchangemap <player> - ", "exchange known world map with player #", ""},
 	{"givemap", &g_giveMapCommand,
-	"givemap <player> - give my map to player #"},
+	"CONSOLE_HELP_GIVEMAP", "givemap <player> - ", "give my map to player #", ""},
 	{"ispollutionreduced", &g_isPollutionReducedCommand,
-	"ispollutionreduced - test to see if pollution is below diplomatic threshold for current player"},
+	"CONSOLE_HELP_ISPOLLUTIONREDUCED", "ispollutionreduced - ", "test to see if pollution is below diplomatic threshold for current player", ""},
 	{"isviolatingborders", &g_isViolatingBordersCommand,
-	"isviolatingborders <player> - is the current player violating the borders of player #"},
+	"CONSOLE_HELP_ISVIOLATINGBORDERS", "isviolatingborders <player> - ", "is the current player violating the borders of player #", ""},
 	{"isviolatingpeace", &g_isViolatingPeaceCommand,
-	"isviolatingpeace <player> - is the current player violating the peace of player #"},
+	"CONSOLE_HELP_ISVIOLATINGPEACE", "isviolatingpeace <player> - ", "is the current player violating the peace of player #", ""},
 	{"isviolatingceasefire", &g_isViolatingCeaseFireCommand,
-	"isviolatingceasefire <player> - is the current player violating cease fire agreement between player #"},
+	"CONSOLE_HELP_ISVIOLATINGCEASEFIRE", "isviolatingceasefire <player> - ", "is the current player violating cease fire agreement between player #", ""},
 	{"chatmask", &g_chatMaskCommand,
-	 "chatmask <pl1> [pl2] [pl3] ... [pln] - send chat messages to players listed"},
+	 "CONSOLE_HELP_CHATMASK", "chatmask <pl1> [pl2] [pl3] ... [pln] - ", "send chat messages to players listed", ""},
 	{"say", &g_chatCommand,
-	 "say <message> - send message to players selected by chatmask"},
+	 "CONSOLE_HELP_SAY", "say <message> - ", "send message to players selected by chatmask", ""},
 	{"'", &g_chatCommand,
-	 "' <message> - synonym for say"},
+	 "CONSOLE_HELP_APOSTROPHE", "' <message> - ", "synonym for", " say"},
 	{"datacheck", &g_datacheckCommand,
-	 "datacheck - toggle data check on or off (speeds up end/begin turn!)"},
+	 "CONSOLE_HELP_DATACHECK", "datacheck - ", "toggle data check on or off (speeds up end/begin turn!)", ""},
 	{"wonder", &g_buildWonderCommand,
-	 "wonder <city> <wonder> - build a wonder"},
+	 "CONSOLE_HELP_WONDER", "wonder <city> <wonder> - ", "build a wonder", ""},
 	{"tgrid", &g_toggleGridCommand,
-	 "tgrid - toggle grid on and off"},
+	 "CONSOLE_HELP_TGRID", "tgrid - ", "toggle grid on and off", ""},
 	{"theralds", &g_toggleHeraldCommand,
-	"theralds - toggle the hearlds on and off"},
+	"CONSOLE_HELP_THERALDS", "theralds - ", "toggle the hearlds on and off", ""},
 	{"twater", &g_toggleWaterCommand,
-	"twater - toggle animated water on and off"},
+	"CONSOLE_HELP_TWATER", "twater - ", "toggle animated water on and off", ""},
 	{"tspace", &g_toggleSpaceCommand,
-	 "tspace - toggle space on and off"},
+	 "CONSOLE_HELP_TSPACE", "tspace - ", "toggle space on and off", ""},
 	{"showadvance", &g_showAdvancesCommand,
-	"showadvance - display current player's advances to text buffer"},
+	"CONSOLE_HELP_SHOWADVANCE", "showadvance - ", "display current player's advances to text buffer", ""},
 	{"makeceasefire", &g_makeCeaseFireCommand,
-	"makeceasefire <player> - agree to cease fire between current player and specified player"},
+	"CONSOLE_HELP_MAKECEASEFIRE", "makeceasefire <player> - ", "agree to cease fire between current player and specified player", ""},
 	{"breakceasefire", &g_breakCeaseFireCommand,
-	"breakceasefire <player> - break any cease fire agreement between current player and specified player"},
+	"CONSOLE_HELP_BREAKCEASEFIRE", "breakceasefire <player> - ", "break any cease fire agreement between current player and specified player", ""},
 	{"dumpagreements", &g_dumpAgreementsCommand,
-	"dumpagreements - display all agreements for current player to log file"},
+	"CONSOLE_HELP_DUMPAGREEMENTS", "dumpagreements - ", "display all agreements for current player to log file", ""},
 	{"dumprequests", &g_dumpDiplomaticRequestsCommand,
-	"dumprequests - display all diplomatic requests for current player to log file"},
+	"CONSOLE_HELP_DUMPREQUESTS", "dumprequests - ", "display all diplomatic requests for current player to log file", ""},
 	{"dumpmessages", &g_dumpMessagesCommand,
-	"dumpmessages - display all queued messages for current player to log file"},
+	"CONSOLE_HELP_DUMPMESSAGES", "dumpmessages - ", "display all queued messages for current player to log file", ""},
 	{"seestats", &g_SeeWWRCommand,
-	"seestats - see workday, wages and rations, material contribution, readiness"},
+	"CONSOLE_HELP_SEESTATS", "seestats - ", "see workday, wages and rations, material contribution, readiness", ""},
 	{"setworkday", &g_SetWorkdayCommand,
-	"setkworday <level> - set workday to new level"},
+	"CONSOLE_HELP_SETWORKDAY", "setkworday <level> - ", "set workday to new level", ""},
 	{"setwages", &g_SetWagesCommand,
-	"setwages <level> - set wages to a new level"},
+	"CONSOLE_HELP_SETWAGES", "setwages <level> - ", "set wages to a new level", ""},
 	{"setrations", &g_SetRationsCommand,
-	"setrations <level> - set rations to a new level "},
+	"CONSOLE_HELP_SETRATIONS", "setrations <level> - ", "set rations to a new level", " "},
 	{"setmat", &g_SetMaterialsPercentCommand,
-	"setmat <percent> - set the percent of production for materials"},
+	"CONSOLE_HELP_SETMAT", "setmat <percent> - ", "set the percent of production for materials", ""},
 	{"addmat", &g_AddMaterialsCommand,
-	"addmat <value> - Give the current player %d material points"},
+	"CONSOLE_HELP_ADDMAT", "addmat <value> - ", "Give the current player %d material points", ""},
 	{"setready", &g_SetReadinessCommand,
-	"setready <level> - set the readiness 0 - peace - 1 alert 2 - war"},
+	"CONSOLE_HELP_SETREADY", "setready <level> - ", "set the readiness 0 - peace - 1 alert 2 - war", ""},
 	{"shownet", &g_showNetworkStatsCommand,
-	"shownet - toggle display of network stats"},
+	"CONSOLE_HELP_SHOWNET", "shownet - ", "toggle display of network stats", ""},
 	{"pop", &g_popCommand,
-	"pop - place or remove a pop at the mouse (place from selected city)"},
+	"CONSOLE_HELP_POP", "pop - ", "place or remove a pop at the mouse (place from selected city)", ""},
 	{"tframe", &g_frameCommand,
-	"tframe - turn frame rate display on or off"},
+	"CONSOLE_HELP_TFRAME", "tframe - ", "turn frame rate display on or off", ""},
 	{"government", &g_setGovernmentCommand,
-	"government <type> - set the type of government"},
+	"CONSOLE_HELP_GOVERNMENT", "government <type> - ", "set the type of government", ""},
 	{"revolt", &g_revoltCommand,
-	"revolt - the currently selected city goes in to revolt"},
+	"CONSOLE_HELP_REVOLT", "revolt - ", "the currently selected city goes in to revolt", ""},
 	{"pac", &g_PacCommand,
-	 "mystery command"},
+	 "CONSOLE_HELP_PAC", "", "mystery command", ""},
 	{"pactendpollution", &g_pactEndPollutionCommand,
-	"pactendpollution <player> - form a pact with current player and specified player to end pollution"},
+	"CONSOLE_HELP_PACTENDPOLLUTION", "pactendpollution <player> - ", "form a pact with current player and specified player to end pollution", ""},
 	{"pactcapturecity", &g_pactCaptureCityCommand,
-	"pactcapturecity <player A> <player B> <city> - Player A to capture Player B's city"},
+	"CONSOLE_HELP_PACTCAPTURECITY", "pactcapturecity <player A> <player B> <city> - ", "Player A to capture Player B's city", ""},
 
 
 
@@ -762,41 +788,41 @@ CommandRecord commands[] = {
 
 
 	{"showowner", &g_showOwnerCommand,
-	 "showowner - Show who owns cells"},
+	 "CONSOLE_HELP_SHOWOWNER", "showowner - ", "Show who owns cells", ""},
 	{"requestgreeting", &g_requestGreetingCommand,
-	"requestgreeting <player> - send a diplomatic first contact greeting to <player>"},
+	"CONSOLE_HELP_REQUESTGREETING", "requestgreeting <player> - ", "send a diplomatic first contact greeting to <player>", ""},
 	{"demandadvance", &g_requestDemandAdvanceCommand,
-	"demandadvance <player> <advance> - demand that the specified player give the advance"},
+	"CONSOLE_HELP_DEMANDADVANCE", "demandadvance <player> <advance> - ", "demand that the specified player give the advance", ""},
 	{"demandcity", &g_requestDemandCityCommand,
-	"demandcity <player> <city> - demand a city from the specified player"},
+	"CONSOLE_HELP_DEMANDCITY", "demandcity <player> <city> - ", "demand a city from the specified player", ""},
 	{"demandmap", &g_requestDemandMapCommand,
-	"demandmap <player> - demand that the specified player hand over their map"},
+	"CONSOLE_HELP_DEMANDMAP", "demandmap <player> - ", "demand that the specified player hand over their map", ""},
 	{"demandgold", &g_requestDemandGoldCommand,
-	"demandgold <player> <amount> - demand that the specified player give an amount of gold"},
+	"CONSOLE_HELP_DEMANDGOLD", "demandgold <player> <amount> - ", "demand that the specified player give an amount of gold", ""},
 	{"demandstoptrade", &g_requestDemandStopTradeCommand,
-	"demandstoptrade <player A> <player B> - demand that player A stop trading with player B"},
+	"CONSOLE_HELP_DEMANDSTOPTRADE", "demandstoptrade <player A> <player B> - ", "demand that player A stop trading with player B", ""},
 	{"demandattackenemy", &g_requestDemandAttackEnemyCommand,
-	"demandattackenemy <player A> <player B>- demand that Player A attack Player B"},
+	"CONSOLE_HELP_DEMANDATTACKENEMY", "demandattackenemy <player A> <player B>- ", "demand that Player A attack Player B", ""},
 	{"demandleaveourlands", &g_requestDemandLeaveOurLandsCommand,
-	"demandleaveourlands <player> - demand that the player leave our lands"},
+	"CONSOLE_HELP_DEMANDLEAVEOURLANDS", "demandleaveourlands <player> - ", "demand that the player leave our lands", ""},
 	{"demandreducepollution", &g_requestDemandReducePollutionCommand,
-	"demandreducepollution <player> - demand that the player reduce their pollution"},
+	"CONSOLE_HELP_DEMANDREDUCEPOLLUTION", "demandreducepollution <player> - ", "demand that the player reduce their pollution", ""},
 	{"offeradvance", &g_requestOfferAdvanceCommand,
-	"offeradvance <player> <advance> - offer the advance to the player as good will"},
+	"CONSOLE_HELP_OFFERADVANCE", "offeradvance <player> <advance> - ", "offer the advance to the player as good will", ""},
 	{"offercity", &g_requestOfferCityCommand,
-	"offercity <player> <city> - offer the city to the player as good will"},
+	"CONSOLE_HELP_OFFERCITY", "offercity <player> <city> - ", "offer the city to the player as good will", ""},
 	{"offermap", &g_requestOfferMapCommand,
-	"offermap <player> - offer the map to the player as good will"},
+	"CONSOLE_HELP_OFFERMAP", "offermap <player> - ", "offer the map to the player as good will", ""},
 	{"offergold", &g_requestOfferGoldCommand,
-	"offergold <player> <amount> - offer a gold amount to the player as good will"},
+	"CONSOLE_HELP_OFFERGOLD", "offergold <player> <amount> - ", "offer a gold amount to the player as good will", ""},
 	{"offerceasefire", &g_requestOfferCeaseFireCommand,
-	"offerceasefire <player> - offer a cease fire to the player"},
+	"CONSOLE_HELP_OFFERCEASEFIRE", "offerceasefire <player> - ", "offer a cease fire to the player", ""},
 	{"offerpermanentalliance", &g_requestOfferPermanentAllianceCommand,
-	"offerpermanentalliance <player> - offer a permanent alliance to the player"},
+	"CONSOLE_HELP_OFFERPERMANENTALLIANCE", "offerpermanentalliance <player> - ", "offer a permanent alliance to the player", ""},
 	{"offerpactcapturecity", &g_requestOfferPactCaptureCityCommand,
-	"offerpactcapturecity <player A> <player B> <city> - request a pact with Player A to capture the city of Player B"},
+	"CONSOLE_HELP_OFFERPACTCAPTURECITY", "offerpactcapturecity <player A> <player B> <city> - ", "request a pact with Player A to capture the city of Player B", ""},
 	{"offerpactendpollution", &g_requestOfferPactEndPollutionCommand,
-	"offerpactendpollution <player> - request a pact to reduce pollution with the player"},
+	"CONSOLE_HELP_OFFERPACTENDPOLLUTION", "offerpactendpollution <player> - ", "request a pact to reduce pollution with the player", ""},
 
 
 
@@ -810,168 +836,168 @@ CommandRecord commands[] = {
 
 
 	{"requestexchangeadvance", &g_requestExchangeAdvanceCommand,
-	"requestexchangeadvance <player> <advance A> <advance B> - offer to give Advance A to player if they give Advance B"},
+	"CONSOLE_HELP_REQUESTEXCHANGEADVANCE", "requestexchangeadvance <player> <advance A> <advance B> - ", "offer to give Advance A to player if they give Advance B", ""},
 	{"requestexchangecity", &g_requestExchangeCityCommand,
-	"requestexchangecity <player> <city 1> <city 2> - offer to exchange cities with the specified player"},
+	"CONSOLE_HELP_REQUESTEXCHANGECITY", "requestexchangecity <player> <city 1> <city 2> - ", "offer to exchange cities with the specified player", ""},
 	{"requestexchangemap", &g_requestExchangeMapCommand,
-	"requestexchangemap <player> - offer to exchange maps with the specified player"},
+	"CONSOLE_HELP_REQUESTEXCHANGEMAP", "requestexchangemap <player> - ", "offer to exchange maps with the specified player", ""},
 	{"debugmask", &g_debugMaskCommand,
-	"debugmask <bitpos> - set or clear a bit in the debug mask"},
+	"CONSOLE_HELP_DEBUGMASK", "debugmask <bitpos> - ", "set or clear a bit in the debug mask", ""},
 	{"dm", &g_debugMaskCommand,
-	"dm <bitpos> - synonym for debugmask"},
+	"CONSOLE_HELP_DM", "dm <bitpos> - ", "synonym for", " debugmask"},
 	{"spewunits", &g_spewUnitsCommand,
-	"spewunits - spew units!"},
+	"CONSOLE_HELP_SPEWUNITS", "spewunits - ", "spew units!", ""},
 	{"createimprovement", &g_createImprovementCommand,
-	"createimprovement <type> - instantly place a building in the selected city"},
+	"CONSOLE_HELP_CREATEIMPROVEMENT", "createimprovement <type> - ", "instantly place a building in the selected city", ""},
 	{"setcityname", &g_setCityNameCommand,
-	"setcityname <name> - set name of city"},
+	"CONSOLE_HELP_SETCITYNAME", "setcityname <name> - ", "set name of city", ""},
 	{"setcitysize", &g_setCitySizeCommand,
-	"setcitysize <size> - set the size of the selected city"},
-	{"taistr", &g_toggleAiStr, "taistr - toggle to ai strings on and off"},
+	"CONSOLE_HELP_SETCITYSIZE", "setcitysize <size> - ", "set the size of the selected city", ""},
+	{"taistr", &g_toggleAiStr, "CONSOLE_HELP_TAISTR", "taistr - ", "toggle to ai strings on and off", ""},
 
 	{"investigatecity", &g_investigateCityCommand,
-	"investigatecity - use the selected secret agent to investigate the pointed at city"},
+	"CONSOLE_HELP_INVESTIGATECITY", "investigatecity - ", "use the selected secret agent to investigate the pointed at city", ""},
 	{"stealtechnology", &g_stealTechnologyCommand,
-	"stealtechnology - use the selected agent to steal tech from the pointed at city"},
+	"CONSOLE_HELP_STEALTECHNOLOGY", "stealtechnology - ", "use the selected agent to steal tech from the pointed at city", ""},
 	{"inciterevolution", &g_inciteRevolutionCommand,
-	"inciterevolution - use the selected agent to incite a revolt in the pointed at city"},
+	"CONSOLE_HELP_INCITEREVOLUTION", "inciterevolution - ", "use the selected agent to incite a revolt in the pointed at city", ""},
 	{"assassinate", &g_assassinateRulerCommand,
-	"assassinate - use the selected agent to assassinate the ruler in the pointed at city"},
+	"CONSOLE_HELP_ASSASSINATE", "assassinate - ", "use the selected agent to assassinate the ruler in the pointed at city", ""},
 	{"investigatereadiness", &g_investigateReadinessCommand,
-	"investigatereadiness - use the selected agent to investigate the readiness of the owner of the pointed at city"},
+	"CONSOLE_HELP_INVESTIGATEREADINESS", "investigatereadiness - ", "use the selected agent to investigate the readiness of the owner of the pointed at city", ""},
 	{"nullifywalls", &g_nullifyWallsCommand,
-	"nullifywalls - use the selected agent to temporarily nullify the walls of the pointed at city"},
+	"CONSOLE_HELP_NULLIFYWALLS", "nullifywalls - ", "use the selected agent to temporarily nullify the walls of the pointed at city", ""},
 	{"grantadvance", &g_grantAdvanceCommand,
-	"grantadvance <which> - give the current player the specified advance immediately"},
+	"CONSOLE_HELP_GRANTADVANCE", "grantadvance <which> - ", "give the current player the specified advance immediately", ""},
 	{"grantall", &g_grantAllCommand,
-	 "grantall - give the current player EVERY advance"},
+	 "CONSOLE_HELP_GRANTALL", "grantall - ", "give the current player EVERY advance", ""},
 	{"grantmany", &g_grantManyCommand,
-	 "grantmanycommand - grant up through advance 63 (computers at the time of this writing)"},
+	 "CONSOLE_HELP_GRANTMANY", "grantmanycommand - ", "grant up through advance 63 (computers at the time of this writing)", ""},
 	{"bombard", &g_bombardCommand,
-	"bombard - the selected unit bombards the pointed at unit"},
+	"CONSOLE_HELP_BOMBARD", "bombard - ", "the selected unit bombards the pointed at unit", ""},
 	{"heargossip", &g_hearGossipCommand,
-	"heargossip <player> - hear gossip about the given player"},
+	"CONSOLE_HELP_HEARGOSSIP", "heargossip <player> - ", "hear gossip about the given player", ""},
 	{"franchise", &g_franchiseCommand,
-	"franchise - the selected unit creates a franchise in the pointed at city"},
+	"CONSOLE_HELP_FRANCHISE", "franchise - ", "the selected unit creates a franchise in the pointed at city", ""},
 	{"expel", &g_expelCommand,
-	"expel - expel the pointed at unit with the selected unit"},
+	"CONSOLE_HELP_EXPEL", "expel - ", "expel the pointed at unit with the selected unit", ""},
 	{"sue", &g_sueCommand,
-	"sue - sue the pointed at unit with the selected unit"},
+	"CONSOLE_HELP_SUE", "sue - ", "sue the pointed at unit with the selected unit", ""},
 	{"suefranchise", &g_sueFranchiseCommand,
-	"suefranchise - remove franchise from pointed at city with selected unit (5 turns)"},
+	"CONSOLE_HELP_SUEFRANCHISE", "suefranchise - ", "remove franchise from pointed at city with selected unit (5 turns)", ""},
 	{"causeunhappiness", &g_causeUnhappinessCommand,
-	"causeunhappiness - cause unhappiness in the pointed at city with the selected unit"},
+	"CONSOLE_HELP_CAUSEUNHAPPINESS", "causeunhappiness - ", "cause unhappiness in the pointed at city with the selected unit", ""},
 	{"plantnuke", &g_plantNukeCommand,
-	"plantnuke - plant a nuke in the pointed at city"},
+	"CONSOLE_HELP_PLANTNUKE", "plantnuke - ", "plant a nuke in the pointed at city", ""},
 	{"loadbuild", &g_loadBuildQueueCommand,
-	"loadbuild <filename> - load a build queue for currently selected city"},
+	"CONSOLE_HELP_LOADBUILD", "loadbuild <filename> - ", "load a build queue for currently selected city", ""},
 	{"savebuild", &g_saveBuildQueueCommand,
-	"savebuild <filename> - save a build queue from the currently selected city"},
+	"CONSOLE_HELP_SAVEBUILD", "savebuild <filename> - ", "save a build queue from the currently selected city", ""},
 	{"slaveraid", &g_slaveRaidCommand,
-	"slaveraid - make a slave raid on the pointed at city"},
+	"CONSOLE_HELP_SLAVERAID", "slaveraid - ", "make a slave raid on the pointed at city", ""},
 	{"enslavesettler", &g_enslaveSettlerCommand,
-	"enslavesettler - enslave the pointed at settler"},
+	"CONSOLE_HELP_ENSLAVESETTLER", "enslavesettler - ", "enslave the pointed at settler", ""},
 	{"undergroundrailway", &g_undergroundRailwayCommand,
-	"undergroundrailway - deslave a pop in the pointed at city"},
+	"CONSOLE_HELP_UNDERGROUNDRAILWAY", "undergroundrailway - ", "deslave a pop in the pointed at city", ""},
 	{"tt", &g_tileTypeCommand,
-	"tt [x,y,z] - find tile type & position of tile under mouse (also supports optional specified position)"},
+	"CONSOLE_HELP_TT", "tt [x,y,z] - ", "find tile type & position of tile under mouse (also supports optional specified position)", ""},
 	{"inciteuprising", &g_inciteUprisingCommand,
-	"inciteuprising - incite a slave uprising in the pointed at city"},
+	"CONSOLE_HELP_INCITEUPRISING", "inciteuprising - ", "incite a slave uprising in the pointed at city", ""},
 	{"bioinfect", &g_bioInfectCommand,
-	"bioinfect - infect the pointed at city with biologicals"},
+	"CONSOLE_HELP_BIOINFECT", "bioinfect - ", "infect the pointed at city with biologicals", ""},
 	{"nanoinfect", &g_nanoInfectCommand,
-	"nanoinfect - infect the pointed at city with nasty itty bitty machines"},
+	"CONSOLE_HELP_NANOINFECT", "nanoinfect - ", "infect the pointed at city with nasty itty bitty machines", ""},
 	{"convertcity", &g_convertCityCommand,
-	"convertcity - convert the pointed at city to your faith"},
+	"CONSOLE_HELP_CONVERTCITY", "convertcity - ", "convert the pointed at city to your faith", ""},
 	{"reformcity", &g_reformCityCommand,
-	"reformcity - attempt to reform a converted city"},
+	"CONSOLE_HELP_REFORMCITY", "reformcity - ", "attempt to reform a converted city", ""},
 	{"indulgence", &g_indulgenceCommand,
-	"indulgence - sell indulgences to a city"},
+	"CONSOLE_HELP_INDULGENCE", "indulgence - ", "sell indulgences to a city", ""},
 	{"soothsay", &g_soothsayCommand,
-	"soothsay - Say sooth. \"sooth! I say, SOOTH!\""},
+	"CONSOLE_HELP_SOOTHSAY", "soothsay - ", "Say sooth. \"sooth! I say, SOOTH!\"", ""},
 
 	{"cloak", &g_cloakCommand,
-	"cloak - cloak cloakable cloakers"},
+	"CONSOLE_HELP_CLOAK", "cloak - ", "cloak cloakable cloakers", ""},
 	{"uncloak", &g_uncloakCommand,
-	"uncloak - uncloak uncloakable uncloakers"},
+	"CONSOLE_HELP_UNCLOAK", "uncloak - ", "uncloak uncloakable uncloakers", ""},
 	{"rustle", &g_rustleCommand,
-	"rustle - rustle cattle (or battleships or whatever)"},
+	"CONSOLE_HELP_RUSTLE", "rustle - ", "rustle cattle (or battleships or whatever)", ""},
 	{"createpark", &g_createParkCommand,
-	"createpark - use a park ranger"},
+	"CONSOLE_HELP_CREATEPARK", "createpark - ", "use a park ranger", ""},
 	{"createrift", &g_createRiftCommand,
-	"createrift - Open a rift gate to the pointed at location"},
+	"CONSOLE_HELP_CREATERIFT", "createrift - ", "Open a rift gate to the pointed at location", ""},
 	{"rnd", &g_fastRoundCommand,
-	"rnd <num> - make num rounds pass"},
+	"CONSOLE_HELP_RND", "rnd <num> - ", "make num rounds pass", ""},
 	{"killtile", &g_killTileCommand,
-	"killtile - kills the tile under the mouse"},
+	"CONSOLE_HELP_KILLTILE", "killtile - ", "kills the tile under the mouse", ""},
 	{"throneupgrade", &g_throneRoomUpgradeCommand,
-	"throneupgrade [n] - make new upgrade(s) available for the throne room"},
+	"CONSOLE_HELP_THRONEUPGRADE", "throneupgrade [n] - ", "make new upgrade(s) available for the throne room", ""},
 	{"givemethebleepingprobe", &g_giveMeProbeCommand,
-	"givemethebleepingprobe - pretend I have recovered the wormhole probe"},
+	"CONSOLE_HELP_GIVEMETHEBLEEPINGPROBE", "givemethebleepingprobe - ", "pretend I have recovered the wormhole probe", ""},
 
 	{"buildwhat", &g_buildWhatCommand,
-	 "buildwhat - show what the selected city can build"},
+	 "CONSOLE_HELP_BUILDWHAT", "buildwhat - ", "show what the selected city can build", ""},
 	{"learnwhat", &g_learnWhatCommand,
-	 "learnwhat - Show what can be researched"},
+	 "CONSOLE_HELP_LEARNWHAT", "learnwhat - ", "Show what can be researched", ""},
 	{"otcost", &g_overtimeCostCommand,
-	 "otcost - show how much gold for overtime in the selected city"},
+	 "CONSOLE_HELP_OTCOST", "otcost - ", "show how much gold for overtime in the selected city", ""},
 	{"overtime", &g_overtimeCommand,
-	 "overtime - buy the item being built in the selected city"},
+	 "CONSOLE_HELP_OVERTIME", "overtime - ", "buy the item being built in the selected city", ""},
 	{"giveswhat", &g_givesWhatCommand,
-	 "giveswhat <num> - show what the advance will give you"},
+	 "CONSOLE_HELP_GIVESWHAT", "giveswhat <num> - ", "show what the advance will give you", ""},
 	{"howlong", &g_howLongCommand,
-	 "howlong - how long it will take the selected city to build the current item"},
-	{"checkmem", &g_debugCheckMem, "toggle Crt memory validate - the game goes really slow"},
+	 "CONSOLE_HELP_HOWLONG", "howlong - ", "how long it will take the selected city to build the current item", ""},
+	{"checkmem", &g_debugCheckMem, "CONSOLE_HELP_CHECKMEM", "", "toggle Crt memory validate - the game goes really slow", ""},
 
 	{"slic", &g_slicCommand,
-	 "slic <expression> - add an expression to the watch window"},
+	 "CONSOLE_HELP_SLIC", "slic <expression> - ", "add an expression to the watch window", ""},
 	{"assign", &g_slicCommand,
-	 "assign <symbol> = <value> - assign a slic symbol a value"},
+	 "CONSOLE_HELP_ASSIGN", "assign <symbol> = <value> - ", "assign a slic symbol a value", ""},
 	{"bequeathgold", &g_bequeathGoldCommand,
-	"bequeathgold <amount> - just give a player some gold"},
+	"CONSOLE_HELP_BEQUEATHGOLD", "bequeathgold <amount> - ", "just give a player some gold", ""},
 	{"testmessage", &g_testMessageCommand,
-	"testmessage - send a test message -- do not use!!"},
-	{"tcolor", &g_toggleMapColorCommand, "toggle map debug color"},
-	{"theuristic",  &g_toggleHeuristicCommand, "toggle the old astar heuristic"},
+	"CONSOLE_HELP_TESTMESSAGE", "testmessage - ", "send a test message -- do not use!!", ""},
+	{"tcolor", &g_toggleMapColorCommand, "CONSOLE_HELP_TCOLOR", "", "toggle map debug color", ""},
+	{"theuristic",  &g_toggleHeuristicCommand, "CONSOLE_HELP_THEURISTIC", "", "toggle the old astar heuristic", ""},
 	{"yum", &g_yumCommand,
-	 "yum - show food, production, goods for the pointed at square"},
+	 "CONSOLE_HELP_YUM", "yum - ", "show food, production, goods for the pointed at square", ""},
 	{"getadvance", &g_getAdvanceCommand,
-	 "getadvance <advance> - set what the player is researching"},
+	 "CONSOLE_HELP_GETADVANCE", "getadvance <advance> - ", "set what the player is researching", ""},
 	{"showpop", &g_showPopCommand,
-	 "showpop - show population on the map"},
+	 "CONSOLE_HELP_SHOWPOP", "showpop - ", "show population on the map", ""},
 	{"hidepop", &g_hidePopCommand,
-	 "hidepop - hide population"},
+	 "CONSOLE_HELP_HIDEPOP", "hidepop - ", "hide population", ""},
 	{"instantmessages", &g_instantMessageCommand,
-	 "instantmessages - toggle instant message hack on/off"},
+	 "CONSOLE_HELP_INSTANTMESSAGES", "instantmessages - ", "toggle instant message hack on/off", ""},
 	{"fastmove", &g_fastMoveCommand,
-	"fastmove - toggle fast sprite movement on/off"},
+	"CONSOLE_HELP_FASTMOVE", "fastmove - ", "toggle fast sprite movement on/off", ""},
 	{"injoin", &g_injoinCommand,
-	 "injoin - slap an injunction on the pointed at city"},
+	 "CONSOLE_HELP_INJOIN", "injoin - ", "slap an injunction on the pointed at city", ""},
 	{"useladder", &g_useLadderCommand,
-	 "useladder - use the space ladder in the current city, if any"},
+	 "CONSOLE_HELP_USELADDER", "useladder - ", "use the space ladder in the current city, if any", ""},
 	{"tutorial", &g_tutorialCommand,
-	 "tutorial [player] - set the tutorial player, or turn the tutorial messages on/off with no argument"},
+	 "CONSOLE_HELP_TUTORIAL", "tutorial [player] - ", "set the tutorial player, or turn the tutorial messages on/off with no argument", ""},
 	{"simultaneous", &g_simultaneousCommand,
-	 "simultaneous - toggle simultaneous mode"},
+	 "CONSOLE_HELP_SIMULTANEOUS", "simultaneous - ", "toggle simultaneous mode", ""},
 	{"autocenter", &g_autoCenterCommand,
-	 "Toggle auto center"},
+	 "CONSOLE_HELP_AUTOCENTER", "", "Toggle auto center", ""},
 	{"aidump", &g_aiDumpCommand,
-	"dump the ai stats to a file"},
+	"CONSOLE_HELP_AIDUMP", "", "dump the ai stats to a file", ""},
 	{"regard", &g_regardCommand,
-	"regard [civ] [regard] - set regard of current civ to other civ"},
+	"CONSOLE_HELP_REGARD", "regard [civ] [regard] - ", "set regard of current civ to other civ", ""},
 	{"attitude", &g_attitudeCommand,
-	"attitude [civ] [attitude] - set attitude of current civ to other civ"},
+	"CONSOLE_HELP_ATTITUDE", "attitude [civ] [attitude] - ", "set attitude of current civ to other civ", ""},
 	{"showregard", &g_dumpFZRegardCommand,
-	    "showregard [player] - show the regard of the player to the screen"},
+	    "CONSOLE_HELP_SHOWREGARD", "showregard [player] - ", "show the regard of the player to the screen", ""},
 	{"setregard", &g_setFZRegardCommand,
-	    "setregard me him r - set the regard of player me to player him to r"},
-	{"totalwar", &g_totalWarCommand, "totalwar - everyone hates everyone"},
+	    "CONSOLE_HELP_SETREGARD", "setregard me him r - ", "set the regard of player me to player him to r", ""},
+	{"totalwar", &g_totalWarCommand, "CONSOLE_HELP_TOTALWAR", "totalwar - ", "everyone hates everyone", ""},
 	{"unitmoves", &g_setUnitMovesStyleCommand,
-	 "unitmoves [nummoves] - set unit moves style game for network"},
+	 "CONSOLE_HELP_UNITMOVES", "unitmoves [nummoves] - ", "set unit moves style game for network", ""},
 	{"classic", &g_setClassicStyleCommand,
-	 "classic - set classic style network game"},
+	 "CONSOLE_HELP_CLASSIC", "classic - ", "set classic style network game", ""},
 	{"speedturns", &g_setSpeedStyleCommand,
-	 "speedturns <t>- make turns for network games limited to at most t seconds"},
+	 "CONSOLE_HELP_SPEEDTURNS", "speedturns <t>- ", "make turns for network games limited to at most t seconds", ""},
 
 
 
@@ -984,177 +1010,177 @@ CommandRecord commands[] = {
 
 
 	{"timedgame", &g_timedGameCommand,
-	 "timedgame <m> [s] - set time for network game to m minutes, s seconds per player"},
+	 "CONSOLE_HELP_TIMEDGAME", "timedgame <m> [s] - ", "set time for network game to m minutes, s seconds per player", ""},
 	{"carryover", &g_setCarryoverStyleCommand,
-	 "carryover - enable carryover bonus for speed turns"},
-	{"mainmenu", &g_mainMenuCommand, "mainmenu - quit the game and return to the main menu"},
+	 "CONSOLE_HELP_CARRYOVER", "carryover - ", "enable carryover bonus for speed turns", ""},
+	{"mainmenu", &g_mainMenuCommand, "CONSOLE_HELP_MAINMENU", "mainmenu - ", "quit the game and return to the main menu", ""},
 	{"setupmode", &g_setupModeCommand,
-	 "setupmode - enable network setup mode (host only, turn 0 only!)"},
+	 "CONSOLE_HELP_SETUPMODE", "setupmode - ", "enable network setup mode (host only, turn 0 only!)", ""},
 	{"ready", &g_readyCommand,
-	 "ready - signal done setting up"},
-	{"ddblit", &g_useDDBlitCommand, "ddblit [on/off] - use Direct Draw for blitting"},
-	{"tmem", &g_displayMemCommand, "tmem - toggle memory display"},
+	 "CONSOLE_HELP_READY", "ready - ", "signal done setting up", ""},
+	{"ddblit", &g_useDDBlitCommand, "CONSOLE_HELP_DDBLIT", "ddblit [on/off] - ", "use Direct Draw for blitting", ""},
+	{"tmem", &g_displayMemCommand, "CONSOLE_HELP_TMEM", "tmem - ", "toggle memory display", ""},
 	{"loaddb", &g_loadDBCommand,
-	 "loaddb [dbname] - reload a database (string, advance, terrain, unit, const, improve, wonder, civ, inst, pop)"},
+	 "CONSOLE_HELP_LOADDB", "loaddb [dbname] - ", "reload a database", " (string, advance, terrain, unit, const, improve, wonder, civ, inst, pop)"},
 	{"sellunits", &g_sellUnitsCommand,
-	 "sellunits - trade pointed at units for points (when in setup/points mode)"},
+	 "CONSOLE_HELP_SELLUNITS", "sellunits - ", "trade pointed at units for points (when in setup/points mode)", ""},
 	{"sellimprovements", &g_sellImprovementsCommand,
-	 "sellimprovements - trade pointed at terrain improvements for points"},
+	 "CONSOLE_HELP_SELLIMPROVEMENTS", "sellimprovements - ", "trade pointed at terrain improvements for points", ""},
 	{"robotmessages", &g_robotMessagesCommand,
-	 "robotmessages - toggle messages for robots on/off"},
+	 "CONSOLE_HELP_ROBOTMESSAGES", "robotmessages - ", "toggle messages for robots on/off", ""},
 	{"fzcomment", &g_fzCommentCommand,
-	 "fzcomment - add a comment to this turn's fuzzy inputs log"},
+	 "CONSOLE_HELP_FZCOMMENT", "fzcomment - ", "add a comment to this turn's fuzzy inputs log", ""},
 	{"descend", &g_descendCommand,
-	 "descend - descend from space"},
+	 "CONSOLE_HELP_DESCEND", "descend - ", "descend from space", ""},
 	{"nearfort", &g_nearestFortCommand,
-	 "nearfort - go to the nearest fort"},
+	 "CONSOLE_HELP_NEARFORT", "nearfort - ", "go to the nearest fort", ""},
 	{"nearcity", &g_nearestCityCommand,
-	 "nearcity - go to the nearest city"},
+	 "CONSOLE_HELP_NEARCITY", "nearcity - ", "go to the nearest city", ""},
 	{"forcerevolt", &g_forceRevoltCommand,
-	 "forcerevolt - force pointed at city to revolt"},
+	 "CONSOLE_HELP_FORCEREVOLT", "forcerevolt - ", "force pointed at city to revolt", ""},
 	{"toe", &g_toeCommand,
-	 "toe - Toe of Death"},
+	 "CONSOLE_HELP_TOE", "toe - ", "Toe of Death", ""},
 	{"autosave", &g_autoSaveCommand,
-	"autosave - Toggle the auto-save-at-turn-start functionality"},
+	"CONSOLE_HELP_AUTOSAVE", "autosave - ", "Toggle the auto-save-at-turn-start functionality", ""},
 	{"heaptotals", &g_heapTotalsCommand,
-	"heaptotals - Dump a heap status to the debug log file (CTP_debug.txt)"},
+	"CONSOLE_HELP_HEAPTOTALS", "heaptotals - ", "Dump a heap status to the debug log file (CTP_debug.txt)", ""},
 	{"hotseat", &g_hotSeatCommand,
-	 "hotseat - make this into a hotseat game"},
+	 "CONSOLE_HELP_HOTSEAT", "hotseat - ", "make this into a hotseat game", ""},
 	{"email", &g_emailCommand,
-	 "email - make this into an email game"},
+	 "CONSOLE_HELP_EMAIL", "email - ", "make this into an email game", ""},
 	{"score", &g_scoreCommand,
-	 "score - show the current player's score"},
+	 "CONSOLE_HELP_SCORE", "score - ", "show the current player's score", ""},
 	{"flilog", &g_fliLogCommand,
-	"flilog - toggle flilog.txt logging on and off"},
-	{"reloadfli", &g_reloadFliCommand, "reloadfli [player] - reload this players ai"},
+	"CONSOLE_HELP_FLILOG", "flilog - ", "toggle flilog.txt logging on and off", ""},
+	{"reloadfli", &g_reloadFliCommand, "CONSOLE_HELP_RELOADFLI", "reloadfli [player] - ", "reload this players ai", ""},
 	{"sendslave", &g_sendSlaveCommand,
-	 "sendslave - send a slave from selected city to pointed at city"},
+	 "CONSOLE_HELP_SENDSLAVE", "sendslave - ", "send a slave from selected city to pointed at city", ""},
 	{"disband", &g_disbandCommand,
-	 "disband - disband a unit"},
+	 "CONSOLE_HELP_DISBAND", "disband - ", "disband a unit", ""},
 
 	{"attach", &g_attachCommand,
-	 "attach [slot] - attach an AI to player [slot] or current player"},
+	 "CONSOLE_HELP_ATTACH", "attach [slot] - ", "attach an AI to player [slot] or current player", ""},
 	{"detach", &g_detachCommand,
-	 "detach [slot] - detach an AI player"},
-	{"tsupport", &g_toggleShieldSupport, "tsupport - turn off and on shield support"},
+	 "CONSOLE_HELP_DETACH", "detach [slot] - ", "detach an AI player", ""},
+	{"tsupport", &g_toggleShieldSupport, "CONSOLE_HELP_TSUPPORT", "tsupport - ", "turn off and on shield support", ""},
 	{"superfast", &g_superFastDebugModeCommand,
-	"superfast [on/off] - turn SuperFastDebugMode on and off (no goal execute)"},
+	"CONSOLE_HELP_SUPERFAST", "superfast [on/off] - ", "turn SuperFastDebugMode on and off (no goal execute)", ""},
 	{"killpop", &g_killPopCommand,
-	 "killpop - kill one pop in the selected city"},
+	 "CONSOLE_HELP_KILLPOP", "killpop - ", "kill one pop in the selected city", ""},
 	{"board", &g_boardCommand,
-	 "board - board selected army into transports in the same tile"},
+	 "CONSOLE_HELP_BOARD", "board - ", "board selected army into transports in the same tile", ""},
 	{"autogroup", &g_autoGroupCommand,
-	 "autogroup - make the game a living hell"},
+	 "CONSOLE_HELP_AUTOGROUP", "autogroup - ", "make the game a living hell", ""},
 
 	{"addpop", &g_addPopCommand,
-	    "addpop - add one or more new populations to the currently selected city"},
+	    "CONSOLE_HELP_ADDPOP", "addpop - ", "add one or more new populations to the currently selected city", ""},
 	{"copyvision", &g_copyVisionCommand,
-	 "copyvision - copy gamestate vision to screen"},
+	 "CONSOLE_HELP_COPYVISION", "copyvision - ", "copy gamestate vision to screen", ""},
 
 	{"combatlog", &g_combatLogCommand,
-	 "combatlog - turn on combat logging"},
+	 "CONSOLE_HELP_COMBATLOG", "combatlog - ", "turn on combat logging", ""},
 	{"redrawmap", &g_redrawMapCommand,
-	"redrawmap - redraw map"},
+	"CONSOLE_HELP_REDRAWMAP", "redrawmap - ", "redraw map", ""},
 	{"god", &g_godCommand,
-	"god - view the entire map, but don't affect gameplay vision"},
+	"CONSOLE_HELP_GOD", "god - ", "view the entire map, but don't affect gameplay vision", ""},
 	{"multicycle", &g_multiCycleCommand,
-	 "multicycle - toggle multiple turn auto-cycling"},
+	 "CONSOLE_HELP_MULTICYCLE", "multicycle - ", "toggle multiple turn auto-cycling", ""},
 
 	{"leaksclear", &g_leaksClearCommand,
-	"leaksclear - reset the leak-watcher and begin watching for leaks again"},
+	"CONSOLE_HELP_LEAKSCLEAR", "leaksclear - ", "reset the leak-watcher and begin watching for leaks again", ""},
 	{"leaksshow", &g_leaksShowCommand,
-	"leaksshow - dump all leaks to the debug file"},
+	"CONSOLE_HELP_LEAKSSHOW", "leaksshow - ", "dump all leaks to the debug file", ""},
 
 	{"svariable", &g_slicVariableCommand,
-	 "svariable <name> - show the value of a slic variable"},
+	 "CONSOLE_HELP_SVARIABLE", "svariable <name> - ", "show the value of a slic variable", ""},
 
 	{"directordump", &g_directorDumpCommand,
-	 "directordump - dump director stats to the logfile"},
+	 "CONSOLE_HELP_DIRECTORDUMP", "directordump - ", "dump director stats to the logfile", ""},
 
 	{"resync", &g_resyncCommand,
-	 "resync <x> - as the host in a network game, resync client #x"},
+	 "CONSOLE_HELP_RESYNC", "resync <x> - ", "as the host in a network game, resync client #x", ""},
 
 	{"setairevolt", &g_setAIRevoltCommand,
-	 "setairevolt <x> - where x is 0 for off, 1 for on."},
+	 "CONSOLE_HELP_SETAIREVOLT", "setairevolt <x> - ", "where x is 0 for off, 1 for on.", ""},
 
 	{"cleansprites", &g_cleanSpritesCommand,
-	"cleansprites - scrub all game sprites of black pixels"},
+	"CONSOLE_HELP_CLEANSPRITES", "cleansprites - ", "scrub all game sprites of black pixels", ""},
 
 	{"cleanscreen", &g_cleanScreenCommand,
-	"cleanscreen <screenname> - deallocate memory of a screen"},
+	"CONSOLE_HELP_CLEANSCREEN", "cleanscreen <screenname> - ", "deallocate memory of a screen", ""},
 
 	{"resetvision", &g_resetVisionCommand,
-	 "Set all the non-visible tiles to unexplored for the current player"},
+	 "CONSOLE_HELP_RESETVISION", "", "Set all the non-visible tiles to unexplored for the current player", ""},
 
 	{"exportmap", &g_exportMapCommand,
-	"Export the terrain, ruins, rivers, and goods for this map"},
+	"CONSOLE_HELP_EXPORTMAP", "", "Export the terrain, ruins, rivers, and goods for this map", ""},
 	{"importmap", &g_importMapCommand,
-	"Import the terrain, ruins, rivers, and goods into this map"},
+	"CONSOLE_HELP_IMPORTMAP", "", "Import the terrain, ruins, rivers, and goods into this map", ""},
 
 	{"initdip", &g_initializeDiplomacyCommand,
-	"initdip <player1> <player2> - Initialize diplomatic states between two players."},
+	"CONSOLE_HELP_INITDIP", "initdip <player1> <player2> - ", "Initialize diplomatic states between two players.", ""},
 	{"begindip", &g_beginDiplomacyCommand,
-	"begindip [<player>] - begin diplomacy turn for specified player."},
+	"CONSOLE_HELP_BEGINDIP", "begindip [<player>] - ", "begin diplomacy turn for specified player.", ""},
 	{"chooseproposal", &g_chooseNewProposalCommand,
-	"chooseproposal [<player>] <foreigner> - choose a new proposal from motivation."},
+	"CONSOLE_HELP_CHOOSEPROPOSAL", "chooseproposal [<player>] <foreigner> - ", "choose a new proposal from motivation.", ""},
 	{"proposal", &g_setNewProposalCommand,
-	"proposal <sender> <receiver> <request_type> <offer_type> [<request_arg>] - set the new top proposal from sender to receiver."},
+	"CONSOLE_HELP_PROPOSAL", "proposal <sender> <receiver> <request_type> <offer_type> [<request_arg>] - ", "set the new top proposal from sender to receiver.", ""},
 	{"response", &g_setResponseCommand,
-	"response <sender> <receiver> <type> [<second_type> <second_arg>] - set the top response from sender or receiver depending on initiative."},
+	"CONSOLE_HELP_RESPONSE", "response <sender> <receiver> <type> [<second_type> <second_arg>] - ", "set the top response from sender or receiver depending on initiative.", ""},
 	{"hasinitiative", &g_setHasInitiativeCommand,
-	"hasinitiative <sender> <receiver> <has_initiative> - set whether or not receiver has initiative with 3rd parameter."},
+	"CONSOLE_HELP_HASINITIATIVE", "hasinitiative <sender> <receiver> <has_initiative> - ", "set whether or not receiver has initiative with 3rd parameter.", ""},
 	{"execproposal", &g_executeNewProposalCommand,
-	"execproposal <sender> <receiver> - execute the top proposal from sender to receiver."},
+	"CONSOLE_HELP_EXECPROPOSAL", "execproposal <sender> <receiver> - ", "execute the top proposal from sender to receiver.", ""},
 	{"execresponse", &g_executeResponseCommand,
-	"execresponse <sender> <receiver> <player with initiative> - execute the top response from sender or receiver depending on initiative."},
+	"CONSOLE_HELP_EXECRESPONSE", "execresponse <sender> <receiver> <player with initiative> - ", "execute the top response from sender or receiver depending on initiative.", ""},
 	{"showdip", &g_showDiplomacyCommand,
-	"showdip <player> - show diplomatic state of player."},
+	"CONSOLE_HELP_SHOWDIP", "showdip <player> - ", "show diplomatic state of player.", ""},
 	{"nextstate", &g_nextStateCommand,
-	"nextstate <player> - transition to next strategic and diplomatic states."},
+	"CONSOLE_HELP_NEXTSTATE", "nextstate <player> - ", "transition to next strategic and diplomatic states.", ""},
 	{"setpersonality", &g_setPersonalityCommand,
-	"setpersonality [<player>] <personality_name> - set personality of player."},
+	"CONSOLE_HELP_SETPERSONALITY", "setpersonality [<player>] <personality_name> - ", "set personality of player.", ""},
 	{"declarewar", &g_declareWar,
-	"declarewar <foreigner> - unilateral declaration of war against foreigner."},
+	"CONSOLE_HELP_DECLAREWAR", "declarewar <foreigner> - ", "unilateral declaration of war against foreigner.", ""},
 	{"setgovernor", &g_setGovernorForCityCommand,
-	"setgovernor <number> - set governor for selected city (-1 for no governor)."},
+	"CONSOLE_HELP_SETGOVERNOR", "setgovernor <number> - ", "set governor for selected city (-1 for no governor).", ""},
 	{"govpw", &g_setGovernorPwReserveCommand,
-	"govpw <reserve> - set how much pw the tile improvement governor should to reserve for the player  (-1 for no governor)."},
+	"CONSOLE_HELP_GOVPW", "govpw <reserve> - ", "set how much pw the tile improvement governor should to reserve for the player  (-1 for no governor).", ""},
 
 
 	{"celltext", &g_toggleCellText,
-	"celltext - toggle the displaying of AI debug text for Cells on and off"},
+	"CONSOLE_HELP_CELLTEXT", "celltext - ", "toggle the displaying of AI debug text for Cells on and off", ""},
 	{"armytext", &g_toggleArmyText,
-	"armytext - toggle the displaying of AI debug text for Armies on and off"},
+	"CONSOLE_HELP_ARMYTEXT", "armytext - ", "toggle the displaying of AI debug text for Armies on and off", ""},
 	{"armyname", &g_toggleArmyName,
-	"armyname - toggle the displaying of name for Armies on and off"},
+	"CONSOLE_HELP_ARMYNAME", "armyname - ", "toggle the displaying of name for Armies on and off", ""},
 
 	{"armyclumps", &g_armyClumps,
-	"armyclumps - display armies as clumps of up to 3 small units"},
+	"CONSOLE_HELP_ARMYCLUMPS", "armyclumps - ", "display armies as clumps of up to 3 small units", ""},
 
 	{"setgoods", &g_setGoodsCommand,
-	"setgoods <good type> - place good of type at current cursor location"},
+	"CONSOLE_HELP_SETGOODS", "setgoods <good type> - ", "place good of type at current cursor location", ""},
 
 #ifdef DUMP_ASTAR
 	{"dumpastar", &g_dumpAstarCommand,
-	"dumpsastar <filename> - dumps the astar findpath call stack to filename."},
+	"CONSOLE_HELP_DUMPASTAR", "dumpsastar <filename> - ", "dumps the astar findpath call stack to filename.", ""},
 #endif
 
 	{"aidebug", &g_aiDebugCommand,
-	"aidebug [<goal_type> <player>] - create AI debugging output for player that owns selected cell, specific army if selected or for goal and player if specified."},
+	"CONSOLE_HELP_AIDEBUG", "aidebug [<goal_type> <player>] - ", "create AI debugging output for player that owns selected cell, specific army if selected or for goal and player if specified.", ""},
 
 	{"victory", &g_showVictoryCommand,
-	"victory - show the victory screen"},
+	"CONSOLE_HELP_VICTORY", "victory - ", "show the victory screen", ""},
 
-	{"endturnsound", &g_endTurnSoundCommand, "toggle the end turn sound on/off lemur poo lemur poo"},
+	{"endturnsound", &g_endTurnSoundCommand, "CONSOLE_HELP_ENDTURNSOUND", "", "toggle the end turn sound on/off lemur poo lemur poo", ""},
 
 	{"draytest", &g_DRayTestCode,
-	"This is just my test function, it will never do anything useful in the game."},
+	"CONSOLE_HELP_DRAYTEST", "", "This is just my test function, it will never do anything useful in the game.", ""},
 
 	{"reloadsprites", &g_reloadSpritesCommand,
-	 "Tell all UnitActors to reload their sprites."},
+	 "CONSOLE_HELP_RELOADSPRITES", "", "Tell all UnitActors to reload their sprites.", ""},
 
-	{"showvisibility", &g_showVisCommand, "Show visibility flags for first unit in all armies"},
-	 {NULL, NULL, NULL}
+	{"showvisibility", &g_showVisCommand, "CONSOLE_HELP_SHOWVISIBILITY", "", "Show visibility flags for first unit in all armies", ""},
+	 {NULL, NULL, NULL, NULL, NULL, NULL}
 };
 
 void ShowVisCommand::Execute(sint32 argc, char **argv)
@@ -1166,7 +1192,7 @@ void ShowVisCommand::Execute(sint32 argc, char **argv)
 
 		for(u = 0; u < g_player[p]->m_all_armies->Num(); u++) {
 			char buf[40];
-			sprintf(buf, "VIS: %x", g_player[p]->m_all_armies->Access(u).Access(0).GetVisibility());
+			snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_VISIBILITY", "VIS: %x"), g_player[p]->m_all_armies->Access(u).Access(0).GetVisibility());
 			g_graphicsOptions->AddTextToArmy(g_player[p]->m_all_armies->Access(u), buf, 255, -1);
 		}
 	}
@@ -1932,27 +1958,27 @@ void SlicVariableCommand::Execute(sint32 argc, char **argv)
 				MapPoint pos;
 				char buf[1024];
 				if(sym->GetUnit(u)) {
-					sprintf(buf, "%s=Unit    %x", sym->GetName(), u.m_id);
+					snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_SLIC_UNIT", "%s=Unit    %x"), sym->GetName(), u.m_id);
 					if(g_theUnitPool->IsValid(u)) {
-						sprintf(buf + strlen(buf), ", Type=%d", u.GetType());
+						snprintf(buf + strlen(buf), sizeof(buf) - strlen(buf), ConsoleText("CONSOLE_SLIC_TYPE", ", Type=%d"), u.GetType());
 					} else {
-						sprintf(buf + strlen(buf), " [Invalid unit]");
+						snprintf(buf + strlen(buf), sizeof(buf) - strlen(buf), " [%s]", ConsoleText("CONSOLE_INVALID_UNIT", "Invalid unit"));
 					}
 				} else if(sym->GetCity(u)) {
-					sprintf(buf, "%s=City    %x", sym->GetName(), u.m_id);
+					snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_SLIC_CITY", "%s=City    %x"), sym->GetName(), u.m_id);
 					if(!g_theUnitPool->IsValid(u)) {
-						strcat(buf, " [Invalid city]");
+						snprintf(buf + strlen(buf), sizeof(buf) - strlen(buf), " [%s]", ConsoleText("CONSOLE_INVALID_CITY", "Invalid city"));
 					} else {
-						strcat(buf, " ");
-						strcat(buf, u.GetData()->GetCityData()->GetName());
+						snprintf(buf + strlen(buf), sizeof(buf) - strlen(buf), " %s",
+						         u.GetData()->GetCityData()->GetName());
 					}
 				} else if(sym->GetPos(pos)) {
-					sprintf(buf, "%s=Point   (%d,%d)", sym->GetName(),
+					snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_SLIC_POINT", "%s=Point   (%d,%d)"), sym->GetName(),
 							pos.x, pos.y);
 				} else {
 					sint32 value;
 					sym->GetIntValue(value);
-					sprintf(buf, "%s=Integer %d", sym->GetName(), value);
+					snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_SLIC_INTEGER", "%s=Integer %d"), sym->GetName(), value);
 				}
 				g_debugWindow->AddText(buf);
 			}
@@ -3530,7 +3556,7 @@ void DumpFZRegardCommand::Execute(sint32 argc, char **argv)
 
 	char out_str[80];
 	sint32 i;
-	sprintf (out_str, "Player %d regards", p);
+	snprintf(out_str, sizeof(out_str), ConsoleText("CONSOLE_PLAYER_REGARDS", "Player %d regards"), p);
 	g_chatBox->AddLine(g_selected_item->GetCurPlayer(), out_str);
 
 	for (i=0; i<k_MAX_PLAYERS; i++) {
@@ -6293,37 +6319,37 @@ void CommandLine::DisplayOutput(aui_Surface* surf)
 {
 	sint32 l = 0;
     MBCHAR buf[256];
-    sint32 arsize =  sizeof(commands)/sizeof(CommandRecord);
 
-	if(m_displayHelp) {
-		primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE,
-							(MBCHAR*)"command <required_param> [optional_param]",
-							0,0);
-		sint32 i;
-		for
-		(
-			i = m_helpStart;
-            (i < arsize) && commands[i].m_name && (i < m_helpStart + k_HELP_LINES);
-			++i
-		)
+	if (m_displayHelp)
+	{
+		std::string line = ConsoleText("CONSOLE_SYNTAX", "command");
+		line += " <required_param> [optional_param]";
+		primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE, line.c_str(), 0, 0);
+
+		const sint32 count = sizeof(commands) / sizeof(CommandRecord) - 1;
+		if (m_helpStart < 0 || m_helpStart >= count || k_HELP_LINES <= 0)
+			return;
+
+		sint32 i = m_helpStart;
+		for (; i < count && i - m_helpStart < k_HELP_LINES; ++i)
 		{
-			primitives_DrawText(surf, k_LEFT_EDGE, (k_TOP_EDGE + k_TEXT_SPACING) + (i-m_helpStart) * k_TEXT_SPACING,
-								(MBCHAR*)commands[i].m_helptext, 0, 0);
-
-
-
-
-
+			const CommandRecord &command = commands[i];
+			line = command.m_syntax;
+			line += ConsoleText(command.m_helpKey, command.m_helptext);
+			line += command.m_helpSuffix;
+			primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE + (i - m_helpStart + 1) * k_TEXT_SPACING,
+			                    line.c_str(), 0, 0);
 		}
-		if (commands[i].m_name) {
-
-			sprintf(buf, "[~help %d] for next page", (m_helpStart / k_HELP_LINES) + 1);
-			primitives_DrawText(surf, k_LEFT_EDGE, (k_TOP_EDGE + k_TEXT_SPACING) + (i - m_helpStart) * k_TEXT_SPACING,
-								(MBCHAR*)buf, 0, 0);
+		if (i < count)
+		{
+			snprintf(buf, sizeof(buf), "[~help %d] %s", (m_helpStart / k_HELP_LINES) + 1,
+			         ConsoleText("CONSOLE_NEXT_PAGE", "for next page"));
+			primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE + (i - m_helpStart + 1) * k_TEXT_SPACING,
+			                    buf, 0, 0);
 		}
 	} else if(m_displayCityResources) {
 		primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE,
-						   (MBCHAR*)"player city resources",
+						   ConsoleText("CONSOLE_CITY_RESOURCES", "player city resources"),
 						   0, 0);
 		l = 0;
 		for(sint32 i = 0; i < k_MAX_PLAYERS; i++) {
@@ -6363,17 +6389,17 @@ void CommandLine::DisplayOutput(aui_Surface* surf)
 				char buf2[1024];
 				switch(tradeOffers->Get(j).GetOfferType()) {
 					case ROUTE_TYPE_RESOURCE:
-						sprintf(buf, "Player %d offers resource %d from %d in exchange for ",
+						snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_OFFER_RESOURCE", "Player %d offers resource %d from %d in exchange for"),
 								i, tradeOffers->Get(j).GetOfferResource(),
 								(uint32)tradeOffers->Get(j).GetFromCity());
 						break;
 					case ROUTE_TYPE_GOLD:
-						sprintf(buf, "Player %d offers %d gold from %d in exchange for ",
+						snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_OFFER_GOLD", "Player %d offers %d gold from %d in exchange for"),
 								i, tradeOffers->Get(j).GetOfferResource(),
 								(uint32)tradeOffers->Get(j).GetFromCity());
 						break;
 					case ROUTE_TYPE_FOOD:
-						sprintf(buf, "Player %d offers %d food from %d in exchange for ",
+						snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_OFFER_FOOD", "Player %d offers %d food from %d in exchange for"),
 								i, tradeOffers->Get(j).GetOfferResource(),
 								(uint32)tradeOffers->Get(j).GetFromCity());
 						break;
@@ -6383,25 +6409,25 @@ void CommandLine::DisplayOutput(aui_Surface* surf)
 				}
 				switch(tradeOffers->Get(j).GetAskingType()) {
 					case ROUTE_TYPE_RESOURCE:
-						sprintf(buf2, "resource %d",
+						snprintf(buf2, sizeof(buf2), ConsoleText("CONSOLE_ASK_RESOURCE", "resource %d"),
 								tradeOffers->Get(j).GetAskingResource());
 						break;
 					case ROUTE_TYPE_GOLD:
-						sprintf(buf2, "%d gold",
+						snprintf(buf2, sizeof(buf2), ConsoleText("CONSOLE_ASK_GOLD", "%d gold"),
 								tradeOffers->Get(j).GetAskingResource());
 						break;
 					case ROUTE_TYPE_FOOD:
-						sprintf(buf2, "%d food",
+						snprintf(buf2, sizeof(buf2), ConsoleText("CONSOLE_ASK_FOOD", "%d food"),
 								tradeOffers->Get(j).GetAskingResource());
 						break;
 					case ROUTE_TYPE_SLAVE:
 						Assert(false);
 						break;
 				}
-				strcat(buf, buf2);
-				sprintf(buf2, " to city %d", (int)tradeOffers->Get(j).GetToCity());
+				snprintf(buf + strlen(buf), sizeof(buf) - strlen(buf), " %s", buf2);
+				snprintf(buf2, sizeof(buf2), ConsoleText("CONSOLE_TO_CITY", "to city %d"), (int)tradeOffers->Get(j).GetToCity());
 
-				strcat(buf, buf2);
+				snprintf(buf + strlen(buf), sizeof(buf) - strlen(buf), " %s", buf2);
 				primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE + l * k_TEXT_SPACING,
 									(MBCHAR *)buf, 0, 0);
 				l++;
@@ -6411,17 +6437,17 @@ void CommandLine::DisplayOutput(aui_Surface* surf)
 #ifdef _DEBUG_MEMORY
 
 		l=0;
-		sprintf (buf, "EXE total bytes: %zu", DebugMemory_GetTotalFromEXE());
+		snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_EXE_BYTES", "EXE total bytes: %zu"), DebugMemory_GetTotalFromEXE());
 		primitives_DrawText(surf, k_LEFT_EDGE,
 			k_TOP_EDGE + l * k_TEXT_SPACING, (MBCHAR *)buf, 0, 0);
 
 		l++;
-		sprintf (buf, "DLL total bytes: %zu", DebugMemory_GetTotalFromDLL());
+		snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_DLL_BYTES", "DLL total bytes: %zu"), DebugMemory_GetTotalFromDLL());
 		primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE + l * k_TEXT_SPACING,
 			(MBCHAR *)buf, 0, 0);
 
 		l++;
-		sprintf (buf, "Combined total : %zu", DebugMemory_GetTotalFromEXE()+DebugMemory_GetTotalFromDLL());
+		snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_TOTAL_BYTES", "Combined total : %zu"), DebugMemory_GetTotalFromEXE()+DebugMemory_GetTotalFromDLL());
 		primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE + l * k_TEXT_SPACING,
 			(MBCHAR *)buf, 0, 0);
 #elif defined(_DEBUG) && defined(WIN32)
@@ -6430,19 +6456,19 @@ void CommandLine::DisplayOutput(aui_Surface* surf)
        _CrtMemCheckpoint(&new_state);
 
        l = 0;
-       sprintf (buf, "call count %d", new_state.lCounts[1]);
+       snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_CALL_COUNT", "call count %d"), new_state.lCounts[1]);
 	   primitives_DrawText(surf,
                 k_LEFT_EDGE, k_TOP_EDGE + l * k_TEXT_SPACING,
 									(MBCHAR *)buf, 0, 0);
         l++;
-       sprintf (buf, "currently allocated %d", new_state.lSizes[1]);
+       snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_ALLOCATED", "currently allocated %d"), new_state.lSizes[1]);
 	   primitives_DrawText(surf,
                 k_LEFT_EDGE, k_TOP_EDGE + l * k_TEXT_SPACING,
 									(MBCHAR *)buf, 0, 0);
 
        l++;
        l++;
-       sprintf (buf, "cumlative total %d", new_state.lTotalCount);
+       snprintf(buf, sizeof(buf), ConsoleText("CONSOLE_CUMULATIVE", "cumlative total %d"), new_state.lTotalCount);
 	   primitives_DrawText(surf,
                 k_LEFT_EDGE, k_TOP_EDGE + l * k_TEXT_SPACING,
 									(MBCHAR *)buf, 0, 0);
@@ -6452,7 +6478,8 @@ void CommandLine::DisplayOutput(aui_Surface* surf)
        m_flux = m_flux_decay * m_flux + (1.0 - m_flux_decay) * raw_flux;
 
        l++;
-       sprintf (buf, "           flux %d", sint32(m_flux));
+		strcpy(buf, "           ");
+       snprintf(buf + 11, sizeof(buf) - 11, ConsoleText("CONSOLE_FLUX", "flux %d"), sint32(m_flux));
        sint32 color;
        if (1000 < m_flux) {
           color = RGB(255,0, 0);

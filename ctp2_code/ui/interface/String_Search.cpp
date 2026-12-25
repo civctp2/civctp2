@@ -1,7 +1,11 @@
 #include "c3.h"
 #include "String_Search.h"
+#include "TextEncoding.h"
 
 #include <algorithm>
+#include <cctype>
+#include <locale>
+#include <stdexcept>
 #ifdef TEST_STRING_SEARCH
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,6 +17,48 @@ int     String_Search::s_key_length     = 0;
 bool    String_Search::s_case_sensitive = false;
 int     String_Search::s_skip_table[NUM_CHAR_VALUES];
 
+namespace
+{
+	// Use the same unsigned index for a letter in the query and an article.
+	unsigned char s_searchBytes[NUM_CHAR_VALUES];
+
+	void PrepareSearchBytes(bool caseSensitive)
+	{
+		for (int i = 0; i < NUM_CHAR_VALUES; ++i)
+			s_searchBytes[i] = static_cast<unsigned char>(caseSensitive ? i : std::tolower(i));
+
+		const TextEncoding &encoding = TextEncoding::Language();
+		if (caseSensitive || !encoding.CodePage()) return;
+
+		// Lowercase Unicode letters once per query without changing the
+		// process locale or assuming its byte encoding matches the game.
+		try
+		{
+#ifdef WIN32
+			const std::locale locale("");
+#else
+			const std::locale locale("C.UTF-8");
+#endif
+			for (int i = 128; i < NUM_CHAR_VALUES; ++i)
+			{
+				wchar_t letter = encoding.DecodeByte(static_cast<uint8>(i));
+				char lower;
+				if (encoding.Encode(std::tolower(letter, locale), lower))
+					s_searchBytes[i] = static_cast<unsigned char>(lower);
+			}
+		}
+		catch (const std::runtime_error &)
+		{
+			// Keep the original byte comparison if the locale is unavailable.
+		}
+	}
+
+	unsigned char SearchByte(char ch)
+	{
+		return s_searchBytes[static_cast<unsigned char>(ch)];
+	}
+}
+
 void String_Search::Set_Search_Key
 (
 	char * new_key
@@ -21,16 +67,15 @@ void String_Search::Set_Search_Key
 	if (!new_key)
 		return;
 
+	PrepareSearchBytes(s_case_sensitive);
 	s_key           = new_key;
 	s_key_length    = static_cast<int>(strlen(s_key));
 	std::fill(s_skip_table, s_skip_table + NUM_CHAR_VALUES, s_key_length);
 
 	for (int j = 0; j < s_key_length; j++)
 	{
-		char key_char =
-		    (s_case_sensitive) ? s_key[j] : static_cast<char>(tolower(s_key[j]));
-
-		s_skip_table[key_char] = s_key_length - j - 1;
+		const unsigned char keyChar = SearchByte(s_key[j]);
+		s_skip_table[keyChar] = s_key_length - j - 1;
 	}
 }
 
@@ -46,45 +91,22 @@ bool String_Search::Search
 	if (!s_key)
 		return false;
 
-	int     my_string_length    = static_cast<int>(strlen(my_string));
-	int     i                   = s_key_length-1;
-	char    key_char;
-	char    string_char;
+	const int length = static_cast<int>(strlen(my_string));
+	if (s_key_length > length)
+		return false;
 
-	for (int j = s_key_length - 1; j >= 0; i--, j--)
+	int i = s_key_length - 1;
+	for (int j = s_key_length - 1; j >= 0; --i, --j)
 	{
-		if (s_case_sensitive)
+		unsigned char textChar = SearchByte(my_string[i]);
+		while (textChar != SearchByte(s_key[j]))
 		{
-			key_char    = s_key[j];
-			string_char = my_string[i];
-		}
-		else
-		{
-			key_char    = static_cast<char>(tolower(s_key[j]));
-			string_char = static_cast<char>(tolower(my_string[i]));
-		}
-
-		while (string_char != key_char)
-		{
-			int t = s_skip_table[string_char];
-
-			i += (s_key_length-j > t) ? s_key_length-j : t;
-
-			if (i >= my_string_length)
+			i += std::max(s_key_length - j, s_skip_table[textChar]);
+			if (i >= length)
 				return false;
 
-			j   = s_key_length - 1;
-
-			if (s_case_sensitive)
-			{
-				key_char    = s_key[j];
-				string_char = my_string[i];
-			}
-			else
-			{
-				key_char    = static_cast<char>(tolower(s_key[j]));
-				string_char = static_cast<char>(tolower(my_string[i]));
-			}
+			j = s_key_length - 1;
+			textChar = SearchByte(my_string[i]);
 		}
 	}
 

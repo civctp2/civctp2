@@ -27,6 +27,12 @@
 #   code is found the first entry that is marked as default is used.
 # - Description is a string that describes the state of the language, whether
 #   it is complete, a fan translation or why it is disabled.
+# - CodePage is the number of the single-byte encoding used by the text
+#   files. 1250 means windows-1250, 1251 means windows-1251 and 1252 means
+#   windows-1252. For example, to add Turkish, save its files as windows-1254
+#   and set CodePage 1254 in the record with Directory "turkish".
+#   Use an ASCII-compatible page supported by the system. Omit CodePage
+#   for multi-byte languages (Chinese, Japanese) to keep their existing handling.
 # - Hidden allows you to hide a language from the ingame language chooser,
 #   however its folder can still be selected from UserProfile.txt,
 #   that is also true for Disabled labguages.
@@ -56,6 +62,7 @@ LANGUAGE_CZECH {
 	IsoCode "cs"
 	Description INFO_CZECH
 	Directory "czech"
+	CodePage 1250
 }
 
 ## 2 ##########################################################
@@ -64,6 +71,7 @@ LANGUAGE_ENGLISH {
 	IsoCode "en"
 	Description INFO_ENGLISH
 	Directory "english"
+	CodePage 1252
 	Default
 }
 
@@ -73,6 +81,7 @@ LANGUAGE_FRENCH {
 	IsoCode "fr"
 	Description INFO_FRENCH
 	Directory "french"
+	CodePage 1252
 }
 
 ## 4 ##########################################################
@@ -81,6 +90,7 @@ LANGUAGE_GERMAN {
 	IsoCode "de"
 	Description INFO_GERMAN
 	Directory "german"
+	CodePage 1252
 }
 
 ## 5 ##########################################################
@@ -89,6 +99,7 @@ LANGUAGE_ITALIAN {
 	IsoCode "it"
 	Description INFO_ITALIAN
 	Directory "italian"
+	CodePage 1252
 }
 
 ## 6 ##########################################################
@@ -106,6 +117,7 @@ LANGUAGE_POLISH {
 	IsoCode "pl"
 	Description INFO_POLISH
 	Directory "polish"
+	CodePage 1250
 }
 
 ## 8 ##########################################################
@@ -114,6 +126,7 @@ LANGUAGE_SPANISH {
 	IsoCode "es"
 	Description INFO_SPANISH
 	Directory "spanish"
+	CodePage 1252
 }
 
 ## end ##########################################################

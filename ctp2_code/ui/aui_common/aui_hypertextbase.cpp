@@ -125,7 +125,7 @@ AUI_ERRCODE aui_HyperTextBase::InitCommon(
 	m_hyperShadow = FALSE;
 	m_hyperShadowColor = RGB(0,0,0);
 	m_hyperFlags = k_AUI_BITMAPFONT_DRAWFLAG_JUSTLEFT;
-	m_hyperCodePage = 0;
+	m_hyperCodePage = TextEncoding::Language().CodePage();
 
 	return AUI_ERRCODE_OK;
 }

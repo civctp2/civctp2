@@ -37,6 +37,7 @@
 #include "CivPaths.h"
 #include "profileDB.h"        // g_theProfileDB
 #include "LanguageRecord.h"
+#include "TextEncoding.h"
 #include <clocale>
 #if defined(__AUI_USE_SDL__)
 #include "SDL_locale.h"
@@ -912,12 +913,19 @@ void CivPaths::SetLocaleFromLanguage()
 	for(sint32 i = 0; i < g_theLanguageDB->NumRecords(); i++)
 	{
 		const LanguageRecord* lanRec = g_theLanguageDB->Get(i);
-		if(strcmp(m_localizedPath, lanRec->GetDirectory()) == 0)
+		if (stricmp(m_localizedPath, lanRec->GetDirectory()) == 0)
 		{
+			// The profile can already name the next language while the current
+			// UI and scenarios still use the loaded directory.
+			const sint32 codePage = lanRec->GetCodePage();
+			m_languageEncoding.Initialize(codePage > 0 ? codePage : 0);
+			if (codePage && !m_languageEncoding.CodePage())
+				DPRINTF(k_DBG_GAMESTATE, ("Unsupported language code page: %d\n", codePage));
 			std::setlocale(LC_COLLATE, lanRec->GetIsoCode());
 			return;
 		}
 	}
+	m_languageEncoding.Initialize(0);
 }
 
 const LanguageRecord* CivPaths::FindLanguage()

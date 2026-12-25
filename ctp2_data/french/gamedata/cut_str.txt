@@ -48,7 +48,7 @@
 
 ### Obsolete Instant Action Messages gleaned from INFO_STR.TXT ##
 IA_BREAK_NO_TRADING "{player[0].sir_cap}, creating this trade route will mean breaking our agreement with the [Player.2.civ]? Should we create the route anyway?"
-IA_TOO_MANY_TRADE_ROUTES "{city[0].name} is already the destination of four trade routes. Our merchants cannot receive anymore commercial traffic. Find another city to send your goods."
+IA_TOO_MANY_TRADE_ROUTES "{city[0].name} has reached its trade route limit. Choose another city."
 IA_LAND_IN_OCEAN    "Stellar Star Commander, our soldiers will not survive an ocean landing. Are you sure you wish to drown them?"
 IA_SEND_GOOD_TIP  "You can send a good that your people are working to another of your cities by double clicking on the good and selecting a destination.  This message will appear once."
 IA_BUY_GOOD_TIP  "You can offer to purchase a good being worked by another Civilization by double-clicking on the good and entering a purchase price.  This message will appear once."
@@ -62,7 +62,7 @@ IA_YOU_WILL_BREAK_ROUTE  "You have stopped collecting the [good.name] at {city[0
 ### Instant Action Messages that shouldn't be in the game anymore ###
 ### If a programmer can verify that the code does not call them, they can delete them ###
 IA_BREAK_NO_TRADING "{player[0].sir_cap}, creating this trade route will mean breaking our agreement with the [Player.2.civ]? Should we create the route anyway?"
-IA_TOO_MANY_TRADE_ROUTES "{city[0].name} is already the destination of four trade routes. Our merchants cannot receive anymore commercial traffic. Find another city to send your goods."
+IA_TOO_MANY_TRADE_ROUTES "{city[0].name} has reached its trade route limit. Choose another city."
 IA_LAND_IN_OCEAN    "Stellar Star Commander, our soldiers will not survive an ocean landing. Are you sure you wish to drown them?"
 IA_SEND_GOOD_TIP  "You can send a good that your people are working to another of your cities by double clicking on the good and selecting a destination.  This message will appear once."
 IA_BUY_GOOD_TIP  "You can offer to purchase a good being worked by another Civilization by double-clicking on the good and entering a purchase price.  This message will appear once."
@@ -318,9 +318,9 @@ TOOLTIP_CITYMAN_ADDQ_CLOSE_BUTTON			"Close"
 EXPLAIN_TRADE_CITY_FOR_PEACE "EXPLAIN_TRADE_CITY_FOR_PEACE"
 NEWS_TRADE_CITY_FOR_PEACE "NEWS_TRADE_CITY_FOR_PEACE"
 EXPLAIN_BUY_SAFETY_COUNTER "We will gladly remove our troops if you agree to fund a yearly tribute of {gold[0].value} gold per year to show your respect for our mighty nation."
-NEWS_BUY_SAFETY_COUNTER "{player[0].country_name} troops have withdrawn from the territory of {player[1].country_name}; in unrelated news, {player[1].country_name} has begun paying a yearly tribute to {player[1].country_name} as a token of respect."
+NEWS_BUY_SAFETY_COUNTER "{player[0].country_name} troops have withdrawn from the territory of {player[1].country_name}; in unrelated news, {player[1].country_name} has begun paying a yearly tribute to {player[0].country_name} as a token of respect."
 EXPLAIN_ACCEPT_PAY_FOR_ADVANCE "We will happily give you the {advance[0].name} advance since you have agreed to help defray our research expenses by paying us {gold[0].value} gold."
-NEWS_ACCEPT_PAY_FOR_ADVANCE "The {player[1].civ_name_plural} have convinced the {player[1].civ_name_plural} to purchase some of their advanced technology."
+NEWS_ACCEPT_PAY_FOR_ADVANCE "The {player[1].civ_name_plural} have convinced the {player[0].civ_name_plural} to purchase some of their advanced technology."
 EXPLAIN_PAY_FOR_ADVANCE_COUNTER "We will happily give you the {advance[0].name} advance if you agree to help defray our research expenses by paying us {gold[0].value} gold."
 NEWS_PAY_FOR_ADVANCE_COUNTER "The {player[1].civ_name_plural} have convinced the {player[0].civ_name_plural} to purchase some of their advanced technology."
 EXPLAIN_ADVANCE_FOR_GOLD_COUNTER "We will happily give you {gold[0].value} gold if you agree share with us the advance {advance[0].name}."
