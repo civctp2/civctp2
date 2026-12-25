@@ -25,17 +25,8 @@ import sys
 import ctp2_assets as ca
 import ctp2_tiles as ct   # resize_dir: area average down to the chosen scale
 
-try:
-    import numpy as _np
-except ImportError:
-    _np = None
-
 CLEAR, COPY, FEATHER, SHADOW = 0, 1, 2, 3
 MASK_SUFFIX = ct.MASK_SUFFIX
-
-# a picture is noise (not a real upscale of the original) above this mean
-# difference of its down-sampled-again color to the original's
-DIFFERENCE_LIMIT = 20
 
 
 def _read_tga(path):
@@ -89,34 +80,16 @@ def _to565(rgb, i):
     return p if p != 0 else 1   # 0 is the chroma key of the game
 
 
-def _difference(bgra, fw, fh, up, uw, s):
-    """The mean difference of the upscaled picture, made small again, to the
-    visible pixels of the original."""
-    if _np is None:
-        total, n = 0.0, 0
-        for y in range(fh):
-            for x in range(fw):
-                i = y * fw + x
-                if bgra[i * 4 + 3] == 0:
-                    continue
-                for c in range(3):
-                    v = 0
-                    for dy in range(s):
-                        for dx in range(s):
-                            v += up[((y * s + dy) * uw + x * s + dx) * 3 + c]
-                    total += abs(v // (s * s) - bgra[i * 4 + 2 - c])
-                n += 3
-        return total / n if n else 0.0
-
-    orig = _np.frombuffer(bgra, dtype=_np.uint8).reshape(fh, fw, 4).astype(_np.float64)
-    alpha = orig[:, :, 3]
-    orig_rgb = orig[:, :, (2, 1, 0)]
-    up_arr = _np.frombuffer(up, dtype=_np.uint8).reshape(fh * s, uw, 3).astype(_np.float64)
-    avg = up_arr.reshape(fh, s, fw, s, 3).mean(axis=(1, 3))
-    visible = alpha != 0
-    if not visible.any():
-        return 0.0
-    return float(_np.abs(avg - orig_rgb)[visible].mean())
+def _original_rgb(bgra, fw, fh):
+    """The frame as RGB with its transparent pixels magenta (the chroma
+    key), to check with ctp2_assets.is_noise against the upscaled picture."""
+    rgb = bytearray(fw * fh * 3)
+    for i in range(fw * fh):
+        if bgra[i * 4 + 3] == 0:
+            rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2] = 255, 0, 255
+        else:
+            rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2] = bgra[i * 4 + 2], bgra[i * 4 + 1], bgra[i * 4]
+    return bytes(rgb)
 
 
 def _encode(kind, alpha, color, w, h):
@@ -187,7 +160,7 @@ def collect(tga_dir, up_dir, scale, state_path):
         mask, mw, mh = ca.load_png(mask_path)
         if uw != w or uh != h or mw != w or mh != h:
             continue
-        if _difference(bgra, fw, fh, up, uw, scale) > DIFFERENCE_LIMIT:
+        if ca.is_noise(up, _original_rgb(bgra, fw, fh), fw, fh, scale, False):
             failed.append(name)
             continue
 

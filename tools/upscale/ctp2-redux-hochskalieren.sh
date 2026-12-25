@@ -46,6 +46,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 assets_py="$script_dir/ctp2_assets.py"
 tiles_py="$script_dir/ctp2_tiles.py"
 sprites_py="$script_dir/ctp2_sprites.py"
+mask_suffix=$(python3 -c "import sys; sys.path.insert(0, '$script_dir'); import ctp2_assets as ca; print(ca.MASK_SUFFIX)")
 
 install=""
 scale=0
@@ -383,17 +384,58 @@ if [ "$no_images" -eq 0 ]; then
         say "Upscaling with Real-ESRGAN ($model, ${scale}x) ... depending on the graphics card this takes some minutes."
         invoke_esrgan "$in_dir" "$out_dir" png || true
 
+        # a picture that comes out as noise (exit 2, see ctp2_assets.py
+        # is_noise) is left out here, for the retry below
+        noisy=()
         for name in "${todo[@]}"; do
             up="$out_dir/$name.png"
             if [ ! -f "$up" ]; then say "  missing: $name"; continue; fi
             blackflag=""
             [ -n "${src_black[$name]+x}" ] && blackflag="--black"
-            if python3 "$assets_py" import "$up" "$orig_dir/$name.png" "$scale" "$target/$name.tga" $blackflag 2>"$work/import.log"; then
+            set +e
+            python3 "$assets_py" import "$up" "$orig_dir/$name.png" "$scale" "$target/$name.tga" $blackflag 2>"$work/import.log"
+            rc=$?
+            set -e
+            if [ "$rc" -eq 0 ]; then
                 ok=$((ok + 1))
+            elif [ "$rc" -eq 2 ]; then
+                noisy+=("$name")
             else
                 say "  failed: $name ($(tail -n1 "$work/import.log" 2>/dev/null))"
             fi
         done
+        if [ "${#noisy[@]}" -gt 0 ]; then
+            say "Images: ${#noisy[@]} faulty (noise), upscaling them again ..."
+            retry_in="$work/bilder_nochmal_ein"
+            retry_out="$work/bilder_nochmal_aus"
+            mkdir -p "$retry_in" "$retry_out"
+            for name in "${noisy[@]}"; do
+                for suffix in "" "$mask_suffix"; do
+                    f="$in_dir/$name$suffix.png"
+                    [ -f "$f" ] && cp "$f" "$retry_in/"
+                done
+            done
+            invoke_esrgan "$retry_in" "$retry_out" png || true
+            # still noise: no HD version, the game shows the original picture
+            # (an HD file from an earlier run goes too, it may be that noise)
+            for name in "${noisy[@]}"; do
+                up="$retry_out/$name.png"
+                blackflag=""
+                [ -n "${src_black[$name]+x}" ] && blackflag="--black"
+                if [ -f "$up" ]; then
+                    set +e
+                    python3 "$assets_py" import "$up" "$orig_dir/$name.png" "$scale" "$target/$name.tga" $blackflag 2>"$work/import.log"
+                    rc=$?
+                    set -e
+                fi
+                if [ -f "$up" ] && [ "$rc" -eq 0 ]; then
+                    ok=$((ok + 1))
+                else
+                    rm -f "$target/$name.tga"
+                    say "  stays original: $name"
+                fi
+            done
+        fi
         say "Images: $ok of ${#todo[@]} done."
         [ "$ok" -eq "${#todo[@]}" ] && mark_language bilder
     fi

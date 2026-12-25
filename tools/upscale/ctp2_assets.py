@@ -24,6 +24,111 @@ def is_key(r, g, b, black):
     return r >= 248 and g <= 7 and b >= 248
 
 
+def _luma(p, i):
+    return 0.3 * p[i] + 0.6 * p[i + 1] + 0.1 * p[i + 2]
+
+
+def is_noise(up, orig, ow, oh, s, black):
+    """Whether up (orig upscaled by s) is noise rather than a real upscale of
+    orig: Real-ESRGAN sometimes gives noise instead of a picture. Mirrors
+    Ctp2Assets.IsNoise (ctp2-redux-upscale.ps1): a real result keeps the
+    brightness (mean difference at most 40 of 255) and the structure
+    (correlation at least 0.5) of the original; a nearly even original (no
+    structure to compare) must stay even at the new size (spread of the
+    brightness grown by at most 200)."""
+    if _np is not None:
+        return _is_noise_np(up, orig, ow, oh, s, black)
+    w = ow * s
+    diff = sa = sb = saa = sbb = sab = su = suu = 0.0
+    n = 0
+    for y in range(oh):
+        for x in range(ow):
+            i = (y * ow + x) * 3
+            if is_key(orig[i], orig[i + 1], orig[i + 2], black):
+                continue
+            b = 0.0
+            for dy in range(s):
+                for dx in range(s):
+                    l = _luma(up, ((y * s + dy) * w + x * s + dx) * 3)
+                    su += l
+                    suu += l * l
+                    b += l
+            b /= s * s
+            for c in range(3):
+                v = 0
+                for dy in range(s):
+                    for dx in range(s):
+                        v += up[((y * s + dy) * w + x * s + dx) * 3 + c]
+                diff += abs(v // (s * s) - orig[i + c])
+            a = _luma(orig, i)
+            sa += a
+            sb += b
+            saa += a * a
+            sbb += b * b
+            sab += a * b
+            n += 1
+    if n == 0:
+        return False
+    if diff / (3.0 * n) > 40:
+        return True
+    va = saa / n - (sa / n) ** 2
+    vb = sbb / n - (sb / n) ** 2
+    if va >= 64:
+        if vb < 1e-9:
+            return True
+        return (sab / n - (sa / n) * (sb / n)) / (va * vb) ** 0.5 < 0.5
+    m = n * s * s
+    return suu / m - (su / m) ** 2 > va + 200
+
+
+def _is_noise_np(up, orig, ow, oh, s, black):
+    """is_noise, vectorized with numpy (same formulas, see is_noise)."""
+    orig_arr = _np.frombuffer(orig, dtype=_np.uint8).reshape(oh, ow, 3)
+    up_arr = _np.frombuffer(up, dtype=_np.uint8).reshape(oh, s, ow, s, 3)
+
+    if black:
+        visible = ~((orig_arr[..., 0] == 0) & (orig_arr[..., 1] == 0) & (orig_arr[..., 2] == 0))
+    else:
+        visible = ~((orig_arr[..., 0] >= 248) & (orig_arr[..., 1] <= 7) & (orig_arr[..., 2] >= 248))
+    n = int(visible.sum())
+    if n == 0:
+        return False
+
+    orig_f = orig_arr.astype(_np.float64)
+    luma_orig = 0.3 * orig_f[..., 0] + 0.6 * orig_f[..., 1] + 0.1 * orig_f[..., 2]
+
+    up_f = up_arr.astype(_np.float64)
+    luma_up = (0.3 * up_f[..., 0] + 0.6 * up_f[..., 1] + 0.1 * up_f[..., 2])  # (oh, s, ow, s)
+    b = luma_up.mean(axis=(1, 3))
+
+    block_sum = up_arr.astype(_np.int64).sum(axis=(1, 3))  # (oh, ow, 3)
+    block_floor = block_sum // (s * s)
+    diff_per_pixel = _np.abs(block_floor - orig_arr.astype(_np.int64)).sum(axis=2)  # (oh, ow)
+    diff_total = float(diff_per_pixel[visible].sum())
+    if diff_total / (3.0 * n) > 40:
+        return True
+
+    a = luma_orig[visible]
+    bv = b[visible]
+    sa, sb = float(a.sum()), float(bv.sum())
+    saa, sbb, sab = float((a * a).sum()), float((bv * bv).sum()), float((a * bv).sum())
+    va = saa / n - (sa / n) ** 2
+    vb = sbb / n - (sb / n) ** 2
+    if va >= 64:
+        if vb < 1e-9:
+            return True
+        return (sab / n - (sa / n) * (sb / n)) / (va * vb) ** 0.5 < 0.5
+
+    # the (oh, s, ow, s) block layout came straight from reshaping the real
+    # (oh*s, ow*s) upscaled image, so reshaping it back needs no reordering
+    visible_full = visible.repeat(s, axis=0).repeat(s, axis=1)
+    luma_full = luma_up.reshape(oh * s, ow * s)
+    vals = luma_full[visible_full]
+    su, suu = float(vals.sum()), float((vals * vals).sum())
+    m = n * s * s
+    return suu / m - (su / m) ** 2 > va + 200
+
+
 # --- reading -----------------------------------------------------------------
 
 def read_zfs(path):
@@ -330,12 +435,15 @@ def scale_mask(orig, ow, oh, scale, black):
 
 def do_import(upscaled_png, original_png, scale, tga_path, black):
     """The upscaled image with the transparent areas of the original as a
-    16 bit Targa (555) for the game."""
+    16 bit Targa (555) for the game. False (nothing written) when the
+    upscaled image is noise."""
     up, w, h = load_png(upscaled_png)
     orig, ow, oh = load_png(original_png)
     tw, th = ow * scale, oh * scale
     if w != tw or h != th:
         raise ValueError(f"unexpected size {w}x{h}")
+    if is_noise(up, orig, ow, oh, scale, black):
+        return False
 
     mask_path = upscaled_png[:upscaled_png.rfind('.')] + MASK_SUFFIX + ".png"
     key = None
@@ -368,6 +476,7 @@ def do_import(upscaled_png, original_png, scale, tga_path, black):
             struct.pack_into('<H', tga, 18 + ((th - 1 - y) * tw + x) * 2, p)
     with open(tga_path, 'wb') as f:
         f.write(tga)
+    return True
 
 
 # --- command line ---------------------------------------------------------------
@@ -427,7 +536,10 @@ def main():
         if w >= 1 and h >= 1:
             export(rgb, w, h, args.name, args.in_dir, args.orig_dir, args.black)
     elif args.cmd == 'import':
-        do_import(args.upscaled_png, args.original_png, args.scale, args.tga_path, args.black)
+        # exit 2: the upscaled image is noise, nothing written (exit 1 stays
+        # for an exception, e.g. an unexpected size)
+        if not do_import(args.upscaled_png, args.original_png, args.scale, args.tga_path, args.black):
+            sys.exit(2)
 
 
 if __name__ == '__main__':
