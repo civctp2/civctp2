@@ -10,8 +10,14 @@
 import argparse
 import os
 import struct
+import sys
 
 import ctp2_assets as ca
+
+try:
+    import numpy as _np
+except ImportError:
+    _np = None
 
 W, H = 94, 48
 DIAMOND = 2304       # pixels of the tile diamond
@@ -220,6 +226,51 @@ def export(model, out_dir):
 
 # --- after the upscaling -----------------------------------------------------
 
+def _area_resize_axis(arr, new_n):
+    """arr: (n, ...) float array; axis 0 resized to new_n by exact box-area
+    averaging (so a non-integer ratio, e.g. 4x down to 3x, stays correct)."""
+    n = arr.shape[0]
+    if new_n == n:
+        return arr
+    cum = _np.concatenate([_np.zeros((1,) + arr.shape[1:]), _np.cumsum(arr, axis=0)], axis=0)
+    edges = _np.arange(new_n + 1) * n / new_n
+    out = _np.empty((new_n,) + arr.shape[1:])
+    for i in range(new_n):
+        a, b = edges[i], edges[i + 1]
+        ia, ib = int(a), min(int(b), n - 1)
+        if ia == ib:
+            out[i] = arr[ia]
+        else:
+            total = (ia + 1 - a) * arr[ia]
+            if ib > ia + 1:
+                total = total + (cum[ib] - cum[ia + 1])
+            frac_last = b - ib
+            if frac_last > 0 and ib < n:
+                total = total + frac_last * arr[ib]
+            out[i] = total / (b - a)
+    return out
+
+
+def resize_dir(out_dir, to_scale, from_scale):
+    """The upscaled images from factor 'from_scale' down to 'to_scale' (area
+    average): the realesrgan-x4 model family only makes 4x results."""
+    if to_scale == from_scale:
+        return
+    if _np is None:
+        sys.stderr.write("  (numpy not found, terrain resize skipped; pip install numpy to avoid this)\n")
+        return
+    for name in os.listdir(out_dir):
+        if not name.endswith('.png'):
+            continue
+        path = os.path.join(out_dir, name)
+        rgb, w, h = ca.load_png(path)
+        nw, nh = w * to_scale // from_scale, h * to_scale // from_scale
+        arr = _np.frombuffer(rgb, dtype=_np.uint8).reshape(h, w, 3).astype(_np.float64)
+        arr = _area_resize_axis(arr, nh)
+        arr = _area_resize_axis(arr.transpose(1, 0, 2), nw).transpose(1, 0, 2)
+        ca.save_png(path, nw, nh, _np.clip(arr, 0, 255).astype(_np.uint8).tobytes())
+
+
 def _to565(rgb, at):
     r, g, b = rgb[at * 3] >> 3, rgb[at * 3 + 1] >> 2, rgb[at * 3 + 2] >> 3
     return (r << 11) | (g << 5) | b
@@ -363,6 +414,11 @@ def main():
     p.add_argument('til')
     p.add_argument('out_dir')
 
+    p = sub.add_parser('resize')
+    p.add_argument('out_dir')
+    p.add_argument('to_scale', type=int)
+    p.add_argument('from_scale', type=int)
+
     p = sub.add_parser('import')
     p.add_argument('til')
     p.add_argument('out_dir')
@@ -370,12 +426,15 @@ def main():
     p.add_argument('target')
 
     args = parser.parse_args()
-    model = load(args.til)
 
     if args.cmd == 'export':
+        model = load(args.til)
         export(model, args.out_dir)
         print(part_count(model))
+    elif args.cmd == 'resize':
+        resize_dir(args.out_dir, args.to_scale, args.from_scale)
     elif args.cmd == 'import':
+        model = load(args.til)
         made = do_import(model, args.out_dir, args.scale, args.target)
         print(made)
 

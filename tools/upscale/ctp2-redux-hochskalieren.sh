@@ -5,7 +5,7 @@
 #
 #   tools/upscale/ctp2-redux-hochskalieren.sh [--install DIR] [--scale N] [--force]
 #                                              [--no-images] [--no-videos] [--no-terrain]
-#                                              [--language en|de]
+#                                              [--terrain-model NAME] [--language en|de]
 #
 # Reads the images of the game (packages pic565.zfs/pat565.zfs and loose
 # .tga files in graphics/pictures and graphics/patterns), enlarges them with
@@ -21,7 +21,9 @@
 #
 # The terrain of the map (gtset565.til: tiles, transitions, hats, rivers,
 # improvements) is upscaled the same way into one file in the format of the
-# game, redux_hires/<scale>x/tiles/gtset565.hd (see TileSet::ScaleUp).
+# game, redux_hires/<scale>x/tiles/gtset565.hd (see TileSet::ScaleUp), with
+# the photo model realesrgan-x4plus (--terrain-model picks another one); the
+# x4 family only makes 4x, so the result is made smaller to the scale.
 #
 # The pixel work (ZFS/RIM/TGA decode, PNG, the upscaled image back into a
 # Targa) is done by ctp2_assets.py, the terrain by ctp2_tiles.py, both next
@@ -45,6 +47,7 @@ language=""
 esrgan_url="https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip"
 esrgan_exe="realesrgan-ncnn-vulkan"
 model="realesr-animevideov3"
+terrain_model="realesrgan-x4plus"   # terrain: photo model (2026-10-28 comparison)
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -54,8 +57,9 @@ while [ $# -gt 0 ]; do
         --no-images) no_images=1; shift ;;
         --no-videos) no_videos=1; shift ;;
         --no-terrain) no_terrain=1; shift ;;
+        --terrain-model) terrain_model="$2"; shift 2 ;;
         --language) language="$2"; shift 2 ;;
-        -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 1 ;;
     esac
 done
@@ -199,7 +203,7 @@ say "Language: $game_language, target: $target"
 
 # --- upscale (the work folder must hold only the pictures of this step) -------
 invoke_esrgan() {
-    local from="$1" to="$2" format="$3"
+    local from="$1" to="$2" format="$3" use_model="${4:-$model}" use_scale="${5:-$scale}"
     local count
     count=$(find "$from" -maxdepth 1 -type f | wc -l)
     for extra in "" "-g -1"; do
@@ -207,7 +211,7 @@ invoke_esrgan() {
             say "The graphics card did not work, trying the processor (slow) ..."
         fi
         # shellcheck disable=SC2086
-        "$esrgan" -i "$from" -o "$to" -n "$model" -s "$scale" -f "$format" $extra \
+        "$esrgan" -i "$from" -o "$to" -n "$use_model" -s "$use_scale" -f "$format" $extra \
             > "$work/esrgan-out.log" 2> "$work/esrgan.log" || true
         local done_count
         done_count=$(find "$to" -maxdepth 1 -type f | wc -l)
@@ -332,7 +336,14 @@ if [ "$no_terrain" -eq 0 ]; then
         mkdir -p "$tiles_in" "$tiles_out" "$(dirname "$terrain_file")"
         count=$(python3 "$tiles_py" export "$tile_source" "$tiles_in")
         say "Terrain: $count parts (tiles, transitions, hills and forests, rivers, improvements)"
-        if invoke_esrgan "$tiles_in" "$tiles_out" png; then
+        # models of the realesrgan-x4 family only make 4x; their results are
+        # made smaller to the scale
+        terrain_factor="$scale"
+        case "$terrain_model" in realesrgan-x4*) terrain_factor=4 ;; esac
+        if invoke_esrgan "$tiles_in" "$tiles_out" png "$terrain_model" "$terrain_factor"; then
+            if [ "$terrain_factor" -ne "$scale" ]; then
+                python3 "$tiles_py" resize "$tiles_out" "$scale" "$terrain_factor"
+            fi
             made=$(python3 "$tiles_py" import "$tile_source" "$tiles_out" "$scale" "$terrain_file")
             say "Terrain: $made parts done."
         else
