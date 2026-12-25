@@ -1418,13 +1418,8 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	case KEY_FUNCTION_EXECUTE_EYEPOINT:
 		{
 
-			if(g_currentMessageWindow)
-			{
-				if(g_theMessagePool->IsValid(*g_currentMessageWindow->GetMessage()))
-				{
-					g_currentMessageWindow->GetMessage()->AccessData()->EyePointCallback(0);
-				}
-			}
+			if (g_currentMessageWindow)
+				message_EyeAction(g_currentMessageWindow->GetMessage());
 			break;
 		}
 	case KEY_FUNCTION_MOVE_ORDER:

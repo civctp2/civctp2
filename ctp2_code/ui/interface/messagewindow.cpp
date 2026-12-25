@@ -519,6 +519,20 @@ AUI_ERRCODE MessageWindow::CreateSubmitResponses( const MBCHAR *ldlBlock )
 }
 
 
+AUI_ERRCODE MessageWindow::Idle()
+{
+	// A referenced unit can disappear while this window is open or
+	// while the message is in the log. Leave multi-target lists alone.
+	if (g_theMessagePool && g_theMessagePool->IsValid(m_message))
+	{
+		MessageData *data = m_message.AccessData();
+		if (data->GetNumEyePoints() == 1 && m_messageEyePoint.m_messageEyePointStandard)
+			m_messageEyePoint.m_messageEyePointStandard->SetVisible(
+				data->GetEyePointStyle() == MESSAGE_EYEPOINT_STYLE_STANDARD);
+	}
+	return c3_PopupWindow::Idle();
+}
+
 AUI_ERRCODE MessageWindow::ShowWindow( BOOL show )
 {
 	AUI_ERRCODE errcode = AUI_ERRCODE_OK;

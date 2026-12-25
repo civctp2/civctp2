@@ -40,6 +40,7 @@ public:
 	void SetMessage(const Message &message);
 	Message GetMessage() const;
 
+	bool CanExecute(sint32 recipient) const;
 	void Callback();
 
 private:

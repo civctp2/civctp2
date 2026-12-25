@@ -204,7 +204,7 @@ public:
 	const MBCHAR *GetMsgSound( void ) { return NULL; }
 
 	sint32 GetNumEyePoints() const;
-	void EyePointCallback( sint32 index );
+	bool EyePointCallback( sint32 index );
 	void EyeDropdownCallback( sint32 index );
 
 	const MBCHAR *GetSubmitString() { return NULL; }

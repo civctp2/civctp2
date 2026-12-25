@@ -175,6 +175,25 @@ Message SlicEyePoint::GetMessage() const
 	return *m_message;
 }
 
+bool SlicEyePoint::CanExecute(sint32 recipient) const
+{
+	if (m_segment || m_type == EYE_POINT_TYPE_ADVANCE)
+		return true;
+	if (m_type == EYE_POINT_TYPE_NOTHING)
+		return false;
+	if (m_unit.m_id == 0)
+		return m_point.IsValid();
+
+	// A destroyed city can still mark an event. Do not follow a lost
+	// unit, or a unit that has since changed sides.
+	if (!m_unit.IsValid())
+		return m_type == EYE_POINT_TYPE_CITY && m_point.IsValid();
+	if (!m_unit.IsCity() && m_unit.GetOwner() != recipient)
+		return false;
+
+	return !m_unit.IsBeingTransported() || m_unit.GetTransport().IsValid();
+}
+
 void SlicEyePoint::Callback()
 {
 	SlicObject * obj = NULL;
