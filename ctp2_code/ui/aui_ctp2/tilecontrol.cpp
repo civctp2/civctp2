@@ -40,7 +40,7 @@
 #include "tilecontrol.h"
 #include "aui_ui.h"
 #include "aui_blitter.h"
-#include "aui_factory.h"
+#include "aui_Factory.h"
 #include "GoodActor.h"
 #include "ResourceRecord.h"
 #include "profileDB.h"
