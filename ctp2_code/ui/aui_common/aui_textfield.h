@@ -95,6 +95,10 @@ protected:
 
 public:
 	size_t	GetFieldText(MBCHAR *text, size_t maxCount);
+#ifdef __AUI_USE_DIRECTX__
+	// SetWindowText can display an existing name longer than the typing limit.
+	size_t GetNativeText(MBCHAR *text, size_t maxCount);
+#endif
 	BOOL	SetFieldText(const MBCHAR *text, size_t caretPos = -1);
 
 #ifdef __AUI_USE_DIRECTX__
