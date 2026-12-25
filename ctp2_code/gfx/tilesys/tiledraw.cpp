@@ -4832,6 +4832,26 @@ void TiledMap::DrawNationalBorders(aui_Surface & surf, const MapPoint & pos)
 
 #define k_NUM_CHAT_LINES 5
 
+sint32 TiledMap::DrawChatLine(aui_Surface *surface, const ChatText &line, sint32 x, sint32 y,
+                               COLORREF color)
+{
+	if (!m_font) return x;
+
+	// Both runs use the same point size. Measure each with its own glyphs.
+	aui_BitmapFont *messageFont = m_chatFont && !line.IsSystem() ? m_chatFont : m_font;
+	const sint32 height = std::max(m_font->GetMaxHeight(), messageFont->GetMaxHeight());
+	auto draw = [&](aui_BitmapFont *font, const std::string &text) {
+		RECT rect = { x, y, x + font->GetStringWidth(text.c_str()), y + height };
+		x = rect.right;
+		font->DrawString(surface, &rect, &rect, text.c_str(), 0, GetColorRef(COLOR_BLACK), 0);
+		OffsetRect(&rect, -1, -1);
+		font->DrawString(surface, &rect, &rect, text.c_str(), 0, color, 0);
+	};
+	draw(m_font, line.m_prefix);
+	draw(messageFont, line.m_text);
+	return x;
+}
+
 void TiledMap::DrawChatText()
 {
 	if(g_screenManager && g_screenManager->GetSurface())
@@ -4881,15 +4901,12 @@ void TiledMap::DrawChatText()
 			PointerList<ChatText>::Walker walk(&g_network.GetChatList()->m_list);
 			for(; walk.IsValid() && c < k_NUM_CHAT_LINES; walk.Next(), c++)
 			{
-				rect.right = rect.left + chatFont->GetStringWidth(walk.GetObj()->m_text);
-				m_chatRect.right = std::max(m_chatRect.right, rect.right);
 				rect.top -= height;
 				m_chatRect.top -= height;
-				COLOR      color = g_colorSet->ComputePlayerColor(walk.GetObj()->m_sender);
-				chatFont->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(COLOR_BLACK), 0);
-				OffsetRect(&rect, -1, -1);
-				chatFont->DrawString(tempSurf, &rect, &rect, walk.GetObj()->m_text, 0, GetColorRef(color), 0);
-				OffsetRect(&rect, 1, 1);
+				const ChatText &line = *walk.GetObj();
+				const COLOR color = g_colorSet->ComputePlayerColor(line.m_sender);
+				rect.right = DrawChatLine(tempSurf, line, rect.left, rect.top, GetColorRef(color));
+				m_chatRect.right = std::max(m_chatRect.right, rect.right);
 				rect.bottom -= height;
 			}
 			g_screenManager->LockSurface(tempSurf);

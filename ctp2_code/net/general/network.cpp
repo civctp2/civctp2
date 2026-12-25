@@ -2401,33 +2401,11 @@ Network::ProcessNewPlayer(uint16 id)
 
 void Network::AddChatText(MBCHAR *str, uint8 from, BOOL priv)
 {
-	if(!priv)
-		sprintf(m_chatStr, "[%s] ",
-				((from == 0) ? g_theStringDB->GetNameStr("NETWORK_SENDER_SYSTEM") :
-				 (g_player[from] ? (g_player[from]->m_civilisation->GetLeaderName()) : ".")));
-	else
-		sprintf(m_chatStr, "[P] (%s) ", ((from == 0) ?
-										 (g_theStringDB->GetNameStr("NETWORK_SENDER_SYSTEM")) :
-										 (g_player[from] ?
-										  (g_player[from]->m_civilisation->GetLeaderName()) :
-										  ("."))));
-
-	strcat(m_chatStr, str);
-
-	if (g_chatBox) {
-		MBCHAR *c;
-
-		for(c = m_chatStr; *c; c++) {
-			if(*c == '<')
-				*c = '(';
-			else if(*c == '>')
-				*c = ')';
-		}
-
-		g_chatBox->AddLine(from, m_chatStr);
-	}
-
-	m_chatList->AddLine((sint32)from, m_chatStr);
+	const char *name = from == 0 ? g_theStringDB->GetNameStr("NETWORK_SENDER_SYSTEM")
+		: (g_player[from] ? g_player[from]->m_civilisation->GetLeaderName() : ".");
+	const ChatText &line = m_chatList->AddLine(from, name ? name : ".", str, priv != FALSE);
+	if (g_chatBox)
+		g_chatBox->AddLine(from, line.m_text.c_str(), line.m_prefix.c_str());
 }
 
 void Network::SendChatText(MBCHAR *str, size_t len)
@@ -2626,7 +2604,8 @@ void Network::DisplayChat(aui_Surface *surf)
 							buf, 0, 0);
 	}
 
-	primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE, m_chatStr, 0, 0);
+	if (g_tiledMap && m_chatList->m_list.GetHead())
+		g_tiledMap->DrawChatLine(surf, *m_chatList->m_list.GetHead(), k_LEFT_EDGE, k_TOP_EDGE, 0);
 }
 #endif
 

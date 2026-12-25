@@ -35,6 +35,8 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include <algorithm>
+#include <string>
 
 #include "aui_surface.h"
 #include "aui_bitmapfont.h"
@@ -152,22 +154,38 @@ void ChatBox::SetActive(bool active)
 	m_active = active;
 }
 
-void ChatBox::AddLine(sint32 playerNum, const MBCHAR *text)
+void ChatBox::AddLine(sint32 playerNum, const MBCHAR *text, const MBCHAR *prefix)
 {
-	COLOR		color = g_colorSet->ComputePlayerColor(playerNum);
-	COLORREF	colorRef = g_colorSet->GetColorRef(color);
+	const COLORREF color = g_colorSet->GetColorRef(g_colorSet->ComputePlayerColor(playerNum));
+	char tag[20];
+	sprintf(tag, "<c:%u,%u,%u>", unsigned(GetRValue(color)), unsigned(GetGValue(color)),
+		unsigned(GetBValue(color)));
 
-	MBCHAR			coloredText[_MAX_PATH];
-	memset(coloredText, 0, _MAX_PATH);
+	// Escape network text before adding our own formatting commands.
+	auto plainText = [](std::string value) {
+		std::replace(value.begin(), value.end(), '<', '(');
+		std::replace(value.begin(), value.end(), '>', ')');
+		return value;
+	};
 
-	m_chatWindow->ColorizeString(coloredText, text, colorRef);
-
-	strcat(coloredText, "\n");
-
-	m_chatWindow->GetTextBox()->AppendHyperText(coloredText);
-
-	aui_Ranger *ranger = m_chatWindow->GetTextBox()->GetRanger();
-	ranger->SetValue(ranger->GetValueX(), ranger->GetMaximumY());
+	c3_HyperTextBox *box = m_chatWindow->GetTextBox();
+	const uint32 language = TextEncoding::Language().CodePage();
+	const uint32 chat = TextEncoding::Chat().CodePage();
+	std::string line = tag;
+	if (prefix)
+	{
+		line += plainText(prefix);
+		if (playerNum != 0 && language != chat)
+		{
+			box->SetHyperTextCodePage(language);
+			box->AppendHyperText(line.c_str());
+			line.clear();
+		}
+	}
+	box->SetHyperTextCodePage(playerNum == 0 ? language : chat);
+	line += prefix ? plainText(text) : text;
+	line += "<e>\n";
+	AddText(line.c_str());
 
 	if (g_c3ui->GetWindow(m_chatWindow->Id()) == NULL)
 	{
@@ -234,26 +252,6 @@ AUI_ERRCODE ChatWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	Move(0, g_radarWindow->Y() - m_height);
 
 	return AUI_ERRCODE_OK;
-}
-
-void ChatWindow::ColorizeString(MBCHAR *destString, const MBCHAR *srcString, COLORREF colorRef)
-{
-	if (!destString) return;
-	if (!srcString) return;
-
-	destString[0] = '\0';
-
-	uint32 r = (colorRef & 0x000000FF);
-	uint32 g = (colorRef & 0x0000FF00) >> 8;
-	uint32 b = (colorRef & 0x00FF0000) >> 16;
-
-	MBCHAR		colorString[20];
-	sprintf(colorString, "<c:%u,%u,%u>", r, g, b);
-	strcat(destString, colorString);
-	strcat(destString, srcString);
-
-	sprintf(colorString, "<e>");
-	strcat(destString, colorString);
 }
 
 void ChatWindow::ChatCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)

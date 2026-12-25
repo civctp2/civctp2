@@ -563,7 +563,6 @@ private:
 
 	bool m_sensitiveUIBlocked;
 
-	MBCHAR m_chatStr[k_MAX_CHAT_LEN * 2];
 	uint32 m_chatMask;
 
 	ChatList *m_chatList;
