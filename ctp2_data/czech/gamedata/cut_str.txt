@@ -48,7 +48,7 @@
 
 ### Obsolete Instant Action Messages gleaned from INFO_STR.TXT ##
 IA_BREAK_NO_TRADING "{player[0].sir_cap}, vytvorení této obchodní stezky bude znamenat rozbití smlouvy s [Player.2.civ]? Máte stále v úmyslu vytvorit tuto stezku?"
-IA_TOO_MANY_TRADE_ROUTES "{city[0].name} jiz dosáhlo ctyr obchodních cest. Our merchants cannot receive anymore commercial traffic. Find another city to send your goods."
+IA_TOO_MANY_TRADE_ROUTES "Mìsto {city[0].name} dosáhlo limitu obchodních cest. Vyberte jiné mìsto."
 IA_LAND_IN_OCEAN    "Stellar Star Commander, our soldiers will not survive an ocean landing. Are you sure you wish to drown them?"
 IA_SEND_GOOD_TIP  "You can send a good that your people are working to another of your cities by double clicking on the good and selecting a destination.  This message will appear once."
 IA_BUY_GOOD_TIP  "You can offer to purchase a good being worked by another Civilization by double-clicking on the good and entering a purchase price.  This message will appear once."
@@ -62,7 +62,7 @@ IA_YOU_WILL_BREAK_ROUTE  "You have stopped collecting the [good.name] at {city[0
 ### Instant Action Messages that shouldn't be in the game anymore ###
 ### If a programmer can verify that the code does not call them, they can delete them ###
 IA_BREAK_NO_TRADING "{player[0].sir_cap}, creating this trade route will mean breaking our agreement with the [Player.2.civ]? Should we create the route anyway?"
-IA_TOO_MANY_TRADE_ROUTES "{city[0].name} is already the destination of four trade routes. Our merchants cannot receive anymore commercial traffic. Find another city to send your goods."
+IA_TOO_MANY_TRADE_ROUTES "Mìsto {city[0].name} dosáhlo limitu obchodních cest. Vyberte jiné mìsto."
 IA_LAND_IN_OCEAN    "Stellar Star Commander, our soldiers will not survive an ocean landing. Are you sure you wish to drown them?"
 IA_SEND_GOOD_TIP  "You can send a good that your people are working to another of your cities by double clicking on the good and selecting a destination.  This message will appear once."
 IA_BUY_GOOD_TIP  "You can offer to purchase a good being worked by another Civilization by double-clicking on the good and entering a purchase price.  This message will appear once."
