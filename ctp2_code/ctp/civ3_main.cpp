@@ -423,6 +423,11 @@ int ui_Initialize(void)
 	Assert( AUI_NEWOK(g_c3ui,auiErr) );
 	if ( !AUI_NEWOK(g_c3ui,auiErr) ) return 10;
 
+	// ctp2-redux: the map in the pixels of the frame up to 3x (larger factors
+	// would overflow the 16 bit offsets of the tile and sprite data); at 4x
+	// it stays in game pixels and is enlarged
+	g_tileScale = (g_c3ui->Scale() >= 2 && g_c3ui->Scale() <= k_TILE_SCALE_MAX) ? g_c3ui->Scale() : 1;
+
 	if (g_exclusiveMode)
 		g_c3ui->MinimizeOnAltTabOut(TRUE);
 

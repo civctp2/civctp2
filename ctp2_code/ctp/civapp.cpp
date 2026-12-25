@@ -1279,8 +1279,11 @@ sint32 CivApp::InitializeApp(HINSTANCE hInstance, int iCmdShow)
 	SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
 	// ctp2-redux: real pixels with Windows display scaling (e.g. 200 % on 4K);
 	// without it Windows reports a smaller desktop and blurs the picture
-	// up, so the sharp scaling (display_ApplyScale) would scale twice
+	// up, so the sharp scaling (display_ApplyScale) would scale twice.
+	// SDL_HINT_WINDOWS_DPI_AWARENESS is SDL3-only; a no-op under SDL2 (Linux).
+#ifdef SDL_HINT_WINDOWS_DPI_AWARENESS
 	SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+#endif
 	int rc = SDL_Init(flags);
 	if (rc != 0)
 	{
