@@ -33,6 +33,7 @@
 
 #include "aui_bitmapfont.h"
 #include "aui_win.h"
+#include <string>
 
 
 enum AUI_TEXTFIELD_ACTION
@@ -143,6 +144,9 @@ protected:
 	WNDPROC m_windowProc = NULL;
 #else
 	bool InsertText(const wchar_t *text, size_t count);
+	enum class TextStep { Left, Right, WordLeft, WordRight };
+	size_t FindBoundary(size_t offset, TextStep step) const;
+	bool ReplaceRange(size_t start, size_t end, const std::string &bytes);
 #endif
 
 	BOOL	m_blink;
@@ -179,9 +183,6 @@ public:
 	virtual void	PostChildrenCallback(aui_MouseEvent * mouseData);
 
 #if defined(__AUI_USE_SDL__)
-	void SelectWordStart();
-	void SelectWordEnd();
-
 	virtual void	MouseLDragInside(aui_MouseEvent * mouseData);
 	virtual void	MouseLDragOutside(aui_MouseEvent * mouseData);
 	virtual void	MouseLGrabInside(aui_MouseEvent * mouseData);
