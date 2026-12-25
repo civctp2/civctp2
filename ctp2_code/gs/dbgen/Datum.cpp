@@ -858,7 +858,7 @@ void Datum::ExportDestructor(FILE *outfile)
 				fprintf(outfile, "    for (sint32 index = 0; index < m_num%s; ++index)\n", m_name );
 				fprintf(outfile, "    {\n");
 				fprintf(outfile, "        delete m_%s[index];\n", m_name );
-				fprintf(outfile, "        delete m_%sIDText[index];\n", m_name );
+				fprintf(outfile, "        delete[] m_%sIDText[index];\n", m_name );
 				fprintf(outfile, "    }\n");
 				fprintf(outfile, "    delete[] m_%sIDText;\n", m_name );
 				fprintf(outfile, "    delete[] m_%s;\n", m_name );
@@ -883,7 +883,7 @@ void Datum::ExportDestructor(FILE *outfile)
 			case DATUM_STRINGID:
 				fprintf(outfile, "    for (sint32 index = 0; index < k_MAX_%s; ++index)\n", m_name );
 				fprintf(outfile, "    {\n");
-				fprintf(outfile, "        delete m_%sIDText[index];\n", m_name );
+				fprintf(outfile, "        delete[] m_%sIDText[index];\n", m_name );
 				fprintf(outfile, "    }\n");
 				break;
 			default:    // No action

@@ -701,7 +701,7 @@ void TiledMap::InitGrid(sint32 maxPixelsPerGridRectX, sint32 maxPixelsPerGridRec
 void TiledMap::DeleteGrid(void)
 {
 	for (sint32 i=0; i<m_gridHeight; i++) {
-		delete m_gridRects[i];
+		delete [] m_gridRects[i];
 	}
 
 	delete [] m_gridRects;
