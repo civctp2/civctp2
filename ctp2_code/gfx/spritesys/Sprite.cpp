@@ -942,3 +942,42 @@ inline Pixel16 Sprite::average(Pixel16 pixel1, Pixel16 pixel2)
 		return static_cast<Pixel16>((r0 << 10) | (g0 << 5) | b0);
 	}
 }
+
+void Sprite::ScaleFrame(Pixel16 *& frame, size_t & size, void * context)
+{
+	if (!frame) return;
+	sint32 const scale  = *static_cast<sint32 *>(context);
+	size_t       hdSize = 0;
+	Pixel16 *    scaled = spriteutils_HDFrame(frame, size, scale, &hdSize);
+	if (!scaled)
+		scaled = spriteutils_ScaleFrame(frame, scale, &hdSize);
+	if (scaled)
+	{
+		delete [] frame;
+		frame = scaled;
+		size  = hdSize;
+	}
+}
+
+void Sprite::ScaleUp(sint32 scale)
+{
+	ForEachFrame(ScaleFrame, &scale);
+	ScalePoints(scale);
+}
+
+void Sprite::ForEachFrame(FrameFunction function, void * context)
+{
+	for (size_t i = 0; i < m_numFrames; ++i)
+	{
+		function(m_frames[i], m_framesSizes[i], context);
+		function(m_miniframes[i], m_miniframesSizes[i], context);
+	}
+}
+
+void Sprite::ScalePoints(sint32 scale)
+{
+	m_width  = static_cast<uint16>(m_width * scale);
+	m_height = static_cast<uint16>(m_height * scale);
+	m_hotPoint.x *= scale;
+	m_hotPoint.y *= scale;
+}

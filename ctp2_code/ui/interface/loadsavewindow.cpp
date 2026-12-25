@@ -641,7 +641,7 @@ void LoadSaveWindow::SetPowerGraph(SaveInfo *info)
 
 	aui_Surface *surface = image->TheSurface();
 	aui_Surface *background = m_powerTabImageBackup->TheSurface();
-	RECT rect = { 0, 0, background->Width(), background->Height() };
+	RECT rect = { 0, 0, background->LogicalWidth(), background->LogicalHeight() };
 	g_c3ui->TheBlitter()->Blt(surface, 0, 0, background, &rect, k_AUI_BLITTER_FLAG_COPY);
 	m_powerTabImage->ShouldDraw();
 
@@ -674,8 +674,8 @@ void LoadSaveWindow::SetRadarMap(SaveInfo *info)
 	{
 		0,
 		0,
-		m_mapTabImageBackup->TheSurface()->Width(),
-		m_mapTabImageBackup->TheSurface()->Height()
+		m_mapTabImageBackup->TheSurface()->LogicalWidth(),
+		m_mapTabImageBackup->TheSurface()->LogicalHeight()
 	};
 
 	if ( !info )

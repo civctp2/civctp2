@@ -251,6 +251,14 @@ TiledMap::TiledMap(MapPoint &size)
     std::copy(s_zoomTileScale, s_zoomTileScale + k_MAX_ZOOM_LEVELS,
               m_zoomTileScale
              );
+    // ctp2-redux: in pixels of the frame (the scale stays relative to the art)
+    for (sint32 i = 0; i < k_MAX_ZOOM_LEVELS; ++i)
+    {
+        m_zoomTilePixelWidth[i]  *= g_tileScale;
+        m_zoomTilePixelHeight[i] *= g_tileScale;
+        m_zoomTileGridHeight[i]  *= g_tileScale;
+        m_zoomTileHeadroom[i]    *= g_tileScale;
+    }
 
 	SetRect(&m_mapBounds, 0, 0, size.x, size.y);
 	SetZoomLevel(k_ZOOM_NORMAL);
@@ -267,7 +275,7 @@ TiledMap::TiledMap(MapPoint &size)
 
 		m_font = g_c3ui->LoadBitmapFont(fontNameString);
 		Assert(m_font);
-		m_font->SetPointSize(atoi(fontSizeString));
+		m_font->SetPointSize(atoi(fontSizeString) * g_tileScale);   // ctp2-redux: map pixels
 
 		uint32 codePage = aui_BitmapFont::GetSingleByteAnsiCodePage();
 		if (codePage)
@@ -366,11 +374,14 @@ TiledMap::~TiledMap()
 	// m_lockedSurface  not deleted: reference only
 }
 
-sint32 TiledMap::Initialize(RECT *viewRect)
+sint32 TiledMap::Initialize(RECT *gameRect)
 {
-	m_fullViewRect = *viewRect;
+	// ctp2-redux: the window rectangle in game pixels, the map in map pixels
+	RECT			scaledRect = { gameRect->left * g_tileScale, gameRect->top * g_tileScale,
+	                               gameRect->right * g_tileScale, gameRect->bottom * g_tileScale };
+	m_fullViewRect = scaledRect;
 	m_fullViewport = g_backgroundViewport;
-	CreateViewSurfaces(*viewRect);
+	CreateViewSurfaces(scaledRect);
 	Assert(m_mapSurface);
 	if (!m_mapSurface) return AUI_ERRCODE_MEMALLOCFAILED;
 
@@ -433,7 +444,7 @@ aui_Surface *TiledMap::GetMixSurface() const
 	if (IsMixScaled() && m_superMix)
 		return m_superMix;
 
-	return g_background ? g_background->TheSurface() : NULL;
+	return g_background ? g_background->MapSurface() : NULL;
 }
 
 namespace
@@ -452,6 +463,12 @@ namespace
 /// Background window point to the point the map is drawn at
 POINT TiledMap::WindowToMapPoint(POINT point) const
 {
+	if (g_tileScale > 1)
+	{
+		point.x *= g_tileScale;
+		point.y *= g_tileScale;
+		return point;
+	}
 	if (IsMixScaled())
 	{
 		// Scaled around the viewport's top left corner (ScaleMixRect)
@@ -472,7 +489,7 @@ bool TiledMap::SetSuperZoom(sint32 factor)
 {
 	if (factor < 1 || factor > k_MAX_SUPER_ZOOM || factor == m_superZoom)
 		return false;
-	if (factor > 1 && m_zoomLevel != k_ZOOM_LARGEST)
+	if (factor > 1 && (g_tileScale > 1 || m_zoomLevel != k_ZOOM_LARGEST))
 		return false;
 
 	RebuildView(factor, m_scaleNum, m_scaleDen);
@@ -486,7 +503,7 @@ void TiledMap::CheckMapScale()
 {
 	sint32 num = 1;
 	sint32 den = 1;
-	if (g_theProfileDB && g_theProfileDB->IsMapFullResolution() && g_ui
+	if (g_tileScale == 1 && g_theProfileDB && g_theProfileDB->IsMapFullResolution() && g_ui
 	 && g_ui->GetOutputScale(num, den) && num > den)
 	{
 		sint32 a = num, b = den;
@@ -967,6 +984,22 @@ void TiledMap::ClearMixDirtyRects(void)
 	ClearGrid();
 }
 
+namespace
+{
+	// ctp2-redux: a rectangle of map pixels as game pixels, rounded outwards
+	void AddGameRect(aui_DirtyList * dest, RECT const * rect)
+	{
+		if (g_tileScale == 1)
+		{
+			dest->AddRect(const_cast<RECT *>(rect));
+			return;
+		}
+		sint32 const s = g_tileScale;
+		RECT game = { rect->left / s, rect->top / s, (rect->right + s - 1) / s, (rect->bottom + s - 1) / s };
+		dest->AddRect(&game);
+	}
+}
+
 void TiledMap::CopyMixDirtyRects(aui_DirtyList *dest)
 {
 	dest->Flush();
@@ -1013,7 +1046,7 @@ void TiledMap::CopyMixDirtyRects(aui_DirtyList *dest)
 	size_t	i;
 	for (i = m_oldMixDirtyList->L(); i > 0; --i)
 	{
-		dest->AddRect(m_oldMixDirtyList->GetNext(position));
+		AddGameRect(dest, m_oldMixDirtyList->GetNext(position));
 	}
 
 	m_oldMixDirtyList->Flush();
@@ -1026,7 +1059,7 @@ void TiledMap::CopyMixDirtyRects(aui_DirtyList *dest)
 	for (i = m_mixDirtyList->L(); i > 0; --i)
 	{
 		RECT *rect = m_mixDirtyList->GetNext(position);
-		dest->AddRect(rect);
+		AddGameRect(dest, rect);
 		m_oldMixDirtyList->AddRect(rect);
 	}
 }
@@ -1188,7 +1221,9 @@ void TiledMap::ValidateMap(void)
 
 void TiledMap::InvalidateMix(void)
 {
-	RECT tempRect = g_backgroundViewport;
+	// ctp2-redux: the viewport is in game pixels
+	RECT tempRect = { g_backgroundViewport.left * g_tileScale, g_backgroundViewport.top * g_tileScale,
+	                  g_backgroundViewport.right * g_tileScale, g_backgroundViewport.bottom * g_tileScale };
 
 	m_mixDirtyList->Flush();
 
@@ -1202,7 +1237,7 @@ void TiledMap::InvalidateMix(void)
 
 
 m_oldMixDirtyList->Flush();
-AddDirtyRect(g_backgroundViewport, m_oldMixDirtyList);
+AddDirtyRect(tempRect, m_oldMixDirtyList);
 }
 
 void TiledMap::ValidateMix(void)
@@ -3724,11 +3759,7 @@ if (y >= surface->Height() - k_TILE_PIXEL_HEIGHT) return 0;
 	Pixel16 pixelColor   = g_colorSet->GetColor(color);
 
 	for(sint32 j=0; j<k_TILE_PIXEL_HEIGHT; j++) {
-		if (j<=23) {
-			startX = (23-j)*2;
-		} else {
-			startX = (j-24)*2;
-		}
+		startX = tileset_StartPixel(j);
 		endX = k_TILE_PIXEL_WIDTH - startX;
 
 		destPixel = (unsigned short *)(surfBase + ((y + j) * surfPitch) + ((x+startX) * 2));
@@ -3956,7 +3987,7 @@ bool TiledMap::ScrollMap(sint32 deltaX, sint32 deltaY)
 	// Scroll the terrain buffer without baking units and cities into it.
 	// Sprites are composed again at their current positions after each step.
 	RetargetTileSurface(NULL);
-	aui_Surface *mixSurface = g_background->TheSurface();
+	aui_Surface *mixSurface = GetMixSurface();
 
 	if (!g_theWorld->IsXwrap())
 	{
@@ -5662,7 +5693,7 @@ TiledMap::DrawTransitionTileClipped(aui_Surface *surface, MapPoint &pos, sint32 
 
 	for (sint32 y = 0; y < k_TILE_PIXEL_HEIGHT; ++y)
 	{
-		sint32 const startX  = (y <= 23) ? (23-y)*2 : (y-24)*2;
+		sint32 const startX  = tileset_StartPixel(y);
 		sint32 const endX    = k_TILE_PIXEL_WIDTH - startX;
 
 		for (sint32 x = startX; x < endX; ++x)
@@ -5720,14 +5751,16 @@ void TiledMap::SetZoomLevel(sint32 level)
 
 	if (g_background)
 	{
+		// ctp2-redux: the window moves in game pixels
+		sint32 const s = g_tileScale;
 		sint32 xOffset;
 		sint32 yOffset;
 		if (level == k_ZOOM_LARGEST) {
-			xOffset = -m_zoomTilePixelWidth[m_zoomLevel] - g_background->X();
-			yOffset = -(m_zoomTilePixelHeight[m_zoomLevel] / 2) * 3 - g_background->Y();
+			xOffset = -m_zoomTilePixelWidth[m_zoomLevel] / s - g_background->X();
+			yOffset = -(m_zoomTilePixelHeight[m_zoomLevel] / s / 2) * 3 - g_background->Y();
 		} else {
-			xOffset = m_zoomTilePixelWidth[m_zoomLevel] - m_zoomTilePixelWidth[level];
-			yOffset = (m_zoomTilePixelHeight[m_zoomLevel] - m_zoomTilePixelHeight[level]) * 2;
+			xOffset = (m_zoomTilePixelWidth[m_zoomLevel] - m_zoomTilePixelWidth[level]) / s;
+			yOffset = (m_zoomTilePixelHeight[m_zoomLevel] - m_zoomTilePixelHeight[level]) / s * 2;
 		}
 		g_background->Offset(xOffset, yOffset);
 		OffsetRect(&g_backgroundViewport, -xOffset, -yOffset);

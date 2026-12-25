@@ -285,6 +285,9 @@ static int ctp2redux_CrtReportHookW(int reportType, wchar_t *message, int *retur
 #endif
 BOOL g_noAssertDialogs = FALSE;
 BOOL g_runInBackground = FALSE;
+// ctp2-redux: ctp2 spriteexport:<folder> exports the sprite frames and quits
+// (for the upscaling script; no "-", that would read as a scenario)
+MBCHAR g_spriteExportArg[_MAX_PATH] = { 0 };
 BOOL g_runSpriteEditor = FALSE;
 BOOL g_eventLog = FALSE;
 
@@ -421,6 +424,11 @@ int ui_Initialize(void)
 		g_exclusiveMode );
 	Assert( AUI_NEWOK(g_c3ui,auiErr) );
 	if ( !AUI_NEWOK(g_c3ui,auiErr) ) return 10;
+
+	// ctp2-redux: the map in the pixels of the frame up to 3x (larger factors
+	// would overflow the 16 bit offsets of the tile and sprite data); at 4x
+	// it stays in game pixels and is enlarged
+	g_tileScale = (g_c3ui->Scale() >= 2 && g_c3ui->Scale() <= k_TILE_SCALE_MAX) ? g_c3ui->Scale() : 1;
 
 	if (g_exclusiveMode)
 		g_c3ui->MinimizeOnAltTabOut(TRUE);
@@ -1328,6 +1336,17 @@ void ParseCommandLine(PSTR szCmdLine)
 		g_useIntroMovie = !(NULL != strstr(szCmdLine, "nointromovie"));
 	g_noAssertDialogs = (NULL != strstr(szCmdLine, "noassertdialogs"));
 	g_runInBackground = (NULL != strstr(szCmdLine, "runinbackground"));
+	if (char const * exportArg = strstr(szCmdLine, "spriteexport:"))
+	{
+		// the folder is the rest of the line (it may contain blanks)
+		strncpy(g_spriteExportArg, exportArg + strlen("spriteexport:"), _MAX_PATH - 1);
+		g_spriteExportArg[_MAX_PATH - 1] = '\0';
+		size_t length = strlen(g_spriteExportArg);
+		while (length > 0 && (g_spriteExportArg[length - 1] == ' ' || g_spriteExportArg[length - 1] == '"'))
+			g_spriteExportArg[--length] = '\0';
+		if (g_spriteExportArg[0] == '"')
+			memmove(g_spriteExportArg, g_spriteExportArg + 1, length);
+	}
 	g_runSpriteEditor = (NULL != strstr(szCmdLine, "runspriteeditor"));
 
 #if defined(__AUI_USE_SDL__)

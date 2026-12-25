@@ -3410,3 +3410,8 @@ str_profilehelp_WindowedMode	"以窗口模式运行游戏而不是全屏。需要退出并重新启动游
 str_profilehelp_SleepingUnitsBoard	"当你的某支包含运输工具的军队即将离开城市或机场时，那里你的沉睡单位会先自动装上该运输工具。AI 总是会对自己这样做；此选项决定你是否也会这样。"
 str_profilehelp_PlayIntroMovie	"游戏启动时播放片头影片。关闭后直接进入主菜单。"
 str_profilehelp_RecordReplay	"每回合记录一次领土归属、城市和各文明帝国的积分到自动存档旁的文件中，之后可作为地图延时摄影或大图表查看（Ctrl+P）。多人游戏中不会记录。"
+str_ldl_Display_Scale		"Magnification"
+str_ldl_Display_Scale_Auto		"auto %dx = %d x %d"
+str_ldl_Display_Scale_Fixed		"%dx = %d x %d"
+str_ldl_Display_Scale_Off		"off (smooth stretch)"
+str_ldl_Display_Scale_Restart		"The magnification changes the next time the game starts. The game then works at the resolution shown and enlarges every pixel sharply by the factor (2x: every pixel becomes 2 x 2 screen pixels)."

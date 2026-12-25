@@ -631,7 +631,7 @@ protected:
 	MapPoint					m_overlayPos;
 	Pixel16						m_overlayColor;
 
-	TILEHITMASK		m_tileHitMask[k_TILE_GRID_HEIGHT];
+	TILEHITMASK		m_tileHitMask[k_TILE_GRID_HEIGHT_1X * k_TILE_SCALE_MAX];
 
 	TileSet			*m_tileSet;
 	TileSet			*m_planeTileSets[k_MAX_MAP_PLANES];

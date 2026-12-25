@@ -3410,3 +3410,8 @@ str_profilehelp_WindowedMode	"Startet das Spiel im Fenster statt im Vollbild. Wi
 str_profilehelp_SleepingUnitsBoard	"Wenn eine Eurer Armeen mit einem Transporter eine Stadt oder ein Flugfeld verlassen will, werden Eure dort schlafenden Einheiten zuerst automatisch auf diesen Transporter geladen. Die KI macht das für sich immer; diese Option legt fest, ob es auch bei Euch passiert."
 str_profilehelp_PlayIntroMovie	"Spielt beim Spielstart den Vorspann. Aus führt direkt ins Hauptmenü."
 str_profilehelp_RecordReplay	"Zeichnet einmal pro Runde den Gebietsbesitz, die Städte und die Punktzahl jeder Zivilisation in einer Datei neben den Autospeicherungen auf, die später als Zeitraffer oder als Großes Diagramm angesehen werden kann (Strg+P). Wird in Mehrspielerpartien nicht aufgezeichnet."
+str_ldl_Display_Scale		"Vergrößerung"
+str_ldl_Display_Scale_Auto		"auto %d-fach = %d x %d"
+str_ldl_Display_Scale_Fixed		"%d-fach = %d x %d"
+str_ldl_Display_Scale_Off		"aus (weich gestreckt)"
+str_ldl_Display_Scale_Restart		"Die Vergrößerung ändert sich beim nächsten Start des Spiels. Das Spiel rechnet dann mit der angezeigten Auflösung und vergrößert jedes Pixel scharf um den Faktor (2-fach: jedes Pixel wird 2 x 2 Bildschirmpixel groß)."

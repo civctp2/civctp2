@@ -3600,3 +3600,8 @@ str_profilehelp_WindowedMode	"全画面ではなくウィンドウでゲームを実行します。ゲー
 str_profilehelp_SleepingUnitsBoard	"輸送ユニットを含むあなたの軍が都市や飛行場を出発しようとすると、そこにいる眠っている自分のユニットは先にその輸送ユニットへ自動的に積み込まれます。AIは自分に対して常にこれを行いますが、この設定はそれがあなたにも起こるかどうかを決めます。"
 str_profilehelp_PlayIntroMovie	"ゲーム起動時にオープニング映像を再生します。オフではメインメニューへ直行します。"
 str_profilehelp_RecordReplay	"1ラウンドごとに、マップの領土所有権、都市、各文明のスコアをオートセーブの横にあるファイルに記録します。後でタイムラプス再生や大きなグラフ（Ctrl+P）として確認できます。マルチプレイヤーゲームでは記録されません。"
+str_ldl_Display_Scale		"Magnification"
+str_ldl_Display_Scale_Auto		"auto %dx = %d x %d"
+str_ldl_Display_Scale_Fixed		"%dx = %d x %d"
+str_ldl_Display_Scale_Off		"off (smooth stretch)"
+str_ldl_Display_Scale_Restart		"The magnification changes the next time the game starts. The game then works at the resolution shown and enlarges every pixel sharply by the factor (2x: every pixel becomes 2 x 2 screen pixels)."

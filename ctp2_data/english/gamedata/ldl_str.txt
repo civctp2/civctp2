@@ -3410,3 +3410,8 @@ str_profilehelp_WindowedMode	"Runs the game in a window instead of full screen. 
 str_profilehelp_SleepingUnitsBoard	"If an army of yours with a transport is about to leave a city or airfield, any sleeping units of yours there are automatically loaded onto that transport first. The AI always does this for itself; this option controls whether it also happens for you."
 str_profilehelp_PlayIntroMovie	"Plays the intro movie when the game starts. Off goes straight to the main menu."
 str_profilehelp_RecordReplay	"Records the map's land ownership, cities, and each civilization's score once a round to a file beside the autosaves, viewable afterward as a Timelapse playback or a Large Graph (Ctrl+P). Not recorded in multiplayer games."
+str_ldl_Display_Scale		"Magnification"
+str_ldl_Display_Scale_Auto		"auto %dx = %d x %d"
+str_ldl_Display_Scale_Fixed		"%dx = %d x %d"
+str_ldl_Display_Scale_Off		"off (smooth stretch)"
+str_ldl_Display_Scale_Restart		"The magnification changes the next time the game starts. The game then works at the resolution shown and enlarges every pixel sharply by the factor (2x: every pixel becomes 2 x 2 screen pixels)."
