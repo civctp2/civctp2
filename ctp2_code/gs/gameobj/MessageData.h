@@ -232,6 +232,7 @@ public:
 	void SetIsHelpBox() { m_isHelpBox = TRUE; }
 	BOOL IsHelpBox() const { return m_isHelpBox; }
 
+	bool IsRuinNotification() const;
 	void SetIsAlertBox() { m_isAlertBox = TRUE; }
 	BOOL IsAlertBox() const { return m_isAlertBox; }
 

@@ -451,11 +451,14 @@ void SlicObject::Finish()
 						messageData->SetIsHelpBox();
 					}
 
-					if(m_segment->IsAlert()) {
+					// Show a find right away, but let the player keep moving.
+					const bool ruin = m_segment->IsAlert() && !m_closeDisabled
+					               && messageData->IsRuinNotification();
+					if (m_segment->IsAlert() && !ruin) {
 						messageData->SetIsAlertBox();
 					}
 
-					if(m_instantMessage) {
+					if (m_instantMessage || ruin) {
 						messageData->SetIsInstantMessage();
 					}
 

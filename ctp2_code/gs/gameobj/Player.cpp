@@ -2723,6 +2723,16 @@ void Player::EndTurn()
 		g_network.Unblock(m_owner);
 	}
 
+	// Dismiss open ruin reports even when the visible player doesn't
+	// change between turns. Keep their locations in the message log.
+	for (i = 0; i < m_messages->Num(); ++i)
+	{
+		Message msg = m_messages->Access(i);
+		if (g_theMessagePool->IsValid(msg) && msg.IsInstantMessage() &&
+		    msg.IsOpen() && msg.AccessData()->IsRuinNotification())
+			msg.Minimize();
+	}
+
 	if (!g_theProfileDB->DontKillMessages())
 	{
 		sint32 numMessages = m_messages->Num();

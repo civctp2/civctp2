@@ -70,6 +70,21 @@ extern Player               **g_player;
 extern StringDB              *g_theStringDB;
 extern MessageModal          *g_modalMessage;
 
+// Saved games carry their own SLIC scripts. Recognize the original ruin
+// reports there too, without turning a scenario choice into a notification.
+bool MessageData::IsRuinNotification() const
+{
+	const char *name = m_slicSegment ? m_slicSegment->GetName() : nullptr;
+	return name && (strcmp(name, "79DiscoveredRemnantsOfAncientCivilisation") == 0
+	             || strcmp(name, "80RuinBecomesCity") == 0
+	             || strcmp(name, "81NomadsHaveJoinedYourCivilisation") == 0
+	             || strcmp(name, "82MercenariesHaveJoinedYourCivilisation") == 0
+	             || strcmp(name, "83DiscoveredAncientTreasure") == 0
+	             || strcmp(name, "84BesetByVandals") == 0
+	             || strcmp(name, "93BesetByNothing") == 0)
+	    && GetNumButtons() <= 1;
+}
+
 const SlicSegment *MessageData::GetEndTurnWarningSegment() const
 {
 	const SlicSegment *segment = m_slicSegment;
