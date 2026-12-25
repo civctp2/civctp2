@@ -1,4 +1,5 @@
 #include "c3.h"
+#include "textutils.h"
 #include "aui_textfield.h"
 
 #include "aui_ui.h"
@@ -962,6 +963,7 @@ int CALLBACK EnumTextFontsProc( LOGFONT *lplf, TEXTMETRIC *lptm, DWORD dwType, L
 		fraction = (double)tf->m_textHeight / (double)lplf->lfHeight;
 		lplf->lfHeight = tf->m_textHeight;
 		lplf->lfWidth = LONG(lplf->lfWidth * fraction);
+		lplf->lfCharSet = textutils_GetFontCharset(lplf->lfCharSet);
 		tf->m_hfont = CreateFontIndirect( lplf );
 		tf->m_textHeight = lplf->lfHeight;
 		return 0;

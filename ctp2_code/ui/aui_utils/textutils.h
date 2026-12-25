@@ -16,6 +16,8 @@ class aui_Surface;
 
 extern HFONT g_hFont;
 
+uint8 textutils_GetFontCharset(uint8 fallbackCharset);
+
 void	textutils_Initialize(void);
 void	textutils_Cleanup(void);
 

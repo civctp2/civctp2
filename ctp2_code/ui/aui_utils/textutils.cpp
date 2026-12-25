@@ -27,6 +27,7 @@
 
 #include "c3.h"
 #include "textutils.h"
+#include "profileDB.h"
 
 #include "aui.h"
 #include "aui_surface.h"
@@ -49,6 +50,35 @@ namespace
 	}
 };	// namespace
 #endif
+
+uint8 textutils_GetFontCharset(uint8 fallbackCharset)
+{
+#ifdef WIN32
+	// Symbol fonts are not language text; keep their explicit descriptor.
+	if (!g_theProfileDB || fallbackCharset == SYMBOL_CHARSET) return fallbackCharset;
+	const MBCHAR *setting = g_theProfileDB->GetFontCharset();
+	// Keep the old spelling readable for existing profiles.
+	if (!stricmp(setting, "default") || !stricmp(setting, "legacy")) return fallbackCharset;
+	DWORD codePage = GetACP();
+	if (stricmp(setting, "auto"))
+	{
+		if (strnicmp(setting, "windows-", 8)) return fallbackCharset;
+		const MBCHAR *digits = setting + 8;
+		if (!*digits) return fallbackCharset;
+		for (const MBCHAR *c = digits; *c; ++c)
+			if (*c < '0' || *c > '9') return fallbackCharset;
+		codePage = strtoul(digits, NULL, 10);
+		if (!codePage || codePage > 65535) return fallbackCharset;
+	}
+	// Windows may map CP_UTF8 to charset 254, but this ANSI renderer is not UTF-8.
+	if (codePage == CP_UTF8) return fallbackCharset;
+	CHARSETINFO info;
+	if (TranslateCharsetInfo(reinterpret_cast<DWORD *>(static_cast<UINT_PTR>(codePage)),
+		&info, TCI_SRCCODEPAGE))
+		return static_cast<uint8>(info.ciCharset);
+#endif
+	return fallbackCharset;
+}
 
 void textutils_Initialize(void)
 {
@@ -378,7 +408,7 @@ HFONT textutils_CreateFont(
 	lf.lfItalic = iAttributes & k_FONT_ATTR_ITALIC			?	1 : 0;
 	lf.lfUnderline = iAttributes & k_FONT_ATTR_UNDERLINE	?	1 : 0;
 	lf.lfStrikeOut = iAttributes & k_FONT_ATTR_STRIKEOUT	?	1 : 0;
-	lf.lfCharSet = 0;
+	lf.lfCharSet = textutils_GetFontCharset(ANSI_CHARSET);
 	lf.lfOutPrecision = 0;
 	lf.lfClipPrecision = 0;
 	lf.lfQuality = 0;
