@@ -179,7 +179,7 @@ public:
 
 	void Refresh();
 	void SetSelectCity(const Unit &u, bool all = true, bool isDoubleClick = false);
-	void SetSelectUnit(const Unit &u, bool all = true, bool isDoubleClick = false);
+	void SetSelectUnit(const Unit &u, bool all = true, bool isDoubleClick = false, bool centerCity = true);
 	void SetSelectGood(const MapPoint &pos);
 
 	SELECT_TYPE GetState() { return m_select_state[GetVisiblePlayer()]; }

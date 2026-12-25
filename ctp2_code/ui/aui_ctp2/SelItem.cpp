@@ -1354,7 +1354,7 @@ void SelectedItem::SetSelectCity(const Unit& u, bool all, bool isDoubleClick)
 	SetSelectUnit(u, all, isDoubleClick);
 }
 
-void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
+void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick, bool centerCity)
 {
 	m_selected_something_since_director_select = true;
 
@@ -1401,7 +1401,7 @@ void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
 		g_c3ui->AddAction( new WorkWinUpdateAction );
 
 		// Focus on city if option is activated
-		if(IsAutoCenterOn())
+		if(centerCity && IsAutoCenterOn())
 		{
 			if(!g_director->TileWillBeCompletelyVisible(pos.x, pos.y))
 			{
