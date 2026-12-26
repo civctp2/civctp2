@@ -40,7 +40,7 @@ GraphicsWindow {
 	string	xanchor	"center"
 	string	yanchor	"center"
 	int	widthpix	700
-	int	heightpix	490
+	int	heightpix	520
 	int	xpix	0
 	int	ypix	0
 	Name:CTP_GREY_TITLE_FONT {
@@ -222,7 +222,7 @@ GraphicsWindow {
 		string	imagebltflag	"chromakey"
 #		int xpix	279
 		string	xanchor	"center"
-		int	ypix	420
+		int	ypix	450
 		string	text	"str_ldl_RES_CHANGE_BUTTON"
 	}
 
