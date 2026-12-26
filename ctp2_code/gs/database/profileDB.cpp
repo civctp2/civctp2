@@ -281,7 +281,7 @@ ProfileDB::ProfileDB()
     m_sleepingUnitsBoard                (FALSE),
     m_minimapPercent                    (33),
     m_playIntroMovie                    (TRUE),
-    m_displayScale                      (0),
+    m_displayScale                      (-1),
     // Add above this line new profile options
     m_vars                              (new PointerList<ProfileVar>),
     m_loadedFromTutorial                (FALSE),
