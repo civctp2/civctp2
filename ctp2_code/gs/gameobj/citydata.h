@@ -797,6 +797,9 @@ public:
 #if !defined(NEW_RESOURCE_PROCESS)
 	       void   GetFullAndPartialRadii(sint32 &fullRadius, sint32 &partRadius) const;
 	       double GetUtilisationRatio(uint32 const squaredDistance) const;
+	       double GetTileUtilisation(MapPoint const & pos) const;
+	       void   GetTileYields(sint32 & food, sint32 & prod, sint32 & gold,
+	                            sint32 & maxFood, sint32 & maxProd, sint32 & maxGold) const;
 	       double GetRingImprovementPriority(MapPoint pos) const;
 	static double GetRingImprovementPriorityFraction();
 #endif

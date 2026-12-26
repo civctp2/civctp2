@@ -310,6 +310,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Blendet die Beziehungen zwischen den 
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Beziehungen ein/aus"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Setzt die Kartenzentrierung zurück."
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Kartenzentrierung zurücksetzen"
+STATUSBAR_MINIMAP_ZOOM_OUT			"Verkleinert die Kartenansicht."
+STATUSBAR_MINIMAP_ZOOM_IN			"Vergrößert die Kartenansicht."
 
 # Empire Manager Screen
 #
@@ -330,6 +332,7 @@ STATUSBAR_DOMADV_FOOD_COLLECTED_BUTTON			""
 
 #	Production Window
 STATUSBAR_DOMADV_PROD_MILUPKEEP_BUTTON			"Die Gesamtkosten für Euren Militärunterhalt."
+STATUSBAR_DOMADV_PROD_FRANCHISES			"Production your franchises in foreign cities send you. It pays your unit upkeep first; any surplus goes to public works."
 TOOLTIP_DOMADV_PROD_MILUPKEEP_BUTTON			"Militärunterhalt"
 STATUSBAR_DOMADV_PROD_PW_BUTTON				"Der Goldbetrag für staatliche Bautrupps."
 TOOLTIP_DOMADV_PROD_PW_BUTTON				"Staatl. Bautrupps"
@@ -404,6 +407,7 @@ TOOLTIP_SCIADV_MAIN_GOLDTOSCI_DISPLAY			"Budget in Gold"
 STATUSBAR_SCIADV_MAIN_SCIFROMCITIES_DISPLAY		"Der durch Eure Wissenschaftler erzeugte Produktionsertrag."
 TOOLTIP_SCIADV_MAIN_SCIFROMCITIES_DISPLAY		"Wissenschaft in Städten"
 STATUSBAR_SCIADV_MAIN_CHGRESEARCH_BUTTON		"Ermöglicht die Auswahl einer zu erforschenden Neuerung."
+STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON		"Click here to switch between the list of all advances and the advances still needed for your research goal, in research order."
 TOOLTIP_SCIADV_MAIN_CHGRESEARCH_BUTTON			"Forschungsziel ändern"
 STATUSBAR_SCIADV_MAIN_NOWRESEARCHING_BUTTON		"Die derzeit erforschte Neuerung."
 TOOLTIP_SCIADV_MAIN_NOWRESEARCHING_BUTTON		"Aktuelles Forschungsziel"

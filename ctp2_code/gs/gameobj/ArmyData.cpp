@@ -11713,10 +11713,15 @@ bool ArmyData::DoLeaveOurLandsCheck(const MapPoint &newPos,
 
 			// Settlers (land or sea) always count as troops: founding a city
 			// in a neighbour's territory is a trespass on a large scale, even
-			// for a unit whose vision class alone would not count.
+			// for a unit whose vision class alone would not count. Underwater
+			// units (Sea Engineer, Crawler, ...) are not hidden from the enemy
+			// by any code: only VisionClassStealth drives actual concealment
+			// (ArmyData::IsStealth). Count them as standard here too, so they
+			// aren't mistaken for covert units.
 			if(rec->GetSettleCityTypeIndex() >= 0 ||
 			   m_array[i].GetAttack() > 0 ||
-			   rec->GetVisionClassStandard())
+			   rec->GetVisionClassStandard() ||
+			   rec->GetVisionClassUnderwater())
 			{
 				atLeastOneNonSpecialUnit = true;
 			}

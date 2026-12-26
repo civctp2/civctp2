@@ -2379,12 +2379,37 @@ void DirectorImpl::RemoveStandbyActor(UnitActor *actor)
 	m_standbyAnimations->RemoveActor(actor);
 }
 
+namespace
+{
+	// The director's animation step (ms), and when the last one was due.
+	uint32 const    k_DIRECTOR_STEP_MS      = 75;
+	uint32          s_lastStepTime          = 0;
+}
+
+double director_StepFraction()
+{
+	uint32 const now = GetTickCount();
+	if (s_lastStepTime == 0 || now <= s_lastStepTime)
+	{
+		return 0.0;
+	}
+	double const fraction = double(now - s_lastStepTime) / double(k_DIRECTOR_STEP_MS);
+	return fraction < 1.0 ? fraction : 1.0;
+}
+
 void DirectorImpl::Process()
 {
 	UpdateTimingClock();
 
-	if (GetTickCount() > m_nextProcessTime)
+	uint32 const now = GetTickCount();
+	if (now >= m_nextProcessTime)
 	{
+		// Steps on an even beat (the frames do not fall on 75 ms): the next
+		// one is due a step after this one was, unless far behind.
+		uint32 const due = m_nextProcessTime;
+		s_lastStepTime   = (due != 0 && now < due + k_DIRECTOR_STEP_MS) ? due : now;
+		m_nextProcessTime = s_lastStepTime + k_DIRECTOR_STEP_MS;
+
 		ProcessActions();
 
 		HandleNextAction();
@@ -2394,8 +2419,6 @@ void DirectorImpl::Process()
 		if (g_tiledMap) {
 			g_tiledMap->ProcessLayerSprites(g_tiledMap->GetMapViewRect(), 0);
 		}
-
-		m_nextProcessTime = GetTickCount() + 75;
 	}
 }
 

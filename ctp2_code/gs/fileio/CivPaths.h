@@ -112,6 +112,13 @@ public:
 	MBCHAR *    GetSavePathString(void) const { return m_savePath; }
 
 	MBCHAR *    GetDesktopPath(void);
+	MBCHAR const * GetDataPath(void) const { return m_dataPath; }
+	MBCHAR const * GetLocalizedPath(void) const { return m_localizedPath; }
+	// ctp2-redux: the folder of the upscaled files, <data>/redux_hires/<scale>x,
+	// with the base directory in front like every other data file
+	MBCHAR *    GetHiResPath(MBCHAR * path, size_t size, sint32 scale) const;
+	// Search active scenario, scenario pack, then base ctp2_data redux_hires/<scale>x/
+	bool        FindHiResFile(const MBCHAR * relPath, sint32 scale, MBCHAR * outPath, size_t size) const;
 
 	std::vector<MBCHAR const *> const &
 	            GetExtraDataPaths(void) const;
@@ -122,7 +129,6 @@ public:
 	void FindAndSetLocalizedPath();
 	const LanguageRecord* FindLanguage();
 
-	const MBCHAR *GetLocalizedPath() const { return m_localizedPath; }
 	void SetLocalizedPath(const MBCHAR *path);
 
 	void SetLocaleFromLanguage();
@@ -130,6 +136,7 @@ public:
 private:
 
 	bool CompareLocals(const MBCHAR *locale1, const wchar_t* locale2) const;
+	bool HasOwnMedia(const MBCHAR *languageDir) const;
 
 	MBCHAR *    MakeAssetPath
 	(

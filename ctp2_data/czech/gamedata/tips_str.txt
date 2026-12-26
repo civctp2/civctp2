@@ -310,6 +310,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Klikni pro zobrazení nebo skrytí vzta
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Zobrazit/skrýt vztahy"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Klikni pro obnovení výchozího vycentrování radarové mapy."
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Obnovit vycentrování radarové mapy"
+STATUSBAR_MINIMAP_ZOOM_OUT			"Klikni pro oddálení radarové mapy."
+STATUSBAR_MINIMAP_ZOOM_IN			"Klikni pro pøiblížení radarové mapy."
 
 # Empire Manager Screen
 #
@@ -330,6 +332,7 @@ STATUSBAR_DOMADV_FOOD_COLLECTED_BUTTON			""
 
 #	Production Window
 STATUSBAR_DOMADV_PROD_MILUPKEEP_BUTTON			"Toto jsou celkové náklady na údržbu tvých ozbrojených sil."
+STATUSBAR_DOMADV_PROD_FRANCHISES			"Výroba, kterou ti posílají tvé franšízy v cizích mìstech. Nejprve platí údržbu tvých jednotek, pøebytek jde do veøejných prací."
 TOOLTIP_DOMADV_PROD_MILUPKEEP_BUTTON			"Vojenská údržba"
 STATUSBAR_DOMADV_PROD_PW_BUTTON				"Toto je celkové zlato pøispìné na veøejné práce."
 TOOLTIP_DOMADV_PROD_PW_BUTTON				"Veøejné práce"
@@ -404,6 +407,7 @@ TOOLTIP_SCIADV_MAIN_GOLDTOSCI_DISPLAY			"Zlato vydané na vìdu"
 STATUSBAR_SCIADV_MAIN_SCIFROMCITIES_DISPLAY		"Toto je množství vìdecké produkce pocházející od vìdcù ve tvých mìstech."
 TOOLTIP_SCIADV_MAIN_SCIFROMCITIES_DISPLAY		"Vìda z mìst"
 STATUSBAR_SCIADV_MAIN_CHGRESEARCH_BUTTON		"Klikni zde pro výbìr nového vynálezu ke zkoumání."
+STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON		"Klikni zde pro pøepnutí mezi seznamem všech vynálezù a vynálezy stále potøebnými pro tvùj výzkumný cíl, v poøadí výzkumu."
 TOOLTIP_SCIADV_MAIN_CHGRESEARCH_BUTTON			"Zmìnit aktuální výzkum"
 STATUSBAR_SCIADV_MAIN_NOWRESEARCHING_BUTTON		"Toto je vynález, který právì zkoumáš."
 TOOLTIP_SCIADV_MAIN_NOWRESEARCHING_BUTTON		"Aktuální výzkum"

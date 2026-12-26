@@ -58,7 +58,7 @@ void NetNewArmy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLLONGTYPE(m_cause, CAUSE_NEW_ARMY);
 	PULLBYTE(m_numUnits);
 
-	Assert(m_numUnits <= k_MAX_ARMY_SIZE);
+	NET_CHECK(m_numUnits <= k_MAX_ARMY_SIZE);   // ctp2-redux: was only an Assert
 
 	for(i = 0; i < m_numUnits; i++) {
 		PULLLONG(m_unitId[i]);
@@ -72,8 +72,8 @@ void NetNewArmy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 			return;
 	}
 
-	Assert(g_player[m_player]->m_all_armies->Num() == m_index);
-	if(g_player[m_player]->m_all_armies->Num() != m_index)
+	Assert(g_player[NET_PLAYER(m_player)]->m_all_armies->Num() == m_index);
+	if(g_player[NET_PLAYER(m_player)]->m_all_armies->Num() != m_index)
 		return;
 
 	static ArmyList al;
@@ -83,7 +83,7 @@ void NetNewArmy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		Assert(g_theUnitPool->IsValid(unit));
 		al.Insert(unit);
 	}
-	g_player[m_player]->CopyArmyIntoPlayer(al, m_cause,
+	g_player[NET_PLAYER(m_player)]->CopyArmyIntoPlayer(al, m_cause,
 										   TRUE);
 #endif
 }
@@ -132,7 +132,7 @@ void NetRemoveArmy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLLONGTYPE(m_cause, CAUSE_REMOVE_ARMY);
 	PULLBYTE(m_numUnits);
 
-	Assert(m_numUnits <= k_MAX_ARMY_SIZE);
+	NET_CHECK(m_numUnits <= k_MAX_ARMY_SIZE);   // ctp2-redux: was only an Assert
 
 	for(i = 0; i < m_numUnits; i++) {
 		PULLLONG(m_unitId[i]);
@@ -153,14 +153,14 @@ void NetRemoveArmy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		al.Insert(unit);
 	}
 
-	ArmyList *realAl = g_player[m_player]->GetArmy(m_index);
+	ArmyList *realAl = g_player[NET_PLAYER(m_player)]->GetArmy(m_index);
 	Assert(m_numUnits == realAl->Num());
 	for(i = 0; i < m_numUnits; i++) {
 		Assert(al[i] == realAl->Access(i));
 	}
 #endif
 
-	g_player[m_player]->RemoveArmyFromPlayer(m_index, m_cause,
+	g_player[NET_PLAYER(m_player)]->RemoveArmyFromPlayer(m_index, m_cause,
 											 TRUE, -1);
 #endif
 }
@@ -209,21 +209,34 @@ void NetArmy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		m_data = new ArmyData(army);
 	}
 
+	// ctp2-redux: the packet is read and checked as a whole before the army
+	// changes (the unit list is capped at k_MAX_ARMY_SIZE by Insert)
 	uint8 c;
 	PULLBYTE(c);
+	net_Need(pos, 4 * c, size);
+	sint32 const unitsAt = pos;
+	pos += 4 * c;
+
+	uint8 owner;
+	MapPoint armyPos, reentryPos;
+	PULLBYTE(owner);
+	PULLSHORT(armyPos.x);
+	PULLSHORT(armyPos.y);
+	PULLSHORT(reentryPos.x);
+	PULLSHORT(reentryPos.y);
+	NET_PLAYER(owner);
+	NET_POS_OR_NONE(armyPos);
+	NET_POS_OR_NONE(reentryPos);
+
 	m_data->Clear();
 	for(i = 0; i < c; i++) {
-		Unit u;
-		PULLLONGTYPE(u, Unit);
+		Unit u(getlong(&buf[unitsAt + 4 * i]));
 		if(g_theUnitPool->IsValid(u))
 			m_data->Insert(u);
 	}
-
-	PULLBYTE(m_data->m_owner);
-	PULLSHORT(m_data->m_pos.x);
-	PULLSHORT(m_data->m_pos.y);
-	PULLSHORT(m_data->m_reentryPos.x);
-	PULLSHORT(m_data->m_reentryPos.y);
+	m_data->m_owner = owner;
+	m_data->m_pos = armyPos;
+	m_data->m_reentryPos = reentryPos;
 
 	if(!g_theArmyPool->IsValid(army)) {
 		g_theArmyPool->HackSetKey(((uint32)m_data->m_id & k_ID_KEY_MASK) + 1);
@@ -275,7 +288,7 @@ void NetGroupRequest::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		}
 		theArmy.m_id = m_armyId;
 	} else {
-		theArmy = g_player[pl]->GetNewArmy(CAUSE_NEW_ARMY_REMOTE_GROUPING);
+		theArmy = g_player[NET_PLAYER(pl)]->GetNewArmy(CAUSE_NEW_ARMY_REMOTE_GROUPING);
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_ADD_ARMY, pl, CAUSE_NEW_ARMY_REMOTE_GROUPING, theArmy.m_id));
 	}
 
@@ -332,7 +345,7 @@ void NetUngroupRequest::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	uint8 n, i;
 	PULLBYTE(n);
 	for(i = 0; i < n; i++) {
-		Army newArmy = g_player[pl]->GetNewArmy(CAUSE_NEW_ARMY_REMOTE_UNGROUPING);
+		Army newArmy = g_player[NET_PLAYER(pl)]->GetNewArmy(CAUSE_NEW_ARMY_REMOTE_UNGROUPING);
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_ADD_ARMY, pl, CAUSE_NEW_ARMY_REMOTE_UNGROUPING, newArmy.m_id));
 
 		uint32 unitId;

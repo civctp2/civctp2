@@ -32,6 +32,8 @@
 
 #include "c3.h"
 #include "lobbywindow.h"
+#include <time.h>
+#include "autotest.h"                   // ctp2-redux test mode
 
 #include "aui_ldl.h"
 #include "aui_uniqueid.h"
@@ -431,6 +433,56 @@ void LobbyWindow::Update(BOOL init)
 
 AUI_ERRCODE LobbyWindow::Idle( void )
 {
+	// ctp2-redux test mode: progress in the log
+	if (autotest_Active())
+	{
+		static time_t s_lastLog = 0;
+		if (time(NULL) - s_lastLog >= 5)
+		{
+			s_lastLog = time(NULL);
+			aui_ListBox *g = (aui_ListBox *)FindControl( CONTROL_GAMESLISTBOX );
+			aui_ListBox *pl = (aui_ListBox *)FindControl( CONTROL_PLAYERSLISTBOX );
+			autotest_Log("lobby: netfunc status %d, games %d, players %d", (int)g_netfunc->GetStatus(), g ? (int)g->NumItems() : -1, pl ? (int)pl->NumItems() : -1);
+		}
+	}
+	// ctp2-redux: a direct connection goes straight to the game setup: the
+	// host creates its game, a client joins the host's game once it is listed.
+	// The lobby stays hidden meanwhile; a waiting client sees the "joining"
+	// dialog instead (kept open below).
+	const bool directPassThrough = (NETFunc::GetDirectAuto() != NETFunc::DIRECT_AUTO_OFF);
+	if (directPassThrough != IsHidden())
+	{
+		if (directPassThrough) Hide(); else Show();
+	}
+
+	if (g_netfunc->GetStatus() == NETFunc::OK)
+	{
+		if (NETFunc::GetDirectAuto() == NETFunc::DIRECT_AUTO_CREATE)
+		{
+			NETFunc::SetDirectAuto(NETFunc::DIRECT_AUTO_NEW);
+			aui_Control *b = FindControl( CONTROL_CREATEBUTTON );
+			b->GetAction()->Execute( b, AUI_BUTTON_ACTION_EXECUTE, 0 );
+			return AUI_ERRCODE_OK;
+		}
+		if (NETFunc::GetDirectAuto() == NETFunc::DIRECT_AUTO_JOIN)
+		{
+			aui_ListBox *games = (aui_ListBox *)FindControl( CONTROL_GAMESLISTBOX );
+			if (games && games->NumItems() > 0)
+			{
+				NETFunc::SetDirectAuto(NETFunc::DIRECT_AUTO_OFF);
+				if ( s_dbw )
+				{
+					DialogBoxWindow::PopDown( s_dbw );
+					s_dbw = NULL;
+				}
+				games->SelectItem( (sint32)0 );
+				aui_Control *b = FindControl( CONTROL_JOINBUTTON );
+				b->GetAction()->Execute( b, AUI_BUTTON_ACTION_EXECUTE, 0 );
+				return AUI_ERRCODE_OK;
+			}
+		}
+	}
+
 	if(m_wait)
 	{
 		if ( !s_dbw )
@@ -537,7 +589,7 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 		UpdatePlayerButtons();
 
 
-		if ( s_dbw )
+		if ( s_dbw && NETFunc::GetDirectAuto() != NETFunc::DIRECT_AUTO_JOIN )
 		{
 			DialogBoxWindow::PopDown( s_dbw );
 			s_dbw = NULL;

@@ -39,6 +39,10 @@
 #include "ctp2_Switch.h"
 #include "radarmap.h"
 #include "gameinit.h"		// g_startHotseatGame
+#include <algorithm>
+#include "profileDB.h"         // MinimapPercent
+#include "tiledmap.h"          // g_tiledMap: the zoom buttons
+extern ProfileDB * g_theProfileDB;
 
 ctp2_Window *g_radarWindow = NULL;
 
@@ -141,6 +145,24 @@ void TerrainToggleButtonActionCallback(aui_Control *control,
 	}
 }
 
+// The - and + buttons: the map's zoom, as the keys and a pinch. They are
+// switches as the buttons beside them (to look the same): each press, on or
+// off, is a zoom (both states show the same icon).
+void ZoomButtonActionCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if ((action != static_cast<uint32>(AUI_SWITCH_ACTION_ON) &&
+	     action != static_cast<uint32>(AUI_SWITCH_ACTION_OFF)) || !g_tiledMap) return;
+
+	if (cookie.m_voidPtr != nullptr)
+	{
+		if (g_tiledMap->CanZoomIn()) g_tiledMap->ZoomIn();
+	}
+	else
+	{
+		if (g_tiledMap->CanZoomOut()) g_tiledMap->ZoomOut();
+	}
+}
+
 void MinimizeCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
 	ctp2_Static *topBorder		= static_cast<ctp2_Static*>(aui_Ldl::GetObject(
@@ -216,8 +238,6 @@ sint32 radarwindow_Initialize()
 	if(g_radarWindow)
 		return(0);
 
-	sint32 radarSize = g_ScreenHeight / 3;
-
 	g_radarWindow = static_cast<ctp2_Window*>(
 		 aui_Ldl::BuildHierarchyFromRoot("RadarWindow"));
 
@@ -228,6 +248,10 @@ sint32 radarwindow_Initialize()
 
 	ctp2_Static *topBorder		= static_cast<ctp2_Static*>(aui_Ldl::GetObject(
 		"RadarWindow.TopBorder"));
+
+	radarwindow_Layout();
+#if 0 // the layout, now radarwindow_Layout
+	sint32 radarSize = g_ScreenHeight / 3;
 	ctp2_Static *leftBorder		= static_cast<ctp2_Static*>(aui_Ldl::GetObject(
 		"RadarWindow.LeftBorder"));
 	ctp2_Static *rightBorder	= static_cast<ctp2_Static*>(aui_Ldl::GetObject(
@@ -286,6 +310,7 @@ sint32 radarwindow_Initialize()
 			row++;
 		}
 	}
+#endif
 
 	ctp2_Switch *unitsButton	= static_cast<ctp2_Switch*>(aui_Ldl::GetObject(
 		"RadarWindow.TopBorder.Button1"));
@@ -307,8 +332,6 @@ sint32 radarwindow_Initialize()
 		"RadarWindow.TopBorder.Button9"));
 	ctp2_Switch *resetCenterButton = static_cast<ctp2_Switch *>(aui_Ldl::GetObject(
 		"RadarWindow.TopBorder.Button10"));
-
-	minimizeButton->Move(topBorder->Width() - minimizeButton->Width() - 15, minimizeButton->Y());
 
 	Assert(unitsButton);
 	Assert(citiesButton);
@@ -335,6 +358,11 @@ sint32 radarwindow_Initialize()
 	relationsButton->SetActionFuncAndCookie(RelationsToggleButtonActionCallback, nullptr);
 	resetCenterButton->SetActionFuncAndCookie(ResetCenterButtonActionCallback, nullptr);
 
+	ctp2_Switch *zoomOutButton = static_cast<ctp2_Switch *>(aui_Ldl::GetObject("RadarWindow.TopBorder.ZoomOut"));
+	ctp2_Switch *zoomInButton  = static_cast<ctp2_Switch *>(aui_Ldl::GetObject("RadarWindow.TopBorder.ZoomIn"));
+	if (zoomOutButton) zoomOutButton->SetActionFuncAndCookie(ZoomButtonActionCallback, nullptr);
+	if (zoomInButton)  zoomInButton->SetActionFuncAndCookie(ZoomButtonActionCallback, (void *) 1);
+
 	g_c3ui->AddWindow(g_radarWindow);
 
 	if (g_startHotseatGame)
@@ -344,6 +372,94 @@ sint32 radarwindow_Initialize()
 	}
 
 	return(0);
+}
+
+//----------------------------------------------------------------------------
+// The minimap's size and layout: the map a MinimapPercent of the screen
+// height (Graphics options; 33, a third, was the only size), its borders
+// and buttons around it, at the bottom left, or only its title bar there
+// when minimized. Called again when the size changes.
+//----------------------------------------------------------------------------
+void radarwindow_Layout()
+{
+	if (!g_radarWindow || !g_radarMap) return;
+
+	ctp2_Static *topBorder		= static_cast<ctp2_Static*>(aui_Ldl::GetObject("RadarWindow.TopBorder"));
+	ctp2_Static *leftBorder		= static_cast<ctp2_Static*>(aui_Ldl::GetObject("RadarWindow.LeftBorder"));
+	ctp2_Static *rightBorder	= static_cast<ctp2_Static*>(aui_Ldl::GetObject("RadarWindow.RightBorder"));
+	ctp2_Static *bottomBorder	= static_cast<ctp2_Static*>(aui_Ldl::GetObject("RadarWindow.BottomBorder"));
+	ctp2_Switch *minimizeButton = static_cast<ctp2_Switch*>(aui_Ldl::GetObject("RadarWindow.TopBorder.Button7"));
+	if (!topBorder || !leftBorder || !rightBorder || !bottomBorder) return;
+
+	sint32 const topSize		= topBorder->Height();
+	sint32 const leftSize		= leftBorder->Width();
+	sint32 const rightSize		= rightBorder->Width();
+	sint32 const bottomSize		= bottomBorder->Height();
+
+	sint32 percent = g_theProfileDB ? g_theProfileDB->GetMinimapPercent() : 33;
+	percent = std::min<sint32>(std::max<sint32>(percent, 15), 60);
+	sint32 radarSize = g_ScreenHeight * percent / 100;
+	if (g_ScreenWidth <= 800 && percent == 33) {
+		radarSize = 198 - (leftSize + rightSize);
+	}
+
+	g_radarWindow->Resize(leftSize + radarSize + rightSize,
+		topSize + radarSize + bottomSize);
+
+	topBorder->Resize(leftSize + radarSize + rightSize, topSize);
+	leftBorder->Resize(leftSize, radarSize);
+	rightBorder->Resize(rightSize, radarSize);
+	bottomBorder->Resize(leftSize + radarSize + rightSize, bottomSize);
+
+	leftBorder->Move(0, topSize);
+	rightBorder->Move(leftSize + radarSize, topSize);
+	bottomBorder->Move(0, topSize + radarSize);
+
+	g_radarMap->Resize(radarSize, radarSize);
+	g_radarMap->Move(leftSize, topSize);
+
+#define k_RADAR_BUTTONS_PER_ROW 7
+
+	// The buttons in rows of seven over the map's width; the first row
+	// where the ldl put the first button (remembered: the layout runs again).
+	static sint32 s_buttonTop = -1;
+	if (s_buttonTop < 0 && topBorder->NumChildren() > 0)
+	{
+		s_buttonTop = topBorder->GetChildByIndex(0)->Y();
+	}
+	sint32 const childWidth = radarSize / k_RADAR_BUTTONS_PER_ROW;
+	sint32 col = 0;
+	sint32 row = 0;
+	for (size_t childIndex = 0; childIndex < topBorder->NumChildren(); childIndex++)
+	{
+		aui_Region *child = topBorder->GetChildByIndex(childIndex);
+		child->Resize(childWidth, child->Height());
+		child->Move(leftSize + (childWidth * col), s_buttonTop + row * child->Height());
+		col++;
+		if (col >= k_RADAR_BUTTONS_PER_ROW) {
+			col = 0;
+			row++;
+		}
+	}
+
+	if (minimizeButton)
+	{
+		minimizeButton->Move(topBorder->Width() - minimizeButton->Width() - 15, minimizeButton->Y());
+	}
+
+	// - and + at the right of the second row, under the minimize button.
+	aui_Region *zoomOut = static_cast<aui_Region *>(aui_Ldl::GetObject("RadarWindow.TopBorder.ZoomOut"));
+	aui_Region *zoomIn  = static_cast<aui_Region *>(aui_Ldl::GetObject("RadarWindow.TopBorder.ZoomIn"));
+	if (zoomOut && zoomIn)
+	{
+		sint32 const y = s_buttonTop + zoomIn->Height();
+		zoomIn->Move(leftSize + childWidth * (k_RADAR_BUTTONS_PER_ROW - 1), y);
+		zoomOut->Move(leftSize + childWidth * (k_RADAR_BUTTONS_PER_ROW - 2), y);
+	}
+
+	bool const minimized = minimizeButton && minimizeButton->GetState() != 0;
+	g_radarWindow->Move(0, g_ScreenHeight - (minimized ? topSize : g_radarWindow->Height()));
+	g_radarWindow->ShouldDraw(TRUE);
 }
 
 void radarwindow_Display(void)

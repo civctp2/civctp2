@@ -91,6 +91,7 @@
 
 #include "civapp.h"
 #include "c3_utilitydialogbox.h"
+#include "autotest.h"                   // ctp2-redux test mode
 
 extern StringDB                *g_theStringDB;
 extern ProfileDB               *g_theProfileDB;
@@ -321,6 +322,7 @@ void NetCRC::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 	PULLLONG(m_startAt);
 	PULLLONG(m_stopAt);
+	NET_CHECK(m_startAt >= 0 && m_stopAt < k_MAX_DBS);   // ctp2-redux: index m_db_crc
 	sint32 num = SerializeDBs();
 	sint32 remoteNum;
 	PULLLONG(remoteNum);
@@ -372,6 +374,7 @@ void NetCRC::Error(const char *buf)
 	extern void network_AbortCallback( sint32 type );
 
 	DPRINTF(k_DBG_NET, ("NetCRC: %s\n", buf));
+	autotest_NoteCRCError(buf);
 	const char *str = g_theStringDB->GetNameStr("str_ldl_mp_dbase_out_of_synch");
 	char nonConstStr[1024];
 	if (str) {

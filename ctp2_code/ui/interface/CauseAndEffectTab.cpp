@@ -37,6 +37,9 @@
 // - Added SupportGold and CommodityGold to totalsaving calculation
 // - TODO: need to expand this window and break down income (add franchises, advertsing etc)
 // - Added more information to empire manager domestic tab. (22-Jul-2009 Maq)
+// - Production received from own franchises in foreign cities is shown in
+//   the production column; conversion gold is included in the savings sub
+//   total (#189).
 //
 //----------------------------------------------------------------------------
 
@@ -662,6 +665,8 @@ m_summaryProductionTotal(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
 	"Production.InformationSummary.Collected.Value"))),
 m_summaryProductionFranchiseBioLoss(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
 	"Production.InformationSummary.Enemy.Value"))),
+m_summaryProductionFranchises(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
+	"Production.InformationSummary.Franchises.Value"))),
 m_summaryProductionUnitUpkeep(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
 	"Production.InformationSummary.Upkeep.Value"))),
 m_summaryProductionCrime(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ldlBlock,
@@ -819,6 +824,7 @@ m_summaryCommerceConversionsGold(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ld
 	Assert(m_detailsProductionCityUse);
 	Assert(m_summaryProductionTotal);
 	Assert(m_summaryProductionFranchiseBioLoss);
+	Assert(m_summaryProductionFranchises);
 	Assert(m_summaryProductionUnitUpkeep);
 	Assert(m_summaryProductionCrime);
 	Assert(m_summaryProductionPublicWorks);
@@ -1353,6 +1359,34 @@ void CauseAndEffectTab::UpdateProductionValues()
 	const sint32 totalProductionUnitUpkeep = player->GetFederalSupportPaid(totalFranchiseIncome);
 	const sint32 totalProductionPublicWorks = player->GetProjectedCityPublicWorks(totalFranchiseIncome);
 
+	// Production received from our franchises in foreign cities.
+	// Player::GetProductionFromFranchises() cannot be used here: it is only
+	// an accumulator that is filled while the other players process their
+	// cities and is reset in Player::BeginTurnProduction, so what it holds
+	// depends on the turn order. Instead sum what each franchised city
+	// loses to us; that is exactly what CityData::ProcessProduction hands
+	// over via Player::AddProductionFromFranchise. Franchises yield
+	// production, not gold: Player::BeginTurnProduction uses it to pay the
+	// unit upkeep first and puts any surplus into the public works pool.
+	// It enters the empire's production before upkeep is paid, so it is
+	// part of the sub total.
+	sint32 totalProductionFranchises = 0;
+	for(sint32 j = 0; j < k_MAX_PLAYERS; j++)
+	{
+		if(!g_player[j] || g_player[j] == player)
+			continue;
+
+		for(sint32 k = g_player[j]->m_all_cities->Num() - 1; k >= 0; k--)
+		{
+			CityData *franchisedCity = g_player[j]->m_all_cities->Access(k)->GetCityData();
+			if(franchisedCity->GetFranchiseOwner() == player->GetOwner())
+			{
+				totalProductionFranchises += franchisedCity->GetProductionLostToFranchise();
+			}
+		}
+	}
+	totalProduction += totalProductionFranchises;
+
 	double deductions = totalProductionCrime + totalProductionUnitUpkeep + totalFranchiseBioLoss;
 	double totalProductionCityUse = totalProduction -
 		(deductions + totalProductionPublicWorks);
@@ -1386,6 +1420,10 @@ void CauseAndEffectTab::UpdateProductionValues()
 	sprintf(stringBuffer, "%.0f", totalFranchiseBioLoss);
 	m_detailsProductionFranchiseBioLoss->SetText(stringBuffer);
 	m_summaryProductionFranchiseBioLoss->SetText(stringBuffer);
+
+	sprintf(stringBuffer, "%d", totalProductionFranchises);
+	m_detailsProductionFranchises->SetText(stringBuffer);
+	m_summaryProductionFranchises->SetText(stringBuffer);
 
 	sprintf(stringBuffer, "%.0f", totalProductionCrime);
 	m_detailsProductionCrime->SetText(stringBuffer);
@@ -1797,6 +1835,20 @@ void CauseAndEffectTab::UpdateCommerceValues()
 	// science, so add it here to make the displayed total match what actually accrues.
 	totalScienceFromPacts = Science::ComputeScienceFromResearchPacts(player->GetOwner(), false);
 	totalCommerceScience += totalScienceFromPacts;
+
+	// Gold profit from conversions. Collected before the savings sub total
+	// below, which includes it (it used to be summed only afterwards, so the
+	// sub total always missed it).
+	for(sint32 j = 0; j < k_MAX_PLAYERS; j++) {
+		if(!g_player[j] || g_player[j] == player)
+			continue;
+		for(sint32 k = g_player[j]->m_all_cities->Num() - 1; k >= 0; k--) {
+			if (g_player[j]->m_all_cities->Access(k)->GetCityData()->IsConvertedTo() ==
+				player->GetOwner())
+				totalGoldConversions +=
+					g_player[j]->m_all_cities->Access(k)->GetCityData()->GetConvertedGold();
+		}
+	}
 
 	// "Sub totals" for science and savings.
 	totalScieSubTotal = totalCommerceScience + totalCommerceScieCrime;

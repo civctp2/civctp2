@@ -33,6 +33,9 @@
 #include "aui.h"
 
 #include "background.h"
+#if defined(__AUI_USE_SDL__)
+#include "aui_sdlsurface.h"
+#endif
 
 #include "tiledmap.h"
 #include "dynarr.h"
@@ -75,6 +78,27 @@ PointerList<SavedMouseEvent> s_savedEvents;
 
 sint32				doubleClickTimeout = 100;
 
+aui_Surface * Background::MapSurface()
+{
+	if (!m_surface || m_surface->Scale() == 1)
+		return m_surface;
+
+#if defined(__AUI_USE_SDL__)
+	// a second surface on the same pixels, without the scale
+	aui_SDLSurface * windowSurface = static_cast<aui_SDLSurface *>(m_surface);
+	if (!m_mapSurface || m_mapSurface->Buffer() != windowSurface->Buffer())
+	{
+		delete m_mapSurface;
+		AUI_ERRCODE errcode = AUI_ERRCODE_OK;
+		m_mapSurface = new aui_SDLSurface(&errcode, windowSurface->Width(), windowSurface->Height(),
+		                                  windowSurface->BitsPerPixel(), windowSurface->GetSDLSurface());
+	}
+	return m_mapSurface;
+#else
+	return m_surface;
+#endif
+}
+
 AUI_ERRCODE Background::DrawThis( aui_Surface *surface, sint32 x, sint32 y )
 {
 	return m_TheDrawHandler ?
@@ -86,6 +110,24 @@ void Background::MouseLDragOver(aui_MouseEvent *data)
 	if (IsDisabled()) return;
 }
 
+// Shift + left button on the map starts a box selection of armies
+// (TiledMap::BeginBoxSelect) instead of the usual click.
+static bool Background_StartsBoxSelect(aui_MouseEvent *data)
+{
+	return g_tiledMap
+	    && (data->IsSetLeftShift() || data->IsSetRightShift())
+	    && g_tiledMap->CanBoxSelect();
+}
+
+// The mouse position of an event relative to the window, logical pixels.
+static POINT Background_RelativePosition(const aui_MouseEvent *data, const aui_Window *window)
+{
+	POINT point;
+	point.x = data->position.x - window->X();
+	point.y = data->position.y - window->Y();
+	return point;
+}
+
 void Background::MouseLGrabInside(aui_MouseEvent *data)
 {
 	if (IsDisabled()) return;
@@ -95,6 +137,13 @@ void Background::MouseLGrabInside(aui_MouseEvent *data)
 
 	Assert(g_tiledMap != NULL);
 	if (g_tiledMap == NULL) return;
+
+	if (Background_StartsBoxSelect(data))
+	{
+		g_tiledMap->BeginBoxSelect(Background_RelativePosition(data, this));
+		m_lbutton_isdown = TRUE;
+		return;
+	}
 
 	data->position.x -= X();
 	data->position.y -= Y();
@@ -198,6 +247,13 @@ void Background::MouseLDropInside(aui_MouseEvent *data)
 	if (GetWhichSeesMouse() && GetWhichSeesMouse() != this) return;
 	SetWhichSeesMouse(this);
 
+	if (g_tiledMap && g_tiledMap->IsBoxSelecting())
+	{
+		g_tiledMap->EndBoxSelect(Background_RelativePosition(data, this));
+		m_lbutton_isdown = FALSE;
+		return;
+	}
+
 	data->position.x -= X();
 	data->position.y -= Y();
 
@@ -218,6 +274,12 @@ void Background::MouseLDropInside(aui_MouseEvent *data)
 void Background::MouseLDropOutside(aui_MouseEvent *data)
 {
 	if (IsDisabled()) return;
+
+	// Let go over another window: the box ends where the mouse is.
+	if (g_tiledMap && g_tiledMap->IsBoxSelecting())
+	{
+		g_tiledMap->EndBoxSelectAtMouse();
+	}
 
     m_lbutton_isdown = FALSE;
 
@@ -263,7 +325,9 @@ void Background::MouseLDragInside( aui_MouseEvent *data )
 	data->position.y -= Y();
 
     if (g_tiledMap && g_tiledMap->GetMouseTilePos(tmp)){
-		if (m_current_mouse_tile != tmp) {
+		// A box selection is drawn from the mouse position, see
+		// TiledMap::DrawSelectionBox: no drag for the click handling.
+		if (m_current_mouse_tile != tmp && !g_tiledMap->IsBoxSelecting()) {
 			SavedMouseEvent *ev = new SavedMouseEvent;
 			memcpy(&ev->event, data, sizeof(aui_MouseEvent));
 			ev->type = SEV_LDRAG;
@@ -472,6 +536,14 @@ void Background::MouseLDoubleClickInside(aui_MouseEvent *data)
 
 	Assert(g_tiledMap != NULL);
 	if (g_tiledMap == NULL) return;
+
+	// A quick second Shift click is another box selection, not a double click.
+	if (Background_StartsBoxSelect(data))
+	{
+		g_tiledMap->BeginBoxSelect(Background_RelativePosition(data, this));
+		m_lbutton_isdown = TRUE;
+		return;
+	}
 
 	data->position.x -= X();
 	data->position.y -= Y();

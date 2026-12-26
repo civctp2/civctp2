@@ -208,20 +208,46 @@ public:
     sint32 GetXWidth() const { return m_size.x; }
     sint32 GetYHeight() const { return m_size.y; }
 
+    // ctp2-redux: a position outside the map (from a packet, a map file or a
+    // bug) no longer reads a cell pointer from behind the map in release
+    // builds; the Asserts still report it in debug builds. x always runs
+    // around (the map array has a wraparound margin of k_MAP_WRAPAROUND
+    // pointing at the cells of the other side, this gives the same cells and
+    // has no end), y runs around on a y-wrap map and is held at the edge
+    // otherwise, z is held at the edge. Inside the map it is one compare.
+    sint32 InMapX(sint32 x) const
+    {
+        if (static_cast<uint32>(x) < static_cast<uint32>(m_size.x) || m_size.x <= 0) return x;
+        x %= m_size.x;
+        return x < 0 ? x + m_size.x : x;
+    }
+    sint32 InMapY(sint32 y) const
+    {
+        if (static_cast<uint32>(y) < static_cast<uint32>(m_size.y) || m_size.y <= 0) return y;
+        if (!m_isYwrap) return y < 0 ? 0 : m_size.y - 1;
+        y %= m_size.y;
+        return y < 0 ? y + m_size.y : y;
+    }
+    sint32 InMapZ(sint32 z) const
+    {
+        if (static_cast<uint32>(z) < static_cast<uint32>(m_numPlanes) || m_numPlanes <= 0) return z;
+        return z < 0 ? 0 : m_numPlanes - 1;
+    }
+
     // The cell of the position's plane (DM-ENG-REQ-009).
     Cell * GetCell(const MapPoint &p) const {
         Assert(0 <= p.x);  Assert(p.x < m_size.x);
         Assert(0 <= p.y);  Assert(p.y < m_size.y);
         Assert(0 <= p.z);  Assert(p.z < m_numPlanes);
 
-        return m_planes[p.z].map[p.x][p.y];
+        return m_planes[InMapZ(p.z)].map[InMapX(p.x)][InMapY(p.y)];
     };
 
     // Two coordinates address the working plane, plane 0 outside generation (DM-ENG-REQ-010).
     Cell * GetCell(const size_t x, const size_t y)  const {
         Assert(x < static_cast<size_t>(m_size.x));
         Assert(y < static_cast<size_t>(m_size.y));
-        return m_map[x][y];
+        return m_map[InMapX(static_cast<sint32>(x))][InMapY(static_cast<sint32>(y))];
     };
 
     Cell * AccessCell(const MapPoint &p)  {
@@ -231,7 +257,7 @@ public:
     Cell * AccessCell(const size_t x, const size_t y)  {
         Assert(x < static_cast<size_t>(m_size.x));
         Assert(y < static_cast<size_t>(m_size.y));
-        return m_map[x][y];
+        return m_map[InMapX(static_cast<sint32>(x))][InMapY(static_cast<sint32>(y))];
     };
 
     void RandTilePoint(MapPoint &r);

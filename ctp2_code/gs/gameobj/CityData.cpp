@@ -2506,6 +2506,123 @@ double CityData::GetUtilisationRatio(uint32 const squaredDistance) const
 
 //----------------------------------------------------------------------------
 //
+// Name       : CityData::GetTileUtilisation
+//
+// Description: Get the share of a tile's food, production and gold that the
+//              city collects, for display (city window resource map, tile
+//              info).
+//
+// Parameters : pos : the tile
+//
+// Globals    : g_theCitySizeDB
+//
+// Returns    : double : 1.0 in the fully worked rings, the outer ring's
+//                       utilisation ratio in the partly worked ring, 0.0
+//                       outside the city radius and in rings without workers.
+//
+// Remark(s)  : Follows CollectResourcesFinally: rings up to
+//              m_workerFullUtilizationIndex are collected fully, the ring
+//              m_workerPartialUtilizationIndex by GetUtilisationRatio.
+//              Goods are collected anywhere in the city radius regardless.
+//
+//----------------------------------------------------------------------------
+double CityData::GetTileUtilisation(MapPoint const & pos) const
+{
+	if (m_sizeIndex < 0 || m_sizeIndex >= g_theCitySizeDB->NumRecords())
+		return 0.0;
+
+	MapPoint const cityPos = m_home_city.RetPos();
+	if (MapPoint::GetSquaredDistance(cityPos, pos) >
+	    g_theCitySizeDB->Get(m_sizeIndex)->GetSquaredRadius())
+	{
+		return 0.0; // Outside the city radius
+	}
+
+	sint32 const ring = GetRing(pos);
+	if (ring < 0)
+		return 0.0;
+
+	if (ring <= m_workerFullUtilizationIndex)
+		return 1.0;
+
+	if (ring == m_workerPartialUtilizationIndex)
+	{
+		sint32 fullSquaredRadius;
+		sint32 partSquaredRadius;
+		GetFullAndPartialRadii(fullSquaredRadius, partSquaredRadius);
+		return GetUtilisationRatio(partSquaredRadius);
+	}
+
+	return 0.0;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : CityData::GetTileYields
+//
+// Description: Get the food, production and gold the city collects from its
+//              tiles, and what it would collect if every tile in its radius
+//              were worked, for display.
+//
+// Parameters : food, prod, gold          : collected from the tiles
+//              maxFood, maxProd, maxGold : from all tiles in the radius
+//
+// Globals    : g_theCitySizeDB
+//
+// Returns    : -
+//
+// Remark(s)  : Same computation as the terrain part of
+//              CollectResourcesFinally, from the ring totals of the last
+//              CollectResources.
+//
+//----------------------------------------------------------------------------
+void CityData::GetTileYields(sint32 & food, sint32 & prod, sint32 & gold,
+                             sint32 & maxFood, sint32 & maxProd, sint32 & maxGold) const
+{
+	sint32 const numRings = g_theCitySizeDB->NumRecords();
+
+	sint32 fullFood = 0;
+	sint32 fullProd = 0;
+	sint32 fullGold = 0;
+	for (sint32 i = 0; i <= m_workerFullUtilizationIndex && i < numRings; ++i)
+	{
+		fullFood += m_ringFood[i];
+		fullProd += m_ringProd[i];
+		fullGold += m_ringGold[i];
+	}
+
+	sint32 partFood = 0;
+	sint32 partProd = 0;
+	sint32 partGold = 0;
+	if (m_workerPartialUtilizationIndex >= 0 && m_workerPartialUtilizationIndex < numRings)
+	{
+		partFood = m_ringFood[m_workerPartialUtilizationIndex];
+		partProd = m_ringProd[m_workerPartialUtilizationIndex];
+		partGold = m_ringGold[m_workerPartialUtilizationIndex];
+	}
+
+	if (m_is_rioting)
+	{
+		fullGold = 0;
+		partGold = 0;
+	}
+
+	sint32 fullSquaredRadius;
+	sint32 partSquaredRadius;
+	GetFullAndPartialRadii(fullSquaredRadius, partSquaredRadius);
+	double const ratio = GetUtilisationRatio(partSquaredRadius);
+
+	food = fullFood + static_cast<sint32>(ceil(ratio * double(partFood)));
+	prod = fullProd + static_cast<sint32>(ceil(ratio * double(partProd)));
+	gold = fullGold + static_cast<sint32>(ceil(ratio * double(partGold)));
+
+	maxFood = GetFoodFromRing(-1);
+	maxProd = GetProdFromRing(-1);
+	maxGold = GetGoldFromRing(-1);
+}
+
+//----------------------------------------------------------------------------
+//
 // Name       : CityData::GetRingImprovementPriority
 //
 // Description: Ring-based priority for tile-improvement targeting: inner
@@ -9048,6 +9165,9 @@ sint32 CityData::LaborerCount() const
 
 sint32 CityData::SpecialistCount(POP_TYPE type) const
 {
+	if(type < 0 || type >= POP_MAX)   // ctp2-redux: the type comes from the network too
+		return 0;
+
 	return m_numSpecialists[type];
 }
 
@@ -9083,7 +9203,7 @@ void CityData::SendSpecialistUpdate()
 void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta, PLAYER_INDEX origin)
 {
 	Assert(type != POP_WORKER);
-	if(type == POP_WORKER)
+	if(type == POP_WORKER || type < 0 || type >= POP_MAX)   // ctp2-redux: range
 		return;
 
 	if(delta > 0)

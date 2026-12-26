@@ -975,6 +975,7 @@ str_ldl_OFFER_A_GIFT	"NABÍDNOUT DAR"
 str_ldl_OFFER_AN_EXCHANGE	"NABÍDNOUT VÝMENU"
 str_ldl_Offer_Good	"Nabídnout Zbozí"
 str_ldl_Routes_COLON				"Routes:"
+str_ldl_Worked_COLON				"Worked:"
 
 ###	rsh012599 - DO NOT CHANGE THIS TO "Zavrít"...there is already an 'str_ldl_Close'
 ###				- if you see a ui screen that says 'Ok' where it should be 'Close' tell Ryan
@@ -2635,6 +2636,7 @@ str_ldl_DD_ADVERTISEMENTS_LABEL			"Reklamy:"
 str_ldl_DD_ADVERTISEMENT_TIP			"Pøíjem z reklamy: %d zlata z %d mìst."
 str_ldl_DD_ADVERTISEMENT_NONE			"Reklama v cizích mìstech zatím jen snižuje spokojenost cílového mìsta. Negeneruje zlato."
 str_ldl_DD_CONVERSIONS_LABEL			"Conversions:"
+str_ldl_DD_FRANCHISES_LABEL			"Franchises:"
 str_ldl_DD_UNIT_SUPPORT_LABEL			"Unit Support:"
 str_ldl_DD_ENEMY_LABEL				"Enemy:"
 str_ldl_DD_SCIENCE_TITLE			"SCIENCE"
@@ -2688,6 +2690,11 @@ str_ldl_SD_AL_ADVANCE_NAME			"Jméno Objevu"
 str_ldl_SD_TURNS_TO_ADVANCE			"Kol od objevení:"
 str_ldl_SD_CURRENT_EXPENDITURE		"Current Spendings:"
 str_ldl_SD_TOTAL_COST				"Celková Cena:"
+str_ldl_SD_SHOW_GOAL_PATH			"Goal Path"
+str_ldl_SD_SHOW_ALL_ADVANCES		"All Advances"
+str_ldl_SD_GOAL_PATH_HEADER			"Still needed for"
+str_ldl_SD_GOAL_TURNS				"Turns"
+str_ldl_SD_NO_RESEARCH_GOAL			"No research goal (Great Library: Set Goal)"
 str_ldl_SD_SCIENCE_PER_TURN			"Za kolo:"
 
 # Science Victory
@@ -2812,6 +2819,10 @@ str_ldl_CityWinSpecTabPollutionLabel		"Pollution"
 str_ldl_CityWinSpecTabCrimeFormat		"%d%%"
 str_ldl_CityWinSpecTabCrimeLabel		"Crime"
 str_ldl_CityWinCrimeFormat "Crime: %d%%"
+str_ldl_CityWinWorkedAll			"All tiles in the city radius are worked"
+str_ldl_CityWinWorkedFormat			"Bright tiles are worked, shaded ones at %d%%, dark ones not"
+str_ldl_CityWinWorkedSome			"Bright tiles are worked, dark ones not"
+str_ldl_CityWinTileYieldFormat		"From tiles: %d food, %d production, %d gold (%d, %d, %d if all were worked). Goods in the city radius are always collected."
 str_ldl_IW_CONFIRM_WAR "Declare war on {player[0].country_name}?"
 
 # General
@@ -2966,6 +2977,7 @@ UNIT_LOCATION_IN_SPACE "In space"
 UNIT_ORDER_TRANSPORTED "In Transport"
 
 ARMY_NAME_PREFIX "Army #"
+ARMY_NAME_STACK_SUFFIX			" (+%d)"
 
 #Context menu strings
 CONTEXT_CITY_VIEW "Manazer Mesta"
@@ -3291,8 +3303,16 @@ str_ldl_Windowed_Mode_Off			"Play in Fullscreen Mode"
 str_ldl_Windowed_Mode_On			"Play in Windowed Mode"
 str_ldl_Run_In_Background_Off		"Game stops in background"
 str_ldl_Run_In_Background_On		"Game runs in background"
+str_ldl_Minimap_Size_Medium		"Minimapa: Støední"
+str_ldl_Minimap_Size_Small		"Minimapa: Malá"
+str_ldl_Minimap_Size_Large		"Minimapa: Velká"
 str_ldl_Play_Intro_Movie_Off		"Úvodní Video Vyp"
 str_ldl_Play_Intro_Movie_On		"Úvodní Video Zap"
+str_ldl_Display_Scale		"Zvìtšení"
+str_ldl_Display_Scale_Auto		"automaticky %dx = %d x %d"
+str_ldl_Display_Scale_Fixed		"%dx = %d x %d"
+str_ldl_Display_Scale_Off		"vypnuto (rozmazané)"
+str_ldl_Display_Scale_Restart		"Zvìtšení se zmìní pøi pøíštím spuštìní hry. Hra pak pobìží v zobrazeném rozlišení a ostøe zvìtší každý pixel podle faktoru (2x: z každého pixelu budou 2 x 2 pixely obrazovky)."
 
 str_tbl_ldl_AlienLife_Off				"Win without the Gaia Controller"
 str_tbl_ldl_AlienLife_On				"Win with the Gaia Controller"
@@ -3365,6 +3385,14 @@ str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
 str_ldl_DiplomaticAdvisor	"DIPLOMATICKÝ PORADCE"
 str_ldl_DiplomaticAdvisorNone	"V tuto chvíli pro vás nemám žádnou diplomatickou radu."
 
+# ctp2-redux: direct multiplayer connection (netshell server window)
+str_ldl_DIRECT_CONNECT_LABEL"Pøímé pøipojení (adresa hostitele, napø. 192.168.1.5:21157):"
+str_ldl_DIRECT_JOIN"Pøipojit se"
+str_ldl_DIRECT_HOST"Hostovat hru"
+str_ldl_DIRECT_YOUR_ADDRESS"Vaše adresa:"
+str_ldl_DIRECT_NO_CONTACT"Hostitel nenalezen"
+str_ldl_DIRECT_COPY		"Kopírovat"
+str_ldl_DIRECT_COPIED		"Zkopírováno"
 # Advanced Options help (question mark buttons)
 
 str_ldl_ProfileHelpHint	"Podrž kurzor myši nad položkou a pøeèti si, co dìlá."

@@ -629,6 +629,10 @@ BUTTON_LET_THEM_STAY	"Let Them Stay"
 BUTTON_CONTINUE				"Continue"
 BUTTON_END_GAME				"End Game"
 BUTTON_QUIT_GAME			"Quit Game"
+BUTTON_SEND_EMAIL		"Wyœlij e-mailem"
+BUTTON_SHOW_FILE		"Poka¿ plik"
+EMAIL_TURN_SUBJECT		"Call to Power II: twoja tura (runda %d)"
+EMAIL_TURN_BODY		"Twoja tura w Call to Power II. Zapisz za³¹czony plik i otwórz go przez 'Wczytaj grê'."
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"Raze"

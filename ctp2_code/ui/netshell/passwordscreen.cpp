@@ -77,6 +77,16 @@ static c3_Static    *s_scenarionotfoundStatic = NULL;
 
 sint32 passwordscreen_displayMyWindow( PASSWORDSCREEN_MODE m )
 {
+	// ctp2-redux: a direct host does not ask for a password, the address
+	// is what other players need
+	if (m == PASSWORDSCREEN_MODE_ASK && g_gameSelectWindow &&
+	    NETFunc::GetDirectAuto() == NETFunc::DIRECT_AUTO_PASSWORD)
+	{
+		NETFunc::SetDirectAuto(NETFunc::DIRECT_AUTO_OFF);
+		g_gameSelectWindow->PasswordScreenDone( "" );
+		return 0;
+	}
+
 	sint32 retval=0;
 	if(!s_passwordScreen) { retval = passwordscreen_Initialize(); }
 

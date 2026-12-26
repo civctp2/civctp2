@@ -144,6 +144,8 @@ m_cellUnitTypes()
 	m_curHealth = -1;
 	m_curCargo = -2;
 
+	m_lastGroupVersion = 0;
+
 	for (sint32 multiIndex = 0; multiIndex < NUMBER_OF_MULTIPLE_SELECTION_BUTTONS; multiIndex++)
 	{
 		MBCHAR multiButtonName[128];
@@ -667,6 +669,12 @@ void UnitControlPanel::UpdateOrderButtons()
 {
 	static bool enableState[NUMBER_OF_ORDER_BUTTONS];
 
+	if (g_selected_item && g_selected_item->HasGroupSelection())
+	{
+		UpdateGroupOrderButtons();
+		return;
+	}
+
 	Army army = GetSelectedArmy();
 	if ((m_lastSelectionUnit == m_armySelectionUnit) && (army.m_id == m_lastSelectedArmy.m_id)
 		&& ((army.IsValid() && army.Num() == m_lastSelectedArmyCount)
@@ -799,6 +807,101 @@ void UnitControlPanel::UpdateOrderButtons()
 	}
 }
 
+
+// The order buttons for a box selection of several armies: the orders
+// without a target (SelectedItem::IsGroupOrder) any army of it is capable
+// of, enabled when at least one of them can carry it out now. A click goes
+// to ControlPanelWindow::BeginOrderDelivery as for a single army.
+void UnitControlPanel::UpdateGroupOrderButtons()
+{
+	uint32 const version = g_selected_item->GetGroupSelectionVersion();
+	if (m_lastSelectionUnit == k_GROUP_SELECTION_UNIT && version == m_lastGroupVersion)
+	{
+		return;
+	}
+
+	// The single army update must run again once the group is gone.
+	m_lastSelectionUnit     = k_GROUP_SELECTION_UNIT;
+	m_lastSelectedArmy.m_id = 0;
+	m_lastSelectedArmyCount = -1;
+	m_lastGroupVersion      = version;
+
+	bool enableState[NUMBER_OF_ORDER_BUTTONS];
+	for (sint32 orderIndex = 0; orderIndex < NUMBER_OF_ORDER_BUTTONS; orderIndex++)
+	{
+		m_orderButton[orderIndex]->ExchangeImage(4, 0, NULL);
+		m_orderButton[orderIndex]->ShouldDraw();
+		m_orderButton[orderIndex]->SetActionFuncAndCookie(NULL, nullptr);
+		enableState[orderIndex] = false;
+
+		aui_TipWindow * tipWindow = (aui_TipWindow *)m_orderButton[orderIndex]->GetTipWindow();
+		if (tipWindow) {
+			tipWindow->SetTipText("");
+		}
+	}
+
+	DynamicArray<Army> group;
+	g_selected_item->GetGroupSelection(group);
+
+	bool const isShowOrderIntersection = !g_theProfileDB->GetValueByName("ShowOrderUnion");
+	for (sint32 index = 0; index < g_theOrderDB->NumRecords(); index++)
+	{
+		const OrderRecord * orderRecord = g_theOrderDB->Get(index);
+		if (!SelectedItem::IsGroupOrder(orderRecord)) {
+			continue;
+		}
+
+		bool isCapable = false;
+		for (sint32 i = 0; i < group.Num() && !isCapable; ++i)
+		{
+			ArmyData * armyData = group[i].AccessData();
+			isCapable = armyData && (isShowOrderIntersection
+					? armyData->TestOrderAll(orderRecord) : armyData->TestOrderAny(orderRecord));
+		}
+		if (!isCapable) {
+			continue;
+		}
+
+		sint32 orderButtonIndex = orderRecord->GetButtonLocation();
+		if (orderButtonIndex < 0 || orderButtonIndex >= NUMBER_OF_ORDER_BUTTONS) {
+			continue;
+		}
+
+		m_orderButton[orderButtonIndex]->ExchangeImage(4, 0, orderRecord->GetCPIcon());
+		m_orderButton[orderButtonIndex]->SetStatusText(g_theStringDB->GetNameStr(orderRecord->GetStatusText()));
+
+		aui_TipWindow * tipWindow = (aui_TipWindow *)m_orderButton[orderButtonIndex]->GetTipWindow();
+		if (tipWindow) {
+			tipWindow->SetTipText((char *)g_theStringDB->GetNameStr(orderRecord->GetLocalizedName()));
+		}
+
+		DynamicArray<Army> able;
+		g_selected_item->GetGroupOrderArmies(orderRecord, able);
+		if (able.Num() > 0)
+		{
+			m_orderPair[orderButtonIndex].first  = this;
+			m_orderPair[orderButtonIndex].second = const_cast<OrderRecord*>(orderRecord);
+
+			m_orderButton[orderButtonIndex]->SetActionFuncAndCookie(OrderButtonActionCallback,
+					&m_orderPair[orderButtonIndex]);
+
+			enableState[orderButtonIndex] = true;
+		}
+	}
+
+	for (sint32 orderIndex = 0; orderIndex < NUMBER_OF_ORDER_BUTTONS; orderIndex++)
+	{
+		if (m_orderButton[orderIndex]->IsDisabled())
+		{
+			if (enableState[orderIndex]) {
+				m_orderButton[orderIndex]->Enable(true);
+			}
+		}
+		else if (!enableState[orderIndex]) {
+			m_orderButton[orderIndex]->Enable(false);
+		}
+	}
+}
 
 Army UnitControlPanel::GetSelectedArmy()
 {

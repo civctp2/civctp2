@@ -975,6 +975,7 @@ str_ldl_OFFER_A_GIFT				"Schenkung anbieten"
 str_ldl_OFFER_AN_EXCHANGE			"Gegenleistung anbieten"
 str_ldl_Offer_Good				"Gut anbieten"
 str_ldl_Routes_COLON				"Routen:"
+str_ldl_Worked_COLON				"Worked:"
 
 ###	rsh012599 - DO NOT CHANGE THIS TO "Close"...there is already an 'str_ldl_Close'
 ###				- if you see a ui screen that says 'Ok' where it should be 'Close' tell Ryan
@@ -2635,6 +2636,7 @@ str_ldl_DD_ADVERTISEMENTS_LABEL			"Werbung:"
 str_ldl_DD_ADVERTISEMENT_TIP			"Werbe-Einnahmen: %d Gold aus %d Städten."
 str_ldl_DD_ADVERTISEMENT_NONE			"Werbung in fremden Städten senkt derzeit nur die Zufriedenheit der Zielstadt. Sie bringt kein Gold."
 str_ldl_DD_CONVERSIONS_LABEL			"Bekehrung:"
+str_ldl_DD_FRANCHISES_LABEL			"Franchises:"
 str_ldl_DD_UNIT_SUPPORT_LABEL			"Militärunterhalt:"
 str_ldl_DD_ENEMY_LABEL				"Feind:"
 str_ldl_DD_SCIENCE_TITLE			"WISSENSCHAFT"
@@ -2688,6 +2690,11 @@ str_ldl_SD_AL_ADVANCE_NAME			"Neuerungsbezeichnung"
 str_ldl_SD_TURNS_TO_ADVANCE			"Runden bis Entdeckung:"
 str_ldl_SD_CURRENT_EXPENDITURE			"Aktuelle Kosten:"
 str_ldl_SD_TOTAL_COST				"Gesamt:"
+str_ldl_SD_SHOW_GOAL_PATH			"Goal Path"
+str_ldl_SD_SHOW_ALL_ADVANCES		"All Advances"
+str_ldl_SD_GOAL_PATH_HEADER			"Still needed for"
+str_ldl_SD_GOAL_TURNS				"Turns"
+str_ldl_SD_NO_RESEARCH_GOAL			"No research goal (Great Library: Set Goal)"
 str_ldl_SD_SCIENCE_PER_TURN			"Pro Runde:"
 
 # Science Victory
@@ -2812,6 +2819,10 @@ str_ldl_CityWinSpecTabPollutionLabel		"Verschmutzung"
 str_ldl_CityWinSpecTabCrimeFormat		"%d%%"
 str_ldl_CityWinSpecTabCrimeLabel		"Kriminalität"
 str_ldl_CityWinCrimeFormat			"Kriminalität: %d%%"
+str_ldl_CityWinWorkedAll			"All tiles in the city radius are worked"
+str_ldl_CityWinWorkedFormat			"Bright tiles are worked, shaded ones at %d%%, dark ones not"
+str_ldl_CityWinWorkedSome			"Bright tiles are worked, dark ones not"
+str_ldl_CityWinTileYieldFormat		"From tiles: %d food, %d production, %d gold (%d, %d, %d if all were worked). Goods in the city radius are always collected."
 str_ldl_IW_CONFIRM_WAR				"Wollt Ihr {player[0].country_name#DAT} wirklich den Krieg erklären?"
 
 # General
@@ -2966,6 +2977,7 @@ UNIT_LOCATION_IN_SPACE				"Im Weltraum"
 UNIT_ORDER_TRANSPORTED				"Wird transportiert"
 
 ARMY_NAME_PREFIX				"Truppe #"
+ARMY_NAME_STACK_SUFFIX			" (+%d)"
 
 #Context menu strings
 CONTEXT_CITY_VIEW				"Stadtmanager"
@@ -3291,8 +3303,16 @@ str_ldl_Windowed_Mode_Off			"Spiele im Vollbildmodus"
 str_ldl_Windowed_Mode_On			"Spiele im Festermodus"
 str_ldl_Run_In_Background_Off		"Spiel stoppt im Hintergrund"
 str_ldl_Run_In_Background_On		"Spiel läuft im Hintergrund"
+str_ldl_Minimap_Size_Medium		"Minikarte: Mittel"
+str_ldl_Minimap_Size_Small		"Minikarte: Klein"
+str_ldl_Minimap_Size_Large		"Minikarte: Groß"
 str_ldl_Play_Intro_Movie_Off		"Introfilm aus"
 str_ldl_Play_Intro_Movie_On			"Introfilm ein"
+str_ldl_Display_Scale		"Vergrößerung"
+str_ldl_Display_Scale_Auto		"auto %d-fach = %d x %d"
+str_ldl_Display_Scale_Fixed		"%d-fach = %d x %d"
+str_ldl_Display_Scale_Off		"aus (weich gestreckt)"
+str_ldl_Display_Scale_Restart		"Die Vergrößerung ändert sich beim nächsten Start des Spiels. Das Spiel rechnet dann mit der angezeigten Auflösung und vergrößert jedes Pixel scharf um den Faktor (2-fach: jedes Pixel wird 2 x 2 Bildschirmpixel groß)."
 
 str_tbl_ldl_AlienLife_Off				"Siegt ohne Gaia-Controller"
 str_tbl_ldl_AlienLife_On				"Siegt mit dem Gaia-Controller"
@@ -3365,6 +3385,14 @@ str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
 str_ldl_DiplomaticAdvisor	"DIPLOMATIEBERATER"
 str_ldl_DiplomaticAdvisorNone	"Im Moment habe ich keinen diplomatischen Rat für Euch."
 
+# ctp2-redux: direct multiplayer connection (netshell server window)
+str_ldl_DIRECT_CONNECT_LABEL		"Direktverbindung (Adresse des Hosts, z.B. 192.168.1.5:21157):"
+str_ldl_DIRECT_JOIN		"Beitreten"
+str_ldl_DIRECT_HOST		"Spiel hosten"
+str_ldl_DIRECT_YOUR_ADDRESS		"Deine Adresse:"
+str_ldl_DIRECT_NO_CONTACT		"Host nicht gefunden"
+str_ldl_DIRECT_COPY		"Kopieren"
+str_ldl_DIRECT_COPIED		"Kopiert"
 # Advanced Options help (question mark buttons)
 
 str_ldl_ProfileHelpHint	"Fahrt mit dem Zeiger über eine Option, um zu lesen, was sie bewirkt."

@@ -1721,7 +1721,9 @@ dp_hosts_cb(
 	/* To tell whether a host record refers to us, it is sufficient to check
 	 * the global address.
 	 */
-	itsMe = !memcmp(dp->dpio->myAdr, host.iadr, dp->dpio->myAdrLen);
+	/* ctp2-redux: our own record may carry an address we announced earlier
+	 * (before dpio learned an externally seen one), so ask dpio. */
+	itsMe = dpio_adrIsMe(dp->dpio, host.iadr);
 
 	if ((status == dp_RES_CREATED) || (status == dp_RES_CHANGED)) {
 #if 1
@@ -4006,6 +4008,23 @@ DP_API dp_result_t dpCloseGameServer(
 }
 
 /*--------------------------------------------------------------------------
+ Print this node's own transport address ("host:port" for IP drivers).
+--------------------------------------------------------------------------*/
+DP_API dp_result_t DP_APIX dpGetMyAddressString(
+	dp_t *dp,
+	char *buf,
+	size_t buflen)
+{
+	precondition(dp != NULL);
+	precondition(dp->dpio != NULL);
+	precondition(buf != NULL);
+	if (dp->dpio->myAdrLen <= 0)
+		return dp_RES_EMPTY;
+	return dpio_printAdr(dp->dpio, (const char *)dp->dpio->myAdr,
+						 (size_t)dp->dpio->myAdrLen, buf, buflen);
+}
+
+/*--------------------------------------------------------------------------
  Convert an ASCII hostname into a binary address.
 --------------------------------------------------------------------------*/
 DP_API dp_result_t dpResolveHostname(
@@ -5649,6 +5668,22 @@ static dp_result_t dpHandleSelectedSession
 		dp->select_keylen = s->keylen;
 		memcpy(dp->select_key, s->key, s->keylen);
 	}
+
+	/* ctp2-redux: the selected session carries the master's address as the
+	 * master sees itself (often a public or a private address that does
+	 * not work from here). We reached the master through handle h, i.e.
+	 * the address the player typed, so keep using that one. */
+	if (dp->hGameServer == PLAYER_NONE && h != PLAYER_NONE && h != PLAYER_ME) {
+		char adr[dp_MAX_ADR_LEN];
+		size_t len = sizeof(adr);
+		if (dpio_hdl2adr(dp->dpio, h, adr, &len) == dp_RES_OK
+		&&  len == (size_t)dp->dpio->myAdrLen
+		&&  memcmp(s->sess.adrMaster, adr, len)) {
+			DPRINT(("dpHandleSelectedSession: using the address of h:%x as master address\n", h));
+			memcpy(s->sess.adrMaster, adr, len);
+		}
+	}
+
 	err = initOpenSession(dp, &s->sess, &sess);
 	if (err != dp_RES_OK) {
 		dpClose(dp);
@@ -9968,12 +10003,14 @@ static dp_result_t dp_receive(
 	dpSwapEnv(env);
 	DPRINT(("dpReceive: t:%d tag:%2.2s src:%d dest:%d len:%d; karma:%d\n",
 		dp->now, buffer, env->src, env->dest, *size, env->sessKarma));
-	{	/* ctp2-redux debug: first bytes of the user payload */
+#if defined(DPRNT) || defined(DEBUG) || defined(_DEBUG)
+	{	/* first bytes of the user payload */
 		int i; unsigned char *b = (unsigned char *)buffer;
 		DPRINT(("dpReceive: payload hex:"));
 		for (i = 0; i < 12 && i < (int)*size; i++) DPRINT((" %02x", b[i]));
 		DPRINT(("\n"));
 	}
+#endif
 	/* Validate the source address and the envelope. */
 	if (pktsrc == PLAYER_NONE
 	|| pktsrc == PLAYER_UNKNOWN
@@ -10247,12 +10284,14 @@ DP_API dp_result_t dpSend(
 	env->dest = idTo;
 	env->sessKarma = dp->sess_karma;
 
-	{	/* ctp2-redux debug: first bytes of the user payload */
+#if defined(DPRNT) || defined(DEBUG) || defined(_DEBUG)
+	{	/* first bytes of the user payload */
 		int i; unsigned char *b = (unsigned char *)buffer;
 		DPRINT(("dpSend: payload hex:"));
 		for (i = 0; i < 12 && i < (int)size; i++) DPRINT((" %02x", b[i]));
 		DPRINT(("\n"));
 	}
+#endif
 	DPRINT(("dpSend: From=%d To=%d Tag=%c%c Len=%d time:%d flags=%x\n",
                 idFrom, idTo,
                 (((char *)buffer)[0]), (((char *)buffer)[1]), size,

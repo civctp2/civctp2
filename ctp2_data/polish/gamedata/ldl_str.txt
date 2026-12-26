@@ -975,6 +975,7 @@ str_ldl_OFFER_A_GIFT	"OFFER A GIFT"
 str_ldl_OFFER_AN_EXCHANGE	"OFFER AN EXCHANGE"
 str_ldl_Offer_Good	"Offer Good"
 str_ldl_Routes_COLON				"Routes:"
+str_ldl_Worked_COLON				"Worked:"
 
 ###	rsh012599 - DO NOT CHANGE THIS TO "Close"...there is already an 'str_ldl_Close'
 ###				- if you see a ui screen that says 'Ok' where it should be 'Close' tell Ryan
@@ -2635,6 +2636,7 @@ str_ldl_DD_ADVERTISEMENTS_LABEL			"Reklamy:"
 str_ldl_DD_ADVERTISEMENT_TIP			"Dochód z reklam: %d z³ota z %d miast."
 str_ldl_DD_ADVERTISEMENT_NONE			"Reklama w obcych miastach obecnie tylko obni¿a zadowolenie miasta docelowego. Nie generuje z³ota."
 str_ldl_DD_CONVERSIONS_LABEL			"Conversions:"
+str_ldl_DD_FRANCHISES_LABEL			"Franchises:"
 str_ldl_DD_UNIT_SUPPORT_LABEL			"Unit Support:"
 str_ldl_DD_ENEMY_LABEL				"Enemy:"
 str_ldl_DD_SCIENCE_TITLE			"SCIENCE"
@@ -2688,6 +2690,11 @@ str_ldl_SD_AL_ADVANCE_NAME			"Nazwa wynalazku"
 str_ldl_SD_TURNS_TO_ADVANCE			"Tur do odkrycia:"
 str_ldl_SD_CURRENT_EXPENDITURE		"bierzace wydatki:"
 str_ldl_SD_TOTAL_COST				"Calk. Koszt:"
+str_ldl_SD_SHOW_GOAL_PATH			"Goal Path"
+str_ldl_SD_SHOW_ALL_ADVANCES		"All Advances"
+str_ldl_SD_GOAL_PATH_HEADER			"Still needed for"
+str_ldl_SD_GOAL_TURNS				"Turns"
+str_ldl_SD_NO_RESEARCH_GOAL			"No research goal (Great Library: Set Goal)"
 str_ldl_SD_SCIENCE_PER_TURN			"Na turê:"
 
 # Science Victory
@@ -2812,6 +2819,10 @@ str_ldl_CityWinSpecTabPollutionLabel		"Pollution"
 str_ldl_CityWinSpecTabCrimeFormat		"%d%%"
 str_ldl_CityWinSpecTabCrimeLabel		"Crime"
 str_ldl_CityWinCrimeFormat "Przestepczosc: %d%%"
+str_ldl_CityWinWorkedAll			"All tiles in the city radius are worked"
+str_ldl_CityWinWorkedFormat			"Bright tiles are worked, shaded ones at %d%%, dark ones not"
+str_ldl_CityWinWorkedSome			"Bright tiles are worked, dark ones not"
+str_ldl_CityWinTileYieldFormat		"From tiles: %d food, %d production, %d gold (%d, %d, %d if all were worked). Goods in the city radius are always collected."
 str_ldl_IW_CONFIRM_WAR "Wypowiedziec wojne nacji {player[0].civ_name_plural}?"
 
 # General
@@ -2966,6 +2977,7 @@ UNIT_LOCATION_IN_SPACE "In space"
 UNIT_ORDER_TRANSPORTED "In Transport"
 
 ARMY_NAME_PREFIX "Armia #"
+ARMY_NAME_STACK_SUFFIX			" (+%d)"
 
 #Context menu strings
 CONTEXT_CITY_VIEW "Zarzadca Miasta"
@@ -3291,8 +3303,16 @@ str_ldl_Windowed_Mode_Off			"Play in Fullscreen Mode"
 str_ldl_Windowed_Mode_On			"Play in Windowed Mode"
 str_ldl_Run_In_Background_Off		"Game stops in background"
 str_ldl_Run_In_Background_On		"Game runs in background"
+str_ldl_Minimap_Size_Medium		"Minimapa: Œrednia"
+str_ldl_Minimap_Size_Small		"Minimapa: Ma³a"
+str_ldl_Minimap_Size_Large		"Minimapa: Du¿a"
 str_ldl_Play_Intro_Movie_Off		"Wideo Startowe Wy³."
 str_ldl_Play_Intro_Movie_On		"Wideo Startowe W³."
+str_ldl_Display_Scale		"Powiêkszenie"
+str_ldl_Display_Scale_Auto		"auto x%d = %d x %d"
+str_ldl_Display_Scale_Fixed		"x%d = %d x %d"
+str_ldl_Display_Scale_Off		"wy³¹czone (rozmyte)"
+str_ldl_Display_Scale_Restart		"Powiêkszenie zmieni siê przy nastêpnym uruchomieniu gry. Gra bêdzie wtedy dzia³aæ w pokazanej rozdzielczoœci i ostro powiêkszy ka¿dy piksel o podany wspó³czynnik (x2: ka¿dy piksel staje siê 2 x 2 piksele ekranu)."
 
 str_tbl_ldl_AlienLife_Off				"Win without the Gaia Controller"
 str_tbl_ldl_AlienLife_On				"Win with the Gaia Controller"
@@ -3365,6 +3385,14 @@ str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink
 str_ldl_DiplomaticAdvisor	"DORADCA DYPLOMATYCZNY"
 str_ldl_DiplomaticAdvisorNone	"W tej chwili nie mam dla ciebie zadnej rady dyplomatycznej."
 
+# ctp2-redux: direct multiplayer connection (netshell server window)
+str_ldl_DIRECT_CONNECT_LABEL"Po³¹czenie bezpoœrednie (adres hosta, np. 192.168.1.5:21157):"
+str_ldl_DIRECT_JOIN"Do³¹cz"
+str_ldl_DIRECT_HOST"Hostuj grê"
+str_ldl_DIRECT_YOUR_ADDRESS"Twój adres:"
+str_ldl_DIRECT_NO_CONTACT"Nie znaleziono hosta"
+str_ldl_DIRECT_COPY		"Kopiuj"
+str_ldl_DIRECT_COPIED		"Skopiowano"
 # Advanced Options help (question mark buttons)
 
 str_ldl_ProfileHelpHint	"NajedŸ wskaŸnikiem myszy na opcjê, aby przeczytaæ, co robi."

@@ -18,6 +18,11 @@
 #include "tiledmap.h"       // g_tiledMap;
 #include "civapp.h"
 #include "SpriteGroupList.h"
+#include "StrDB.h"              // g_theStringDB
+#include "MessageBoxDialog.h"
+#include <algorithm>              // std::min, std::max
+#include "radarwindow.h"    // radarwindow_Layout
+#include "display.h"            // display_ScaleFor
 
 extern C3UI            * g_c3ui;
 extern sint32            g_isGridOn;
@@ -41,6 +46,9 @@ static c3_Static * s_unitSpeedN     = NULL;
 static C3Slider  * s_unitSpeed      = NULL;
 static c3_Static * s_cityNameAlphaN = NULL;
 static C3Slider  * s_cityNameAlpha  = NULL;
+static c3_Static * s_displayScaleN     = NULL; // ctp2-redux
+static C3Slider  * s_displayScale      = NULL;
+static c3_Static * s_displayScaleValue = NULL;
 
 static aui_Switch	*s_walk						= NULL,
 
@@ -65,6 +73,24 @@ static aui_Switch	*s_walk						= NULL,
 					*s_windowedMode				= NULL,
 #endif
 					*s_NULL						= NULL;
+
+static void graphicsscreen_minimapSizePress(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+
+// The minimap size switch's states (MinimapPercent, percent of the screen
+// height): medium (unlit, the old size), small, large.
+enum { GS_MINIMAP_SIZES = 3 };
+static sint32 const s_minimapSizes[GS_MINIMAP_SIZES] = { 33, 25, 45 };
+static aui_Switch * s_minimapSize        = NULL;
+static bool         s_minimapSizeSetting = false;
+
+static sint32 graphicsscreen_minimapSizeState(sint32 percent)
+{
+	for (sint32 i = 0; i < GS_MINIMAP_SIZES; ++i)
+	{
+		if (s_minimapSizes[i] == percent) return i;
+	}
+	return 0;
+}
 
 static BOOL			s_gridToggled				= FALSE;
 static BOOL			s_cityInfluenceToggled		= FALSE;
@@ -167,6 +193,32 @@ void graphicsscreen_cityNameAlphaSlide(aui_Control * control, uint32 action, uin
 	g_theProfileDB->SetShowCityNameAlpha(TransformSliderValueToCityNameAlpha(s_cityNameAlpha->GetValueX()));
 }
 
+// ctp2-redux: the scaling slider, positions off, automatic, 1x to 4x
+// (profile DisplayScale -1, 0, 1 to 4)
+static sint32 graphicsscreen_scaleToSlider(sint32 scale) { return std::min<sint32>(std::max<sint32>(scale, -1), 4) + 1; }
+static sint32 graphicsscreen_sliderToScale(sint32 value) { return value - 1; }
+
+static void graphicsscreen_showScale()
+{
+	if (!s_displayScaleValue) return;
+
+	// with the size the game will work at, so it is clear that the factor
+	// sets the resolution (issue #1: "scaling" sounded like the Windows one)
+	sint32 const wanted = g_theProfileDB->GetDisplayScale();
+	sint32 width  = g_theProfileDB->GetScreenResWidth();
+	sint32 height = g_theProfileDB->GetScreenResHeight();
+	sint32 const scale = display_ScaleFor(wanted, g_theProfileDB->IsWindowedMode(), width, height);
+	MBCHAR text[256];
+	if (scale <= 0)
+		strcpy(text, g_theStringDB->GetNameStr("str_ldl_Display_Scale_Off"));
+	else if (wanted == 0)
+		sprintf(text, g_theStringDB->GetNameStr("str_ldl_Display_Scale_Auto"), scale, width, height);
+	else
+		sprintf(text, g_theStringDB->GetNameStr("str_ldl_Display_Scale_Fixed"), scale, width, height);
+
+	s_displayScaleValue->SetText(text);
+}
+
 void graphicsscreen_initializeValues()
 {
 	if(g_theProfileDB) {
@@ -196,9 +248,18 @@ void graphicsscreen_initializeValues()
 	s_grid            ->SetState(g_isGridOn);
 	s_cityProd        ->SetState(g_theProfileDB->IsShowCityProduction());
 	s_playIntroMovie  ->SetState(g_theProfileDB->IsPlayIntroMovie());
+	if (s_displayScale)
+		s_displayScale->SetValue(graphicsscreen_scaleToSlider(g_theProfileDB->GetDisplayScale()), 0);
+	graphicsscreen_showScale();
 #if defined(__AUI_USE_SDL__)
 	s_windowedMode    ->SetState(g_theProfileDB->IsWindowedMode());
 #endif
+	if (s_minimapSize)
+	{
+		s_minimapSizeSetting = true;
+		s_minimapSize->SetState(graphicsscreen_minimapSizeState(g_theProfileDB->GetMinimapPercent()));
+		s_minimapSizeSetting = false;
+	}
 }
 
 
@@ -276,9 +337,21 @@ AUI_ERRCODE graphicsscreen_Initialize( void )
 	s_runInBackground  = spNew_aui_Switch  (&errcode, windowBlock, "RunInBackgroundButton",  graphicsscreen_checkPress, &check[GS_RUNINBACKGROUNT]);
 	s_cityProd         = spNew_aui_Switch  (&errcode, windowBlock, "ShowCityProdButton",     graphicsscreen_checkPress, &check[GS_CITYPROD]);
 	s_playIntroMovie   = spNew_aui_Switch  (&errcode, windowBlock, "PlayIntroMovieButton",   graphicsscreen_checkPress, &check[GS_PLAYINTROMOVIE]);
+	// ctp2-redux: sharp scaling
+	{
+		MBCHAR scaleBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
+		sprintf(scaleBlock, "%s.%s", windowBlock, "DisplayScaleSlider");
+		if (aui_Ldl::IsValid(scaleBlock))
+		{
+			s_displayScale      = spNew_C3Slider (&errcode, windowBlock, "DisplayScaleSlider", graphicsscreen_displayScaleSlide);
+			s_displayScaleN     = spNew_c3_Static(&errcode, windowBlock, "DisplayScaleName");
+			s_displayScaleValue = spNew_c3_Static(&errcode, windowBlock, "DisplayScaleValue");
+		}
+	}
 #if defined(__AUI_USE_SDL__)
 	s_windowedMode     = spNew_aui_Switch  (&errcode, windowBlock, "WindowedModeButton",     graphicsscreen_checkPress, &check[GS_WINDOWEDMODE]);
 #endif
+	s_minimapSize      = spNew_aui_Switch  (&errcode, windowBlock, "MinimapSizeButton",      graphicsscreen_minimapSizePress);
 	s_unitSpeed        = spNew_C3Slider    (&errcode, windowBlock, "UnitSpeedSlider",        graphicsscreen_unitSpeedSlide);
 	s_unitSpeedN       = spNew_c3_Static   (&errcode, windowBlock, "UnitSpeedName");
 
@@ -328,6 +401,10 @@ void graphicsscreen_Cleanup()
 	mycleanup(s_runInBackground);
 	mycleanup(s_cityProd);
 	mycleanup(s_playIntroMovie);
+	mycleanup(s_displayScale);
+	mycleanup(s_displayScaleN);
+	mycleanup(s_displayScaleValue);
+	mycleanup(s_minimapSize);
 #if defined(__AUI_USE_SDL__)
 	mycleanup(s_windowedMode);
 #endif
@@ -455,6 +532,17 @@ void graphicsscreen_checkPress(aui_Control *control, uint32 action, uint32 data,
 		(g_theProfileDB->*func)(state ? FALSE : TRUE);
 }
 
+// The minimap takes its new size at once.
+static void graphicsscreen_minimapSizePress(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (s_minimapSizeSetting || !s_minimapSize) return;
+	if (action != (uint32)AUI_SWITCH_ACTION_ON && action != (uint32)AUI_SWITCH_ACTION_OFF) return;
+	if (data >= GS_MINIMAP_SIZES) return;
+
+	g_theProfileDB->SetMinimapPercent(s_minimapSizes[data]);
+	radarwindow_Layout();
+}
+
 void graphicsscreen_selectResolution(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
@@ -479,6 +567,25 @@ void graphicsscreen_colorSlide(aui_Control *control, uint32 action, uint32 data,
 void graphicsscreen_contrastSlide(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
 
+}
+
+// ctp2-redux: takes effect at the next start, like the interface
+void graphicsscreen_displayScaleSlide(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (action != AUI_RANGER_ACTION_VALUECHANGE || !s_displayScale) return;
+
+	sint32 const scale = graphicsscreen_sliderToScale(s_displayScale->GetValueX());
+	if (scale == g_theProfileDB->GetDisplayScale()) return;
+
+	g_theProfileDB->SetDisplayScale(scale);
+	graphicsscreen_showScale();
+
+	static bool s_hintShown = false;
+	if (!s_hintShown)
+	{
+		s_hintShown = true;
+		MessageBoxDialog::Information("str_ldl_Display_Scale_Restart", "InfoDisplayScale");
+	}
 }
 
 void graphicsscreen_unitSpeedSlide(aui_Control *control, uint32 action, uint32 data, Cookie cookie )

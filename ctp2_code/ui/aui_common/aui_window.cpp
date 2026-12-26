@@ -90,6 +90,7 @@ AUI_ERRCODE aui_Window::InitCommon( sint32 bpp, AUI_WINDOW_TYPE type )
 
 	m_bpp = bpp ? bpp : g_ui->BitsPerPixel();
 	m_type = type;
+	m_gamePixels = false;
 	m_surface = NULL;
 	m_isDragging = FALSE;
 	m_rightClickCloseGuardActive = FALSE;
@@ -130,10 +131,15 @@ AUI_ERRCODE aui_Window::CreateSurface( void )
 	Assert( m_surface == NULL );
 	if ( !m_surface )
 	{
-		m_surface = aui_Factory::new_Surface(errcode, m_width, m_height);
+		// ctp2-redux: windows are drawn in the pixels of the frame (sharp
+		// text, HD images); the background with the map stays in game
+		// pixels, the map code draws into it directly (see Background)
+		const sint32 scale = ( g_ui && !m_gamePixels ) ? g_ui->Scale() : 1;
+		m_surface = aui_Factory::new_Surface(errcode, m_width * scale, m_height * scale);
 
 		Assert( AUI_NEWOK(m_surface,errcode) );
 		if ( !AUI_NEWOK(m_surface,errcode) ) return errcode;
+		m_surface->SetScale( scale );
 	}
 
 	if(m_stencil) {
@@ -213,7 +219,7 @@ AUI_ERRCODE aui_Window::Resize( sint32 width, sint32 height )
 	if ( m_surface )
 	{
 		reallocSurface =
-			( width > m_surface->Width() || height > m_surface->Height() );
+			( width > m_surface->LogicalWidth() || height > m_surface->LogicalHeight() );
 
 		if ( reallocSurface )
 		{
@@ -747,15 +753,18 @@ void aui_Window::SetStencilFromImage(const MBCHAR *imageFileName)
 	if(!image)
 		return;
 
+	// ctp2-redux: the stencil in the pixels of the window surface (the
+	// image fills it at the scale of the window)
 	aui_Surface tempSurface(
 		&errcode,
 		m_surface->Width(),
 		m_surface->Height(),
 		16 );
+	tempSurface.SetScale(m_surface->Scale());
 
 	RECT imageRect = {
 		0, 0,
-		image->TheSurface()->Width(), image->TheSurface()->Height()
+		image->TheSurface()->LogicalWidth(), image->TheSurface()->LogicalHeight()
 	};
 	g_ui->TheBlitter()->Blt(&tempSurface, 0, 0,
 							image->TheSurface(),
@@ -763,6 +772,26 @@ void aui_Window::SetStencilFromImage(const MBCHAR *imageFileName)
 							k_AUI_BLITTER_FLAG_COPY);
 
 	g_ui->UnloadImage(image);
+
+	// ctp2-redux: an upscaled stencil image has soft edges; the stencil
+	// needs two values (every change of value starts a span)
+	uint16 * pixels = NULL;
+	if (tempSurface.Lock(NULL, (LPVOID *)&pixels, 0) == AUI_ERRCODE_OK)
+	{
+		sint32 const pitch = tempSurface.Pitch() / 2;
+		for (sint32 y = 0; y < tempSurface.Height(); ++y)
+		{
+			uint16 * row = pixels + y * pitch;
+			for (sint32 x = 0; x < tempSurface.Width(); ++x)
+			{
+				// roughly the brightness (good enough for 565 and 555)
+				uint16 const p = row[x];
+				sint32 const light = ((p >> 11) & 0x1F) + ((p >> 6) & 0x1F) + (p & 0x1F);
+				row[x] = (light >= 3 * 16) ? 0xFFFF : 0x0000;
+			}
+		}
+		tempSurface.Unlock(pixels);
+	}
 
 	m_stencil = aui_CreateStencil(&tempSurface);
 

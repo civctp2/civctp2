@@ -156,6 +156,7 @@
 #include "AdvanceRecord.h"
 #include "advanceutil.h"
 #include "ArmyData.h"
+#include "ArmyPool.h"                   // g_theArmyPool
 #include "cellunitlist.h"
 #include "Cell.h"
 #include "World.h"                      // g_theWorld
@@ -1635,6 +1636,43 @@ struct OrderDataRec
 	OrderRecord *rec;
 };
 
+// A disband order for the armies of a box selection, waiting for the
+// player's confirmation.
+struct GroupOrderData
+{
+	DynamicArray<Army>  armies;
+	OrderRecord *       rec;
+};
+
+static void PerformGroupOrder(const DynamicArray<Army> & armies, const OrderRecord * rec)
+{
+	for (sint32 i = 0; i < armies.Num(); ++i)
+	{
+		Army army = armies[i];
+		if (!g_theArmyPool->IsValid(army)) continue;   // may have gone meanwhile
+
+		ArmyData * data = army.AccessData();
+		if (data)
+		{
+			data->PerformOrder(rec);
+		}
+	}
+}
+
+static void PerformGroupOrderAfterConfirmation(bool response, Cookie userData)
+{
+	GroupOrderData * order = static_cast<GroupOrderData *>(userData.m_voidPtr);
+	if (response && order)
+	{
+		PerformGroupOrder(order->armies, order->rec);
+		if (g_selected_item)
+		{
+			g_selected_item->ClearGroupSelection();
+		}
+	}
+	delete order;
+}
+
 void ControlPanelWindow::BeginOrderDelivery(OrderRecord *rec)
 {
 	m_currentOrder = NULL;
@@ -1642,6 +1680,27 @@ void ControlPanelWindow::BeginOrderDelivery(OrderRecord *rec)
 
 	if (rec==NULL)
 		return;
+
+	// A box selection of several armies: an order without a target goes to
+	// every army of it that can carry it out here, each as a single army
+	// gets it below; orders that need a target are for single armies.
+	if (g_selected_item && g_selected_item->HasGroupSelection())
+	{
+		GroupOrderData * order = new GroupOrderData;
+		order->rec = rec;
+		g_selected_item->GetGroupOrderArmies(rec, order->armies);
+
+		if (order->armies.Num() > 0 && strcmp(rec->GetEventName(), "DisbandArmyOrder") == 0)
+		{
+			MessageBoxDialog::Query("str_ldl_Disband_selected_units", "VerifyDisbandUnit",
+			                        PerformGroupOrderAfterConfirmation, (void *)order);
+			return;
+		}
+
+		PerformGroupOrder(order->armies, rec);
+		delete order;
+		return;
+	}
 
 	MapPoint pos;
 

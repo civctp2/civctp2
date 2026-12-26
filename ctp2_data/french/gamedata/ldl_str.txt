@@ -975,6 +975,7 @@ str_ldl_OFFER_A_GIFT				"OFFRIR UN CADEAU"
 str_ldl_OFFER_AN_EXCHANGE			"PROPOSER UN ECHANGE"
 str_ldl_Offer_Good				"Offrir une marchandise"
 str_ldl_Routes_COLON				"Routes:"
+str_ldl_Worked_COLON				"Worked:"
 
 ###	rsh012599 - DO NOT CHANGE THIS TO "Close"...there is already an 'str_ldl_Close'
 ###				- if you see a ui screen that says 'Ok' where it should be 'Close' tell Ryan
@@ -2635,6 +2636,7 @@ str_ldl_DD_ADVERTISEMENTS_LABEL			"Publicités :"
 str_ldl_DD_ADVERTISEMENT_TIP			"Revenus publicitaires : %d or de %d villes."
 str_ldl_DD_ADVERTISEMENT_NONE			"La publicité dans les villes étrangères ne fait actuellement que baisser le bonheur de la ville cible. Elle ne rapporte pas d'or."
 str_ldl_DD_CONVERSIONS_LABEL			"Conversions:"
+str_ldl_DD_FRANCHISES_LABEL			"Franchises:"
 str_ldl_DD_UNIT_SUPPORT_LABEL			"Unit Support:"
 str_ldl_DD_ENEMY_LABEL				"Enemy:"
 str_ldl_DD_SCIENCE_TITLE			"SCIENCE"
@@ -2688,6 +2690,11 @@ str_ldl_SD_AL_ADVANCE_NAME			"Nom progrès"
 str_ldl_SD_TURNS_TO_ADVANCE			"Tours avant découverte :"
 str_ldl_SD_CURRENT_EXPENDITURE			"Dépenses actuelles :"
 str_ldl_SD_TOTAL_COST				"Coût total :"
+str_ldl_SD_SHOW_GOAL_PATH			"Goal Path"
+str_ldl_SD_SHOW_ALL_ADVANCES		"All Advances"
+str_ldl_SD_GOAL_PATH_HEADER			"Still needed for"
+str_ldl_SD_GOAL_TURNS				"Turns"
+str_ldl_SD_NO_RESEARCH_GOAL			"No research goal (Great Library: Set Goal)"
 str_ldl_SD_SCIENCE_PER_TURN			"Par tour :"
 
 # Science Victory
@@ -2812,6 +2819,10 @@ str_ldl_CityWinSpecTabPollutionLabel		"Pollution"
 str_ldl_CityWinSpecTabCrimeFormat		"%d%%"
 str_ldl_CityWinSpecTabCrimeLabel		"Criminalité"
 str_ldl_CityWinCrimeFormat			"Criminalité : %d%%"
+str_ldl_CityWinWorkedAll			"All tiles in the city radius are worked"
+str_ldl_CityWinWorkedFormat			"Bright tiles are worked, shaded ones at %d%%, dark ones not"
+str_ldl_CityWinWorkedSome			"Bright tiles are worked, dark ones not"
+str_ldl_CityWinTileYieldFormat		"From tiles: %d food, %d production, %d gold (%d, %d, %d if all were worked). Goods in the city radius are always collected."
 str_ldl_IW_CONFIRM_WAR				"Entrer en guerre avec les {player[0].civ_name_plural} ?"
 
 # General
@@ -2966,6 +2977,7 @@ UNIT_LOCATION_IN_SPACE				"Dans l'espace"
 UNIT_ORDER_TRANSPORTED				"En transfert"
 
 ARMY_NAME_PREFIX				"Armée #"
+ARMY_NAME_STACK_SUFFIX			" (+%d)"
 
 #Context menu strings
 CONTEXT_CITY_VIEW				"Gest. de ville"
@@ -3291,8 +3303,16 @@ str_ldl_Windowed_Mode_Off			"Play in Fullscreen Mode"
 str_ldl_Windowed_Mode_On			"Play in Windowed Mode"
 str_ldl_Run_In_Background_Off		"Game stops in background"
 str_ldl_Run_In_Background_On		"Game runs in background"
+str_ldl_Minimap_Size_Medium		"Mini-carte : Moyenne"
+str_ldl_Minimap_Size_Small		"Mini-carte : Petite"
+str_ldl_Minimap_Size_Large		"Mini-carte : Grande"
 str_ldl_Play_Intro_Movie_Off		"Vidéo d'intro désact."
 str_ldl_Play_Intro_Movie_On		"Vidéo d'intro activée"
+str_ldl_Display_Scale		"Agrandissement"
+str_ldl_Display_Scale_Auto		"auto x%d = %d x %d"
+str_ldl_Display_Scale_Fixed		"x%d = %d x %d"
+str_ldl_Display_Scale_Off		"désactivée (lissé)"
+str_ldl_Display_Scale_Restart		"L'agrandissement change au prochain démarrage du jeu. Le jeu utilise alors la résolution affichée et agrandit chaque pixel nettement par le facteur (x2 : chaque pixel devient 2 x 2 pixels d'écran)."
 
 str_tbl_ldl_AlienLife_Off				"Win without the Gaia Controller"
 str_tbl_ldl_AlienLife_On				"Win with the Gaia Controller"
@@ -3365,6 +3385,14 @@ str_tbl_ldl_AINoSinking_Off			"Les navires AI peuvent couler"			# AI ships don't
 str_ldl_DiplomaticAdvisor	"CONSEILLER DIPLOMATIQUE"
 str_ldl_DiplomaticAdvisorNone	"Je n'ai aucun conseil diplomatique à vous donner pour le moment."
 
+# ctp2-redux: direct multiplayer connection (netshell server window)
+str_ldl_DIRECT_CONNECT_LABEL"Connexion directe (adresse de l'hôte, ex. 192.168.1.5:21157) :"
+str_ldl_DIRECT_JOIN"Rejoindre"
+str_ldl_DIRECT_HOST"Héberger la partie"
+str_ldl_DIRECT_YOUR_ADDRESS"Votre adresse :"
+str_ldl_DIRECT_NO_CONTACT"Hôte introuvable"
+str_ldl_DIRECT_COPY		"Copier"
+str_ldl_DIRECT_COPIED		"Copié"
 # Advanced Options help (question mark buttons)
 
 str_ldl_ProfileHelpHint	"Survolez une option avec le pointeur pour lire ce qu'elle fait."

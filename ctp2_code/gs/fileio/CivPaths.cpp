@@ -414,6 +414,43 @@ MBCHAR *CivPaths::GetSavePath(C3SAVEDIR dir, MBCHAR *path)
 	return NULL;
 }
 
+MBCHAR *CivPaths::GetHiResPath(MBCHAR * path, size_t size, sint32 scale) const
+{
+	// the data path is relative to the base directory (civpaths.txt), not to
+	// the working directory: started from x64 the base is ".."
+	snprintf(path, size, "%s%s%s%sredux_hires%s%dx", m_hdPath, FILE_SEP, m_dataPath, FILE_SEP, FILE_SEP, scale);
+	return path;
+}
+
+bool CivPaths::FindHiResFile(const MBCHAR * relPath, sint32 scale, MBCHAR * outPath, size_t size) const
+{
+	if (!relPath || !outPath || size == 0 || scale <= 1)
+		return false;
+
+	if (m_curScenarioPath && m_curScenarioPath[0])
+	{
+		snprintf(outPath, size, "%s%sredux_hires%s%dx%s%s", m_curScenarioPath, FILE_SEP, FILE_SEP, scale, FILE_SEP, relPath);
+		if (c3files_PathIsValid(outPath))
+			return true;
+	}
+
+	if (m_curScenarioPackPath && m_curScenarioPackPath[0])
+	{
+		snprintf(outPath, size, "%s%sredux_hires%s%dx%s%s", m_curScenarioPackPath, FILE_SEP, FILE_SEP, scale, FILE_SEP, relPath);
+		if (c3files_PathIsValid(outPath))
+			return true;
+	}
+
+	MBCHAR hiRes[_MAX_PATH];
+	GetHiResPath(hiRes, sizeof(hiRes), scale);
+	snprintf(outPath, size, "%s%s%s", hiRes, FILE_SEP, relPath);
+	if (c3files_PathIsValid(outPath))
+		return true;
+
+	outPath[0] = '\0';
+	return false;
+}
+
 MBCHAR *CivPaths::MakeAssetPath
 (
     MBCHAR *        fullPath,
@@ -920,6 +957,25 @@ void CivPaths::SetLocaleFromLanguage()
 	}
 }
 
+// ctp2-redux: a language of the installed game has its own speech or videos
+// (sound, videos); the language folders of the source tree only bring the
+// texts. Without this the Windows language picked German texts in an English
+// installation on a German Windows.
+bool CivPaths::HasOwnMedia(const MBCHAR *languageDir) const
+{
+	const C3DIR mediaDirs[] = { C3DIR_SOUNDS, C3DIR_VIDEOS };
+	for(size_t i = 0; i < sizeof(mediaDirs) / sizeof(mediaDirs[0]); ++i)
+	{
+		MBCHAR path[_MAX_PATH];
+		snprintf(path, sizeof(path), "%s%s%s%s%s%s%s", m_hdPath, FILE_SEP, m_dataPath, FILE_SEP,
+		         languageDir, FILE_SEP, m_assetPaths[mediaDirs[i]]);
+		if(c3files_PathIsValid(path))
+			return true;
+	}
+
+	return false;
+}
+
 const LanguageRecord* CivPaths::FindLanguage()
 {
 #if defined(__AUI_USE_SDL__)
@@ -938,6 +994,9 @@ const LanguageRecord* CivPaths::FindLanguage()
 					continue;
 
 				if(lanRec->GetHidden())
+					continue;
+
+				if(!HasOwnMedia(lanRec->GetDirectory()))
 					continue;
 
 				if(strcmp(lanRec->GetIsoCode(), locales[j].language) == 0)
@@ -970,6 +1029,9 @@ const LanguageRecord* CivPaths::FindLanguage()
 				continue;
 
 			if(lanRec->GetHidden())
+				continue;
+
+			if(!HasOwnMedia(lanRec->GetDirectory()))
 				continue;
 
 			if(CompareLocals(lanRec->GetIsoCode(), buffer))

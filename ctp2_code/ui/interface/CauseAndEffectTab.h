@@ -156,6 +156,7 @@ private:
 
 	ctp2_Static		*m_summaryProductionTotal;
 	ctp2_Static		*m_summaryProductionFranchiseBioLoss;
+	ctp2_Static		*m_summaryProductionFranchises;
 	ctp2_Static		*m_summaryProductionUnitUpkeep;
 	ctp2_Static		*m_summaryProductionCrime;
 	ctp2_Static		*m_summaryProductionPublicWorks;

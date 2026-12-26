@@ -975,6 +975,7 @@ str_ldl_OFFER_A_GIFT	"提供礼物"
 str_ldl_OFFER_AN_EXCHANGE	"提供交易"
 str_ldl_Offer_Good	"提供货物"
 str_ldl_Routes_COLON				"Routes:"
+str_ldl_Worked_COLON				"Worked:"
 
 ###	rsh012599 - DO NOT CHANGE THIS TO "关闭"...there is already an 'str_ldl_Close'
 ###				- if you see a ui screen that says 'Ok' where it should be 'Close' tell Ryan
@@ -2635,6 +2636,7 @@ str_ldl_DD_ADVERTISEMENTS_LABEL			"广告："
 str_ldl_DD_ADVERTISEMENT_TIP			"广告收入：%d 黄金，来自 %d 个城市。"
 str_ldl_DD_ADVERTISEMENT_NONE			"在外国城市做广告目前只会降低目标城市的幸福度，不会产生黄金。"
 str_ldl_DD_CONVERSIONS_LABEL			"转变信仰："
+str_ldl_DD_FRANCHISES_LABEL			"Franchises:"
 str_ldl_DD_UNIT_SUPPORT_LABEL			"供给："
 str_ldl_DD_ENEMY_LABEL				"敌人："
 str_ldl_DD_SCIENCE_TITLE			"科技"
@@ -2688,6 +2690,11 @@ str_ldl_SD_AL_ADVANCE_NAME			"科技名称"
 str_ldl_SD_TURNS_TO_ADVANCE			"距发明科技回合："
 str_ldl_SD_CURRENT_EXPENDITURE		"目前投注资金："
 str_ldl_SD_TOTAL_COST				"整体费用："
+str_ldl_SD_SHOW_GOAL_PATH			"Goal Path"
+str_ldl_SD_SHOW_ALL_ADVANCES		"All Advances"
+str_ldl_SD_GOAL_PATH_HEADER			"Still needed for"
+str_ldl_SD_GOAL_TURNS				"Turns"
+str_ldl_SD_NO_RESEARCH_GOAL			"No research goal (Great Library: Set Goal)"
 str_ldl_SD_SCIENCE_PER_TURN			"每回合："
 
 # Science Victory
@@ -2812,6 +2819,10 @@ str_ldl_CityWinSpecTabPollutionLabel		"污染"
 str_ldl_CityWinSpecTabCrimeFormat		"%d%%"
 str_ldl_CityWinSpecTabCrimeLabel		"犯罪"
 str_ldl_CityWinCrimeFormat "犯罪：%d%%"
+str_ldl_CityWinWorkedAll			"All tiles in the city radius are worked"
+str_ldl_CityWinWorkedFormat			"Bright tiles are worked, shaded ones at %d%%, dark ones not"
+str_ldl_CityWinWorkedSome			"Bright tiles are worked, dark ones not"
+str_ldl_CityWinTileYieldFormat		"From tiles: %d food, %d production, %d gold (%d, %d, %d if all were worked). Goods in the city radius are always collected."
 str_ldl_IW_CONFIRM_WAR "对{player[0].country_name}宣战吗？"
 
 # General
@@ -2966,6 +2977,7 @@ UNIT_LOCATION_IN_SPACE "太空"
 UNIT_ORDER_TRANSPORTED				"运载中"
 
 ARMY_NAME_PREFIX "军队 #"
+ARMY_NAME_STACK_SUFFIX			" (+%d)"
 
 #Context menu strings
 CONTEXT_CITY_VIEW "市政官"
@@ -3291,8 +3303,16 @@ str_ldl_Windowed_Mode_Off			"Play in Fullscreen Mode"
 str_ldl_Windowed_Mode_On			"Play in Windowed Mode"
 str_ldl_Run_In_Background_Off		"Game stops in background"
 str_ldl_Run_In_Background_On		"Game runs in background"
+str_ldl_Minimap_Size_Medium		"小地图：中"
+str_ldl_Minimap_Size_Small		"小地图：小"
+str_ldl_Minimap_Size_Large		"小地图：大"
 str_ldl_Play_Intro_Movie_Off		"开场动画关闭"
 str_ldl_Play_Intro_Movie_On		"开场动画开启"
+str_ldl_Display_Scale		"放大倍率"
+str_ldl_Display_Scale_Auto		"自动 %d 倍 = %d x %d"
+str_ldl_Display_Scale_Fixed		"%d 倍 = %d x %d"
+str_ldl_Display_Scale_Off		"关闭（平滑拉伸）"
+str_ldl_Display_Scale_Restart		"放大倍率的更改将在游戏下次启动时生效。此后游戏将以显示的分辨率运行，并按该倍数清晰放大每个像素（2倍：每个像素变为 2 x 2 个屏幕像素）。"
 
 str_tbl_ldl_AlienLife_Off				"Win without the Gaia Controller"
 str_tbl_ldl_AlienLife_On				"Win with the Gaia Controller"
@@ -3365,6 +3385,14 @@ str_tbl_ldl_AINoSinking_Off			"AI船只沉没 - 关"				# AI ships don't sink
 str_ldl_DiplomaticAdvisor	"外交顾问"
 str_ldl_DiplomaticAdvisorNone	"我目前没有外交方面的建议给你。"
 
+# ctp2-redux: direct multiplayer connection (netshell server window)
+str_ldl_DIRECT_CONNECT_LABEL"直接连接（主机地址，例如 192.168.1.5:21157）："
+str_ldl_DIRECT_JOIN"加入"
+str_ldl_DIRECT_HOST"主持游戏"
+str_ldl_DIRECT_YOUR_ADDRESS"你的地址："
+str_ldl_DIRECT_NO_CONTACT"未找到主机"
+str_ldl_DIRECT_COPY		"复制"
+str_ldl_DIRECT_COPIED		"已复制"
 # Advanced Options help (question mark buttons)
 
 str_ldl_ProfileHelpHint	"将鼠标指针移到某个选项上，即可查看它的作用。"

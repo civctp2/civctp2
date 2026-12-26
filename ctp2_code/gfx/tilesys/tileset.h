@@ -41,6 +41,8 @@
 #ifndef __TILESET_H__
 #define __TILESET_H__
 
+#include "pixeltypes.h"     // Pixel16
+
 class TileSet;
 
 #define k_TILE_SKIP_PIXEL			0x0000
@@ -60,12 +62,52 @@ class TileSet;
 #define k_16_BIT_COLORIZE_PIXEL		0x03FF
 #define k_16_BIT_RGB_MASK			0x7FFF
 
-#define k_TILE_GRID_HEIGHT		72
-#define k_TILE_GRID_WIDTH		94
+// ctp2-redux: the map is drawn in pixels of the frame, g_tileScale times
+// as large as game pixels (1 without HD), and tiles and sprites are loaded
+// that much larger (see TileSet::ScaleUp); the _1X sizes are game pixels
+extern sint32 g_tileScale;
+#define k_TILE_SCALE_MAX		3
 
-#define k_TILE_PIXEL_WIDTH		94
-#define k_TILE_PIXEL_HEIGHT		48
-#define k_TILE_PIXEL_HEADROOM	24
+#define k_TILE_GRID_HEIGHT_1X	72
+#define k_TILE_GRID_WIDTH_1X	94
+#define k_TILE_PIXEL_WIDTH_1X	94
+#define k_TILE_PIXEL_HEIGHT_1X	48
+#define k_TILE_PIXEL_HEADROOM_1X	24
+
+#define k_TILE_GRID_HEIGHT		(k_TILE_GRID_HEIGHT_1X * g_tileScale)
+#define k_TILE_GRID_WIDTH		(k_TILE_GRID_WIDTH_1X * g_tileScale)
+
+#define k_TILE_PIXEL_WIDTH		(k_TILE_PIXEL_WIDTH_1X * g_tileScale)
+#define k_TILE_PIXEL_HEIGHT		(k_TILE_PIXEL_HEIGHT_1X * g_tileScale)
+#define k_TILE_PIXEL_HEADROOM	(k_TILE_PIXEL_HEADROOM_1X * g_tileScale)
+
+// ctp2-redux: a stand-in for an empty row of a tile image; runs hold at
+// most 255 pixels, so enlarged tiles need several (the last ends the row)
+#define k_TILE_EMPTY_ROW_SIZE	8
+inline void tileset_EmptyRow(Pixel16 * row, sint32 width)
+{
+	sint32 i = 0;
+	for (;;)
+	{
+		sint32 const piece = (width > 0xFF) ? 0xFF : width;
+		row[i] = (Pixel16)((k_TILE_SKIP_RUN_ID << 8) | piece);
+		width -= piece;
+		if (width <= 0 || i == k_TILE_EMPTY_ROW_SIZE - 1) break;
+		++i;
+	}
+	row[i] |= (Pixel16)(k_TILE_EOLN_ID << 8);
+}
+
+// The first pixel of row y of the tile diamond (the row ends at
+// k_TILE_PIXEL_WIDTH minus it). ctp2-redux: enlarged tiles keep the steps
+// of the original diamond, so that they fit together the same way.
+inline sint32 tileset_StartPixel(sint32 y)
+{
+	sint32 const row = y / g_tileScale;
+	return g_tileScale * ((row < k_TILE_PIXEL_HEADROOM_1X)
+	                      ? 2 * ((k_TILE_PIXEL_HEADROOM_1X - 1) - row)
+	                      : 2 * (row - k_TILE_PIXEL_HEADROOM_1X));
+}
 
 #define k_MAX_TRANSFORMS		300
 
@@ -317,6 +359,7 @@ enum MAPICON {
 
 #include "gstypes.h"
 #include "pixeltypes.h"     // Pixel16
+#include <vector>
 
 class BaseTile;
 
@@ -345,24 +388,33 @@ public:
 
 	void			Load(void);
 
-	Pixel16			*GetRiverData(uint16 riverNum) const { return m_riverData[riverNum]; }
+	// ctp2-redux: tile numbers come from map files and unseen cells from the
+	// network; one outside the set gives no tile (the callers handle NULL)
+	// instead of a pointer from behind the array
+	Pixel16			*GetRiverData(uint16 riverNum) const { return (m_riverData && riverNum < m_numRiverTransforms) ? m_riverData[riverNum] : NULL; }
 
 	sint16			*GetTransformData(uint16 transformNum) const { return m_transforms[transformNum]; }
 	sint16			GetTransform(uint16 transformNum, uint16 index) { return m_transforms[transformNum][index]; }
 	uint16			GetNumTransforms(void) const { return m_numTransforms; }
 
-	BaseTile		*GetBaseTile(uint16 baseTileNum) const { return m_baseTiles[baseTileNum]; }
-	Pixel16			*GetTransitionData(uint16 from, uint16 to, uint16 which) const { return m_transitions[from][to][which]; }
+	BaseTile		*GetBaseTile(uint16 baseTileNum) const { return baseTileNum < k_MAX_BASE_TILES ? m_baseTiles[baseTileNum] : NULL; }
+	Pixel16			*GetTransitionData(uint16 from, uint16 to, uint16 which) const { return (from < TERRAIN_MAX && to < TERRAIN_MAX && which < k_TRANSITIONS_PER_TILE) ? m_transitions[from][to][which] : NULL; }
 
 	uint16			GetNumRiverTransforms(void) const { return m_numRiverTransforms; }
 	sint16			GetRiverTransform(uint16 transformNum, uint16 index) { return m_riverTransforms[transformNum][index];}
 
-	Pixel16			*GetImprovementData(uint16 improveNum) const { return m_improvementData[improveNum]; }
-	Pixel16			*GetRoadData(uint16 roadNum) const { return m_improvementData[roadNum]; } // Now the same as GetImprovementData
+	Pixel16			*GetImprovementData(uint16 improveNum) const { return improveNum < k_MAX_IMPROVEMENTS ? m_improvementData[improveNum] : NULL; }
+	Pixel16			*GetRoadData(uint16 roadNum) const { return GetImprovementData(roadNum); } // Now the same as GetImprovementData
 
 	uint16			GetNumMegaTiles(void) const { return m_numMegaTiles; }
-	uint16			GetMegaTileLength(sint32 megaTileNum) const { return m_megaTileLengths[megaTileNum]; }
-	MegaTileStep	GetMegaTileStep(sint32 megaTileNum, sint32 stepNum) const { return m_megaTileData[megaTileNum][stepNum]; }
+	uint16			GetMegaTileLength(sint32 megaTileNum) const { return (megaTileNum >= 0 && megaTileNum < k_MAX_MEGATILES) ? m_megaTileLengths[megaTileNum] : 0; }
+	MegaTileStep	GetMegaTileStep(sint32 megaTileNum, sint32 stepNum) const
+	{
+		if (megaTileNum >= 0 && megaTileNum < k_MAX_MEGATILES && stepNum >= 0 && stepNum < k_MAX_MEGATILE_STEPS)
+			return m_megaTileData[megaTileNum][stepNum];
+		MegaTileStep none = {};
+		return none;
+	}
 
 	Pixel16			*GetMapIconData(sint32 icon) { return m_mapIcons[icon]; }
 	POINT			GetMapIconDimensions(MAPICON icon) { return m_mapIconDimensions[icon]; }
@@ -379,6 +431,7 @@ public:
 
 	void			QuickLoad(void);
 	void			QuickLoadMapped(const char *filename = NULL);
+	void			ScaleUp(sint32 scale, const char *filename = NULL);
 
 	BOOL			QuickLoaded(void) { return m_quick; }
 
@@ -406,6 +459,9 @@ private:
 	BOOL			m_mapped;
 	Pixel16			**m_mapIcons;
 	POINT			*m_mapIconDimensions;
+
+	// ctp2-redux: the enlarged tile data (ScaleUp), replacing the mapped one
+	std::vector<Pixel16 *>	m_scaledData;
 
 #ifdef WIN32
 	HANDLE			m_fileHandle;

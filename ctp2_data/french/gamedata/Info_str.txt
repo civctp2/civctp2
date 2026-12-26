@@ -629,6 +629,10 @@ BUTTON_LET_THEM_STAY	"Participation autorisée"
 BUTTON_CONTINUE				"Continuer"
 BUTTON_END_GAME				"Fin de partie"
 BUTTON_QUIT_GAME			"Quitter partie"
+BUTTON_SEND_EMAIL		"Envoyer par e-mail"
+BUTTON_SHOW_FILE		"Afficher le fichier"
+EMAIL_TURN_SUBJECT		"Call to Power II : votre tour (manche %d)"
+EMAIL_TURN_BODY		"C'est votre tour dans Call to Power II. Enregistrez le fichier joint et ouvrez-le avec « Charger une partie »."
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"Raze"

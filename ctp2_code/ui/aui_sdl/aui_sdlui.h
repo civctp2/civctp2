@@ -83,6 +83,10 @@ public:
 
 	virtual AUI_ERRCODE SDLDrawScreen( void );
 
+	// Save the next presented frame (Print Screen key, also used by the
+	// unattended multiplayer tests); PNG for a ".png" path, else BMP.
+	static void RequestScreenshot( const char *path );
+
 	virtual bool GetOutputScale(sint32 &num, sint32 &den);
 	virtual void SetMapLayer(aui_Surface *mix, const RECT *mixRect,
 		aui_Window *window, const RECT *viewport, double scale);
