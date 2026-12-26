@@ -387,6 +387,7 @@ public:
 
 	sint32 GetNumHumanPlayers();
 	BOOL IsNetworkLaunch() { return m_launchFromNetFunc; }
+	bool IsJoiningSavedGame() const { return m_launchFromNetFunc && !m_launchHost && m_fromSave; }
 	uint32 GetHumanMask();
 	void SetStartingAge(sint32 age) { m_startingAge = age; }
 	sint32 GetStartingAge() { return m_startingAge; }

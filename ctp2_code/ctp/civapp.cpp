@@ -592,6 +592,7 @@ CivApp::CivApp()
     m_isKeyboardScrolling   (false),
     m_keyboardScrollingKey  (0)
 {
+	m_sourceSaveId[0] = '\0';
 }
 
 void CivApp::InitializeAppUI(void)
@@ -2741,9 +2742,33 @@ sint32 CivApp::Process(void)
 	return 0;
 }
 
+void CivApp::FormatGameIdentity(MBCHAR *text, size_t size) const
+{
+	// NetRand supplies the host's starting seed after a client starts up.
+	// Read it here, without advancing the generator or caching a local seed.
+	if (g_rand)
+	{
+		const uint32 seed = static_cast<uint32>(g_rand->GetSeed());
+		snprintf(text, size, "game=%08lX from=%s", static_cast<unsigned long>(seed), m_sourceSaveId);
+	}
+	else
+	{
+		snprintf(text, size, "game=? from=?");
+	}
+}
+
 sint32 CivApp::StartGame(void)
 {
+	// A returning LAN client receives the world, not the host's save file.
+	strcpy(m_sourceSaveId, g_network.IsJoiningSavedGame() ? "host" : "new");
 	return InitializeGame(NULL);
+}
+
+sint32 CivApp::StartSavedGame(CivArchive &archive, const MBCHAR *sourceSaveId)
+{
+	// Saving again does not change the file this session started from.
+	snprintf(m_sourceSaveId, sizeof(m_sourceSaveId), "%s", sourceSaveId);
+	return InitializeGame(&archive);
 }
 
 sint32 CivApp::StartSpriteEditor(void)

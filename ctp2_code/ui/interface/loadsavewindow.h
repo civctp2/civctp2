@@ -164,6 +164,7 @@ private:
 
 	c3_Static		*m_playerText;
 	c3_Static		*m_civText;
+	c3_Static		*m_fileId;
 
 	c3_ListBox		*m_listOne;
 	c3_ListBox		*m_listTwo;
