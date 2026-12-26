@@ -381,3 +381,100 @@ AGE_FUTURE_STYLE_ALL {
 	Sprites { Type 1 MinSize 36 MaxSize 999 Sprite 203 Walls 153 ForceField 156 }
 }
 
+AGE_ANCIENT_STYLE_AFRICAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 220	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 221	}
+	Sprites { Type 0	MinSize 9	MaxSize 999	Sprite 222	}
+}
+AGE_CLASSIC_STYLE_AFRICAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 220	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 221	}
+	Sprites { Type 0	MinSize 9	MaxSize 999	Sprite 222	}
+}
+AGE_MEDIEVAL_STYLE_AFRICAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 223	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 224	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 225	}
+	Sprites { Type 0	MinSize 15	MaxSize 999	Sprite 226	}
+}
+AGE_RENAISSANCE_STYLE_AFRICAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 223	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 224	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 225	}
+	Sprites { Type 0	MinSize 15	MaxSize 999	Sprite 226	}
+}
+AGE_INDUSTRIAL_STYLE_AFRICAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 227	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 228	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 229	}
+	Sprites { Type 0	MinSize 15	MaxSize 999	Sprite 230	}
+}
+AGE_MODERN_STYLE_AFRICAN {
+	Sprites { Type 0	MinSize 0	MaxSize 8	Sprite 231	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 232	}
+	Sprites { Type 0	MinSize 15	MaxSize 20	Sprite 233	}
+	Sprites { Type 0	MinSize 21	MaxSize 26	Sprite 234	}
+	Sprites { Type 0	MinSize 27	MaxSize 32	Sprite 235	}
+	Sprites { Type 0	MinSize 33	MaxSize 38	Sprite 236	}
+	Sprites { Type 0	MinSize 39	MaxSize 44	Sprite 237	}
+	Sprites { Type 0	MinSize 45	MaxSize 999	Sprite 238	}
+}
+AGE_COMPUTER_STYLE_AFRICAN {
+	Sprites { Type 0	MinSize 0	MaxSize 8	Sprite 231	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 232	}
+	Sprites { Type 0	MinSize 15	MaxSize 20	Sprite 233	}
+	Sprites { Type 0	MinSize 21	MaxSize 26	Sprite 234	}
+	Sprites { Type 0	MinSize 27	MaxSize 32	Sprite 235	}
+	Sprites { Type 0	MinSize 33	MaxSize 38	Sprite 236	}
+	Sprites { Type 0	MinSize 39	MaxSize 44	Sprite 237	}
+	Sprites { Type 0	MinSize 45	MaxSize 999	Sprite 238	}
+}
+
+AGE_ANCIENT_STYLE_BALKAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 239	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 240	}
+	Sprites { Type 0	MinSize 9	MaxSize 999	Sprite 241	}
+}
+AGE_CLASSIC_STYLE_BALKAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 239	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 240	}
+	Sprites { Type 0	MinSize 9	MaxSize 999	Sprite 241	}
+}
+AGE_MEDIEVAL_STYLE_BALKAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 242	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 243	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 244	}
+	Sprites { Type 0	MinSize 15	MaxSize 999	Sprite 245	}
+}
+AGE_RENAISSANCE_STYLE_BALKAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 242	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 243	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 244	}
+	Sprites { Type 0	MinSize 15	MaxSize 999	Sprite 245	}
+}
+AGE_INDUSTRIAL_STYLE_BALKAN {
+	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 246	}
+	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 247	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 248	}
+	Sprites { Type 0	MinSize 15	MaxSize 999	Sprite 249	}
+}
+AGE_MODERN_STYLE_BALKAN {
+	Sprites { Type 0	MinSize 0	MaxSize 8	Sprite 250	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 251	}
+	Sprites { Type 0	MinSize 15	MaxSize 20	Sprite 252	}
+	Sprites { Type 0	MinSize 21	MaxSize 26	Sprite 253	}
+	Sprites { Type 0	MinSize 27	MaxSize 32	Sprite 254	}
+	Sprites { Type 0	MinSize 33	MaxSize 38	Sprite 21	}
+	Sprites { Type 0	MinSize 39	MaxSize 44	Sprite 22	}
+	Sprites { Type 0	MinSize 45	MaxSize 999	Sprite 23	}
+}
+AGE_COMPUTER_STYLE_BALKAN {
+	Sprites { Type 0	MinSize 0	MaxSize 8	Sprite 250	}
+	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 251	}
+	Sprites { Type 0	MinSize 15	MaxSize 20	Sprite 252	}
+	Sprites { Type 0	MinSize 21	MaxSize 26	Sprite 253	}
+	Sprites { Type 0	MinSize 27	MaxSize 32	Sprite 254	}
+	Sprites { Type 0	MinSize 33	MaxSize 38	Sprite 21	}
+	Sprites { Type 0	MinSize 39	MaxSize 44	Sprite 22	}
+	Sprites { Type 0	MinSize 45	MaxSize 999	Sprite 23	}
+}

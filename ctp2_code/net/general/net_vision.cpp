@@ -429,10 +429,10 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 			SpriteState *ss = new SpriteState(0);
 			Unit unitID;
 			double visionRange = g_theUnitDB->Get(dbIndex, g_player[m_owner]->GetGovernmentType())->GetVisionRange();
+			// Keep the received sprite. ChangeImage would use the empty unit's sprite state (0).
 			m_ucell->m_actor = new UnitActor(ss, unitID, dbIndex, m_ucell->m_point,
 			                                m_ucell->m_cityOwner, visionRange, m_ucell->m_citySpriteIndex, citySize);
 			m_ucell->m_actor->SetUnitVisibility(1u << m_owner);
-			m_ucell->m_actor->ChangeImage(ss, dbIndex, unitID);
 		}
 	}
 	m_ucell->m_citySize = citySize;

@@ -90,6 +90,10 @@ static const uint32 k_CARRACK_SPRITE_INDEX = 26;
 
 SPRITELISTERR SpriteGroupList::LoadSprite(uint32 index, GROUPTYPE type, LOADTYPE loadType,GAME_ACTION action)
 {
+	Assert(index < k_MAX_SPRITES);
+	if (index >= k_MAX_SPRITES)
+		return SPRITELISTERR_NOTFOUND;
+
 	char			inFile[_MAX_PATH];
 	SpriteGroup		*newSpriteGroup=m_spriteList[index];
 
