@@ -4497,8 +4497,11 @@ SFN_ERROR Slic_BreakLeaveOurLands::Call(SlicArgList *args)
 		unitOwner,
 		PROPOSAL_REQUEST_WITHDRAW_TROOPS))
 	{
-	    Diplomat & diplomat = Diplomat::GetDiplomat(cellOwner);
-	    diplomat.LogViolationEvent(unitOwner, PROPOSAL_REQUEST_WITHDRAW_TROOPS);
+		// 13IAEnteringLands queues AddOrder immediately after this call.
+		// Send the decision first so the same agreement cannot stop the retry.
+		if (g_network.IsClient() && g_network.IsLocalPlayer(unitOwner))
+			g_network.SendAction(new NetAction(NET_ACTION_VIOLATE_WITHDRAWAL, cellOwner));
+		Diplomat::GetDiplomat(cellOwner).ViolateWithdrawal(unitOwner);
 	}
 	return SFN_ERROR_OK;
 }

@@ -187,6 +187,9 @@ enum NET_INFO_CODE {
 	// Propagate PW each turn update
 	NET_INFO_CODE_MATERIALS,					// unconfirmed value
 
+	NET_INFO_CODE_WITHDRAWAL_VIOLATION,
+	NET_INFO_CODE_BORDER_INCURSION,
+
 	NET_INFO_CODE_NULL
 };
 
