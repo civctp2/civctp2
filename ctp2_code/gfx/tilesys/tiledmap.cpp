@@ -4073,7 +4073,7 @@ bool TiledMap::ScrollMap(sint32 deltaX, sint32 deltaY)
 	// Scroll the terrain buffer without baking units and cities into it.
 	// Sprites are composed again at their current positions after each step.
 	RetargetTileSurface(NULL);
-	aui_Surface *mixSurface = g_background->TheSurface();
+	aui_Surface *mixSurface = GetMixSurface();
 
 	if (!g_theWorld->IsXwrap())
 	{
