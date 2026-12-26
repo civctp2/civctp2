@@ -2726,6 +2726,13 @@ ORDER_RESULT ArmyData::Expel(const MapPoint &point)
 	n = expelled.Num();
 	if(n > 0)
 	{
+		// Network peers execute the order without receiving the local order event.
+		// Check visibility once, before the expelled units leave the tile.
+		if (g_soundManager && g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(point))
+		{
+			g_soundManager->AddGameSound(GAMESOUNDS_ALERT);
+		}
+
 		for(i = 0; i < n; i++)
 		{
 			// Computed per unit, not shared across the loop via one cpos/

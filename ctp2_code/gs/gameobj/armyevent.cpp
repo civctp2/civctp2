@@ -437,11 +437,6 @@ STDEHANDLER(ArmyExpelOrderEvent)
 	){ // center on expell pos if generally visible but not in current view
 		g_director->AddCenterMap(pos);
 	}
-	
-	if(g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(pos)) // game sound only if expel position is visible (not in FOW)
-	{
-		g_soundManager->AddGameSound(GAMESOUNDS_ALERT);
-	}
 
 	return GEV_HD_Continue;
 }
