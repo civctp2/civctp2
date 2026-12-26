@@ -5586,9 +5586,10 @@ bool TiledMap::GetMousePos(POINT &pos) const
 	aui_Mouse * mouse = g_c3ui->TheMouse();
 	if (mouse == NULL) return false;
 
-	// ctp2-redux: the mouse in game pixels, the map in map pixels
-	pos.x = (mouse->X() - g_background->X()) * g_tileScale;
-	pos.y = (mouse->Y() - g_background->Y()) * g_tileScale;
+	// ctp2-redux: the mouse in background window pixels; WindowToMapPoint
+	// itself applies g_tileScale (or the mix scale), so don't apply it here too
+	pos.x = mouse->X() - g_background->X();
+	pos.y = mouse->Y() - g_background->Y();
 	pos = WindowToMapPoint(pos);
 	return true;
 }
