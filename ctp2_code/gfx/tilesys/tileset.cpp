@@ -963,7 +963,7 @@ void TileSet::QuickLoadMapped(const char *filename)
 	m_quick = TRUE;
 
 	if (g_tileScale > 1)
-		ScaleUp(g_tileScale);
+		ScaleUp(g_tileScale, filename);
 }
 
 namespace
@@ -1006,10 +1006,10 @@ namespace
 	class HDTerrain
 	{
 	public:
-		HDTerrain(sint32 scale, std::vector<Pixel16 *> & owner)
+		HDTerrain(sint32 scale, std::vector<Pixel16 *> & owner, const char * filename)
 		{
 			MBCHAR name[_MAX_PATH];
-			strcpy(name, TileSetFile());
+			strcpy(name, filename ? filename : TileSetFile());
 			char * dot = strrchr(name, '.');
 			if (dot) strcpy(dot, ".hd");
 
@@ -1092,10 +1092,10 @@ namespace
 //              from there instead.
 //
 //----------------------------------------------------------------------------
-void TileSet::ScaleUp(sint32 scale)
+void TileSet::ScaleUp(sint32 scale, const char * filename)
 {
 	static DiamondIndex const diamond;
-	HDTerrain const hd(scale, m_scaledData);
+	HDTerrain const hd(scale, m_scaledData, filename);
 
 	// the marker layout of each transition stream: stream index per pixel
 	std::vector<sint32> layout[k_TRANSITIONS_PER_TILE];

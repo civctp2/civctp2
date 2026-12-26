@@ -431,7 +431,7 @@ public:
 
 	void			QuickLoad(void);
 	void			QuickLoadMapped(const char *filename = NULL);
-	void			ScaleUp(sint32 scale);
+	void			ScaleUp(sint32 scale, const char *filename = NULL);
 
 	BOOL			QuickLoaded(void) { return m_quick; }
 
