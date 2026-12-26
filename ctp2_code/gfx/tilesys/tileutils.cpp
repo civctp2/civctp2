@@ -331,7 +331,7 @@ Pixel16 *tileutils_EncodeTile(Pixel32 *buf, uint16 width, uint16 height, size_t 
 {
 	Pixel32	*               srcPixel            = buf;
 	Pixel16	*               outBuf              = new Pixel16[width * height * 2];
-	Pixel16	*               table               =  new Pixel16[height + 2];
+	Pixel16	*               table               =  new Pixel16[height + 2]();
 	Pixel16 *               startDataPtr;
 	char				    empty               = FALSE;
 	int					    lastNonEmpty        = -1;
@@ -373,7 +373,12 @@ Pixel16 *tileutils_EncodeTile(Pixel32 *buf, uint16 width, uint16 height, size_t 
 	if (lastNonEmpty != -1) {
 		*endLinePtr = lastNonEmpty;
 	} else {
+		// a fully empty tile: no table/data to return
 		Assert(lastNonEmpty != -1);
+		*size = 0;
+		delete[] outBuf;
+		delete[] tableStart;
+		return NULL;
 	}
 
 	size_t tableSize = ((*endLinePtr-*firstNonEmptyPtr + 1 + 2)) * 2;
