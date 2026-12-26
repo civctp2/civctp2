@@ -117,6 +117,8 @@ public:
 	// ctp2-redux: the folder of the upscaled files, <data>/redux_hires/<scale>x,
 	// with the base directory in front like every other data file
 	MBCHAR *    GetHiResPath(MBCHAR * path, size_t size, sint32 scale) const;
+	// Search active scenario, scenario pack, then base ctp2_data redux_hires/<scale>x/
+	bool        FindHiResFile(const MBCHAR * relPath, sint32 scale, MBCHAR * outPath, size_t size) const;
 
 	std::vector<MBCHAR const *> const &
 	            GetExtraDataPaths(void) const;
