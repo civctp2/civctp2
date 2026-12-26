@@ -99,7 +99,7 @@ void NetVision::Packetize(uint8 *buf, uint16 &size)
 	PUSHSHORT(m_row);
 	PUSHBYTE(m_numRows);
 
-	uint8 *ptr = NULL;
+	uint8 *ptr = &buf[size];
 	uint8 bitPos = 0;
 	// Plane 0 only: network games have one plane (ADR-004, DM-ENG-REQ-018).
 	Vision *vision = g_player[m_owner]->m_vision;
@@ -131,6 +131,7 @@ void NetVision::Packetize(uint8 *buf, uint16 &size)
 
 		ptr++;
 	}
+	*ptr = 0;
 	size = static_cast<uint16>(ptr - buf + 1);
 }
 
@@ -162,7 +163,7 @@ void NetVision::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLSHORT(m_row);
 	PULLBYTE(m_numRows);
 
-	uint8 *         ptr     = NULL;
+	uint8 *         ptr     = &buf[pos];
 	uint8           bitPos  = 0;
 	// Plane 0 only: network games have one plane (ADR-004, DM-ENG-REQ-018).
 	Vision *        vision  = g_player[NET_PLAYER(m_owner)]->m_vision;

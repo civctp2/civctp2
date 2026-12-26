@@ -135,7 +135,9 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include <memory>
 #include "player.h"
+#include "player_mask.h"
 
 #include "AchievementTracker.h"
 #include "AdvanceRecord.h"
@@ -164,6 +166,7 @@
 #include "cellunitlist.h"
 #include "CityAstar.h"
 #include "citydata.h"
+#include "citywindow.h"
 #include "CityInfluenceIterator.h"
 #include "civapp.h"
 #include "civarchive.h"
@@ -184,6 +187,7 @@
 #include "DiplomaticRequestData.h"
 #include "DiplomaticRequestPool.h"      // g_theDiplomaticRequestPool
 #include "director.h"
+#include "DomesticManagementDialog.h"
 #include "EndGame.h"
 #include "EndgameWindow.h"
 #include "EventTracker.h"
@@ -222,6 +226,7 @@
 #include "network.h"
 #include "newturncount.h"
 #include "Order.h"
+#include "Path.h"
 #include "PlayHap.h"
 #include "pollution.h"
 #include "QuickSlic.h"
@@ -245,6 +250,7 @@
 #include "soundmanager.h"               // g_soundManager
 #endif
 #include "sci_advancescreen.h"
+#include "ScienceManagementDialog.h"
 #include "sciencewin.h"
 #include "screenutils.h"
 #include "statswindow.h"
@@ -258,10 +264,12 @@
 #include "TerrImprovePool.h"
 #include "tiledmap.h"                   // g_tiledMap
 #include "TopTen.h"
+#include "TradeAstar.h"
 #include "TradeBids.h"
 #include "trademanager.h"
 #include "TradeOfferPool.h"
 #include "TradePool.h"
+#include "tradeutil.h"
 #include "TurnCnt.h"                    // g_turn
 #include "UnitData.h"
 #include "UnitPool.h"
@@ -291,6 +299,7 @@ extern sint32                   g_tileImprovementMode;
 extern sint32                   g_isTileImpPadOn;
 extern sint32                   g_isCheatModeOn;
 extern CityAstar                g_city_astar;
+extern TradeAstar               g_theTradeAstar;
 #ifdef _DEBUG
 BOOL                            g_ai_revolt = TRUE;
 #endif
@@ -1325,6 +1334,8 @@ bool Player::RemoveUnitReference(const Unit &kill_me, const CAUSE_REMOVE_ARMY ca
 
 	if(RemoveCityReferenceFromPlayer(kill_me, CAUSE_REMOVE_CITY(cause), killedBy))
 	{
+		// Removing a city can lift the city limit penalty in the remaining cities.
+		RefreshCityResources(m_owner);
 		r = true;
 	}
 	else
@@ -1548,6 +1559,40 @@ Unit Player::CreateCity(
 	return u;
 }
 
+// Refresh after a complete change in empire-wide effects. Projecting city
+// yields does not pay income, advance timers or roll for riots.
+void Player::RefreshCityResources(PLAYER_INDEX owner, PLAYER_INDEX otherOwner)
+{
+	const PLAYER_INDEX owners[] = { owner, otherOwner };
+	for (PLAYER_INDEX index : owners)
+	{
+		if (index < 0 || index >= k_MAX_PLAYERS || !g_player[index])
+			continue;
+
+		UnitDynamicArray *cities = g_player[index]->m_all_cities;
+		for (sint32 i = 0; i < cities->Num(); ++i)
+		{
+			Unit city = cities->Access(i);
+			if (city.PopCount() <= 0)
+				continue; // A captured city may be awaiting removal.
+
+			city.CD()->ProcessAllResources();
+			city.CD()->UpdateSprite();
+			CityWindow::NotifyResourceChange(city);
+		}
+	}
+
+	if (g_selected_item)
+	{
+		const PLAYER_INDEX visible = g_selected_item->GetVisiblePlayer();
+		if (visible == owner || visible == otherOwner)
+			DomesticManagementDialog::NotifyResourceChange();
+
+		// A third player can have research pacts with either or both sides.
+		ScienceManagementDialog::RefreshForecast();
+	}
+}
+
 void Player::CalcAllHappiness()
 {
 	// Refresh city totals without advancing timers or rolling for riots.
@@ -1561,17 +1606,6 @@ void Player::CalcAllHappiness()
 
 bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 {
-	sint32 fullHappinessTurns = 0;
-	if(wonderutil_GetTemporaryFullHappiness(m_builtWonders) > 0)
-	{
-		// Only existing cities can supply the empire's remaining celebration.
-		for(sint32 i = 0; i < m_all_cities->Num(); ++i)
-		{
-			Happy *happy = m_all_cities->Access(i).CD()->GetHappy();
-			fullHappinessTurns = std::max(fullHappinessTurns, happy->GetFullHappinessTurns());
-		}
-	}
-
 	m_all_cities->Insert(u);
 
 	// Covers every way a city can join this player - settling, conquest,
@@ -1581,12 +1615,6 @@ bool Player::AddCityReferenceToPlayer(Unit u,  CAUSE_NEW_CITY cause)
 	GiveActualBuildingEverywhereWonders(u);
 
 	u.CalcHappiness(true);
-	if(fullHappinessTurns > 0)
-	{
-		// Joining the empire must not consume a turn or restart the effect.
-		u.SetFullHappinessTurns(fullHappinessTurns);
-		u.CalcHappiness(false);
-	}
 	CalcAllHappiness();
 
 	MapPoint pos;
@@ -1814,8 +1842,8 @@ void Player::BeginTurnScience()
 
 		sint32 i, j;
 
-		uint8 *mergedCanGet = new uint8[g_theAdvanceDB->NumRecords()];
-		memset(mergedCanGet, 0, g_theAdvanceDB->NumRecords());
+		std::unique_ptr<uint8[]> mergedCanGet(new uint8[g_theAdvanceDB->NumRecords()]);
+		memset(mergedCanGet.get(), 0, g_theAdvanceDB->NumRecords());
 		sint32 num;
 		for(i = 0; i < k_MAX_PLAYERS; i++) {
 			if(g_player[i]) {
@@ -1858,6 +1886,11 @@ void Player::BeginTurnScience()
 //Added a PW and Gold export improvement
 void Player::BeginTurnProduction()
 {
+	// All cities have checked for riots. This turn's wonders have yet to finish.
+	const sint32 turns = m_global_happiness->GetFullHappinessTurns();
+	if (turns > 0)
+		SetFullHappinessTurns(turns - 1);
+
 	sint32 n = m_all_cities->Num();
 	sint32 i;
 	sint32 mil_total=0;
@@ -1865,6 +1898,7 @@ void Player::BeginTurnProduction()
 	sint32 delta;
 	sint32 materialsFromFranchise = 0;
 
+	m_wondersAtProductionStart = m_builtWonders;
 	g_player[m_owner]->PreResourceCalculation();
 
 	m_total_production = 0;
@@ -1981,20 +2015,40 @@ void Player::BeginTurnProduction()
 	m_productionFromFranchises = 0;
 }
 
-sint32 Player::GetProjectedCityPublicWorks(sint32 franchiseIncome)
+sint32 Player::SumCityProduction() const
 {
+	if (m_all_cities == NULL)
+		return 0;
 	sint32 totalProduction = 0;
 	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
 		totalProduction += m_all_cities->Access(i).GetNetCityProduction();
 
-	return ProcessFederalProduction(totalProduction, true, franchiseIncome);
+	return totalProduction;
 }
 
-sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome)
+sint32 Player::GetProjectedCityPublicWorks(sint32 franchiseIncome)
+{
+	return ProcessFederalProduction(SumCityProduction(), true, franchiseIncome);
+}
+
+sint32 Player::GetProjectedMilitaryPaid(const Unit &city)
+{
+	if (m_readiness->GetCost() <= 0.0)
+		return 0;
+
+	// City franchises have already paid into the pool. Installations
+	// contribute when BeginTurnProduction runs, before charging cities.
+	const sint32 income = GetProductionFromFranchises() + GetInstallationFranchiseProduction();
+	return ProcessFederalProduction(SumCityProduction(), true, income, &city);
+}
+
+// A build estimate needs the city's own share of the bill, including rounding.
+// Stop the projection at that city instead of summing public works for the empire.
+sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome, const Unit *upkeepCity)
 {
 	// Franchise surplus goes to public works; it must not also increase city production.
 	const sint32 militaryCost = totalProduction > 0
-		? std::max<sint32>(0, static_cast<sint32>(m_readiness->GetCost() + 0.0000001) - franchiseIncome)
+		? std::max<sint32>(0, GetFederalSupportCost() - franchiseIncome)
 		: 0;
 	double militaryRate = totalProduction > 0
 		? static_cast<double>(militaryCost) / totalProduction
@@ -2015,22 +2069,28 @@ sint32 Player::ProcessFederalProduction(sint32 totalProduction, bool projectedOn
 	{
 		Unit city = m_all_cities->Access(i);
 		sint32 publicWorks = 0;
-		if (i + 1 == cityCount)
+		sint32 militaryPaid = remainingCost;
+		// Rounding each city's share up can exhaust the bill before the last city.
+		// Never charge more than is left or credit the excess to another city.
+		if (i + 1 == cityCount || remainingCost == 0 ||
+		    (city.GetMilitaryContribution() && city.GetNetCityProduction() * militaryRate > remainingCost))
 		{
-			city.PayFederalProductionAbs(remainingCost, m_materialsTax, publicWorks, projectedOnly);
+			city.PayFederalProductionAbs(militaryPaid, m_materialsTax, publicWorks, projectedOnly);
+			remainingCost = 0;
 		}
 		else
 		{
-			sint32 militaryPaid = 0;
 			city.PayFederalProduction(militaryRate, militaryPaid, m_materialsTax, publicWorks, projectedOnly);
 			remainingCost -= militaryPaid;
 		}
+		if (projectedOnly && upkeepCity && city == *upkeepCity)
+			return militaryPaid;
 		if (projectedOnly)
 			projectedPublicWorks += publicWorks;
 		else
 			m_materialPool->AddMaterials(publicWorks);
 	}
-	return projectedPublicWorks;
+	return upkeepCity ? 0 : projectedPublicWorks;
 }
 
 void Player::BeginTurnImprovements()  //this might only be for tileimps under construction
@@ -2150,6 +2210,11 @@ void Player::BeginTurnUnits()
 
 void Player::BeginTurnWonders()
 {
+	// A wonder can finish between city turns. Use the same bonuses for all
+	// cities before crediting science, without rerunning city production.
+	if (m_builtWonders != m_wondersAtProductionStart)
+		RefreshCityResources(m_owner);
+
 	m_gold->AddGold(CalcWonderGold());
 
 	g_theWonderTracker->RecomputeIsBuilding(m_owner);
@@ -3132,6 +3197,43 @@ sint32 Player::GetTotalFreight() const
 	return m_tradeTransportPoints;
 }
 
+namespace
+{
+struct TraderLoss
+{
+	sint32 index;
+	sint32 points;
+};
+
+// Both the cancellation and the preview must keep any trader the other routes need.
+// A Freight Transport supplies three points, while a Caravan supplies only one.
+TraderLoss FindTraderToRemove(UnitDynamicArray &traders, sint32 unused)
+{
+	TraderLoss loss = { -1, 0 };
+	for (sint32 i = 0; i < traders.Num(); ++i)
+	{
+		sint32 const points = static_cast<sint32>(traders.Access(i).GetDBRec()->GetMaxMovePoints());
+		if (points <= unused && (loss.index < 0 || points < loss.points))
+			loss = { i, points };
+	}
+	return loss;
+}
+
+bool CanRedirectGood(const Player &payer, const TradeRoute &oldRoute, sint32 cost)
+{
+	if (wonderutil_GetFreeTradeRoutes(payer.m_builtWonders))
+		return true;
+
+	sint32 unused = payer.GetUnusedFreight();
+	if (oldRoute.GetPayingFor() == payer.m_owner && !oldRoute.GetData()->GetDontAdjustPoints())
+	{
+		unused += oldRoute.GetCost();
+		unused -= FindTraderToRemove(*payer.m_traderUnits, unused).points;
+	}
+	return cost <= unused;
+}
+}
+
 TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 									ROUTE_TYPE sourceType,
 									sint32 sourceResource,
@@ -3149,19 +3251,29 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 	if(sourceCity.GetOwner() != m_owner)
 		return TradeRoute();
 
+	const auto noPath = [this, &sourceCity, &destCity]() {
+		SlicObject *so = new SlicObject("TradeRouteNoPath");
+		so->AddRecipient(m_owner);
+		so->AddCity(sourceCity);
+		so->AddCity(destCity);
+		g_slicEngine->Execute(so);
+		return TradeRoute();
+	};
+
+	TradeRoute oldRoute;
+	bool redirecting = false;
 	switch(sourceType) {
 		case ROUTE_TYPE_RESOURCE:
-			if(!sourceCity.HasResource(sourceResource) &&
-				sourceCity.CD()->IsLocalResource(sourceResource)) {
-				if(sourceCity.AccessData()->GetCityData()->BreakOneSourceRoute(sourceType, sourceResource)) {
-				    g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_SendGood, // resent GEV_SendGood if an existing route had to be broken to make the good available for the new route
-										   GEA_Int, sourceResource,
-										   GEA_City, sourceCity,
-										   GEA_City, destCity,
-										   GEA_End);
-				}
-				return TradeRoute();
-			} // if good is not bound to an existing route, just continue!
+			if (!sourceCity.HasResource(sourceResource) &&
+			    sourceCity.CD()->IsLocalResource(sourceResource))
+			{
+				// SendGood only carries an ordinary shipment paid for by the source.
+				if (paying_for != m_owner || gold_in_return != 0 ||
+				    !sourceCity.CD()->GetResourceTradeRoute(sourceResource, oldRoute) ||
+				    !oldRoute.IsValid() || oldRoute.GetDestination() == destCity)
+					return TradeRoute();
+				redirecting = true;
+			}
 			break;
 		case ROUTE_TYPE_FOOD:
 		case ROUTE_TYPE_GOLD:
@@ -3173,7 +3285,7 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 	}
 #ifdef CTP1_TRADE
 
-	if(g_player[paying_for]->m_usedTradeTransportPoints >=
+	if(!redirecting && g_player[paying_for]->m_usedTradeTransportPoints >=
 	   g_player[paying_for]->m_tradeTransportPoints &&
 	   !wonderutil_GetFreeTradeRoutes(g_player[paying_for]->m_builtWonders)) {
 		return TradeRoute();
@@ -3181,7 +3293,8 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 #endif
 
 	const GovernmentRecord *grec = g_theGovernmentDB->Get(m_government_type);
-	if(sourceCity.GetOutgoingTrade() >= grec->GetMaxOutgoingTrade()) {
+	sint32 const outgoing = sourceCity.GetOutgoingTrade() - (redirecting ? 1 : 0);
+	if(outgoing >= grec->GetMaxOutgoingTrade()) {
 		SlicObject *so = new SlicObject("30IATooManyTradeRoutes");
 		so->AddRecipient(m_owner);
 		so->AddCity(sourceCity);
@@ -3197,16 +3310,43 @@ TradeRoute Player::CreateTradeRoute(Unit sourceCity,
 		return TradeRoute();
 	}
 
+	if (redirecting)
+	{
+		// In precise mode GetTradeDistance already checks the payer's explored path.
+#ifndef USE_PRECISETRADEROUTECALC
+		Path path;
+		float pathCost = 0.0f;
+		if (!g_theTradeAstar.FindPath(paying_for, sourceCity.RetPos(),
+		                             destCity.RetPos(), path, pathCost, false))
+			return noPath();
+#endif
+		sint32 const cost = tradeutil_GetTradeDistance(sourceCity, destCity, paying_for);
+		if (cost == DISTANCE_UNKNOWN)
+			return noPath();
+#ifdef CTP1_TRADE
+		if (!CanRedirectGood(*this, oldRoute, 1))
+#else
+		if (!CanRedirectGood(*this, oldRoute, cost))
+#endif
+			return TradeRoute();
+
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_KillTradeRoute,
+		                       GEA_TradeRoute, oldRoute,
+		                       GEA_Int, (sint32)CAUSE_KILL_TRADE_ROUTE_CHANGED_DESTINATION,
+		                       GEA_End);
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_SendGood,
+		                       GEA_Int, sourceResource,
+		                       GEA_City, sourceCity,
+		                       GEA_City, destCity,
+		                       GEA_End);
+		return TradeRoute();
+	}
+
 	TradeRoute newRoute = g_theTradePool->Create(sourceCity, destCity, m_owner, sourceType, sourceResource, paying_for, gold_in_return); // creates route and determins actual transport cost
 
 	if (!newRoute.IsValid())
 	{
-		SlicObject *so = new SlicObject("TradeRouteNoPath");
-		so->AddRecipient(m_owner);
-		so->AddCity(sourceCity);
-		so->AddCity(destCity);
-		g_slicEngine->Execute(so);
-		return TradeRoute();
+		return noPath();
 	}
 
 	if (newRoute.IsValid())
@@ -3397,29 +3537,9 @@ void Player::KillATrader()
 
 	Assert(m_traderUnits->Num() > 0);
 
-	// Remove the trader unit with the fewest transport points among those
-	// the routes left do not need. The first unit could be a Freight
-	// Transport (3 points) while the cancelled route freed only one point:
-	// the routes left then used more points than the player had, and later
-	// cancelled routes found no trader unit to remove (GitHub #453). If
-	// every unit is needed, none is lost.
-	sint32 const unused = m_tradeTransportPoints - m_usedTradeTransportPoints;
-	sint32 best = -1;
-	sint32 bestPoints = 0;
-	for (sint32 i = 0; i < m_traderUnits->Num(); i++)
-	{
-		sint32 const points = static_cast<sint32>(m_traderUnits->Access(i).GetDBRec()->GetMaxMovePoints());
-		if (points <= unused && (best < 0 || points < bestPoints))
-		{
-			best = i;
-			bestPoints = points;
-		}
-	}
-
-	if (best >= 0)
-	{
-		m_traderUnits->Access(best).Kill(CAUSE_REMOVE_ARMY_TRADE, -1); // remove one caravan (trade unit)
-	}
+	TraderLoss const loss = FindTraderToRemove(*m_traderUnits, GetUnusedFreight());
+	if (loss.index >= 0)
+		m_traderUnits->Access(loss.index).Kill(CAUSE_REMOVE_ARMY_TRADE, -1);
 }
 
 TradeOffer Player::CreateTradeOffer(Unit fromCity,
@@ -4080,7 +4200,7 @@ void Player::AddUnitVision(const MapPoint &pnt, double range)
 	}
 	else
 	{
-		g_director->AddAddVision(pnt, range);
+		g_director->AddAddVision(pnt, range, m_owner);
 	}
 }
 
@@ -4092,7 +4212,7 @@ void Player::RemoveUnitVision(const MapPoint &pnt, double range)
 	}
 	else
 	{
-		g_director->AddRemoveVision(pnt, range);
+		g_director->AddRemoveVision(pnt, range, m_owner);
 	}
 }
 
@@ -5792,8 +5912,9 @@ void Player::RemoveInstallationReferences(const Installation &inst)
 	m_allRadarInstallations->Del(inst);
 	m_allInstallations->Del(inst);
 
-	MapPoint pos;
-	inst.GetPos(pos);
+	// Both destruction and transfer take the tower out of this list.
+	if (m_gaiaController && m_gaiaController->GaiaControllerTileImp(inst.GetType()))
+		m_gaiaController->RecomputeCoverage();
 }
 
 #ifdef BATTLE_FLAGS
@@ -5847,13 +5968,7 @@ sint32 Player::GetFederalSupportCost() const
 // Same rule as ProcessFederalProduction: no city production -> no military charge.
 sint32 Player::GetFederalSupportPaid(sint32 franchiseIncome)
 {
-	sint32 totalProduction = 0;
-	if (m_all_cities != NULL)
-	{
-		for (sint32 i = 0; i < m_all_cities->Num(); ++i)
-			totalProduction += m_all_cities->Access(i).GetNetCityProduction();
-	}
-	if (totalProduction <= 0)
+	if (SumCityProduction() <= 0)
 		return 0;
 	sint32 const cost = GetFederalSupportCost();
 	return (cost > franchiseIncome) ? cost - franchiseIncome : 0;
@@ -5933,6 +6048,50 @@ void Player::BuildEndGame(sint32 type, Unit city)
 {
 	BOOL b = city.BuildEndGame(type);
 	Assert(b);
+}
+
+void Player::RestoreFullHappinessTurns()
+{
+	// Older saves have only city timers. Keep the time shared by all cities.
+	if (m_global_happiness->GetFullHappinessTurns() != 0)
+		return;
+
+	bool hasCityTimer = false;
+	sint32 sharedTurns = 0;
+	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+	{
+		Unit city = m_all_cities->Access(i);
+		const sint32 turns = city.IsValid() && city.IsCity()
+			? city.CD()->GetHappy()->GetFullHappinessTurns() : 0;
+		hasCityTimer |= turns > 0;
+		sharedTurns = i == 0 ? turns : std::min(sharedTurns, turns);
+	}
+
+	if (hasCityTimer)
+	{
+		// A transferred city can still show full happiness even when the shared time is zero.
+		m_global_happiness->m_fullHappinessTurns = std::max<sint32>(0, sharedTurns);
+		CalcAllHappiness();
+	}
+}
+
+void Player::SetFullHappinessTurns(sint32 turns)
+{
+	m_global_happiness->m_fullHappinessTurns = turns;
+
+	if (turns > 0)
+	{
+		for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+			m_all_cities->Access(i).SetFullHappinessTurns(turns);
+	}
+	else
+	{
+		// Clearing the timer alone would leave cities at 100 until their next update.
+		CalcAllHappiness();
+	}
+
+	if (g_network.IsHost())
+		g_network.Enqueue((uint8)m_owner, m_global_happiness);
 }
 
 void Player::AddWonder(sint32 wonder, Unit &city, bool newConstruction)
@@ -6031,14 +6190,10 @@ void Player::AddWonder(sint32 wonder, Unit &city, bool newConstruction)
 		}
 	}
 
-	sint32 fullHappinessTurns = wonderutil_GetTemporaryFullHappiness(
-		((uint64)1 << wonder));
-	if(fullHappinessTurns > 0) {
-		sint32 i, n = m_all_cities->Num();
-		for(i = 0; i < n; i++) {
-			m_all_cities->Access(i).SetFullHappinessTurns(fullHappinessTurns);
-		}
-	}
+	// A future rule could transfer the remaining turns to the new owner and clear them for the builder.
+	const sint32 turns = wonderutil_GetTemporaryFullHappiness(uint64(1) << wonder);
+	if (turns > m_global_happiness->GetFullHappinessTurns())
+		SetFullHappinessTurns(turns);
 
 	if(wonderutil_GetNukesEliminated((uint64) 1 << wonder)) {
 		sint32 i, p;
@@ -6155,15 +6310,24 @@ void Player::AddWonder(sint32 wonder, Unit &city, bool newConstruction)
 	if(wrec->GetBuildingEverywhereIndex(buildingIndex)) {
 		m_wonderBuildings |= ((uint64)1 << buildingIndex);
 	}
-	//EMOD to actually create the wonder building
-
-	sint32 abuildingIndex;
-	if(wrec->GetActualBuildingEverywhereIndex(abuildingIndex)) {
-		for(i = 0; i < m_all_cities->Num(); i++) {
-			if (!m_all_cities->Access(i).GetData()->GetCityData()->HasBuilding(abuildingIndex)) {
-				m_all_cities->Access(i).GetData()->GetCityData()->AddImprovement(abuildingIndex);
+	sint32 building;
+	if (wrec->GetActualBuildingEverywhereIndex(building))
+	{
+		bool granted = false;
+		for (i = 0; i < m_all_cities->Num(); ++i)
+		{
+			CityData *data = m_all_cities->Access(i).CD();
+			if (!data->HasBuilding(building))
+			{
+				data->AddImprovement(building);
+				granted = true;
 			}
 		}
+
+		// Check the completed batch once. A transferred wonder's city
+		// still belongs to the donor here and will join the list below.
+		if (granted && city.GetOwner() == m_owner && !g_network.IsClient())
+			g_featTracker->CheckBuildingFeat(m_owner, building);
 	}
 	//emod to allow for a name change
 
@@ -6187,18 +6351,32 @@ void Player::GiveActualBuildingEverywhereWonders(Unit &city)
 		if(!(m_builtWonders & ((uint64)1 << w)))
 			continue;
 
-		sint32 buildingIndex;
-		if(wonderutil_Get(w, m_owner)->GetActualBuildingEverywhereIndex(buildingIndex) &&
-		   !city.GetData()->GetCityData()->HasBuilding(buildingIndex))
-		{
-			city.GetData()->GetCityData()->AddImprovement(buildingIndex);
-		}
+		sint32 building;
+		if (!wonderutil_Get(w, m_owner)->GetActualBuildingEverywhereIndex(building))
+			continue;
+
+		CityData *data = city.CD();
+		if (!data->HasBuilding(building))
+			data->AddImprovement(building);
+		else if (!data->HasCityWonder(w))
+			continue;
+
+		// The incoming city can carry the wonder and its building. Count
+		// it together with the other cities supplied during the transfer.
+		// Settlers queue their first population after city creation. Only a
+		// transfer at zero population is awaiting removal.
+		if (!g_network.IsClient() && (city.GetOwner() == m_owner || data->PopCount() > 0))
+			g_featTracker->CheckBuildingFeat(m_owner, building);
 	}
 }
 
 void Player::RemoveWonder(sint32 which, bool destroyed)
 {
 	m_builtWonders &= ~((uint64)1 << which);
+
+	// Drop the old support discount before the empire view or AI reads it.
+	if (wonderutil_GetReadinessCostReduction(uint64(1) << which) > 0)
+		m_readiness->RecalcCost();
 
 	if (!wonderutil_IsObsolete(which)) {
 		/// @todo Find out what was supposed to happen here: this is doing nothing
@@ -6829,6 +7007,9 @@ void Player::ForceTemporaryAnarchy()
 
 bool Player::ActuallySetGovernment(sint32 type)
 {
+	if(type < 0 || type >= g_theGovernmentDB->NumRecords())
+		return false;
+
 	if(m_government_type == type) {
 		return true;
 	}
@@ -6954,6 +7135,9 @@ bool Player::ActuallySetGovernment(sint32 type)
 		{
 			m_all_cities->Access(i).GetCityData()->RefreshGovernmentHappiness();
 		}
+
+		// Research partners can take their turns before these cities produce again.
+		RefreshCityResources(m_owner);
 	}
 
 	g_slicEngine->RunGovernmentChangedTriggers(m_owner);
@@ -6965,6 +7149,21 @@ void Player::AssasinateRuler()
 {
 	m_assasinationModifier = g_theConstDB->Get(0)->GetAssasinationHappinessEffect();
 	m_assasinationTimer = g_theConstDB->Get(0)->GetAssasinationHappinessEffectTimer();
+
+	// Entering anarchy refreshed happiness before this penalty was set.
+	// If we were already in anarchy there was no government change at all.
+	RefreshAssassinationEffects();
+}
+
+void Player::RefreshAssassinationEffects()
+{
+	// Refresh crime-dependent yields without advancing timers or checking riots.
+	for (sint32 i = 0; i < m_all_cities->Num(); ++i)
+	{
+		Unit city = m_all_cities->Access(i);
+		if (city.IsValid() && city.IsCity() && city.PopCount() > 0)
+			city.CD()->ProcessAllResources();
+	}
 }
 
 sint32 Player::GetTimedHappiness()
@@ -7213,6 +7412,7 @@ void Player::GameOver(GAME_OVER reason, sint32 data)
 		case GAME_OVER_WON_SCIENCE:
 			if (!g_network.IsActive())
 			{
+				m_score->SetWonByWonder();
 				GenerateDescriptionString(true);
 				m_hasWonTheGame = TRUE;
 				for(i = 1; i < k_MAX_PLAYERS; i++)
@@ -8268,11 +8468,12 @@ bool Player::HasSeen(PLAYER_INDEX pl)
 	return (m_contactedPlayers & (1 << pl)) != 0;
 }
 
-void Player::CheckWonderObsoletions(AdvanceType advance)
+uint32 Player::CheckWonderObsoletions(AdvanceType advance)
 {
     sint32 i, o;
     sint32 player_idx;
     SlicObject *so;
+    uint32 affected = 0;
 
     for(i = 0; i < g_theWonderDB->NumRecords(); i++) {
         const WonderRecord *wrec = wonderutil_Get(i, m_owner);
@@ -8316,8 +8517,7 @@ void Player::CheckWonderObsoletions(AdvanceType advance)
             continue;
         }
 
-        // recalculate values that could be changed by the
-		// now obsolete wonder
+        affected |= player_Mask(wowner);
 
 		// Trade Route Costs
         if(wrec->GetFreeTradeRoutes()) {
@@ -8352,6 +8552,8 @@ void Player::CheckWonderObsoletions(AdvanceType advance)
             g_slicEngine->Execute(so);
         }
     }
+
+    return affected;
 }
 
 void Player::SetHasAdvance(AdvanceType advance, const bool init)
@@ -8405,9 +8607,10 @@ void Player::SetHasAdvance(AdvanceType advance, const bool init)
 
 	const AdvanceRecord *advRec = g_theAdvanceDB->Get(advance);
 
+	uint32 affectedOwners = 0;
 	if(im_the_first && !ScenarioEditor::IsGivingAdvances())
 	{
-		CheckWonderObsoletions(advance);
+		affectedOwners = CheckWonderObsoletions(advance);
 
 		sint32 feat;
 		if(!g_network.IsNetworkLaunch()
@@ -8503,6 +8706,14 @@ void Player::SetHasAdvance(AdvanceType advance, const bool init)
 	if(!init && !m_advances->CanResearch(m_advances->GetResearching()))
 	{
 		CtpAi::SetResearch(m_owner);
+	}
+
+	// A discovery can also change the AI's government. Refresh each wonder
+	// owner once the cities and government reflect the new advance.
+	for (PLAYER_INDEX owner = 0; owner < k_MAX_PLAYERS; ++owner)
+	{
+		if (affectedOwners & player_Mask(owner))
+			RefreshCityResources(owner);
 	}
 }
 

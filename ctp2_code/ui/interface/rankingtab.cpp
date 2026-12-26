@@ -251,7 +251,7 @@ void RankingTab::CleanupGraph()
 	{
 		for (sint32 i = 0 ; i < m_infoYCount; ++i)
 		{
-			delete m_infoGraphData[i];
+			delete [] m_infoGraphData[i];
 		}
 		delete [] m_infoGraphData;
 		m_infoGraphData = NULL;

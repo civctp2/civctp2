@@ -52,7 +52,7 @@ IA_BREAK_TREATY				"Pokud porušíme naši smlouvu s {player[1].civ_name_plural}, n
 IA_BREAK_CEASE_FIRE			"{player[0].sir_cap}, jste si jistý, že si pøejete porušit naši mírovou smlouvu s {player[1].civ_name_plural}?"
 IA_BREAK_NO_PIRACY			"{player[0].sir_cap}, jste si jistý, že si pøejete, abychom pøepadli tuto obchodní cestu? Dohodli jsme se, že budeme respektovat obchodní cesty tohoto národa."
 IA_AUTO_UNLOAD				"Pøejete si, aby naši vojáci vyložili zde, {player[0].sir}?"
-IA_ENTERING_LANDS			"{player[0].sir_cap}, jste si jistý, že si pøejete, aby naše vojska vstoupila na území národa {player[1].civ_name_plural}?"
+IA_ENTERING_LANDS			"{player[0].sir_cap}, máme dohodu o zákazu vstupu na území národa {player[1].civ_name_plural}. Pokud budeme pokraèovat, porušíme ji a toto porušení bude zaznamenáno v naší diplomacii. Pøejete si pøesto vstoupit?"
 IA_OUT_OF_FUEL				"Vaše rozkazy zpùsobí, že našim letadlùm dojde palivo a havarují. Jste si jistý, že je chcete takto znièit, {player[0].sir}?"
 IA_BREAK_ECOPACT			"{player[0].sir_cap}, naše mìsta produkují pøíliš mnoho zneèištìní. Brzy porušíme podmínky Paktu Zneèištìní s národem {player[1].civ_name_plural}."
 IA_BREAK_LEAVE_OUR_LANDS		"{player[0].sir_cap}, souhlasili jsme respektovat hranice {player[1].civ_name_singular}.  Chces presunutím jednotek na jejich uzemí riskovat vyvolání jejich hnevu?"

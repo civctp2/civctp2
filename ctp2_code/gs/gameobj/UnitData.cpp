@@ -2000,6 +2000,7 @@ void UnitData::ResetCityOwner(const Unit &me, const PLAYER_INDEX newo,
 	DPRINTF(k_DBG_GAMESTATE, ("ResetCityOwner: %lx, new: %d, old: %d, conq: %d, cause: %d\n",
 							  me.m_id, newo, me.IsValid() ? me.GetOwner() : -1, is_conquest, cause));
 
+	const PLAYER_INDEX oldOwner = m_owner;
 	CityWindow::NotifyCityCaptured(me);
 
 	Unit u = me;
@@ -2097,6 +2098,10 @@ void UnitData::ResetCityOwner(const Unit &me, const PLAYER_INDEX newo,
 	AddUnitVision();
 
 	DoVision();
+
+	// Both city lists, wonder ownership and the city's unit owner must agree
+	// before projecting yields for either side of the transfer.
+	Player::RefreshCityResources(oldOwner, newo);
 
 #if 0
 	Cell *cell = g_theWorld->GetCell(m_pos);
@@ -2944,7 +2949,13 @@ void UnitData::UndoVision()
 
 void UnitData::KillVision()
 {
-	if(!Flag(k_UDF_IS_IN_TRANSPORT) && !Flag(k_UDF_HAS_LEFT_MAP) && !IsTempSlaveUnit())
+	// A unit that is still in the unloading state is not on the map yet and
+	// only receives its vision in CompleteUnload.  If a debarking force
+	// loses the combat that MoveIntoForeigner() starts before the landing
+	// completes, KillVision() is called for a unit in that state, so treat
+	// it like a loaded unit and leave the (non-existent) vision alone.
+	if(!Flag(k_UDF_IS_IN_TRANSPORT) && !Flag(k_UDF_HAS_LEFT_MAP)
+	&& !IsTempSlaveUnit() && !m_unloadingTransport.m_id)
 	{
 		RemoveUnitVision();
 		UndoVision();

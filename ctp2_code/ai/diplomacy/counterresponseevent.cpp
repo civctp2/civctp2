@@ -48,6 +48,22 @@
 #include "Strengths.h"
 
 
+// A counteroffer changes who replies, but the client still looks up the
+// proposal by its original sender and receiver.
+static void ConsiderCounterReply(Diplomat &sender, PLAYER_INDEX receiver,
+                                 RESPONSE_TYPE type, sint32 priority)
+{
+	if (priority <= 0)
+		return;
+
+	Response reply;
+	reply.senderId = sender.GetPlayerId();
+	reply.receiverId = receiver;
+	reply.type = type;
+	reply.priority = static_cast<sint16>(priority);
+	sender.ConsiderResponse(receiver, reply);
+}
+
 STDEHANDLER(ThreatenAttackCity_CounterResponseEvent)
 {
 	PLAYER_INDEX sender;
@@ -151,7 +167,7 @@ STDEHANDLER(PayForCeasefire_CounterResponseEvent)
 		 receiver_result.gold < at_risk_value * 1.6 &&
 		 receiver_result.gold < g_player[sender]->GetGold())
 	{
-		sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+		ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 		return GEV_HD_Continue;
 	}
 
@@ -159,7 +175,7 @@ STDEHANDLER(PayForCeasefire_CounterResponseEvent)
 	if ( response.counter.second_type == PROPOSAL_OFFER_GIVE_ADVANCE &&
 		 receiver_result.science < at_risk_value * 1.2 )
 	{
-		sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+		ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 		return GEV_HD_Continue;
 	}
 
@@ -169,7 +185,7 @@ STDEHANDLER(PayForCeasefire_CounterResponseEvent)
 		 response.counter.second_type == PROPOSAL_OFFER_STOP_PIRACY ||
 		 response.counter.second_type == PROPOSAL_OFFER_END_EMBARGO)
 	{
-		sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+		ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 		return GEV_HD_Continue;
 	}
 
@@ -232,7 +248,7 @@ STDEHANDLER(PayForGiveCity_CounterResponseEvent)
 
 			if (at_risk_value_percent < 85)
 			{
-				sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+				ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 			}
 			break;
 		case PROPOSAL_TREATY_TRADE_PACT:
@@ -241,7 +257,7 @@ STDEHANDLER(PayForGiveCity_CounterResponseEvent)
 				sender_diplomat.GetPersonality()->GetDiscoveryDiplomatic() ||
 				sender_diplomat.GetPersonality()->GetDiscoveryEconomic())
 			{
-				sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+				ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 			}
 			break;
 		case PROPOSAL_TREATY_RESEARCH_PACT:
@@ -251,7 +267,7 @@ STDEHANDLER(PayForGiveCity_CounterResponseEvent)
 				sender_diplomat.GetPersonality()->GetDiscoveryScientist() ||
 				sender_diplomat.GetPersonality()->GetDiscoveryEcotopian())
 			{
-				sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+				ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 			}
 			break;
 		case PROPOSAL_TREATY_MILITARY_PACT:
@@ -260,7 +276,7 @@ STDEHANDLER(PayForGiveCity_CounterResponseEvent)
 				sender_diplomat.GetPersonality()->GetAlignmentGood() &&
 				sender_diplomat.GetPersonality()->GetConquestAgressive())
 			{
-				sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+				ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 			}
 			break;
 		case PROPOSAL_TREATY_POLLUTION_PACT:
@@ -270,7 +286,7 @@ STDEHANDLER(PayForGiveCity_CounterResponseEvent)
 				sender_diplomat.GetTrust(receiver) >= FRIEND_REGARD) &&
 				sender_diplomat.CanFormAlliance(receiver))
 			{
-				sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+				ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 			}
 		default:
 
@@ -330,7 +346,7 @@ STDEHANDLER(PayForAdvance_CounterResponseEvent)
 	sint32 accept_priority =
 			diplomat.GetAcceptPriority(receiver, receiver_response.counter.second_type);
 
-	diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+	ConsiderCounterReply(diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 
 	return GEV_HD_Continue;
 }
@@ -388,7 +404,7 @@ STDEHANDLER(AdvanceForGold_CounterResponseEvent)
 		if (sender_result.gold < receiver_result.science * 1.2)
 			return GEV_HD_Continue;
 
-		sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+		ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 	}
 
 	if (receiver_response.counter.second_type == PROPOSAL_TREATY_CEASEFIRE)
@@ -396,7 +412,7 @@ STDEHANDLER(AdvanceForGold_CounterResponseEvent)
 		if (!sender_diplomat.DesireWarWith(receiver))
 		{
 
-			sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+			ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 		}
 	}
 
@@ -413,7 +429,7 @@ STDEHANDLER(AdvanceForGold_CounterResponseEvent)
 		if (sender_diplomat.DesireWarWith(receiver))
 			return GEV_HD_Continue;
 
-		sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+		ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 	}
 
 	return GEV_HD_Continue;
@@ -481,7 +497,7 @@ STDEHANDLER(ActionForValue_CounterResponseEvent)
 			if (!sender_diplomat.GetBorderIncursionBy(receiver) &&
 				!sender_diplomat.DesireWarWith(receiver))
 			{
-				sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+				ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 			}
 			break;
 		case PROPOSAL_OFFER_STOP_PIRACY:
@@ -491,7 +507,7 @@ STDEHANDLER(ActionForValue_CounterResponseEvent)
 				(sender_result_value > sender_piracy * 4)) &&
 				(!sender_diplomat.DesireWarWith(receiver)||!receiver_diplomat.DesireWarWith(sender)))
 			{
-				sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+				ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 			}
 			break;
 		case PROPOSAL_OFFER_END_EMBARGO:
@@ -502,7 +518,7 @@ STDEHANDLER(ActionForValue_CounterResponseEvent)
 			if (!receiver_diplomat.GetEmbargo(sender) &&
 				(sender_result_value > (receiver_trade_total - sender_trade_total) * 3))
 			{
-				sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+				ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 			}
 			break;
 		default:
@@ -666,10 +682,10 @@ STDEHANDLER(Default_CounterResponseEvent)
 		sint32 accept_priority =
 			sender_diplomat.GetNewProposalPriority(receiver, receiver_response.counter.second_type);
 
-		sender_diplomat.ConsiderResponse(receiver, RESPONSE_ACCEPT, accept_priority);
+		ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_ACCEPT, accept_priority);
 	}
 
-	sender_diplomat.ConsiderResponse(receiver, RESPONSE_REJECT, 1);
+	ConsiderCounterReply(sender_diplomat, receiver, RESPONSE_REJECT, 1);
 
 	return GEV_HD_Continue;
 }

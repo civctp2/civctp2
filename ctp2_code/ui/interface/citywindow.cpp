@@ -994,7 +994,7 @@ void CityWindow::UpdateBuildTabButtons()
 {
 	CityData * cityData = m_city.GetCityData();
 	sint32 const	visiblePlayer	= g_selected_item->GetVisiblePlayer();
-	sint32 const	cost			= cityData->GetOvertimeCost();
+	sint32 const	cost			= cityData->GetBuildQueue()->GetHead() ? cityData->GetOvertimeCost() : 0;
 
 	if ((cost <= 0)									||
 		(cost > g_player[visiblePlayer]->GetGold())	||

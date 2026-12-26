@@ -258,6 +258,8 @@ sint32 NetCRC::SerializeDBs()
 		numchecked++;
 	}
 
+	CHECKDB(g_theTerrainImprovementDB); // 41
+
 	return numchecked;
 }
 

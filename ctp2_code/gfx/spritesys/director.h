@@ -111,8 +111,11 @@ public:
 	virtual void AddShow(const Unit &hider) = 0;
 	virtual void AddWork(const Unit &worker) = 0;
 	virtual void AddFastKill(UnitActor *dead) = 0;
-	virtual void AddRemoveVision(const MapPoint &pos, double range) = 0;
-	virtual void AddAddVision(const MapPoint &pos, double range) = 0;
+	// The vision target must be explicit: the visible player (and hence
+	// g_tiledMap->m_localVision) can change while the action is queued,
+	// and a player's Vision is deleted when the player is removed.
+	virtual void AddRemoveVision(const MapPoint &pos, double range, PLAYER_INDEX player) = 0;
+	virtual void AddAddVision(const MapPoint &pos, double range, PLAYER_INDEX player) = 0;
 	virtual void AddSetVisibility(UnitActor *actor, uint32 visibility) = 0;
 	virtual void AddSetOwner(UnitActor *actor, sint32 owner) = 0;
 	virtual void AddCombatFlash(const MapPoint &pos) = 0;

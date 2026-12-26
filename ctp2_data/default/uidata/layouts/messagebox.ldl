@@ -403,9 +403,9 @@ ModalWindow {
 
 #		string	yanchor	"bottom"
 
-		int	xpix	17
+		int	xpix	340
 
-		int	ypix	110
+		int	ypix	20
 
 	}
 

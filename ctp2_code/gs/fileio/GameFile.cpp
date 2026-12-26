@@ -107,6 +107,7 @@
 #include "World.h"                  // g_theWorld
 #include "Wormhole.h"
 #include <zlib.h>
+#include <vector>
 
 #ifndef WIN32
 #include <sys/types.h>
@@ -211,6 +212,71 @@ static uint32 CompressData(uint8 *inbuf, size_t insize,
 	*outsize = tsize;
 
 	return (err == Z_OK);
+}
+
+// The standard city record still carries the total and the colour mask.
+// Only cities whose counts cannot be inferred need this optional extension.
+// It precedes the wonder names, which are always read from the end of the file.
+static const uint32 kSlaveOriginsTag = 0x314F4C53; // "SLO1" in little endian
+
+static void SaveSlaveOrigins(CivArchive &archive)
+{
+	std::vector<Unit> cities;
+	for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+	{
+		if (!g_player[player])
+			continue;
+		for (sint32 i = 0; i < g_player[player]->GetNumCities(); ++i)
+		{
+			Unit city = g_player[player]->GetCityFromIndex(i);
+			if (city.CD()->NeedsSlaveOrigins())
+				cities.push_back(city);
+		}
+	}
+	if (cities.empty())
+		return;
+
+	archive.PutUINT32(kSlaveOriginsTag);
+	archive.PutUINT32(static_cast<uint32>(cities.size()));
+	for (const Unit &city : cities)
+	{
+		archive.PutUINT32(city.m_id);
+		for (uint16 count : city.CD()->GetSlaveOrigins())
+			if (count)
+				archive.PutUINT16(count);
+	}
+}
+
+void GameFile::LoadSlaveOrigins(CivArchive &archive)
+{
+	const uint8 *end = archive.GetStream() + archive.StreamLen();
+	const uint32 tag = SDL_SwapLE32(kSlaveOriginsTag);
+	if (end - archive.m_pbInsert < 8 || memcmp(archive.m_pbInsert, &tag, sizeof(tag)) != 0)
+		return;
+
+	archive.GetUINT32();
+	const uint32 cities = archive.GetUINT32();
+	for (uint32 i = 0; i < cities; ++i)
+	{
+		if (end - archive.m_pbInsert < 4)
+			return;
+		Unit city(archive.GetUINT32());
+		if (!city.IsValid() || !city.IsCity())
+			return;
+
+		CityData::SlaveOrigins origins = {};
+		const uint32 bits = city.CD()->GetSlaveBits();
+		for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+		{
+			if (!(bits & (uint32(1) << player)))
+				continue;
+			if (end - archive.m_pbInsert < 2)
+				return;
+			origins[player] = archive.GetUINT16();
+		}
+		if (!city.CD()->RestoreSlaveOrigins(origins))
+			return;
+	}
 }
 
 uint32 GameFile::Save(const MBCHAR *filepath, SaveInfo *info)
@@ -405,11 +471,12 @@ uint32 GameFile::Save(const MBCHAR *filepath, SaveInfo *info)
 
 	PROGRESS( 350 );
 
-	if(saveEverything)
-		CtpAi::Save(archive);
-
 	if (saveEverything)
+	{
+		CtpAi::Save(archive);
+		SaveSlaveOrigins(archive);
 		g_eventTracker->SaveWonderBuilderNames(archive);
+	}
 
 	PROGRESS( 360 );
 
@@ -1558,12 +1625,13 @@ void GameFile::SetProfileFromExtendedInfo(SaveInfo *info)
 
 	if(g_saveFileVersion >= 42)
 	{
-		memset(g_scenarioName, 0, k_SCENARIO_NAME_MAX);
-
+		// A scenario's starting map has no name of its own. Keep the name
+		// selected in the scenario window for subsequent saves.
 		if (!info->isScenario)
-		{// exclude starting new scenarios
-			if (info->scenarioName != NULL && strlen(info->scenarioName) > 0)
-			{//same as in beginloadprocess
+		{
+			memset(g_scenarioName, 0, k_SCENARIO_NAME_MAX);
+			if (info->scenarioName)
+			{
 				strcpy(g_scenarioName, info->scenarioName);
 			}
 		}
@@ -1645,7 +1713,8 @@ void GameFile::GetExtendedInfoFromProfile(SaveInfo *info)
 	info->options.musicOn = g_soundManager->IsMusicEnabled();
 
 	info->isScenario = g_isScenario;
-	info->startInfoType = (STARTINFOTYPE)g_startInfoType;
+	// Only a scenario template needs the starting position selection screen.
+	info->startInfoType = g_isScenario ? (STARTINFOTYPE)g_startInfoType : STARTINFOTYPE_NONE;
 
 	memset(info->positions, 0, sizeof(info->positions));
 

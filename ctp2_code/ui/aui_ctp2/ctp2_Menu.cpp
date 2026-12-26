@@ -8,6 +8,7 @@
 #include "ctp2_Static.h"
 #include "c3ui.h"
 #include "pointerlist.h"
+#include "colorset.h"
 
 #include "StrDB.h"
 #include "ctp2_MenuButton.h"
@@ -107,6 +108,8 @@ void ctp2_Menu::Init(const MBCHAR *block, bool atMouse, CTP2MenuCallback *callba
 	m_maxItemHeight = 0;
 	m_resized = false;
 	m_atMouse = atMouse;
+	m_openAbove = false;
+	m_hoverIndex = -1;
 	m_siblingArea = NULL;
 
 	MBCHAR dammit[k_MAX_NAME_LEN];
@@ -126,6 +129,7 @@ void ctp2_Menu::Init(const MBCHAR *block, bool atMouse, CTP2MenuCallback *callba
 	if(m_list) {
 		m_list->Clear();
 		m_list->SetActionFuncAndCookie(ctp2_Menu::StaticListCallback, this);
+		m_list->SetMouseMoveFuncAndCookie(ctp2_Menu::StaticMouseMoveCallback, this);
 		m_list->SetIgnoreOutsideDrops(true);
 
 		// Read borderOffset and position correctly
@@ -348,6 +352,16 @@ void ctp2_Menu::Open()
 	if(!m_resized)
 		Resize();
 
+	if (m_atMouse && m_openAbove) {
+		sint32 x = g_c3ui->TheMouse()->X() - m_window->Width() / 2;
+		sint32 y = g_c3ui->TheMouse()->Y() - m_window->Height() - 12;
+		if (x < 0)
+			x = 0;
+		if (y < 0)
+			y = 0;
+		Move(x, y);
+	}
+
 	m_window->SetWeaklyModal(TRUE);
 
 	if(m_window->X() + m_window->Width() >= g_ScreenWidth) {
@@ -392,6 +406,64 @@ void ctp2_Menu::Move(sint32 x, sint32 y)
 		return;
 
 	m_window->Move(x, y);
+}
+
+void ctp2_Menu::MouseMoveCallback(aui_Control *control, uint32 action, uint32 data)
+{
+	// List items ignore mouse events, so WhichSeesMouse is not usable to find
+	// the hovered row; compute the item index from the pointer position
+	// (window-local Y minus the list and pane offsets, divided by item height).
+	sint32 relY = g_c3ui->TheMouse()->Y() - m_window->Y() - m_list->Y()
+		- (m_list->GetPane() ? m_list->GetPane()->Y() : 0);
+	sint32 idx = -1;
+	if (m_maxItemHeight > 0 && relY >= 0) {
+		idx = relY / m_maxItemHeight;
+		if (idx >= GetNumItems())
+			idx = -1;
+	}
+	SetHoverIndex(idx);
+}
+
+void ctp2_Menu::StaticMouseMoveCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	ctp2_Menu *menu = (ctp2_Menu *)cookie.m_voidPtr;
+	if (menu)
+		menu->MouseMoveCallback(control, action, data);
+}
+
+void ctp2_Menu::SetHoverIndex(sint32 index)
+{
+	if (index == m_hoverIndex)
+		return;
+
+	m_hoverIndex = index;
+
+	COLORREF normal = g_colorSet->GetColorRef(COLOR_BLACK);
+	COLORREF hot = g_colorSet->GetColorRef(COLOR_BLUE);
+
+	sint32 i = 0;
+	PointerList<Item>::Walker walk(m_items);
+	while (walk.IsValid()) {
+		Item *info = walk.GetObj();
+		if (info && info->m_item) {
+			ctp2_Static *box = (ctp2_Static *)info->m_item->GetChildByIndex(0);
+			if (box) {
+				ctp2_Static *textBox = (ctp2_Static *)box->GetChildByIndex(0);
+				ctp2_Static *shortcutBox = (ctp2_Static *)box->GetChildByIndex(1);
+				COLORREF color = (i == index) ? hot : normal;
+				if (textBox) {
+					textBox->SetTextColor(color);
+					textBox->ShouldDraw(TRUE);
+				}
+				if (shortcutBox) {
+					shortcutBox->SetTextColor(color);
+					shortcutBox->ShouldDraw(TRUE);
+				}
+			}
+		}
+		i++;
+		walk.Next();
+	}
 }
 
 void ctp2_Menu::ListCallback(aui_Control *control, uint32 action, uint32 data)
@@ -516,6 +588,7 @@ ctp2_Menu::Clear()
 	if (m_list!=NULL)
 		m_list->Clear();
 
+	m_hoverIndex = -1;
 	m_maxTextWidth	= k_MINIMUM_TEXT_WIDTH;
 	m_maxIconWidth	= 0;
 	m_maxItemHeight = 0;

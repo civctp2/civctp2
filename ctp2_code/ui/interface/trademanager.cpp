@@ -178,9 +178,9 @@ void TradeManager::TabCallback(aui_Control *control, uint32 action, uint32 data,
 {
 	if(action != ctp2_Tab::ACTION_ACTIVATED) return;
 	
-	if(cookie.m_sin32Type > 0)  // avoid updating market tab, which can take very long and only needs to be updated in case of cancelling a route
+	if(cookie.m_sin32Type > 0 || s_tradeManager->m_marketNeedsRefresh)
 	{
-		s_tradeManager->Update();
+		s_tradeManager->UpdateCurrentTab();
 	}
 }
 
@@ -316,6 +316,12 @@ void TradeManager::Notify()
 
 void TradeManager::Update()
 {
+	m_marketNeedsRefresh = true;
+	UpdateCurrentTab();
+}
+
+void TradeManager::UpdateCurrentTab()
+{
 	if(s_tradeManager->m_window->IsHidden()) // only update if window is visible to avoid spending time on UpdateCreateList e.g. in case AI declares war and all trade routes get deleted which in turn leads to freeing of caravans which is bound to TradeManager::Update() due to the infos in the advice window
 	    return;
 	
@@ -325,7 +331,10 @@ void TradeManager::Update()
 	ctp2_TabGroup *group = (ctp2_TabGroup *)aui_Ldl::GetObject(s_tradeManagerBlock, "TradeTabs");
 	
 	if(market && group->GetCurrentTab() == market)
-	    UpdateCreateList(g_selected_item->GetVisiblePlayer());
+	{
+		UpdateCreateList(g_selected_item->GetVisiblePlayer());
+		m_marketNeedsRefresh = false;
+	}
 	if(summary && group->GetCurrentTab() == summary)
 	    UpdateSummaryList(m_summaryList, true);
 	if(import && group->GetCurrentTab() == import)
@@ -891,7 +900,7 @@ void TradeManager::UpdateSummaryList(ctp2_ListBox *summaryList, bool source)
 			}
 		
 			item->SetUserData(route.m_id);
-			item->SetCompareCallback(CompareSummaryItems);
+			item->SetCompareCallback(source ? CompareSummaryItems<true> : CompareSummaryItems<false>);
 		
 			summaryList->AddItem(item);
 		}
@@ -1056,6 +1065,7 @@ sint32 TradeManager::CompareCreateItems(ctp2_ListItem *item1, ctp2_ListItem *ite
 	}
 }
 
+template <bool isExport>
 sint32 TradeManager::CompareSummaryItems(ctp2_ListItem *item1, ctp2_ListItem *item2, sint32 column)
 {
 	TradeRoute route1 = TradeRoute(item1->GetUserDataUint32());
@@ -1115,18 +1125,38 @@ sint32 TradeManager::CompareSummaryItems(ctp2_ListItem *item1, ctp2_ListItem *it
 		case k_PRICE_COL_SUM_INDEX:
 			return route1->GetValue() - route2->GetValue();
 		case k_CARAVANS_COL_SUM_INDEX:
-			return route1.GetCost() - route2.GetCost();
-		case k_NATION_COL_SUM_INDEX:
-			Assert(route1.GetDestination().IsValid());
-			Assert(route2.GetDestination().IsValid());
-			if(route1.GetDestination().IsValid() && route2.GetDestination().IsValid()) {
-				if(route1.GetDestination().GetOwner() == route2.GetDestination().GetOwner()) {
-					return stricmp(route1.GetDestination().GetName(), route2.GetDestination().GetName());
-				} else {
-					return route1.GetDestination().GetOwner() - route2.GetDestination().GetOwner();
-				}
+			// Import shows food, production and gold in the export caravan column.
+			if (isExport)
+				return route1.GetCost() - route2.GetCost();
+
+			if (rtype1 != rtype2)
+				return rtype1 < rtype2 ? -1 : 1;
+			if (rtype1 != ROUTE_TYPE_RESOURCE)
+				return 0;
+
+			{
+				const ResourceRecord *good1 = g_theResourceDB->Get(resource1);
+				const ResourceRecord *good2 = g_theResourceDB->Get(resource2);
+				if (good1->GetFood() != good2->GetFood())
+					return good1->GetFood() < good2->GetFood() ? -1 : 1;
+				if (good1->GetProduction() != good2->GetProduction())
+					return good1->GetProduction() < good2->GetProduction() ? -1 : 1;
+				if (good1->GetGold() != good2->GetGold())
+					return good1->GetGold() < good2->GetGold() ? -1 : 1;
+				return 0;
 			}
-			return 0;
+		case k_NATION_COL_SUM_INDEX:
+		{
+			// The flag identifies the trade partner, which is the seller on import.
+			const Unit city1 = isExport ? route1.GetDestination() : route1.GetSource();
+			const Unit city2 = isExport ? route2.GetDestination() : route2.GetSource();
+			Assert(city1.IsValid() && city2.IsValid());
+			if (!city1.IsValid() || !city2.IsValid())
+				return 0;
+			if (city1.GetOwner() != city2.GetOwner())
+				return city1.GetOwner() - city2.GetOwner();
+			return stricmp(city1.GetName(), city2.GetName());
+		}
 		default:
 			Assert(FALSE);
 			return 0;
@@ -1207,7 +1237,7 @@ void TradeManager::ListSelect(aui_Control *control, uint32 action, uint32 data, 
 	}
 	s_tradeManager->m_createButton->Enable(canCreate);
 
-	if(action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) {
+	if(canCreate && action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) {
 
 		CreateRoute(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 	}
@@ -1242,10 +1272,6 @@ void TradeManager::SummaryListSelect(aui_Control *control, uint32 action, uint32
 	        source ? 
 		    s_tradeManager->m_breakButton->Enable(FALSE) :
 		    s_tradeManager->m_breakImpBut->Enable(FALSE);
-	}
-	if(action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) {
-
-		CreateRoute(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 	}
 }
 

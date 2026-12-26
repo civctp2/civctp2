@@ -41,7 +41,7 @@
 // Library dependencies
 //----------------------------------------------------------------------------
 
-// None
+#include <string>
 
 //----------------------------------------------------------------------------
 // Export overview
@@ -563,7 +563,7 @@ private:
 
 	bool m_sensitiveUIBlocked;
 
-	MBCHAR m_chatStr[k_MAX_CHAT_LEN * 2];
+	std::string m_chatStr;
 	uint32 m_chatMask;
 
 	ChatList *m_chatList;

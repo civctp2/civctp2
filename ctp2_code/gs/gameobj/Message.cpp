@@ -139,6 +139,17 @@ sint32 Message::GetExpiration() const
 
 void Message::MinimizeMessage()
 {
-	AccessData()->GetMessageWindow()->ShowWindow( FALSE );
-	AccessData()->GetMessageWindow()->GetIconWindow()->SetCurrentIconButton(NULL);
+	MessageData * const data = AccessData();
+	if (!data) return;
+
+	if (data->GetMessageWindow())
+	{
+		data->GetMessageWindow()->ShowWindow( FALSE );
+		data->GetMessageWindow()->GetIconWindow()->SetCurrentIconButton(NULL);
+	}
+	else
+	{
+		// Modal messages (alerts) have no message window to hide.
+		KillMessage();
+	}
 }

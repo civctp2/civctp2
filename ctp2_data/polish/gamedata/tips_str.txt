@@ -259,9 +259,9 @@ STATUSBAR_TILEIMP_OCEANMTN_BUTTON	"Przekszta³æ dowolny segment oceaniczny na gór
 TOOLTIP_TILEIMP_OCEANMTN_BUTTON		"Góry Œródoceaniczne"
 
 # Messages Tab
-STATUSBAR_MESSAGES_MAINTAB		"Wszystkie wiadomoœci w grze zapisywane w tej zakladce."
+STATUSBAR_MESSAGES_MAINTAB		"Wszystkie wiadomoœci w grze zapisywane w tej zak³adce. Kliknij prawym przyciskiem, aby otworzyæ menu."
 TOOLTIP_MESSAGES_MAINTAB		"Wiadomoœci"
-STATUSBAR_MESSAGES_READMESSAGE_BUTTON	"Kliknij tu aby przeczytaæ ca³¹ wiadomoœæ."
+STATUSBAR_MESSAGES_READMESSAGE_BUTTON	"Kliknij dwukrotnie lewym przyciskiem, aby przejœæ do miejsca wiadomoœci."
 TOOLTIP_MESSAGES_READMESSAGE_BUTTON	"Przeczytaj wiadomoœæ"
 STATUSBAR_MESSAGES_READNEWSPAPER_BUTTON	"Kliknij tu aby przeczytaæ tê gazetê."
 TOOLTIP_MESSAGES_READNEWSPAPER_BUTTON	"Przeczytaj Gazetê"

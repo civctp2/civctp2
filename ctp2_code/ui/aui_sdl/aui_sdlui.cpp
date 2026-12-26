@@ -126,6 +126,40 @@ AUI_ERRCODE aui_SDLUI::DestroyNativeScreen(void)
 	return AUI_ERRCODE_OK;
 }
 
+// Keep the logical render size, but leave room for the title bar and taskbar.
+static void FitWindowToDesktop(SDL_Window *window)
+{
+	SDL_Rect area;
+	const int display = SDL_GetWindowDisplayIndex(window);
+	if (display < 0 || SDL_GetDisplayUsableBounds(display, &area) < 0)
+		return;
+
+	int top, left, bottom, right;
+	if (SDL_GetWindowBordersSize(window, &top, &left, &bottom, &right) < 0)
+		return;
+
+	int w, h;
+	SDL_GetWindowSize(window, &w, &h);
+	const int maxW = area.w - left - right;
+	const int maxH = area.h - top - bottom;
+	if (maxW <= 0 || maxH <= 0 || w <= 0 || h <= 0 || (w <= maxW && h <= maxH))
+		return;
+
+	if ((sint64)maxW * h < (sint64)maxH * w) {
+		h = (int)((sint64)h * maxW / w);
+		w = maxW;
+	} else {
+		w = (int)((sint64)w * maxH / h);
+		h = maxH;
+	}
+	if (w <= 0 || h <= 0)
+		return;
+	SDL_SetWindowMinimumSize(window, w < 800 ? w : 800, h < 600 ? h : 600);
+	SDL_SetWindowSize(window, w, h);
+	SDL_SetWindowPosition(window, area.x + left + (maxW - w) / 2,
+	                             area.y + top + (maxH - h) / 2);
+}
+
 AUI_ERRCODE aui_SDLUI::CreateNativeScreen( BOOL useExclusiveMode )
 {
 	AUI_ERRCODE errcode = aui_SDL::InitCommon( useExclusiveMode );
@@ -159,8 +193,10 @@ AUI_ERRCODE aui_SDLUI::CreateNativeScreen( BOOL useExclusiveMode )
 		c3errors_FatalDialog("aui_SDLUI", "SDL window creation failed:\n%s\n", SDL_GetError());
 	}
 
-	if (g_theProfileDB->IsWindowedMode())
-		SDL_SetWindowMinimumSize(m_SDLWindow, 800, 600); // These numbers should be constants.
+	if (g_theProfileDB->IsWindowedMode()) {
+		SDL_SetWindowMinimumSize(m_SDLWindow, 800, 600);
+		FitWindowToDesktop(m_SDLWindow);
+	}
 
 	m_SDLRenderer = SDL_CreateRenderer(m_SDLWindow, -1, 0);
 	if (!m_SDLRenderer)

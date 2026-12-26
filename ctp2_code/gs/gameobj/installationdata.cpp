@@ -363,15 +363,7 @@ void InstallationData::ChangeOwner(sint32 toOwner)
 									  m_id, oldOwner, toOwner));
 	}
 
-	// Endgame-flagged installations (Processing Towers) are counted per
-	// owner by that owner's own GaiaController (m_numTowersBuilt /
-	// RecomputeCoverage). It only ever hears about that via the
-	// GEV_ImprovementComplete/GEV_CutImprovements event handlers (build/
-	// destroy) and, for buildings/wonders only, GEV_CaptureCity - an
-	// ordinary ownership change like this one (ArmyData::Pillage, city
-	// capture without destruction, border/territory shift, player death)
-	// was never told, so the old owner's count and coverage would go
-	// stale and the new owner's would never see this tower at all.
+	// RemoveInstallationReferences updates the old owner. Notify the new one after insertion.
 	bool const isEndgameTower =
 		(GaiaController::sm_endgameImprovements & ((uint64)0x1 << (uint64)m_type)) != 0;
 
@@ -424,12 +416,6 @@ void InstallationData::ChangeOwner(sint32 toOwner)
 		if(visionRange > 0)
 		{
 			g_player[oldOwner]->RemoveUnitVision(m_point, visionRange);
-		}
-
-		if(isEndgameTower && g_player[oldOwner]->GetGaiaController())
-		{
-			g_player[oldOwner]->GetGaiaController()->
-				HandleTerrImprovementChange(m_type, m_point, -1);
 		}
 	}
 

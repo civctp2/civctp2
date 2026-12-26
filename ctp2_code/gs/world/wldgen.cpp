@@ -4069,6 +4069,12 @@ bool World::ImportMap(MBCHAR const * filename)
 #define k_SMART_SET_HIT 1
 #define k_SMART_SET_POST_PROCESS 2
 
+// Shoreline smoothing must not replace named deep-water features.
+static bool IsSpecialSeaFeature(sint32 terrain)
+{
+	return terrain == TERRAIN_WATER_RIFT || terrain == TERRAIN_WATER_VOLCANO;
+}
+
 void World::SmartSetTerrain(const MapPoint &pos, sint32 terr, sint32 radius)
 {
 	ClearScratch();
@@ -4141,7 +4147,8 @@ void World::SmartSetOneCell(const MapPoint &pos, sint32 terr)
 			if(!cell) continue;
 
 			neighborRec = g_theTerrainDB->Get(cell->GetTerrainType());
-			if(!neighborRec->GetMovementTypeLand() && !neighborRec->GetMovementTypeMountain()) {
+			if(!neighborRec->GetMovementTypeLand() && !neighborRec->GetMovementTypeMountain() &&
+			   !IsSpecialSeaFeature(cell->GetTerrainType())) {
 				SmartSetOneCell(it.Pos(), TERRAIN_WATER_BEACH);
 			}
 		}
@@ -4183,7 +4190,7 @@ void World::SmartSetOneCell(const MapPoint &pos, sint32 terr)
 						SmartSetOneCell(it.Pos(), TERRAIN_WATER_SHALLOW);
 					}
 
-				} else if(neighborRec->GetMovementTypeSea()) {
+				} else if(neighborRec->GetMovementTypeSea() && !IsSpecialSeaFeature(ntype)) {
 					if((ntype != TERRAIN_WATER_SHELF) &&
 					   (ntype != TERRAIN_WATER_TRENCH)) {
 
@@ -4213,8 +4220,10 @@ void World::SmartSetOneCell(const MapPoint &pos, sint32 terr)
 			neighborRec = g_theTerrainDB->Get(cell->GetTerrainType());
 			if(!nextToLand && (neighborRec->GetMovementTypeLand() || neighborRec->GetMovementTypeMountain())) {
 				nextToLand = true;
-				thisCell->SetTerrain(TERRAIN_WATER_BEACH);
-				terr = TERRAIN_WATER_BEACH;
+				if(!IsSpecialSeaFeature(terr)) {
+					thisCell->SetTerrain(TERRAIN_WATER_BEACH);
+					terr = TERRAIN_WATER_BEACH;
+				}
 				break;
 			}
 		}
@@ -4247,7 +4256,7 @@ void World::SmartSetOneCell(const MapPoint &pos, sint32 terr)
 				terr = TERRAIN_WATER_DEEP;
 			}
 
-			if(nextToBeach) {
+			if(nextToBeach && !IsSpecialSeaFeature(terr)) {
 				thisCell->SetTerrain(TERRAIN_WATER_SHELF);
 				terr = TERRAIN_WATER_SHELF;
 				for(it.Start(); !it.End(); it.Next()) {
@@ -4256,7 +4265,7 @@ void World::SmartSetOneCell(const MapPoint &pos, sint32 terr)
 						SmartSetOneCell(it.Pos(), TERRAIN_WATER_BEACH);
 					}
 				}
-			} else if(nextToShallow) {
+			} else if(nextToShallow && !IsSpecialSeaFeature(terr)) {
 				if((terr != TERRAIN_WATER_SHELF) && (terr != TERRAIN_WATER_TRENCH)) {
 					thisCell->SetTerrain(TERRAIN_WATER_SHELF);
 					terr = TERRAIN_WATER_SHELF;
@@ -4287,7 +4296,7 @@ void World::SmartSetOneCell(const MapPoint &pos, sint32 terr)
 
 				if(neighborRec->GetMovementTypeShallowWater()) {
 					SmartSetOneCell(it.Pos(), TERRAIN_WATER_SHALLOW);
-				} else if(neighborRec->GetMovementTypeSea()) {
+				} else if(neighborRec->GetMovementTypeSea() && !IsSpecialSeaFeature(ntype)) {
 					if((ntype != TERRAIN_WATER_SHELF) &&
 					   (ntype != TERRAIN_WATER_TRENCH)) {
 

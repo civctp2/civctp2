@@ -2285,91 +2285,64 @@ void TiledMap::DrawBlackScaledLow(aui_Surface *surface, const MapPoint &pos, sin
 
 sint32 TiledMap::DrawOverlay(aui_Surface *surface, Pixel16 *data, sint32 x, sint32 y, sint32 flags)
 {
-	if (!data) return 0;
+	if (!data || x < 0 || y < 0) return 0;
 
-	uint8 * surfBase;
-	sint32	surfHeight;
-	sint32	surfPitch;
-
-	SurfaceLock lock    = SurfaceLock(surface);
-
-	if (!surface)
-	{
-		surfBase    = m_surfBase;
-		surfHeight  = m_surfHeight;
-		surfPitch   = m_surfPitch;
-	}
-	else if (lock.IsValid())
-	{
-		surfBase    = lock.Base();
-		surfHeight  = surface->Height();
-		surfPitch   = surface->Pitch();
-	}
-	else
-	{
+	SurfaceLock lock(surface);
+	if (surface && !lock.IsValid())
 		return AUI_ERRCODE_SURFACELOCKFAILED;
-	}
 
-	if ((x < 0) || (y < 0)) {
+	uint8 *surfBase = surface ? lock.Base() : m_surfBase;
+	const sint32 surfWidth = surface ? surface->Width() : m_surfWidth;
+	const sint32 surfHeight = surface ? surface->Height() : m_surfHeight;
+	const sint32 surfPitch = surface ? surface->Pitch() : m_surfPitch;
+	if (!surfBase || x >= surfWidth || y >= surfHeight)
 		return 0;
-	}
 
-	uint32    shadowRgbMask = pixelutils_GetShadow16RGBMask();
-	uint16    start        = (uint16)*data++;
-	uint16    end          = (uint16)*data++;
-	Pixel16 * table        = data;
-	Pixel16 * dataStart    = table + (end - start + 1);
+	const uint32 shadowRgbMask = pixelutils_GetShadow16RGBMask();
+	const uint16 start = *data++;
+	const uint16 end = *data++;
+	const Pixel16 *table = data;
+	const Pixel16 *dataStart = table + (end - start + 1);
 
-	sint32 len;
+	const sint32 lastRow = std::min<sint32>(end, surfHeight - y - 1);
+	for (sint32 row = start; row <= lastRow; ++row)
+	{
+		if (static_cast<sint16>(table[row - start]) == -1)
+			continue;
 
-	for (sint32 j = start; j <= end; j++)
-    {
-		if ((y+j) >= surfHeight) continue;
-		if ((sint16)table[j-start] == -1) continue;
-
-        unsigned short *    destPixel   =
-		    (unsigned short *)(surfBase + ((y + j) * surfPitch) + (x * 2));
-
-		Pixel16	*   rowData = dataStart + table[j-start];
-		Pixel16		tag;
-		do {
-			tag = *rowData++;
-
-			switch ((tag & 0x0F00) >> 8) {
-				case k_TILE_SKIP_RUN_ID	:
-						destPixel += (tag & 0x00FF);
+		Pixel16 *dest = reinterpret_cast<Pixel16 *>(surfBase + (y + row) * surfPitch) + x;
+		const Pixel16 *runData = dataStart + table[row - start];
+		sint32 remaining = surfWidth - x;
+		Pixel16 tag;
+		do
+		{
+			tag = *runData++;
+			const sint32 length = tag & 0x00FF;
+			const sint32 visible = std::min(length, remaining);
+			switch ((tag & 0x0F00) >> 8)
+			{
+				case k_TILE_SKIP_RUN_ID:
 					break;
-				case k_TILE_COPY_RUN_ID			: {
-						len = (tag & 0x00FF);
 
-						while (len--) {
-							if (!(flags & k_OVERLAY_FLAG_SHADOWSONLY)) {
-								*destPixel++ = *rowData++;
-							} else {
-								destPixel++;
-								rowData++;
-							}
-
-						}
-					}
+				case k_TILE_COPY_RUN_ID:
+					if (!(flags & k_OVERLAY_FLAG_SHADOWSONLY))
+						std::copy(runData, runData + visible, dest);
+					runData += length;
 					break;
-				case k_TILE_SHADOW_RUN_ID		: {
-						len = (tag & 0x00FF);
-						while (len--) {
-							if (!(flags & k_OVERLAY_FLAG_NOSHADOWS)) {
-								*destPixel = pixelutils_Shadow16(*destPixel, shadowRgbMask);
-								destPixel++;
-							} else {
-								destPixel++;
-							}
-						}
+
+				case k_TILE_SHADOW_RUN_ID:
+					if (!(flags & k_OVERLAY_FLAG_NOSHADOWS))
+					{
+						for (sint32 i = 0; i < visible; ++i)
+							dest[i] = pixelutils_Shadow16(dest[i], shadowRgbMask);
 					}
 					break;
 			}
 
-		} while ((tag & 0xF000) == 0);
+			dest += visible;
+			remaining -= visible;
+		} while (remaining > 0 && (tag & 0xF000) == 0);
 	}
-
 	return 0;
 }
 
@@ -3688,7 +3661,6 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 	sint32 showCityProd = g_theProfileDB->IsShowCityProduction();
 
 	bool		fog;
-	uint32		slaveBits = 0;
 
 	sint32 surfWidth = surf->Width();
 	sint32 surfHeight = surf->Height();
@@ -3708,6 +3680,8 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 
 			if(m_localVision->IsExplored(pos) || g_fog_toggle || g_god) {
 
+				uint32  slaveBits            = 0;
+				bool    unknownSlaves        = false;
 				bool    drawCity             = false;
 				bool    drawOurCity          = false;
 				bool    drawQueueEmpty       = false;
@@ -3784,6 +3758,7 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 					happinessAttackOwner = ucell.m_unseenCell->GetHappinessAttackOwner();
 
 					slaveBits            = ucell.m_unseenCell->GetSlaveBits();
+					unknownSlaves        = ucell.m_unseenCell->HasUnknownSlaves();
 					isCapitol            = ucell.m_unseenCell->IsCapitol(); //emod
 					hasReligionIcon      = ucell.m_unseenCell->IsReligionIcon(); //emod
 					hasSpecialIcon       = ucell.m_unseenCell->IsSpecialIcon(); //emod
@@ -3870,6 +3845,7 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 							injoinedOwner        = cityData->InjoinedBy();
 							happinessAttackOwner = cityData->GetHappinessAttackedBy();
 							slaveBits            = cityData->GetSlaveBits();
+							unknownSlaves        = cityData->HasUnknownSlaves();
 							isRioting            = cityData->GetIsRioting();
 							hasAirport           = cityData->HasAirport();
 
@@ -3987,7 +3963,7 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 						}
 						AddDirtyRectToMix(cityIconsRect);
 
-						RECT cityEnslavedRect = DrawCityEnslaved(*surf, outerCityNameRect, owner, slaveBits, alpha);
+						RECT cityEnslavedRect = DrawCityEnslaved(*surf, outerCityNameRect, slaveBits, unknownSlaves, alpha);
 						if (fog) {
 							primitives_ClippedShadowRect16(*surf, cityEnslavedRect);
 						}
@@ -4446,7 +4422,7 @@ RECT TiledMap::DrawCityIcons(aui_Surface & surf, sint32 owner, bool fog, const R
 	return outerRect;
 }
 
-RECT TiledMap::DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, sint32 owner, uint32 slaveBits,
+RECT TiledMap::DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, uint32 slaveBits, bool unknown,
 		uint8 alpha)
 {
 	static const MAPICON slave = MAPICON_SLAVE;
@@ -4454,23 +4430,21 @@ RECT TiledMap::DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, 
 	Assert(icon);
 	if (icon)
 	{
-		Pixel16 playerColor = GetPlayerColor(owner);
-		uint32 bits = slaveBits;
 		POINT dimensions = GetTileSet()->GetMapIconDimensions(slave);
 		RECT outerRect = { outerCityRect.right - Px(1), outerCityRect.top + Px(1), outerCityRect.right - Px(1), outerCityRect.top + Px(1)};
-		for (sint32 i = 0; i < k_MAX_PLAYERS; i++)
+		auto drawIcon = [&](Pixel16 color)
 		{
-			if (bits & 1)
-			{
-				outerRect.left -= dimensions.x;
-				outerRect.top = outerRect.bottom - dimensions.y;
-				DrawClippedColorizedOverlay(icon, surf, outerRect.left, outerRect.top, GetPlayerColor(i), alpha);
-				primitives_ClippedFrame16(surf, outerRect.left, outerRect.top, dimensions.x, dimensions.y,
-						GetPlayerColor(i), alpha);
-			}
-
-			bits >>= 1;
-		}
+			outerRect.left -= dimensions.x;
+			outerRect.top = outerRect.bottom - dimensions.y;
+			DrawClippedColorizedOverlay(icon, surf, outerRect.left, outerRect.top, color, alpha);
+			primitives_ClippedFrame16(surf, outerRect.left, outerRect.top, dimensions.x, dimensions.y,
+					color, alpha);
+		};
+		for (sint32 i = 0; slaveBits; ++i, slaveBits >>= 1)
+			if (slaveBits & 1)
+				drawIcon(GetPlayerColor(i));
+		if (unknown)
+			drawIcon(GetColor(COLOR_GRAY));
 		return outerRect;
 	}
 	return outerCityRect;

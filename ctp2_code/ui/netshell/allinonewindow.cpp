@@ -734,6 +734,7 @@ AUI_ERRCODE AllinoneWindow::CreateControls( void )
 
 	ctp2_DropDown *playstyleDropDown =
 		(ctp2_DropDown *)m_controls[ CONTROL_PLAYSTYLEDROPDOWN ];
+	playstyleDropDown->DoneInstantiating();
 
 	aui_StringTable st( &errcode, "strings.playstyles" );
 	Assert( AUI_SUCCESS(errcode) );

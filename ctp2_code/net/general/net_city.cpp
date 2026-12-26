@@ -80,7 +80,7 @@ void NetCity::Packetize(uint8* buf, uint16& size)
 
 	PUSHBYTE(m_isInitialPacket);
 
-	PUSHLONG(cityData->m_slaveBits);
+	PUSHLONG(cityData->GetSlaveBits());
 	PUSHLONG(cityData->m_shieldstore);
 	PUSHLONG(cityData->m_shieldstore_at_begin_turn);
 	PUSHLONG(cityData->m_net_gold);
@@ -131,6 +131,11 @@ void NetCity::Packetize(uint8* buf, uint16& size)
 		PUSHLONG(cityData->m_distanceToGood[r]);
 	}
 
+	// Optional tail, one count per set bit in player order.
+	if (cityData->NeedsSlaveOrigins())
+		for (uint16 count : cityData->GetSlaveOrigins())
+			if (count)
+				PUSHSHORT(count);
 }
 
 void NetCity::PacketizeResources(const Resources &resources, uint8 *buf, uint16 &size)
@@ -185,6 +190,16 @@ void NetCity::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			return;
 		}
 
+		// The base packet cannot change the host's city owner.
+		if (g_network.IsHost() &&
+		    (size < 8 || oldOwner != static_cast<PLAYER_INDEX>(getshort(&buf[6]))))
+		{
+			const sint32 sender = g_network.IdToIndex(id);
+			if (sender >= 0)
+				g_network.Resync(sender);
+			return;
+		}
+
 		NetUnit::UnpacketizeUnit(&buf[6], size - 6, unitSize, unitData);
 
 		if(oldOwner != unitData->m_owner) {
@@ -206,7 +221,8 @@ void NetCity::Unpacketize(uint16 id, uint8* buf, uint16 size)
 #define PSCHK(x) { sint16 tmp = x; PULLSHORT(x); if(cityData->GetOwner() == g_network.GetPlayerIndex() && !m_isInitialPacket) { Assert(tmp == x); if(tmp != x) resync = true; }}
 #define PL32CHK(x) { uint32 tmp = x; PULLLONG(x); if(cityData->GetOwner() == g_network.GetPlayerIndex() && !m_isInitialPacket) { Assert(tmp == x); if(tmp != x) resync = true; }}
 #define PL64CHK(x) { uint64 tmp = x; PULLLONG64(x); if(cityData->GetOwner() == g_network.GetPlayerIndex() && !m_isInitialPacket) { Assert(tmp == x); if(tmp != x) resync = true; }}
-		PL32CHK(cityData->m_slaveBits);
+		uint32 slaveBits = cityData->GetSlaveBits();
+		PL32CHK(slaveBits);
 		sint32 shieldstore;
 		PULLLONG(shieldstore);
 		if(cityData->GetOwner() != g_network.GetPlayerIndex() || m_isInitialPacket) {
@@ -254,6 +270,25 @@ void NetCity::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		for(sint32 r = 0; r < g_theResourceDB->NumRecords(); r++)
 		{
 			PULLLONG(cityData->m_distanceToGood[r]);
+		}
+
+		cityData->RestoreSlaveBits(slaveBits);
+		if (pos < size)
+		{
+			CityData::SlaveOrigins origins = {};
+			for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+			{
+				if (!(slaveBits & (uint32(1) << player)))
+					continue;
+				if (size - pos < 2)
+				{
+					resync = true;
+					break;
+				}
+				PULLSHORT(origins[player]);
+			}
+			if (pos != size || !cityData->RestoreSlaveOrigins(origins))
+				resync = true;
 		}
 
 		cityData->UpdateSprite();
@@ -392,6 +427,8 @@ void NetCity2::Packetize(uint8* buf, uint16 &size)
 	PUSHBYTE(govSetting);
 
 	PUSHBYTE(m_isInitialPacket);
+	if (g_network.IsHost())
+		PUSHLONG(m_data->m_starvation_turns);
 }
 
 void NetCity2::Unpacketize(uint16 id, uint8 *buf, uint16 size)
@@ -476,6 +513,10 @@ void NetCity2::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 	uint8 isInitialPacket;
 	PULLBYTE(isInitialPacket);
+
+	// Older hosts end the packet after isInitialPacket.
+	if (g_network.IsClient() && size - pos == sizeof(uint32))
+		PULLLONG(m_data->m_starvation_turns);
 
 #if 0
 	DPRINTF(k_DBG_NET, ("city: %d, %d, %d, %d, %d, %d, %d, %d, %d\n",

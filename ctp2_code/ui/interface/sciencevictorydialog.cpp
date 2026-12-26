@@ -318,8 +318,11 @@ ctp2_ListItem *ScienceVictoryDialog::CreateMainframeItem(const Unit &city,
 	}
 
 	if(ctp2_Static *column = GetListItemColumn(item, 1)) {
+		const sint32 k_PRODUCTION_HALTED = 0x7fffffff;
 		if(timeRemaining < 0)
 			column->SetText(g_theStringDB->GetNameStr("str_ldl_SV_COMPLETE"));
+		else if (timeRemaining == k_PRODUCTION_HALTED)
+			column->SetText("---");
 		else {
 
 			char buffer[32];

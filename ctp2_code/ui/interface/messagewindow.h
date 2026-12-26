@@ -67,6 +67,8 @@ public:
 
 	aui_Button	*GetGreatLibraryButton( void ) { return m_libraryIcon; }
 	MessageMinimizeAction *GetMinimizeAction() { return m_minimizeAction; }
+
+	virtual void	MouseLDoubleClickInside( aui_MouseEvent *mouseData );
 protected:
 
 	void BringBorderToTop();

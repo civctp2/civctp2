@@ -1,4 +1,4 @@
-# 27
+# 28
 
 ## 0 ##########################################################
 
@@ -249,6 +249,14 @@ UNIT_BUILD_LIST_AIR_SPECIAL {
 
 UNIT_BUILD_LIST_MISSILE_SPECIAL {
   Unit UNIT_CRUISE_MISSILE
+}
+
+## 27 #########################################################
+
+UNIT_BUILD_LIST_FLANKERS {
+  Unit UNIT_MOUNTED_ARCHER2
+  Unit UNIT_KNIGHT
+  Unit UNIT_ELEPHANT_WARRIOR
 }
 
 ## end ########################################################

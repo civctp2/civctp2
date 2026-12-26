@@ -127,6 +127,7 @@ public:
 	void FindAndSetLocalizedPath();
 	const LanguageRecord* FindLanguage();
 
+	const MBCHAR *GetLocalizedPath() const { return m_localizedPath; }
 	void SetLocalizedPath(const MBCHAR *path);
 
 	void SetLocaleFromLanguage();

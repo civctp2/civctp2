@@ -321,26 +321,39 @@ void LineGraph::LabelAxes(void)
 {
 	MBCHAR		s[80];
 
+	const sint32 axisY = m_graphRect.bottom + (m_events ? 20 : 0);
+#ifdef __AUI_USE_DIRECTX__
+	const sint32 numberY = axisY;
+	const sint32 labelY = axisY + 2;
+	const sint32 len = m_enableXLabel ? textutils_GetWidth(m_surface, m_xAxisName) : 0;
+#else
+	// SDL DrawText centers vertically on y. Keep the whole line below the axis.
+	aui_BitmapFont *font = getBitmapFont();
+	const sint32 numberY = axisY + 2 + (font->GetLineSkip() + 1) / 2;
+	const sint32 labelY = numberY;
+	const sint32 len = m_enableXLabel ? font->GetStringWidth(m_xAxisName) : 0;
+	freeBitmapFont(font);
+#endif
+
 	if (m_enableXNumber)
 	{
 		if (m_enablePrecision) sprintf(s, "%#.3f", m_xmin);
 		else sprintf(s, "%d", (sint32)m_xmin);
 
-		primitives_DrawText(m_surface, m_graphRect.left, m_graphRect.bottom + (m_events?20:0),
+		primitives_DrawText(m_surface, m_graphRect.left, numberY,
 								s, g_colorSet->GetColorRef(COLOR_WHITE), TRUE);
 
 		if (m_enablePrecision) sprintf(s, "%#.3f", m_xmax);
 		else sprintf(s, "%d", (sint32)m_xmax);
 
-		primitives_DrawText(m_surface, std::max(0L, m_graphRect.right-35L), m_graphRect.bottom + (m_events?20:0),
+		primitives_DrawText(m_surface, std::max(0L, m_graphRect.right-35L), numberY,
 								s, g_colorSet->GetColorRef(COLOR_WHITE), TRUE);
 	}
 
 	if (m_enableXLabel)
 	{
-		sint32 len = textutils_GetWidth(m_surface, m_xAxisName);
 		sint32 xpos = m_graphRect.left + (m_graphRect.right - m_graphRect.left) / 2 - len / 2;
-		primitives_DrawText(m_surface, xpos, m_graphRect.bottom + 2 + (m_events?20:0), m_xAxisName,	g_colorSet->GetColorRef(COLOR_WHITE), TRUE);
+		primitives_DrawText(m_surface, xpos, labelY, m_xAxisName,	g_colorSet->GetColorRef(COLOR_WHITE), TRUE);
 	}
 
 	if (m_enableYNumber)

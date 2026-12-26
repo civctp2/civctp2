@@ -1794,8 +1794,12 @@ SFN_ERROR Slic_StealRandomAdvance::Call(SlicArgList *args)
 	Unit u = context->GetUnit(0);
 	sint32 owner = u.GetOwner();
 
-	if(g_network.IsClient()) {
-		if(owner == g_selected_item->GetVisiblePlayer()) {
+	if (g_network.IsClient() && owner == g_selected_item->GetVisiblePlayer()) {
+		// The host already runs the automatic script for the army order.
+		// Only a choice made in a message button needs a separate action.
+		Message message;
+		g_slicEngine->GetCurrentMessage(message);
+		if (message != Message()) {
 			g_network.SendAction(new NetAction(NET_ACTION_STEAL_TECHNOLOGY,
 										   u.m_id, context->GetCity(0).m_id,
 										   -1));

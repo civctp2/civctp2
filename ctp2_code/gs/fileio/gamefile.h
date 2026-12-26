@@ -180,6 +180,7 @@ public:
 	static void SetProfileFromExtendedInfo(SaveInfo *info);
 	static void GetExtendedInfoFromProfile(SaveInfo *info);
 
+	static void LoadSlaveOrigins(CivArchive &archive);
 	static void RestoreGame(MBCHAR const *filename);
 	static void SaveGame(MBCHAR const * filename, SaveInfo *info);
 	static void RestoreScenarioGame(MBCHAR const *name);

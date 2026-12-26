@@ -2901,9 +2901,9 @@ void NETFunc::ReConnect(void) {
 #else
 		DWORD dw;
 
-		do
-			GetExitCodeThread(m_threadHandle, &dw);
-		while(dw == STILL_ACTIVE);
+		while (GetExitCodeThread(m_threadHandle, &dw) && dw == STILL_ACTIVE)
+		{
+		}
 
 		CloseHandle(m_threadHandle);
 #endif
@@ -3268,7 +3268,8 @@ void NETFunc::Execute(void) {
 #else
 		DWORD dw;
 
-		GetExitCodeThread(m_threadHandle, &dw);
+		if (!GetExitCodeThread(m_threadHandle, &dw))
+			dw = 1;
 		if(dw != STILL_ACTIVE) {
 			CloseHandle(m_threadHandle);
 

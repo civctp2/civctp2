@@ -104,11 +104,12 @@ void DomesticManagementDialog::NotifyResourceChange()
 	if(!g_domesticManagementDialog || !g_c3ui) return;
 	if(!g_c3ui->GetWindow(g_domesticManagementDialog->m_window->Id())) return;
 
-	g_domesticManagementDialog->Update();
+	// The caller has already refreshed every affected city.
+	g_domesticManagementDialog->Update(false);
 }
 
-void DomesticManagementDialog::Update()
+void DomesticManagementDialog::Update(bool recalculateCities)
 {
-	m_causeAndEffectTab->Update();
+	m_causeAndEffectTab->Update(recalculateCities);
 	m_governmentTab->Update();
 }

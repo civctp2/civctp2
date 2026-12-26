@@ -118,6 +118,7 @@ extern bool g_debugWave5ForceSpaceEligible;
 #include "newturncount.h"
 #include "Order.h"
 #include "player.h"
+#include "gaiacontroller.h"
 #include "PlayListDB.h"
 #include "pointerlist.h"
 #include "pollution.h"
@@ -2398,6 +2399,7 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 		SPLASH_STRING("Load AI data elements...");
 
 		CtpAi::Load(*archive);
+		GameFile::LoadSlaveOrigins(*archive);
 		g_eventTracker->LoadWonderBuilderNames(*archive);
 		createRobotInterface = false;
 		if(!g_theProfileDB->IsAIOn()) {
@@ -2613,12 +2615,25 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 	if(archive && loadEverything) {
 		for(i = 0; i < k_MAX_PLAYERS; i++) {
 			if(g_player[i]) {
+				g_player[i]->RestoreFullHappinessTurns();
 				g_player[i]->ResetVision();
+
+				// The world and installation lists are available only after deserialization.
+				GaiaController *gaia = g_player[i]->GetGaiaController();
+				// Old saves may still count cores sold automatically to pay upkeep.
+				if (gaia)
+					gaia->RecountMainframes();
+				if (gaia && gaia->NumTowersBuilt() > 0)
+					gaia->RecomputeCoverage();
 
 				if (g_player[i]->m_isDead &&
 					g_player[i]->m_all_cities->Num() > 0) {
 					g_player[i]->m_isDead = FALSE;
 				}
+
+				// Earlier saves can contain city totals from before the assassination.
+				if (g_player[i]->GetTimedHappiness() != 0)
+					g_player[i]->RefreshAssassinationEffects();
 			}
 		}
 	}
