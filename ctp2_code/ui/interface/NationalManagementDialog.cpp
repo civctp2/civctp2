@@ -116,6 +116,7 @@ static const sint32 k_NMD_STAT_MAYOR        = 1;
 static const sint32 k_NMD_STAT_PRIORITY     = 2;
 static const sint32 k_NMD_STAT_BUILDING     = 3;
 static const sint32 k_NMD_STAT_TIME         = 4;
+static const sint32 k_NMD_STAT_RUSH_COST    = 5;
 static const sint32 k_NMD_SPEC_CITY_NAME    = 0;
 static const sint32 k_NMD_SPEC_POPULATION   = 1;
 static const sint32 k_NMD_SPEC_WORKER       = 2;
@@ -136,6 +137,17 @@ static CityData *GetOwnedCityData(const Unit &city)
 		return NULL;
 	}
 	return city.GetCityData();
+}
+
+static sint32 GetRushBuyCost(const Unit &city)
+{
+	CityData *data = GetOwnedCityData(city);
+	if (!data || !data->GetBuildQueue()->GetHead() || data->AlreadyBoughtFront()
+	    || data->IsBuildingCapitalization() || data->IsBuildingInfrastructure())
+		return 0;
+
+	sint32 const cost = data->GetOvertimeCost();
+	return cost > 0 ? cost : 0;
 }
 
 void NationalManagementDialog::Open()
@@ -260,9 +272,12 @@ m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 
 	Assert(m_rushBuyButton);
 	Assert(m_rushBuyValue);
+	m_rushBuyColor = m_rushBuyValue->GetTextColor();
 	Assert(m_buildQueueButton);
 	Assert(m_disbandButton);
 
+	m_resourceList->SetFollowSelectionOnSort(true);
+	m_statusList->SetFollowSelectionOnSort(true);
 	m_resourceList->SetMultiSelect(true);       // Allow the selection of multiple
 	m_statusList->SetMultiSelect(true);         // items in the lists
 
@@ -285,6 +300,7 @@ m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 	// The new specialist Tab may not be present in Mods.
 	if (m_specialistList)
 	{
+		m_specialistList->SetFollowSelectionOnSort(true);
 		m_specialistList->SetMultiSelect(true);
 		m_specialistList->SetActionFuncAndCookie(SpecialistListSelectActionCallback, this);
 	}
@@ -569,24 +585,7 @@ void NationalManagementDialog::UpdateRushBuy()
 	for(uint32 selectIndex = 0; selectIndex < selectedList->L(); selectIndex++)
 	{
 		Unit city = GetCityAtIndex(m_statusList, selectedList->GetAtIndex(selectIndex));
-		CityData *cityData = GetOwnedCityData(city);
-		if (!cityData) {
-			continue;
-		}
-		sint32 const cost = cityData->GetOvertimeCost();
-		if ((cost <= 0) ||
-		    (cityData->GetBuildQueue()->GetLen() == 0) ||
-		    cityData->AlreadyBoughtFront() ||
-		    cityData->IsBuildingCapitalization() ||
-		    cityData->IsBuildingInfrastructure()
-		   )
-		{
-			// No action: nothing to rush buy in this city
-		}
-		else
-		{
-			rushBuyTotal += cost;
-		}
+		rushBuyTotal += GetRushBuyCost(city);
 	}
 
 	// Extra conditions to prevent buying out of turn.
@@ -597,6 +596,8 @@ void NationalManagementDialog::UpdateRushBuy()
 			&& (rushBuyTotal <= g_player[player]->GetGold())
 			&& (player == g_selected_item->GetCurPlayer()));
 
+	m_rushBuyValue->SetTextColor(rushBuyTotal > 0 && rushBuyTotal > g_player[player]->GetGold()
+		? g_colorSet->GetColorRef(COLOR_RED) : m_rushBuyColor);
 	if (rushBuyTotal <= 0)
 	{
 		m_rushBuyValue->SetText("---");
@@ -840,6 +841,16 @@ void NationalManagementDialog::UpdateStatusItem(ctp2_ListItem *item, const Unit 
 			column->SetText(stringBuffer);
 		} else
 			column->SetText(g_theStringDB->GetNameStr("str_ldl_ND_NA"));
+	}
+	if (ctp2_Static *column = GetListItemColumn(item, k_NMD_STAT_RUSH_COST)) {
+		sint32 const cost = GetRushBuyCost(city);
+		if (cost > 0) {
+			MBCHAR price[16];
+			sprintf(price, "%d", cost);
+			column->SetText(price);
+		} else {
+			column->SetText("---");
+		}
 	}
 	m_statusList->ShouldDraw();
 }
@@ -1140,6 +1151,24 @@ sint32 NationalManagementDialog::CompareStatus(ctp2_ListItem *item1,
 				CityControlPanel::GetBuildName(queue1->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY"),
 				queue2->GetLen() ?
 				CityControlPanel::GetBuildName(queue2->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY")));
+		case k_NMD_STAT_RUSH_COST:
+		{
+			// Compare the displayed prices without recalculating production during sorting.
+			ctp2_Static *left = GetListItemColumn(item1, column);
+			ctp2_Static *right = GetListItemColumn(item2, column);
+			if (!left || !right)
+				return 0;
+
+			sint32 const a = atoi(left->GetText());
+			sint32 const b = atoi(right->GetText());
+			if (!a || !b) {
+				// Keep unavailable orders below prices in either direction.
+				bool const descending = g_nationalManagementDialog
+					&& !g_nationalManagementDialog->m_statusList->GetSortAscending();
+				return descending ? (b == 0) - (a == 0) : (a == 0) - (b == 0);
+			}
+			return a - b;
+		}
 		case k_NMD_STAT_TIME:
 		{
 			// Empty queues use -1 and stalled orders use INT_MAX.
@@ -1543,14 +1572,22 @@ void NationalManagementDialog::TabActionCallback(aui_Control *control,
 
 	NationalManagementDialog *dialog = static_cast<NationalManagementDialog*>(cookie.m_voidPtr);
 
-	if(dialog->m_resourceTab == (ctp2_Tab *)control) {
-		dialog->UpdateMainButtons(dialog->m_resourceList);
-	} else if(dialog->m_statusTab == (ctp2_Tab *)control)
-	{
+	ctp2_ListBox *list = NULL;
+	if (control == dialog->m_resourceTab) {
+		list = dialog->m_resourceList;
+	} else if (control == dialog->m_statusTab) {
 		dialog->UpdateRushBuy();
-		dialog->UpdateMainButtons(dialog->m_statusList);
-	} else if(dialog->m_specialistTab == (ctp2_Tab *)control) {
-		dialog->UpdateMainButtons(dialog->m_specialistList);
+		list = dialog->m_statusList;
+	} else if (control == dialog->m_specialistTab) {
+		list = dialog->m_specialistList;
+	}
+
+	if (list) {
+		dialog->UpdateMainButtons(list);
+		// Each tab can place the same city on a different page.
+		if (list->GetSelectedList()->L() == 1) {
+			list->EnsureItemVisible(list->GetSelectedItemIndex());
+		}
 	}
 }
 

@@ -112,6 +112,7 @@ public:
 
 	void GetDisplayRange(sint32 &top, sint32 &bottom);
 	void EnsureItemVisible(sint32 index);
+	void SetFollowSelectionOnSort(bool follow) { m_followSelectionOnSort = follow; }
 
 	static uint32		m_ctp2_listboxClassId;
 
@@ -131,6 +132,7 @@ protected:
 	virtual void	MouseLDragAway(aui_MouseEvent * mouseData);
 
 private:
+	bool m_followSelectionOnSort = false;
 	sint32		m_bevelWidth;
 	sint32		m_bevelType;
 

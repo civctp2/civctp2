@@ -681,7 +681,8 @@ SFN_ERROR Slic_EyePoint::Call(SlicArgList *args)
 	res = args->GetPos(0, point);
 	// Attempt to find a city or army always, so unit will have been filled
 	// when constructing the SlicEyePoint later.
-	if (args->GetCity(0, unit) || args->GetUnit(0, unit))
+	const bool isCity = args->GetCity(0, unit);
+	if (isCity || args->GetUnit(0, unit))
 	{
 		if ((!res) && unit.IsValid())
 		{
@@ -703,6 +704,7 @@ SFN_ERROR Slic_EyePoint::Call(SlicArgList *args)
 	DPRINTF(k_DBG_SLIC, ("Slic_EyePoint: (%d,%d,%d)\n",
 						 point.x, point.y, 0));
 
+	const EYE_POINT_TYPE type = isCity ? EYE_POINT_TYPE_CITY : EYE_POINT_TYPE_GENERIC;
 	SlicEyePoint *ep = NULL;
 	if (args->Count() > 1) {
 		sint32 player;
@@ -722,10 +724,10 @@ SFN_ERROR Slic_EyePoint::Call(SlicArgList *args)
 			return SFN_ERROR_NOT_SEGMENT;
 		}
 
-		ep = new SlicEyePoint(point, text, 0, EYE_POINT_TYPE_GENERIC, unit,
+		ep = new SlicEyePoint(point, text, 0, type, unit,
 							  player, args->m_argValue[2].m_segment);
 	} else {
-		ep = new SlicEyePoint(point, text, 0, EYE_POINT_TYPE_GENERIC, unit,
+		ep = new SlicEyePoint(point, text, 0, type, unit,
 							  0, NULL);
 	}
 	g_slicEngine->GetContext()->AddEyePoint(ep);

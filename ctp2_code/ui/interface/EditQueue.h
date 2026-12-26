@@ -226,6 +226,7 @@ private:
 
 	ctp2_Button * m_rushBuyButton;
 	ctp2_Static * m_rushBuyCost;
+	COLORREF m_rushBuyColor;
 	ctp2_Button * m_libraryButton;
 
 	ctp2_Button * m_addButton;

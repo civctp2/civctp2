@@ -203,7 +203,7 @@ MessageData::MessageData(const ID id, const PLAYER_INDEX owner, const PLAYER_IND
 }
 
 /// @todo Replace with standard copy constructor
-MessageData::MessageData(const ID id, MessageData *copy)
+MessageData::MessageData(const ID id, MessageData *copy, uint32 excludedCity)
 :
     GameObj                 (id.m_id),
     m_owner                 (copy->m_owner),
@@ -252,6 +252,9 @@ MessageData::MessageData(const ID id, MessageData *copy)
 	PointerList<SlicEyePoint>::Walker ewalk(copy->m_eyePoints);
 	for ( ; ewalk.IsValid(); ewalk.Next())
 	{
+		if (excludedCity && ewalk.GetObj()->IsCity(excludedCity))
+			continue;
+
 		m_eyePoints->AddTail(new SlicEyePoint(ewalk.GetObj()));
 		m_eyePoints->GetTail()->SetMessage(Message(m_id));
 	}

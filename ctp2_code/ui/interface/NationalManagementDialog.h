@@ -157,6 +157,7 @@ private:
 
 	ctp2_Button     *m_rushBuyButton;
 	ctp2_Static     *m_rushBuyValue;
+	COLORREF m_rushBuyColor;
 
 	ctp2_Button     *m_buildQueueButton;
 	ctp2_Button     *m_cityManagerButton;

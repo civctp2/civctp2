@@ -264,7 +264,7 @@ STDEHANDLER(CaptureCityEvent)
 			so->AddPlayer(originalOwner);
 			so->AddPlayer(newOwner);
 			so->AddCity(city);
-			g_slicEngine->Execute(so);
+			g_slicEngine->Execute(so, &pos);
 		}
 		else if (
 			(g_theGameSettings->IsCityCaptureOptions())
@@ -284,7 +284,7 @@ STDEHANDLER(CaptureCityEvent)
             so->AddPlayer(originalOwner);
             so->AddPlayer(newOwner);
             so->AddCity(city);
-            g_slicEngine->Execute(so);
+            g_slicEngine->Execute(so, &pos);
         }
 
 		if(g_rand->Next(100) <
@@ -311,7 +311,7 @@ STDEHANDLER(CaptureCityEvent)
 							so->AddRecipient(newOwner);
 							so->AddCity(city);
 							so->AddAdvance(i);
-							g_slicEngine->Execute(so);
+							g_slicEngine->ExecuteAt(so, city);
 
 							so = new SlicObject("99aAdvanceFromCapturingCityVictim");
 							so->AddCivilisation(originalOwner);
@@ -319,7 +319,7 @@ STDEHANDLER(CaptureCityEvent)
 							so->AddRecipient(originalOwner);
 							so->AddCity(city);
 							so->AddAdvance(i);
-							g_slicEngine->Execute(so);
+							g_slicEngine->Execute(so, &pos);
 
 							break;
 						}
@@ -845,7 +845,7 @@ STDEHANDLER(CreateWonderEvent)
 		so = new SlicObject("911ForbiddenCityPeace");
 		so->AddRecipient(c.GetOwner());
 		so->AddCity(c);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 	}
 
 	if(wonder == wonderutil_GetGaiaIndex()) {

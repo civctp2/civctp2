@@ -319,7 +319,7 @@ sint32 SlicObject::GetRecipient(const PLAYER_INDEX recip) const
 	return m_recipientList[recip];
 }
 
-void SlicObject::Execute()
+void SlicObject::Execute(const MapPoint *defaultEyePoint)
 {
 	Assert(!g_slicEngine->AtBreak());
 	if(g_slicEngine->AtBreak())
@@ -342,24 +342,25 @@ void SlicObject::Execute()
 
 	m_frame->Run();
 
-	if (m_segment->GetType() == SLIC_OBJECT_MESSAGEBOX)
+	MessageData * const messageData = m_frame->GetMessageData();
+	if (messageData && messageData->GetNumEyePoints() == 0)
 	{
-		// A savegame keeps the SLIC code it was started with, so a message
-		// box from an older save may not call EyePoint() although the object
-		// has a city. Fall back to the first city this object was given, so
-		// the message still has a working eye button.
-		MessageData * const messageData = m_frame->GetMessageData();
-
-		if (messageData && messageData->GetNumEyePoints() == 0 &&
-			GetNumCities() > 0)
+		// Older saves may lack EyePoint(city[0]). Keep the live city link
+		// unless the sender specified a different event location.
+		if (m_segment->GetType() == SLIC_OBJECT_MESSAGEBOX && GetNumCities() > 0)
 		{
 			const Unit city = GetCity(0);
-
-			if (city.IsValid())
+			if (city.IsValid() && (!defaultEyePoint || city.RetPos() == *defaultEyePoint))
 			{
-				messageData->AddEyePoint(new SlicEyePoint(city.RetPos(),
-					NULL, 0, EYE_POINT_TYPE_CITY, city, 0, NULL));
+				AddEyePoint(new SlicEyePoint(city.RetPos(), NULL, 0,
+				                            EYE_POINT_TYPE_CITY, city, 0, NULL));
 			}
+		}
+
+		if (defaultEyePoint && GetNumRecipients() == 1 && messageData->GetNumEyePoints() == 0)
+		{
+			AddEyePoint(new SlicEyePoint(*defaultEyePoint, NULL, 0,
+			                            EYE_POINT_TYPE_GENERIC, Unit(), 0, NULL));
 		}
 	}
 
@@ -481,7 +482,7 @@ void SlicObject::Finish()
 														m_segment);
 					}
 					Message realMessage = g_theMessagePool->
-						Create(m_recipientList[i], m_frame->GetMessageData());
+						Create(m_recipientList[i], messageData, m_ownerOnlyEyePointCity);
 
 					if(GetNumTradeBids() > 0) {
 						g_theTradeBids->SetMessage(GetTradeBid(0), realMessage);
@@ -651,6 +652,11 @@ void SlicObject::AddButton(SlicButton *button)
     {
     	m_frame->GetMessageData()->AddButton(button);
     }
+}
+
+void SlicObject::RestrictCityEyePointToOwner(const Unit &city)
+{
+	m_ownerOnlyEyePointCity = city.m_id;
 }
 
 void SlicObject::AddEyePoint(SlicEyePoint *eyepoint)

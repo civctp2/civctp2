@@ -103,6 +103,8 @@ private:
 
 	void CleanupGraph();
 
+	static void TogglePlayer(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+
 	static void SelectRankingActionCallback(aui_Control *control,
 		uint32 action, uint32 data, Cookie cookie);
 

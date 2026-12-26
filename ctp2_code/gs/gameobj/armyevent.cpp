@@ -1594,7 +1594,7 @@ STDEHANDLER(RemoveFranchiseEvent)
 	so->AddRecipient(lawyer.GetOwner());
 	so->AddCity(city);
 	so->AddGold(TurnsToSueFranchise >= 0 ? TurnsToSueFranchise + 1 : 0);// misuseing AddGold for passing the remaining franchise turns
-	g_slicEngine->Execute(so);
+	g_slicEngine->ExecuteAt(so, city);
 
 	city.SetFranchiseTurnsRemaining(TurnsToSueFranchise);
 

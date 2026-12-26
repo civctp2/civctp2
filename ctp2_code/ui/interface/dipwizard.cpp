@@ -38,6 +38,7 @@
 #include "c3.h"
 #include "dipwizard.h"
 
+#include "aui_bitmapfont.h"
 #include "aui_ldl.h"
 #include "aui_uniqueid.h"
 
@@ -94,6 +95,7 @@ static const MBCHAR *s_dipWizardBlock = "DipWizard";
 
 ctp2_Static       *DipWizard::m_stages[DIP_WIZ_STAGE_MAX];
 ctp2_Button       *DipWizard::m_toneButtons[DIPLOMATIC_TONE_MAX];
+ctp2_Static       *DipWizard::m_toneLabels[DIPLOMATIC_TONE_MAX];
 ctp2_Button       *DipWizard::m_backButton = NULL,
                   *DipWizard::m_nextButton = NULL,
                   *DipWizard::m_sendButton = NULL,
@@ -185,11 +187,19 @@ DipWizard::DipWizard(AUI_ERRCODE *err)
 		MBCHAR labelName[k_MAX_NAME_LEN];
 		sprintf(labelName, "%s.Stage0.Tones.ToneLabel%d", s_dipWizardBlock, i);
 		ctp2_Static *label = (ctp2_Static *)aui_Ldl::GetObject(labelName);
+		m_toneLabels[i] = label;
 		Assert(label);
 
 		MBCHAR toneId[k_MAX_NAME_LEN];
 		sprintf(toneId, "str_ldl_DipTone%d", i);
-		label->SetText(g_theStringDB->GetNameStr(toneId));
+		if (label) {
+			label->SetText(g_theStringDB->GetNameStr(toneId));
+			const sint32 rowHeight = 25; // Tone button spacing in dipwizard.ldl
+			label->Move(label->X(), i * rowHeight);
+			label->Resize(label->GetParent()->Width() - label->X(), rowHeight);
+			label->TextFlags() = k_AUI_BITMAPFONT_DRAWFLAG_JUSTLEFT | k_AUI_BITMAPFONT_DRAWFLAG_VERTCENTER;
+			label->SetActionFuncAndCookie(ToneLabelCallback, i);
+		}
 
 	}
 
@@ -283,6 +293,7 @@ DipWizard::~DipWizard()
 
 	for(i = 0; i < DIPLOMATIC_TONE_MAX; i++) {
 		m_toneButtons[i] = NULL;
+		m_toneLabels[i] = NULL;
 	}
 
 	m_nextButton = m_backButton = m_sendButton = m_cancelButton = NULL;
@@ -1581,14 +1592,32 @@ void DipWizard::FillInProposalData(ProposalData &prop, bool counter)
 
 void DipWizard::ToneButtonCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
-	if(action != AUI_BUTTON_ACTION_EXECUTE) return;
+	if (action != 0 && action != AUI_BUTTON_ACTION_EXECUTE) return;
 
 	sint32 tone = cookie.m_sin32Type;
 	Assert(tone >= 0);
 	Assert(tone < DIPLOMATIC_TONE_MAX);
 	if(tone < 0 || tone >= DIPLOMATIC_TONE_MAX) return;
 
+	if (action == 0)
+	{
+		// AUI reports both mouse entry and exit with action zero.
+		// Either part of the row can keep the checkbox highlighted.
+		ctp2_Button *button = m_toneButtons[tone];
+		ctp2_Static *label = m_toneLabels[tone];
+		if (button) button->Highlight(button->IsActive() || (label && label->IsActive()));
+		return;
+	}
+
 	SetTone(tone);
+}
+
+void DipWizard::ToneLabelCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (action == 0)
+		ToneButtonCallback(control, action, data, cookie);
+	else if (action == k_CTP2_STATIC_ACTION_LMOUSE)
+		ToneButtonCallback(control, AUI_BUTTON_ACTION_EXECUTE, data, cookie);
 }
 
 void DipWizard::PropListCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)

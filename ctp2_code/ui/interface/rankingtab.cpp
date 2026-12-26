@@ -40,6 +40,8 @@
 #include "aui_stringtable.h"
 #include "aui_uniqueid.h"
 #include "c3ui.h"
+#include "c3_static.h"
+#include "primitives.h"
 #include "CivilisationPool.h"
 #include "colorset.h"           // g_colorSet
 #include "ctp2_button.h"
@@ -169,6 +171,8 @@ RankingTab::RankingTab(ctp2_Window *parent)
 
 	Assert( m_infoPlayerList );
 	m_infoPlayerList->GetHeader()->Enable( FALSE );
+	m_infoPlayerList->SetForceSelect(FALSE);
+	m_infoPlayerList->SetActionFuncAndCookie(TogglePlayer, this);
 
 	LoadData();
 
@@ -241,6 +245,8 @@ void RankingTab::Hide()
 
 void RankingTab::LoadData()
 {
+	// A new snapshot can have a different player order, including extinct empires.
+	m_infoGraph->ResetHiddenLines();
 	UpdateGraph();
 	UpdatePlayerList();
 }
@@ -300,74 +306,101 @@ void RankingTab::UpdateGraph()
 	}
 }
 
+namespace {
+
+class RankingPlayerItem : public InfoPlayerListItem
+{
+public:
+	RankingPlayerItem(AUI_ERRCODE *err, const MBCHAR *name, sint32 color, sint32 line)
+	:	aui_ImageBase("InfoPlayerListItem"),
+		aui_TextBase("InfoPlayerListItem", static_cast<const MBCHAR *>(NULL)),
+		InfoPlayerListItem(err, name, color, "InfoPlayerListItem"),
+		m_line(line),
+		m_hidden(false)
+	{
+	}
+
+	void Toggle(LineGraph *graph)
+	{
+		if (m_line < 0)
+			return;
+
+		m_hidden = !m_hidden;
+		graph->SetLineHidden(m_line, m_hidden);
+		c3_Static *label = static_cast<c3_Static *>(GetChildByIndex(0));
+		label->SetTextColor(g_colorSet->GetColorRef(m_hidden ? COLOR_GRAY : static_cast<COLOR>(GetIndex())));
+		ShouldDraw();
+	}
+
+	AUI_ERRCODE DrawThis(aui_Surface *surface, sint32 x, sint32 y) override
+	{
+		if (IsHidden() || m_line < 0)
+			return AUI_ERRCODE_OK;
+		if (!surface)
+			surface = m_window->TheSurface();
+
+		RECT box = { 5, 4, 17, 16 };
+		OffsetRect(&box, m_x + x, m_y + y);
+		ToWindow(&box);
+		primitives_BevelRect16(surface, &box, 1, 0, 16, 16);
+		if (!m_hidden) {
+			InflateRect(&box, -2, -2);
+			primitives_PaintRect16(surface, &box, g_colorSet->GetColor(static_cast<COLOR>(GetIndex())));
+		}
+		return AUI_ERRCODE_OK;
+	}
+
+private:
+	sint32 m_line;
+	bool m_hidden;
+};
+
+} // namespace
+
+void RankingTab::TogglePlayer(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (action != AUI_LISTBOX_ACTION_SELECT)
+		return;
+
+	RankingTab *tab = static_cast<RankingTab *>(cookie.m_voidPtr);
+	ctp2_ListBox *list = tab->m_infoPlayerList;
+	RankingPlayerItem *item = static_cast<RankingPlayerItem *>(list->GetSelectedItem());
+	if (item) {
+		list->DeselectItem(item);
+		item->Toggle(tab->m_infoGraph);
+		list->ShouldDraw();
+	}
+}
+
 void RankingTab::UpdatePlayerList( void )
 {
 	m_infoPlayerList->Clear();
 
-	MBCHAR ldlBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
-	strcpy(ldlBlock, "InfoPlayerListItem");
-
-	AUI_ERRCODE	retval;
-	MBCHAR strbuf[256];
-
-	sint32 color = 0;
-
-	LineGraphData * myData = m_infoGraph->GetData();
-
+	// Graph series follow live slots, then the dead-player list. A missing
+	// civilization can skip a label, but still occupies a series.
 	sint32 lineIndex = 0;
-	for (sint32 i = 1 ; i < k_MAX_PLAYERS ; i++)
-	{
-		Player * p = g_player[i];
+	auto addPlayer = [&](Player *player) {
+		if (!player)
+			return;
 
-		if (p)
-		{
-			if (myData)
-			{
-				color = myData[lineIndex++].color;
-			}
-			else
-			{
-				color = (sint32)g_colorSet->ComputePlayerColor(i);
-			}
+		sint32 const line = lineIndex++;
+		Civilisation *civ = player->GetCivilisation();
+		if (!civ || !g_theCivilisationPool->IsValid(*civ))
+			return;
 
-			Civilisation * civ = p->GetCivilisation();
-			if (civ && g_theCivilisationPool->IsValid(*civ))
-			{
-				civ->GetSingularCivName(strbuf);
-				m_infoPlayerList->AddItem
-				    (new InfoPlayerListItem(&retval, strbuf, color, ldlBlock));
-			}
-		}
-	}
+		MBCHAR name[256];
+		civ->GetSingularCivName(name);
+		AUI_ERRCODE err;
+		sint32 const color = g_colorSet->ComputePlayerColor(player->GetOwner());
+		m_infoPlayerList->AddItem(new RankingPlayerItem(&err, name, color,
+			m_infoGraphData && line < m_infoYCount ? line : -1));
+	};
 
-	for
-	(
-	    PointerList<Player>::Walker walk(g_deadPlayer);
-	    walk.IsValid();
-	    walk.Next()
-	)
-	{
-		Player * p = walk.GetObj();
-		if (p)
-		{
-			if (myData)
-			{
-				color = myData[lineIndex++].color;
-			}
-			else
-			{
-				color = (sint32) g_colorSet->ComputePlayerColor(p->GetOwner());
-			}
+	for (sint32 i = 1; i < k_MAX_PLAYERS; ++i)
+		addPlayer(g_player[i]);
 
-			Civilisation * civ = p->GetCivilisation();
-			if (civ  && g_theCivilisationPool->IsValid(*civ))
-			{
-				civ->GetSingularCivName(strbuf);
-				m_infoPlayerList->AddItem
-				    (new InfoPlayerListItem(&retval, strbuf, color, ldlBlock));
-			}
-		}
-	}
+	for (PointerList<Player>::Walker walk(g_deadPlayer); walk.IsValid(); walk.Next())
+		addPlayer(walk.GetObj());
 }
 
 void RankingTab::SelectRankingActionCallback(aui_Control *control,

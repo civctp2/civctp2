@@ -77,6 +77,7 @@ class DipWizard
 	static ctp2_Static *m_stages[DIP_WIZ_STAGE_MAX];
 	static ctp2_DropDown *m_nations;
 	static ctp2_Button *m_toneButtons[DIPLOMATIC_TONE_MAX];
+	static ctp2_Static *m_toneLabels[DIPLOMATIC_TONE_MAX];
 
 	static ctp2_Button *m_backButton, *m_nextButton, *m_sendButton, *m_cancelButton;
 	static ctp2_Static *m_createButtons, *m_viewButtons;
@@ -154,6 +155,7 @@ class DipWizard
 	static void UpdateButtons();
 
 	static void ToneButtonCallback       (aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+	static void ToneLabelCallback        (aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 	static void PropListCallback         (aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 	static void ExchListCallback         (aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 	static void NationCallback           (aui_Control *control, uint32 action, uint32 data, Cookie cookie);

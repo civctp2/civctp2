@@ -87,6 +87,7 @@ public:
 	static const sint32 k_CTP2_BUTTON_LAYER_FLAG_DOWN;
 	static const sint32 k_CTP2_BUTTON_LAYER_FLAG_UP_ON;
 
+	using aui_Control::Highlight;
 	virtual bool IgnoreHighlight() { return m_ignoreHighlight; }
 
 	virtual bool CanAttract() { return true; }

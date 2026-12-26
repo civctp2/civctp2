@@ -1525,7 +1525,7 @@ Unit Player::CreateCity(
 		so = new SlicObject("016SeaCityBuilder");
 		so->AddRecipient(m_owner);
 		so->AddCity(u);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, u);
 
 		so = new SlicObject("017SeaCityOthers");
 		so->AddAllRecipientsBut(m_owner);
@@ -1543,7 +1543,7 @@ Unit Player::CreateCity(
 		so = new SlicObject("014SpaceCityBuilder");
 		so->AddRecipient(m_owner);
 		so->AddCity(u);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, u);
 
 		so = new SlicObject("015SpaceCityOthers");
 		so->AddAllRecipientsBut(m_owner);
@@ -3649,7 +3649,7 @@ void Player::AcceptTradeOffer(TradeOffer offer, Unit &sourceCity, Unit &destCity
 		so->AddCity(destCity);
 		so->AddCivilisation(m_owner);
 
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, offer.GetFromCity());
 	}
 
 #if 0
@@ -6393,7 +6393,8 @@ void Player::RemoveWonder(sint32 which, bool destroyed)
 		so->AddAllRecipientsBut(PLAYER_INDEX_VANDALS);
 		so->AddWonder(which);
 		so->AddCity(c);
-		 g_slicEngine->Execute(so);
+		so->RestrictCityEyePointToOwner(c);
+		g_slicEngine->Execute(so);
 	}
 
 	sint32 buildingIndex;
@@ -9054,7 +9055,7 @@ void Player::RemoveEmptyCities(CAUSE_REMOVE_ARMY cause)
                 SlicObject *so = new SlicObject("04CitiesKilledByCalamity");
                 so->AddRecipient(m_owner);
                 so->AddCity(city);
-                g_slicEngine->Execute(so);
+                g_slicEngine->ExecuteAt(so, city);
             }
 
             city.Kill(cause, -1);
@@ -9925,7 +9926,7 @@ void Player::CreateLeader()
 			SlicObject *so = new SlicObject("999GreatLeaderSpawn");
 			so->AddUnit(Unit(leader));
 			so->AddRecipient(m_owner);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, ldr);
 
 			if (g_network.IsHost())
 			{

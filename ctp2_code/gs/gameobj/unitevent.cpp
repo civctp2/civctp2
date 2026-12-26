@@ -294,7 +294,7 @@ STDEHANDLER(UndergroundRailwayUnitEvent)
 	so = new SlicObject("163FreeslaveCompleteVictim") ;
 	so->AddRecipient(c.GetOwner()) ;
 	so->AddCity(c) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	so = new SlicObject("165FreeslaveCompleteAgressor") ;
 	so->AddRecipient(u.GetOwner()) ;
@@ -330,14 +330,14 @@ STDEHANDLER(EstablishEmbassyUnitEvent)
         so->AddCivilisation(u.GetOwner());
 		so->AddUnitRecord(u.GetType());
 		so->AddCity(c) ;
-        g_slicEngine->Execute(so) ;
+        g_slicEngine->ExecuteAt(so, c) ;
 
         so = new SlicObject("144EmbassyAttacker");
         so->AddRecipient(u.GetOwner()) ;
         so->AddCivilisation(c.GetOwner());
 		so->AddUnitRecord(u.GetType());
 		so->AddCity(c) ;
-        g_slicEngine->Execute(so) ;
+        g_slicEngine->ExecuteAt(so, c) ;
     }
 	return GEV_HD_Continue;
 }
@@ -357,14 +357,14 @@ STDEHANDLER(ThrowPartyUnitEvent)
         so->AddPlayer(u.GetOwner());
 		so->AddUnitRecord(u.GetType());
 		so->AddCity(c) ;
-        g_slicEngine->Execute(so) ;
+        g_slicEngine->ExecuteAt(so, c) ;
 
         so = new SlicObject("150PartyCompleteAttacker");
         so->AddRecipient(u.GetOwner()) ;
         so->AddPlayer(c.GetOwner());
 		so->AddUnitRecord(u.GetType());
 		so->AddCity(c) ;
-        g_slicEngine->Execute(so) ;
+        g_slicEngine->ExecuteAt(so, c) ;
     }
 	return GEV_HD_Continue;
 }
@@ -380,7 +380,7 @@ STDEHANDLER(BioInfectCityUnitEvent)
 	so = new SlicObject("33CrisisCityInfected") ;
 	so->AddRecipient(c.GetOwner()) ;
 	so->AddCity(c) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	DPRINTF(k_DBG_GAMESTATE, ("Bio infection succeeded\n"));
 
@@ -388,13 +388,13 @@ STDEHANDLER(BioInfectCityUnitEvent)
 	so->AddRecipient(c.GetOwner()) ;
 	so->AddCivilisation(u.GetOwner()) ;
 	so->AddCity(c) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	so = new SlicObject("11iBioInfectComplete") ;
 	so->AddRecipient(u.GetOwner()) ;
 	so->AddCivilisation(c.GetOwner()) ;
 	so->AddCity(c) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_BioInfectCity,
 						   GEA_City, c.m_id,
@@ -416,7 +416,7 @@ STDEHANDLER(PlagueCityUnitEvent)
 	so = new SlicObject("33CrisisCityInfected") ;
 	so->AddRecipient(c.GetOwner()) ;
 	so->AddCity(c) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	DPRINTF(k_DBG_GAMESTATE, ("Bio infection succeeded\n"));
 
@@ -424,7 +424,7 @@ STDEHANDLER(PlagueCityUnitEvent)
 	so->AddRecipient(c.GetOwner()) ;
 	so->AddCivilisation(c.GetOwner()) ;
 	so->AddCity(c) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	/* disabled because success of action is obvious any way (special effect and city size) and therefore message spamming can be avoided
 	so = new SlicObject("11jPlagueComplete") ;
@@ -457,7 +457,7 @@ STDEHANDLER(NanoInfectCityUnitEvent)
 	so->AddRecipient(c.GetOwner()) ;
 	so->AddCivilisation(u.GetOwner()) ;
 	so->AddCity(c) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_NanoInfectCity,
 						   GEA_City, c.m_id,
@@ -496,7 +496,7 @@ STDEHANDLER(ConvertCityUnitEvent)
 		so->AddRecipient(c.GetOwner()) ;
 		so->AddCity(c) ;
 		so->AddUnitRecord(u.GetType());
-		g_slicEngine->Execute(so) ;
+		g_slicEngine->ExecuteAt(so, c) ;
 	}
 
 	u.GetArmy()->ActionSuccessful(SPECATTACK_CONVERTCITY, u, c);
@@ -525,7 +525,7 @@ STDEHANDLER(ReformCityUnitEvent)
 	SlicObject *so = new SlicObject("135ReformCity") ;
 	so->AddCity(c);
 	so->AddRecipient(c.GetOwner()) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 	return GEV_HD_Continue;
 }
 
