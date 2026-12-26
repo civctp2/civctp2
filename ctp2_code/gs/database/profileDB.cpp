@@ -271,7 +271,7 @@ ProfileDB::ProfileDB()
     m_ruin                              (FALSE),
     m_NoCityLimit                       (FALSE),
     m_DebugCityAstar                    (FALSE),
-    m_newcombat                         (TRUE),
+    m_newcombat                         (FALSE),
     m_noGoodyHuts                       (FALSE),
     m_randomCustomMap                   (FALSE),
     m_spStartingAge                     (0),
