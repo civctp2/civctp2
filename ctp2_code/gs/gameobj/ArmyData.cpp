@@ -1272,7 +1272,8 @@ void ArmyData::GroupAllUnits()
 				{
 					if(g_network.IsClient())
 					{
-						g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+						g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "group-all.invalid-army unit=%08x current=%08x target=%08x",
+							ul->Access(i).m_id, ul->Access(i).GetArmy().m_id, m_id);
 						return;
 					}
 				}
@@ -1330,11 +1331,11 @@ void ArmyData::GroupUnit(Unit unit)
 	{
 		if (g_network.IsHost() && !g_network.IsLocalPlayer(m_owner))
 		{
-			g_network.Resync(m_owner);
+			g_network.Resync(m_owner, "group-unit.invalid-unit army=%08x unit=%08x", m_id, unit.m_id);
 		}
 		else if (g_network.IsClient())
 		{
-			g_network.RequestResync(RESYNC_INVALID_UNIT);
+			g_network.RequestResync(RESYNC_INVALID_UNIT, "group-unit.invalid-unit army=%08x unit=%08x", m_id, unit.m_id);
 		}
 		return;
 	}
@@ -1371,6 +1372,9 @@ void ArmyData::GroupUnit(Unit unit)
 	// both) moved in between, instead of guessing.
 	if(upos != m_pos)
 	{
+		if (g_network.IsHost() && !g_network.IsLocalPlayer(m_owner) && !g_network.SentResync(m_owner))
+			g_network.LogEvent("group", m_owner, "position army=%08x unit=%08x expected=%d,%d actual=%d,%d",
+			                  m_id, unit.m_id, m_pos.x, m_pos.y, upos.x, upos.y);
 		DPRINTF(k_DBG_GAMESTATE,
 		    ("ArmyData::GroupUnit: SKIPPED army 0x%lx (at %d,%d) grouping unit 0x%lx (at %d,%d) - position mismatch\n",
 		     m_id, m_pos.x, m_pos.y, unit.m_id, upos.x, upos.y));
@@ -7033,11 +7037,15 @@ void ArmyData::ClearOrders()
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-bool ArmyData::ExecuteOrders(bool propagate)
+bool ArmyData::ExecuteOrders(bool propagate, const char **failure)
 {
 	Assert(m_hasBeenAdded);
 	if(!m_hasBeenAdded)
+	{
+		if (failure)
+			*failure = "not-added";
 		return false;
+	}
 
 	m_dontKillCount++;
 	CheckAddEventOrder();
@@ -7051,13 +7059,16 @@ bool ArmyData::ExecuteOrders(bool propagate)
 		{
 			Army me(m_id);
 			me.Kill();
-
+			if (failure)
+				*failure = "removed";
 			return false;
 		}
 	}
 
 	if(!m_orders->GetHead())
 	{
+		if (failure)
+			*failure = "empty-queue";
 		return false;
 	}
 	m_flags |= k_CULF_EXECUTED_THIS_TURN;
@@ -7072,6 +7083,8 @@ bool ArmyData::ExecuteOrders(bool propagate)
 		if(g_network.IsActive() && m_owner == g_selected_item->GetVisiblePlayer() &&
 		   !g_network.IsMyTurn())
 		{
+			if (failure)
+				*failure = "wrong-turn";
 			return false;
 		}
 	}
@@ -8011,14 +8024,22 @@ bool ArmyData::ExecuteMoveOrder(Order *order)
 
 	if(NOWHERE == d)
 	{
-		// Something is not right
+		// The order point may be the path origin. Report the step used by GetCurrentDir.
+		const sint32 stepIndex = (order->m_order == UNIT_ORDER_MOVE ||
+		                          order->m_order == UNIT_ORDER_AUTO_EXPLORE ||
+		                          order->m_order == UNIT_ORDER_MOVE_THEN_UNLOAD)
+		                       ? order->m_path->GetStep() : -1;
 		if (g_network.IsClient())
 		{
-			g_network.RequestResync(RESYNC_ARMY_POS);
+			g_network.RequestResync(RESYNC_ARMY_POS, "move.no-direction army=%08x order=%d from=%d,%d orderPoint=%d,%d step=%d",
+				m_id, static_cast<int>(order->m_order), m_pos.x, m_pos.y,
+				order->m_point.x, order->m_point.y, stepIndex);
 		}
 		else if (g_network.IsHost() && !g_network.IsLocalPlayer(m_owner))
 		{
-			g_network.Resync(m_owner);
+			g_network.Resync(m_owner, "move.no-direction army=%08x order=%d from=%d,%d orderPoint=%d,%d step=%d",
+				m_id, static_cast<int>(order->m_order), m_pos.x, m_pos.y,
+				order->m_point.x, order->m_point.y, stepIndex);
 		}
 	}
 	else
@@ -11739,6 +11760,9 @@ bool ArmyData::DoLeaveOurLandsCheck(const MapPoint &newPos,
 					    (!g_network.IsActive() || g_network.IsLocalPlayer(m_owner)))
 						g_gevManager->InterruptEndTurn();
 
+					if (g_network.IsHost() || (g_network.IsClient() && g_network.IsLocalPlayer(m_owner)))
+						g_network.LogEvent("withdraw", m_owner, "held army=%08x at=%d,%d target=%d,%d border=%d",
+						                  m_id, m_pos.x, m_pos.y, newPos.x, newPos.y, cell->GetOwner());
 					SlicObject *so = new SlicObject("13IAEnteringLands");
 					so->AddCivilisation(m_owner);
 					so->AddCivilisation(cell->GetOwner());

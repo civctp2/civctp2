@@ -428,7 +428,10 @@ public:
 
 	void ProcessNewPlayer(uint16 id);
 
-	void Resync(sint32 playerIndex);
+	void LogEvent(const char *event, sint32 player, const char *format, ...);
+	static const char *ResyncReasonName(sint32 reason);
+	void Resync(sint32 playerIndex, const char *format, ...);
+	void RequestResync(RESYNC_REASON reason, const char *format, ...);
 	void StartResync();
 	void AckResync(sint32 index);
 	void RequestResync(RESYNC_REASON reason);
@@ -556,6 +559,7 @@ private:
 	BOOL m_teamsEnabled;
 
 	BOOL m_waitingOnResync;
+	bool m_loggedGameStart = false;
 	BOOL m_wasAttached;
 	BOOL m_endTurnWhenClear;
 

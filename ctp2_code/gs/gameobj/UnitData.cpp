@@ -2532,7 +2532,8 @@ ORDER_RESULT UnitData::InterceptTrade()
 		TradeRoute route = cell->GetTradeRoute(i);
 		if(!g_theTradePool->IsValid(route)) { // skip invalid routes (not sure if those can exist)
 			if(g_network.IsClient()) {
-				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE);
+				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE, "intercept.invalid-route route=%08x unit=%08x army=%08x at=%d,%d",
+					route.m_id, m_id, m_army.m_id, m_pos.x, m_pos.y);
 				return ORDER_RESULT_ILLEGAL;
 			}
 			continue;
@@ -6049,7 +6050,8 @@ void UnitData::ChangeArmy(const Army &army, CAUSE_NEW_ARMY cause)
 
 	if(g_network.IsClient()) {
 		if(!army.IsValid()) {
-			g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+			g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "unit-change.invalid-army unit=%08x current=%08x new=%08x cause=%d",
+				m_id, m_army.m_id, army.m_id, static_cast<int>(cause));
 			return;
 		}
 	}

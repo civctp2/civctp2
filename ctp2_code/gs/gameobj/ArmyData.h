@@ -381,7 +381,7 @@ public:
                    sint32 argument, GAME_EVENT passedEvent = GEV_MAX);
 
     void ClearOrders();
-    bool ExecuteOrders(bool propagate = true);
+    bool ExecuteOrders(bool propagate = true, const char **failure = NULL);
     void InformAI(const UNIT_ORDER_TYPE order_type, const MapPoint &pos);
 
     void ResumePatrol();

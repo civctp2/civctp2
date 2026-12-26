@@ -90,7 +90,7 @@ public:
 	sint32		InitializeAppDB(CivArchive &archive);
 	sint32		InitializeGame(CivArchive *archive);
 	sint32		StartSavedGame(CivArchive &archive, const MBCHAR *sourceSaveId);
-	void		FormatGameIdentity(MBCHAR *text, size_t size) const;
+	void		FormatGameIdentity(MBCHAR *text, size_t size, char separator = 0) const;
 
 	bool		IsGameLoaded(void) const
 	{

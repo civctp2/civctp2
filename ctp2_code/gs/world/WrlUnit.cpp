@@ -504,7 +504,8 @@ bool World::GetTopRadarUnit(const MapPoint &pos, Unit &top) const
 		{
 			if(g_network.IsClient())
 			{
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "radar.invalid-unit unit=%08x at=%d,%d",
+					c->AccessUnit(i).m_id, pos.x, pos.y);
 				return false;
 			}
 			Assert(false);
