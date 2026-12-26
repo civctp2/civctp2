@@ -8027,8 +8027,12 @@ bool ArmyData::ExecuteMoveOrder(Order *order)
 	}
 	else
 	{
-		if(order->m_order != UNIT_ORDER_AUTO_EXPLORE &&
-		   DoLeaveOurLandsCheck(order->m_point, UNIT_ORDER_MOVE_TO))
+		// The order point can be either end of the route. Only the next
+		// step can cross a border, and the path still points at that step.
+		MapPoint next;
+		if (order->m_order != UNIT_ORDER_AUTO_EXPLORE &&
+		    m_pos.GetNeighborPosition(d, next) &&
+		    DoLeaveOurLandsCheck(next, order->m_order))
 		{
 			return false;
 		}
@@ -11726,10 +11730,18 @@ bool ArmyData::DoLeaveOurLandsCheck(const MapPoint &newPos,
 			//// similar to ArmyData::InterceptTrade()
 			if(AgreementMatrix::s_agreements.HasAgreement(cell->GetOwner(), m_owner, PROPOSAL_REQUEST_WITHDRAW_TROOPS))
 			{
+				// CheckOrders can run again after the army spent its last points.
+				if (order_type != UNIT_ORDER_UNLOAD && !IsMovePointsEnough(newPos))
+					return false;
+
 				if(!g_player[m_owner]->IsRobot()
 				|| (g_network.IsClient()
 				&&  g_network.IsLocalPlayer(m_owner))
 				){
+					if (m_owner == g_selected_item->GetVisiblePlayer() &&
+					    (!g_network.IsActive() || g_network.IsLocalPlayer(m_owner)))
+						g_gevManager->InterruptEndTurn();
+
 					SlicObject *so = new SlicObject("13IAEnteringLands");
 					so->AddCivilisation(m_owner);
 					so->AddCivilisation(cell->GetOwner());

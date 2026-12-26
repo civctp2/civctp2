@@ -717,7 +717,7 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool execu
 					}
 				}
 				// Loading selects an army without advancing its saved orders.
-				if(executeOrders && selectArmy.NumOrders() > 0)
+				if (executeOrders && selectArmy.NumOrders() > 0 && !g_gevManager->EndTurnInterrupted())
 				{
 //					g_director->IncrementPendingGameActions();
 					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
@@ -959,7 +959,7 @@ void SelectedItem::MaybeAutoEndTurn(bool isFirst)
 		}
 	}
 
-	if(g_player[player]->m_endingTurn)
+	if (g_player[player]->m_endingTurn || g_gevManager->EndTurnInterrupted())
 		return;
 
 	if(player != m_current_player)

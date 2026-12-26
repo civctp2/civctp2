@@ -762,7 +762,7 @@ Network::Process()
 					if(sci_advancescreen_isOnScreen()) {
 						sci_advancescreen_removeMyWindow(AUI_BUTTON_ACTION_EXECUTE);
 					}
-					g_gevManager->EndTurnRequest();
+					g_gevManager->EndTurnOnTimeout();
 
 				}
 			}
