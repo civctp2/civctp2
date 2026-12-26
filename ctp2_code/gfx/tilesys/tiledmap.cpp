@@ -495,6 +495,10 @@ bool TiledMap::SetSuperZoom(sint32 factor)
 		return false;
 	if (factor > 1 && m_zoomLevel != k_ZOOM_LARGEST)
 		return false;
+	// ctp2-redux: the map is already at g_tileScale frame pixels; mixing in
+	// another scale on top would clash with the scaled m_fullViewport/m_primary
+	if (factor > 1 && g_tileScale != 1)
+		return false;
 
 	RebuildView(factor, m_scaleNum, m_scaleDen);
 	return true;
@@ -507,7 +511,11 @@ void TiledMap::CheckMapScale()
 {
 	sint32 num = 1;
 	sint32 den = 1;
-	if (g_theProfileDB && g_theProfileDB->IsMapFullResolution() && g_ui
+	// ctp2-redux: with g_tileScale > 1 the frame already has the output's
+	// pixels (see aui_SDLUI::CreateNativeScreen); GetOutputScale would report
+	// that same scale again here, mixing a scaled m_fullViewRect with the
+	// unscaled m_fullViewport
+	if (g_tileScale == 1 && g_theProfileDB && g_theProfileDB->IsMapFullResolution() && g_ui
 	 && g_ui->GetOutputScale(num, den) && num > den)
 	{
 		sint32 a = num, b = den;
