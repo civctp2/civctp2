@@ -64,6 +64,7 @@
 #include "Sci.h"
 #include "message.h"
 #include "MessagePool.h"
+#include "Diplomat.h"
 #include "DiplomaticRequest.h"
 #include "DiplomaticRequestPool.h"
 #include "Agreement.h"
@@ -286,6 +287,8 @@ const uint32 NetInfo::m_args[NET_INFO_CODE_NULL] = {
 	3, // NET_INFO_CODE_ACCOMPLISHED_FEAT
 	1, // NET_INFO_CODE_DISBANDED_CITY_SETTLER
 	1, // NET_INFO_CODE_MATERIALS				(unconfirmed value)
+	2, // NET_INFO_CODE_WITHDRAWAL_VIOLATION
+	2, // NET_INFO_CODE_BORDER_INCURSION
 };
 
 void
@@ -1777,6 +1780,15 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			}
 			break;
 		}
+
+		case NET_INFO_CODE_WITHDRAWAL_VIOLATION:
+		case NET_INFO_CODE_BORDER_INCURSION:
+			if (g_network.IsClient() && g_network.IsHostId(id) && m_data != m_data2 &&
+			    Diplomat::HasDiplomat(m_data) && Diplomat::HasDiplomat(m_data2))
+			{
+				Diplomat::GetDiplomat(m_data2).ViolateWithdrawal(m_data, m_type == NET_INFO_CODE_BORDER_INCURSION);
+			}
+			break;
 
 		// propagate PW each turn update
 		case NET_INFO_CODE_MATERIALS:

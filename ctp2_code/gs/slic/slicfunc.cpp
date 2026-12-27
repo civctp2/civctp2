@@ -99,6 +99,7 @@
 #include "filenamedb.h"
 #include "UnitPool.h"
 #include "Order.h"
+#include "Path.h"
 #include "Army.h"
 #include "ArmyPool.h"
 #include "network.h"
@@ -2149,6 +2150,30 @@ SFN_ERROR Slic_AddOrder::Call(SlicArgList *args)
 	}
 	if(order == UNIT_ORDER_NONE)
 		order = UNIT_ORDER_MOVE_TO;
+
+	// The border alert calls AddOrder after breaking the agreement.
+	// Resume the queued move only if it still leads to the confirmed cell.
+	if (order != UNIT_ORDER_UNLOAD &&
+	    g_slicEngine->GetContext()->GetSegment() == g_slicEngine->GetSegment("13IAEnteringLands"))
+	{
+		const Order *pending = army.GetOrder(0);
+		if (!pending || pending->m_order != order)
+			return SFN_ERROR_OK;
+
+		MapPoint next = pending->m_point;
+		if (pending->m_path)
+		{
+			if (pending->m_path->IsEndDir())
+				return SFN_ERROR_OK;
+			WORLD_DIRECTION dir;
+			pending->m_path->GetCurrentDir(dir);
+			if (!oldPos.GetNeighborPosition(dir, next))
+				return SFN_ERROR_OK;
+		}
+		if (next == pos)
+			army.ExecuteOrders();
+		return SFN_ERROR_OK;
+	}
 
 	if(order == UNIT_ORDER_MOVE_TO || order == UNIT_ORDER_MOVE) {
 		MapPoint curPos;
@@ -4472,8 +4497,11 @@ SFN_ERROR Slic_BreakLeaveOurLands::Call(SlicArgList *args)
 		unitOwner,
 		PROPOSAL_REQUEST_WITHDRAW_TROOPS))
 	{
-	    Diplomat & diplomat = Diplomat::GetDiplomat(cellOwner);
-	    diplomat.LogViolationEvent(unitOwner, PROPOSAL_REQUEST_WITHDRAW_TROOPS);
+		// 13IAEnteringLands queues AddOrder immediately after this call.
+		// Send the decision first so the same agreement cannot stop the retry.
+		if (g_network.IsClient() && g_network.IsLocalPlayer(unitOwner))
+			g_network.SendAction(new NetAction(NET_ACTION_VIOLATE_WITHDRAWAL, cellOwner));
+		Diplomat::GetDiplomat(cellOwner).ViolateWithdrawal(unitOwner);
 	}
 	return SFN_ERROR_OK;
 }

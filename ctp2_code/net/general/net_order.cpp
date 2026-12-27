@@ -208,6 +208,20 @@ void NetOrder::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 			path->m_step.Insert((WORLD_DIRECTION)(twodirs & 0xf));
 		}
 	}
+	// A path carries directions relative to its current tile. Replaying
+	// them from another tile can move a different stack into combat.
+	if (g_network.IsHost() && path && !path->IsEndDir() &&
+	    (m_order == UNIT_ORDER_MOVE || m_order == UNIT_ORDER_MOVE_THEN_UNLOAD))
+	{
+		const MapPoint &actual = m_army->RetPos();
+		if (actual.x != path->m_current.x || actual.y != path->m_current.y)
+		{
+			delete path;
+			g_network.Resync(g_network.IdToIndex(id));
+			return;
+		}
+	}
+
 	PULLLONG(m_argument);
 
 	// Older selected unload orders ended after m_argument.

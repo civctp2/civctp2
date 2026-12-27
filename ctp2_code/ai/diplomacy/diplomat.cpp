@@ -116,6 +116,7 @@
 #include "OrderRecord.h"
 #include "gfx_options.h"
 #include "net_diplomacy.h"
+#include "net_info.h"
 #include "RandGen.h"            // g_rand
 #include "GameSettings.h"
 
@@ -1052,6 +1053,31 @@ void Diplomat::LogRegardEvent(const PLAYER_INDEX & foreignerId,
 	RegardEvent regardEvent(static_cast<ai::Regard>(regardDelta),
 							static_cast<sint16>(NewTurnCount::GetCurrentRound()+1), explain, duration);
 	m_foreigners[foreignerId].LogRegardEvent(type, regardEvent);
+}
+
+// Apply the same consequences on the host and every client before movement resumes.
+void Diplomat::ViolateWithdrawal(PLAYER_INDEX unitOwner, bool incursion)
+{
+	if (!AgreementMatrix::s_agreements.HasAgreement(m_playerId, unitOwner, PROPOSAL_REQUEST_WITHDRAW_TROOPS))
+		return;
+
+	if (g_network.IsHost())
+	{
+		const NET_INFO_CODE code = incursion ? NET_INFO_CODE_BORDER_INCURSION
+		                                    : NET_INFO_CODE_WITHDRAWAL_VIOLATION;
+		g_network.QueuePacketToAll(new NetInfo(code, unitOwner, m_playerId));
+	}
+
+	if (incursion)
+	{
+		sint32 cost;
+		StringId strId;
+		GetCurrentDiplomacy(unitOwner).GetIncursionRegardCost(cost);
+		g_theStringDB->GetStringID("REGARD_EVENT_PEACETIME_BORDER_INCURSION", strId);
+		LogRegardEvent(unitOwner, cost, REGARD_EVENT_MILITARY_SAFETY, strId);
+		SetBorderIncursionBy(unitOwner);
+	}
+	LogViolationEvent(unitOwner, PROPOSAL_REQUEST_WITHDRAW_TROOPS);
 }
 
 void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_TYPE proposal_type)
@@ -5556,7 +5582,7 @@ void Diplomat::ExecutePersistantAgreements()
 		if (foreignerId == m_playerId)
 			continue;
 
-		if (    GetBorderIncursionBy(foreignerId)
+		if (    !g_network.IsClient() && GetBorderIncursionBy(foreignerId)
 		     &&	agreements.HasAgreement
 		            (m_playerId, foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS)
 		   )
@@ -5566,7 +5592,7 @@ void Diplomat::ExecutePersistantAgreements()
 
 			if (duration > 20)
 			{
-				LogViolationEvent(foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS);
+				ViolateWithdrawal(foreignerId);
 			}
 		}
 
