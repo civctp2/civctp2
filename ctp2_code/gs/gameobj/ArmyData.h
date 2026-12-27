@@ -108,6 +108,7 @@ class ArmyData : public GameObj,
 
 private:
     friend class NetArmy;
+    struct SpecialOrderRefusal;
 
     // Order the members by size for efficient memory storage
     // Start with the pointers: 32 bit in a 32 bit program, 64 bit in a 64 bit program
@@ -227,7 +228,7 @@ public:
     ORDER_RESULT InvestigateCity(const MapPoint &point);
     ORDER_RESULT NullifyWalls(const MapPoint &point);
     ORDER_RESULT StealTechnology(const MapPoint &point);
-    ORDER_RESULT InciteRevolution(const MapPoint &point, sint32 baseCharge);
+    ORDER_RESULT InciteRevolution(const MapPoint &point, sint32 baseCharge, SpecialOrderRefusal &refusal);
     ORDER_RESULT AssassinateRuler(const MapPoint &point);
     Unit GetAdjacentCity(const MapPoint &point) const;
     sint32 GetCost();
@@ -274,7 +275,7 @@ public:
     bool CanUndergroundRailway(double &success, double &death) const;
     ORDER_RESULT UndergroundRailway(const MapPoint &point);
     bool CanInciteUprising(sint32 &uindex) const;
-    ORDER_RESULT InciteUprising(const MapPoint &point, sint32 baseCharge);
+    ORDER_RESULT InciteUprising(const MapPoint &point, sint32 baseCharge, SpecialOrderRefusal &refusal);
 
     bool CanEstablishEmbassy(sint32 &uindex) const;
     bool CanEstablishEmbassy() const;
@@ -365,7 +366,7 @@ public:
     bool CanBombard(const MapPoint &point) const;
     bool CanBombard() const;
     bool BombardCity(const MapPoint &point, bool doAnimations);
-    ORDER_RESULT Bombard(const MapPoint &point);
+    ORDER_RESULT Bombard(const MapPoint &point, SpecialOrderRefusal &refusal);
 
     sint32 NumOrders() const;
     const Order *GetOrder(sint32 index) const;

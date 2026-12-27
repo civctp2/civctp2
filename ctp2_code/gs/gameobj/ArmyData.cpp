@@ -193,6 +193,7 @@
 #include "Gold.h"
 #include "GoodyHuts.h"
 #include "GovernmentRecord.h"
+#include "GSLogs.h"
 #include "HappyTracker.h"
 #include "installation.h"
 #include "installationtree.h"
@@ -249,6 +250,20 @@ extern UnitAstar *      g_theUnitAstar;
 
 BOOL    g_smokingCrack      = TRUE;
 BOOL    g_useOrderQueues    = TRUE;
+
+// Local to one attempt. Only the player who sees the refusal gets a log entry.
+struct ArmyData::SpecialOrderRefusal
+{
+	const char *reason = "illegal";
+	sint32 cost = 0;
+
+	ORDER_RESULT Reject(const char *why, sint32 required = 0)
+	{
+		reason = why;
+		cost = required;
+		return ORDER_RESULT_ILLEGAL;
+	}
+};
 
 #define N_F  (1 << NORTH)
 #define NE_F (1 << NORTHEAST)
@@ -2197,14 +2212,14 @@ ORDER_RESULT ArmyData::StealTechnology(const MapPoint &point)
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-ORDER_RESULT ArmyData::InciteRevolution(const MapPoint &point, sint32 baseCharge)
+ORDER_RESULT ArmyData::InciteRevolution(const MapPoint &point, sint32 baseCharge, SpecialOrderRefusal &refusal)
 {
 	Unit c = GetAdjacentCity(point);
 	if(c.m_id == 0)
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("no-adjacent-city");
 
 	if(c.GetOwner() == m_owner)
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("own-city");
 
 	sint32 cost;
 	GetInciteRevolutionCost(point, cost);
@@ -2216,7 +2231,7 @@ ORDER_RESULT ArmyData::InciteRevolution(const MapPoint &point, sint32 baseCharge
 	// short and trip Gold::SubGold's assert.
 	if(g_player[m_owner]->m_gold->GetLevel() < cost + baseCharge)
 	{
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("gold", cost + baseCharge);
 	}
 
 	for(sint32 i = 0; i < m_nElements; i++)
@@ -2244,7 +2259,7 @@ ORDER_RESULT ArmyData::InciteRevolution(const MapPoint &point, sint32 baseCharge
 			return ORDER_RESULT_INCOMPLETE;
 		}
 	}
-	return ORDER_RESULT_ILLEGAL;
+	return refusal.Reject("no-actor");
 }
 
 //----------------------------------------------------------------------------
@@ -3753,22 +3768,22 @@ bool ArmyData::CanInciteUprising(sint32 &uindex) const
 	return false;
 }
 
-ORDER_RESULT ArmyData::InciteUprising(const MapPoint &point, sint32 baseCharge)
+ORDER_RESULT ArmyData::InciteUprising(const MapPoint &point, sint32 baseCharge, SpecialOrderRefusal &refusal)
 {
 	SlicObject *so;
 	sint32 uindex;
 	if(!CanInciteUprising(uindex))
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("no-actor");
 
 	Unit c = GetAdjacentCity(point);
 	if(!c.IsValid())
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("no-adjacent-city");
 
 	PLAYER_INDEX const  cityOwner = c.GetOwner();
 
 	if(cityOwner == m_owner)
 	{
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("own-city");
 	}
 
 	if(c.CountSlaves() <= 0)
@@ -3778,7 +3793,7 @@ ORDER_RESULT ArmyData::InciteUprising(const MapPoint &point, sint32 baseCharge)
 		so->AddCity(c);
 		g_slicEngine->ExecuteAt(so, c);
 
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("no-slaves");
 	}
 
 	Player *    p               = g_player[cityOwner];
@@ -6180,7 +6195,7 @@ bool ArmyData::BombardCity(const MapPoint &point, bool doAnimations)
 //
 //
 //----------------------------------------------------------------------------
-ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
+ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint, SpecialOrderRefusal &refusal)
 {
 	MapPoint        point   = orderPoint;
 	CellUnitList    defender;
@@ -6189,7 +6204,7 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 
 	if(point == m_pos)
 	{
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("same-tile");
 	}
 	else
 	{
@@ -6202,11 +6217,11 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 
 			if(dist > max_rge)
 			{//the target is out of this army's bombarding range
-				return ORDER_RESULT_ILLEGAL;
+				return refusal.Reject("out-of-range");
 			}
 		}
 		else //army can't bombard
-			return ORDER_RESULT_ILLEGAL;
+			return refusal.Reject("no-weapon");
 	}
 
 	if (defender.Num() < 1)
@@ -6246,7 +6261,7 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 				}
 			}
 
-			return ORDER_RESULT_ILLEGAL; // Or allow bombarding tile improvements?  NOW ADDED by E
+			return refusal.Reject("no-target"); // Or allow bombarding tile improvements?  NOW ADDED by E
 			// end EMOD
 		}
 	}
@@ -6255,12 +6270,12 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 	for(i = 0; i < defender.Num(); i++) // Return illegal if at least one can't be attacked
 	{
 		if(defender[i].Flag(k_UDF_CANT_BE_ATTACKED))
-			return ORDER_RESULT_ILLEGAL;
+			return refusal.Reject("protected");
 	}
 
 	if(defender.GetOwner() == m_owner) // Return illegal if they're our own troops
 	{
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("own-unit");
 	}
 
 	// An incompatible garrison must not shield a city from bombardment.
@@ -6274,7 +6289,7 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 		}
 	}
 	if (!canBombardDefender)
-		return BombardCity(point, true) ? ORDER_RESULT_SUCCEEDED : ORDER_RESULT_ILLEGAL;
+		return BombardCity(point, true) ? ORDER_RESULT_SUCCEEDED : refusal.Reject("no-match");
 
 
 	sint32 numAttacks = 0;
@@ -6294,7 +6309,7 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 			{
 				return ORDER_RESULT_SUCCEEDED;
 			}
-			return ORDER_RESULT_ILLEGAL;
+			return refusal.Reject("city-strike");
 		}
 
 		if (m_array[i].CanBombard(defender))
@@ -6303,7 +6318,7 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 			if (!g_player[m_owner]->IsRobot() ||
 			    (g_network.IsClient() && g_network.IsLocalPlayer(m_owner)))
 				if (!VerifyAttack(UNIT_ORDER_BOMBARD, point, defender.GetOwner()))
-					return ORDER_RESULT_ILLEGAL;
+					return refusal.Reject("verify-attack");
 
 			DPRINTF(k_DBG_GAMESTATE, ("unit i=%d, CanBombard(defender)=%d\n", i, m_array[i].CanBombard(defender)));
 
@@ -6360,7 +6375,7 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 	//emod
 
 	if(numAttacks <= 0)
-		return ORDER_RESULT_ILLEGAL;
+		return refusal.Reject("no-shot");
 
 	PLAYER_INDEX  defense_owner;
 	defense_owner = defender.GetOwner();
@@ -11206,18 +11221,43 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 	// Generic command feedback belongs to the issuing player, even when an
 	// observer can see the unit. Order-specific effects keep their visibility rules.
 	bool const showFeedback = g_selected_item->GetVisiblePlayer() == m_owner;
+
+	SpecialOrderRefusal refusal;
+	auto showRefusal = [&](sint32 sound)
+	{
+		if (!showFeedback)
+			return;
+
+		sint32 sprite = g_theSpecialEffectDB->Get(g_theSpecialEffectDB->FindTypeIndex("SPECEFFECT_GENERAL_CANT"))->GetValue();
+		g_director->AddSpecialEffect(order->m_point, sprite, gamesounds_GetGameSoundID(sound));
+
+		char gold[40] = "";
+		if (refusal.cost > 0)
+			snprintf(gold, sizeof(gold), "=%d/%d", g_player[m_owner]->m_gold->GetLevel(), refusal.cost);
+
+		double movement = 0;
+		if (m_nElements > 0)
+			CurMinMovementPoints(movement);
+		sint32 used = 0;
+		for (sint32 i = 0; i < m_nElements; ++i)
+			if (m_array[i].Flag(k_UDF_SPECIAL_ACTION_THIS_TURN_MASK))
+				++used;
+
+		char detail[192];
+		snprintf(detail, sizeof(detail), "%s %s%s army=%08x at=%d,%d target=%d,%d mp=%.0f used=%d queue=%d",
+		         GameEventManager::GetEventName(gev), refusal.reason, gold, m_id, m_pos.x, m_pos.y,
+		         order->m_point.x, order->m_point.y, movement, used, NumOrders());
+		gslog_Diagnostic("refused", detail, g_network.IsActive() ? (g_network.IsHost() ? "H" : "C") : "",
+		                 m_owner, g_player[m_owner]->GetCurRound());
+	};
+
 	// If not enough gold, just do failure special effects and return
 	if(order_rec && order_rec->GetGold() > 0)
 	{
 		if(g_player[m_owner]->m_gold->GetLevel() < order_rec->GetGold())
 		{
-			if(showFeedback)
-			{
-				sint32	spriteID = g_theSpecialEffectDB->Get(g_theSpecialEffectDB->FindTypeIndex("SPECEFFECT_GENERAL_CANT"))->GetValue();
-				sint32	soundID  = gamesounds_GetGameSoundID(GAMESOUNDS_TOOEXPENSIVE);
-
-				g_director->AddSpecialEffect(order->m_point, spriteID, soundID);
-			}
+			refusal.Reject("gold", order_rec->GetGold());
+			showRefusal(GAMESOUNDS_TOOEXPENSIVE);
 			DPRINTF(k_DBG_GAMESTATE, ("Special order %d refused: gold %d below cost %d\n",
 			        (int)order->m_order, (int)g_player[m_owner]->m_gold->GetLevel(), (int)order_rec->GetGold()));
 			return true;
@@ -11248,7 +11288,7 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 			result = AssassinateRuler(order->m_point);
 			break;
 		case UNIT_ORDER_BOMBARD:
-			result = Bombard(order->m_point);
+			result = Bombard(order->m_point, refusal);
 			break;
 		case UNIT_ORDER_SUE:
 			result = Sue(order->m_point);
@@ -11288,7 +11328,7 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 			result = UndergroundRailway(order->m_point);
 			break;
 		case UNIT_ORDER_INCITE_UPRISING:
-			result = InciteUprising(order->m_point, order_rec ? order_rec->GetGold() : 0);
+			result = InciteUprising(order->m_point, order_rec ? order_rec->GetGold() : 0, refusal);
 			break;
 		case UNIT_ORDER_BIO_INFECT:
 			result = BioInfect(order->m_point);
@@ -11325,7 +11365,7 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 			result = InterceptTrade();
 			break;
 		case UNIT_ORDER_INCITE_REVOLUTION:
-			result = InciteRevolution(order->m_point, order_rec ? order_rec->GetGold() : 0);
+			result = InciteRevolution(order->m_point, order_rec ? order_rec->GetGold() : 0, refusal);
 			break;
 		case UNIT_ORDER_PILLAGE_UNCONDITIONALLY:
 			result = Pillage(false);
@@ -11358,13 +11398,7 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 
 	if(result == ORDER_RESULT_ILLEGAL)
 	{
-		if(showFeedback)
-		{
-			sint32	spriteID = g_theSpecialEffectDB->Get(g_theSpecialEffectDB->FindTypeIndex("SPECEFFECT_GENERAL_CANT"))->GetValue();
-			sint32	soundID = gamesounds_GetGameSoundID(GAMESOUNDS_ILLEGAL_SPECIAL);
-
-			g_director->AddSpecialEffect(order->m_point, spriteID, soundID);
-		}
+		showRefusal(GAMESOUNDS_ILLEGAL_SPECIAL);
 
 		for(sint32 i = m_nElements - 1; i >= 0; i--)
 		{
