@@ -338,6 +338,9 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		}
 		else if (g_civApp->IsGameLoaded())
 		{
+			if (g_controlPanel && g_controlPanel->DismissMessageLogContextMenu())
+				return TRUE;
+
 			if(g_currentMessageWindow &&
 			   g_currentMessageWindow->GetMessage() &&
 			   (g_theMessagePool->IsValid(*g_currentMessageWindow->GetMessage())))
