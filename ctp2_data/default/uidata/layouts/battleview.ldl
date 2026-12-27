@@ -14,7 +14,7 @@ BattleViewWindow {
 
 	# Size.
 	int	widthpix	752
-	int	heightpix	542
+	int	heightpix	768
 
 ################################################################################
 # Border and Information Background
@@ -24,7 +24,7 @@ BattleViewWindow {
 		int xpix		0
 		int ypix		0
 		int widthpix	752
-		int heightpix	145
+		int heightpix	415
 
 		# Image layout.
 		int		numberoflayers		1
@@ -51,9 +51,9 @@ BattleViewWindow {
 	LeftBorder:CTP2_STATIC_BACKGROUND {	
 		# Location.
 		int		xpix		0
-		int		ypix		145
+		int		ypix		415
 		int		widthpix	17
-		int		heightpix	397
+		int		heightpix	353
 
 		# Image layout.
 		int		numberoflayers		1
@@ -69,9 +69,9 @@ BattleViewWindow {
 	RightBorder:CTP2_STATIC_BACKGROUND {	
 		# Location.
 		int		xpix		735
-		int		ypix		145
+		int		ypix		415
 		int		widthpix	17
-		int		heightpix	397
+		int		heightpix	353
 
 		# Image layout.
 		int		numberoflayers		1
@@ -87,7 +87,7 @@ BattleViewWindow {
 	BottomBorder:CTP2_STATIC_BACKGROUND {	
 		# Location.
 		int		xpix		17
-		int		ypix		525
+		int		ypix		751
 		int		widthpix	718
 		int		heightpix	17
 
@@ -106,9 +106,9 @@ BattleViewWindow {
 ################################################################################
 	BattleViewArea {
 		int xpix		17
-		int ypix		145
+		int ypix		415
 		int widthpix	718
-		int heightpix	380
+		int heightpix	336
 	}
 #	CityBonusImage {
 #		int	xpix		411
@@ -123,7 +123,7 @@ BattleViewWindow {
 ################################################################################
 	CityName:CTP_GREY_TITLE_FONT {
 		int xpix		520
-		int ypix		230
+		int ypix		500
 		int widthpix	200
 		int fontsize	12
 		int heightpix	24
@@ -331,6 +331,509 @@ BattleViewWindow {
 		int	ypix		85
 		int	widthpix	50
 		string	text	"str_ldl_0"
+	}
+
+	############################################################################
+	# Battle Statistics
+	############################################################################
+	StatAttackerHeader:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		149
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+		string	text	"str_ldl_Attackers"
+	}
+	StatAttackerUnits:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		163
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerUnitsValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		85
+		int	ypix		163
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerHP:CTP2_STATIC_BACKGROUND {
+		int	xpix		133
+		int	ypix		163
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerHPValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		201
+		int	ypix		163
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerAttack:CTP2_STATIC_BACKGROUND {
+		int	xpix		249
+		int	ypix		163
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerAttackValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		317
+		int	ypix		163
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerDefense:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		179
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerDefenseValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		85
+		int	ypix		179
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerRanged:CTP2_STATIC_BACKGROUND {
+		int	xpix		133
+		int	ypix		179
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerRangedValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		201
+		int	ypix		179
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerFirepower:CTP2_STATIC_BACKGROUND {
+		int	xpix		249
+		int	ypix		179
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerFirepowerValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		317
+		int	ypix		179
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerArmor:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		195
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerArmorValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		85
+		int	ypix		195
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerHit:CTP2_STATIC_BACKGROUND {
+		int	xpix		133
+		int	ypix		195
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerHitValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		201
+		int	ypix		195
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerDamage:CTP2_STATIC_BACKGROUND {
+		int	xpix		249
+		int	ypix		195
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerDamageValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		317
+		int	ypix		195
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderHeader:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		149
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+		string	text	"str_ldl_Defenders"
+	}
+	StatDefenderUnits:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		163
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderUnitsValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		448
+		int	ypix		163
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderHP:CTP2_STATIC_BACKGROUND {
+		int	xpix		496
+		int	ypix		163
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderHPValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		564
+		int	ypix		163
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderAttack:CTP2_STATIC_BACKGROUND {
+		int	xpix		612
+		int	ypix		163
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderAttackValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		680
+		int	ypix		163
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderDefense:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		179
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderDefenseValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		448
+		int	ypix		179
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderRanged:CTP2_STATIC_BACKGROUND {
+		int	xpix		496
+		int	ypix		179
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderRangedValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		564
+		int	ypix		179
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderFirepower:CTP2_STATIC_BACKGROUND {
+		int	xpix		612
+		int	ypix		179
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderFirepowerValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		680
+		int	ypix		179
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderArmor:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		195
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderArmorValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		448
+		int	ypix		195
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderHit:CTP2_STATIC_BACKGROUND {
+		int	xpix		496
+		int	ypix		195
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderHitValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		564
+		int	ypix		195
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderDamage:CTP2_STATIC_BACKGROUND {
+		int	xpix		612
+		int	ypix		195
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderDamageValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		680
+		int	ypix		195
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerCounter:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		211
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatAttackerCounterValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		85
+		int	ypix		211
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderCounter:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		211
+		int	widthpix	64
+		int	heightpix	14
+		bool	mouseblind	false
+		string	just	"left"
+	}
+	StatDefenderCounterValue:CTP2_GENERIC_DARKENED_TEXT_DISPLAY_14 {
+		int	xpix		448
+		int	ypix		211
+		int	widthpix	44
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatLegend:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		226
+		int	widthpix	718
+		int	heightpix	14
+		bool	mouseblind	false
+		string	text	"str_ldl_BV_LEGEND"
+	}
+	StatRetreatInfo:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		125
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit0:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		241
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit1:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		255
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit2:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		269
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit3:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		283
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit4:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		297
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit5:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		311
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit6:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		325
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit7:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		339
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit8:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		353
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit9:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		367
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit10:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		381
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatAttackerUnit11:CTP2_STATIC_BACKGROUND {
+		int	xpix		17
+		int	ypix		395
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit0:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		241
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit1:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		255
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit2:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		269
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit3:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		283
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit4:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		297
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit5:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		311
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit6:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		325
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit7:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		339
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit8:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		353
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit9:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		367
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit10:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		381
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
+	}
+	StatDefenderUnit11:CTP2_STATIC_BACKGROUND {
+		int	xpix		380
+		int	ypix		395
+		int	widthpix	350
+		int	heightpix	14
+		bool	mouseblind	false
 	}
 }
 
