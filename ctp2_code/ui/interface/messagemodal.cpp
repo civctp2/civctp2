@@ -11,6 +11,7 @@
 
 #include "c3_popupwindow.h"
 
+#include "SlicObject.h"
 #include "SlicButton.h"
 #include "ctp2_button.h"
 #include "aui_dimension.h"
@@ -32,6 +33,34 @@ extern C3UI			*g_c3ui;
 extern sint32 g_ScreenHeight;
 
 MessageModal		*g_modalMessage = NULL;
+
+// A snapshot replaces the player's message list, but the window can
+// still own the prompt created by a locally predicted victory.
+void messagemodal_CheckCaptureAfterResync()
+{
+	if (!g_modalMessage || !g_theMessagePool)
+		return;
+
+	Message msg = *g_modalMessage->GetMessage();
+	if (!g_theMessagePool->IsValid(msg))
+		return;
+
+	MessageData *data = msg.AccessData();
+	const SlicSegment *segment = data->GetSlicSegment();
+	if (!segment || !segment->GetName() ||
+	    strcmp(segment->GetName(), "999CITYCAPTUREOPTIONS") != 0)
+		return;
+
+	SlicButton *button = data->GetNumButtons() ? data->GetButton(0) : NULL;
+	const SlicObject *context = button ? button->GetContext() : NULL;
+	if (context && context->GetNumCities())
+	{
+		Unit city = context->GetCity(0);
+		if (city.IsValid() && city.IsCity() && city.GetOwner() == msg.GetOwner())
+			return;
+	}
+	msg.Kill();
+}
 
 int messagemodal_CreateModalMessage( Message data )
 {

@@ -272,35 +272,58 @@ void NetGroupRequest::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	sint32 pos = 0;
 	uint16 packid;
 	sint32 pl = g_network.IdToIndex(id);
+	if (pl < 0 || pl >= k_MAX_PLAYERS || !g_player[pl] || g_network.SentResync(pl))
+		return;
 
 	PULLID(packid);
 	Assert(packid == k_PACKET_GROUP_REQUEST_ID);
-
 	PULLLONG(m_armyId);
+	uint8 n;
+	PULLBYTE(n);
 
-	Army theArmy;
+	// Acknowledge only a group the host can actually form. Validate
+	// positions before allocating a new army or moving its first unit.
+	Army theArmy(m_armyId);
+	if (!n || n > k_MAX_ARMY_SIZE || size - pos != n * sizeof(uint32) ||
+	    (m_armyId && (!theArmy.IsValid() || theArmy.GetOwner() != pl)))
+	{
+		g_network.Resync(pl);
+		return;
+	}
 
-	if(m_armyId != 0) {
-		Assert(g_theArmyPool->IsValid(m_armyId));
-		if(!g_theArmyPool->IsValid(m_armyId)) {
-			g_network.Resync(g_network.IdToIndex(id));
+	m_units.Clear();
+	for (uint8 i = 0; i < n; ++i)
+	{
+		uint32 uid;
+		PULLLONG(uid);
+		Unit unit(uid);
+		if (!unit.IsValid() || unit.GetOwner() != pl ||
+		    (i && unit.RetPos() != m_units[0].RetPos()) ||
+		    (m_armyId && theArmy.Num() && unit.RetPos() != theArmy->RetPos()))
+		{
+			g_network.Resync(pl);
 			return;
 		}
-		theArmy.m_id = m_armyId;
-	} else {
-		theArmy = g_player[NET_PLAYER(pl)]->GetNewArmy(CAUSE_NEW_ARMY_REMOTE_GROUPING);
+		m_units.Insert(unit);
+	}
+
+	if (!m_armyId)
+	{
+		theArmy = g_player[pl]->GetNewArmy(CAUSE_NEW_ARMY_REMOTE_GROUPING);
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_ADD_ARMY, pl, CAUSE_NEW_ARMY_REMOTE_GROUPING, theArmy.m_id));
 	}
 
-	uint8 n, i;
-	PULLBYTE(n);
-	m_units.Clear();
-	for(i = 0; i < n; i++) {
-		uint32 uid;
-		PULLLONG(uid);
-		m_units.Insert(uid);
-		theArmy->GroupUnit(m_units[i]);
-		g_network.QueuePacket(id, new NetInfo(NET_INFO_CODE_REMOTE_GROUP, theArmy, m_units[i].m_id));
+	for (sint32 i = 0; i < m_units.Num(); ++i)
+	{
+		Unit unit = m_units[i];
+		if (unit.GetArmy() != theArmy)
+			theArmy->GroupUnit(unit);
+		if (unit.GetArmy() != theArmy)
+		{
+			g_network.Resync(pl);
+			return;
+		}
+		g_network.QueuePacket(id, new NetInfo(NET_INFO_CODE_REMOTE_GROUP, theArmy, unit.m_id));
 	}
 }
 

@@ -53,6 +53,7 @@
 #include "ctp2_listitem.h"
 #include "ctp2_listbox.h"
 #include "citydata.h"
+#include "colorset.h"
 #include "ctp2_button.h"
 #include "aui_ranger.h"
 #include "ctp2_dropdown.h"
@@ -230,14 +231,17 @@ EditQueue::EditQueue(AUI_ERRCODE * error)
 
 	m_unitList = (ctp2_ListBox *)aui_Ldl::GetObject(s_editQueueBlock, "ItemsBox.UnitsList");
 	Assert(m_unitList);
+	m_unitList->RestoreSortPreference("SortBuildUnits");
 	m_unitList->SetActionFuncAndCookie(EditQueue::ListCallback, nullptr);
 
 	m_buildingList = (ctp2_ListBox *)aui_Ldl::GetObject(s_editQueueBlock, "ItemsBox.BuildingList");
 	Assert(m_buildingList);
+	m_buildingList->RestoreSortPreference("SortBuildBuildings");
 	m_buildingList->SetActionFuncAndCookie(EditQueue::ListCallback, nullptr);
 
 	m_wonderList = (ctp2_ListBox *)aui_Ldl::GetObject(s_editQueueBlock, "ItemsBox.WonderList");
 	Assert(m_wonderList);
+	m_wonderList->RestoreSortPreference("SortBuildWonders");
 	m_wonderList->SetActionFuncAndCookie(EditQueue::ListCallback, nullptr);
 
 	m_queueList = (ctp2_ListBox *)aui_Ldl::GetObject(s_editQueueBlock, "QueueGroup.QueueList");
@@ -309,6 +313,7 @@ EditQueue::EditQueue(AUI_ERRCODE * error)
 	Assert(m_rushBuyButton);
 	m_rushBuyButton->SetActionFuncAndCookie(RushBuyCallback, nullptr);
 	m_rushBuyCost = (ctp2_Static *)aui_Ldl::GetObject(s_editQueueBlock, "RushBuyCost");
+	m_rushBuyColor = m_rushBuyCost->GetTextColor();
 
 	aui_Ldl::SetActionFuncAndCookie(s_editQueueBlock, "NormalModeButtons.CloseButton", EditQueue::Close, nullptr);
 
@@ -1096,6 +1101,7 @@ void EditQueue::UpdateButtons()
 {
 	CityData * cityData = m_city.IsValid() ? m_city.GetCityData() : NULL;
 	ctp2_ListBox * visibleList = GetVisibleItemList();
+	m_rushBuyCost->SetTextColor(m_rushBuyColor);
 	bool alreadyBoughtFront = cityData && cityData->AlreadyBoughtFront();
 
 	if (!m_queueList->GetSelectedItem())
@@ -1134,9 +1140,10 @@ void EditQueue::UpdateButtons()
 			{
 				char buf[20];
 				sprintf(buf, "%d", cost);
-				m_rushBuyCost->SetText(buf);
-
 				sint32 const visiblePlayer = g_selected_item->GetVisiblePlayer();
+				if (cost > g_player[visiblePlayer]->GetGold())
+					m_rushBuyCost->SetTextColor(g_colorSet->GetColorRef(COLOR_RED));
+				m_rushBuyCost->SetText(buf);
 				m_rushBuyButton->Enable((visiblePlayer == g_selected_item->GetCurPlayer()) // my turn
 						&& (g_player[visiblePlayer]->GetGold() >= cost));                         // enough money
 			}
@@ -1566,6 +1573,7 @@ void EditQueue::Remove(bool confirmedSwitch)
 	sint32 buildIndex = m_queueList->GetSelectedItemIndex();
 	if (buildIndex >= 0)
 	{
+		sint32 const topIndex = m_queueList->GetVerticalRanger()->GetValueY();
 		CityData * cityData = m_city.IsValid() ? m_city.GetCityData() : NULL;
 		if (cityData)
 		{
@@ -1619,6 +1627,8 @@ void EditQueue::Remove(bool confirmedSwitch)
 				buildIndex = m_queueList->NumItems() - 1;
 			}
 			m_queueList->SelectItem(buildIndex);
+			m_queueList->GetVerticalRanger()->SetValue(0, topIndex);
+			m_queueList->EnsureItemVisible(buildIndex);
 		}
 	}
 }

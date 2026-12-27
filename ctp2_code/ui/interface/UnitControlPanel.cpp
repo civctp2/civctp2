@@ -708,6 +708,11 @@ void UnitControlPanel::UpdateOrderButtons()
 		{
 			bool isShowOrderIntersection = !g_theProfileDB->GetValueByName("ShowOrderUnion");
 			const bool hasSelectedUnit = m_armySelectionUnit >= 0;
+			// Several orders share a location, including Unload, Upgrade
+			// and Auto-Explore. Reserve the preferred slots first.
+			const OrderRecord *slots[NUMBER_OF_ORDER_BUTTONS] = {};
+			const OrderRecord *extra[NUMBER_OF_ORDER_BUTTONS] = {};
+			sint32 extraCount = 0;
 			for (sint32 index = 0; index < g_theOrderDB->NumRecords(); index++)
 			{
 				const OrderRecord * orderRecord = g_theOrderDB->Get(index);
@@ -726,9 +731,28 @@ void UnitControlPanel::UpdateOrderButtons()
 						? armyData->TestOrderAll(orderRecord) : armyData->TestOrderAny(orderRecord);
 				}
 
-				if (isArmyCapable)
+				if (!isArmyCapable)
+					continue;
+
+				const sint32 slot = orderRecord->GetButtonLocation();
+				if (slot < 0 || slot >= NUMBER_OF_ORDER_BUTTONS)
+					continue;
+				if (!slots[slot])
+					slots[slot] = orderRecord;
+				else if (extraCount < NUMBER_OF_ORDER_BUTTONS)
+					extra[extraCount++] = orderRecord;
+			}
+
+			sint32 nextExtra = 0;
+			for (sint32 orderButtonIndex = NUMBER_OF_ORDER_BUTTONS - 1; orderButtonIndex >= 0; --orderButtonIndex)
+			{
+				const OrderRecord *orderRecord = slots[orderButtonIndex];
+				if (!orderRecord && nextExtra < extraCount)
+					orderRecord = extra[nextExtra++];
+				if (orderRecord)
 				{
-					sint32 orderButtonIndex = orderRecord->GetButtonLocation();
+					const char *eventName = orderRecord->GetEventName();
+					const bool isUpgradeOrder = eventName && stricmp(eventName, "UpgradeOrder") == 0;
 					m_orderButton[orderButtonIndex]->ExchangeImage(4, 0, orderRecord->GetCPIcon());
 
 					bool   full          = true;

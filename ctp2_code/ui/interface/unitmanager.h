@@ -68,6 +68,7 @@ class UnitManager {
 
 private:
 	static bool sm_statsTabVisible;
+	static void StatsList(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 
 	ctp2_Window *       m_window;
     ctp2_Window *       m_adviceWindow;
@@ -78,6 +79,7 @@ private:
 	PointerList<UnitManagerCategoryInfo>
                         m_unitCategories;
 	uint32              m_lastDisbandedUnit;
+	uint32              m_lastInspectedUnit = 0;
 };
 
 #endif

@@ -180,6 +180,14 @@ AUI_ERRCODE MessageEyePointStandard::InitCommon( MBCHAR const *ldlBlock, Message
 }
 
 
+void MessageEyePointStandard::SetVisible(bool visible)
+{
+	if (visible)
+		m_button->ShowThis();
+	else
+		m_button->HideThis();
+}
+
 MessageEyePointStandard::~MessageEyePointStandard ()
 {
 	delete m_button;

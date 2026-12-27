@@ -504,7 +504,7 @@ STDEHANDLER(CreateCityEvent)
 			{
 				SlicObject *so = new SlicObject("93BesetByNothing");
 				so->AddRecipient(player);
-				g_slicEngine->Execute(so);
+				g_slicEngine->Execute(so, &pos);
 				return GEV_HD_Continue;
 			}
 		}
@@ -520,7 +520,7 @@ STDEHANDLER(CreateCityEvent)
 				SlicObject *so = new SlicObject("80RuinBecomesCity");
 				so->AddRecipient(player);
 				so->AddCity(city);
-				g_slicEngine->Execute(so);
+				g_slicEngine->Execute(so, &pos);
 				DPRINTF(k_DBG_GAMESTATE, ("You get a city!\n"));
 
 				if (g_soundManager)
@@ -540,7 +540,7 @@ STDEHANDLER(CreateCityEvent)
 		{
 			SlicObject *so = new SlicObject("93BesetByNothing");
 			so->AddRecipient(player);
-			g_slicEngine->Execute(so);
+			g_slicEngine->Execute(so, &pos);
 		}
 
 	}

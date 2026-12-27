@@ -1833,7 +1833,7 @@ void ArmyData::BeginTurn()
 					so1->AddCity(fromCity);
 					so1->AddCity(toCity);
 					so1->AddCivilisation(fromCity.GetOwner());
-					g_slicEngine->Execute(so1);
+					g_slicEngine->Execute(so1, &m_pos);
 
 					SlicObject * so2 = new SlicObject("045TradePirated");
 					so2->AddRecipient(fromCity.GetOwner());
@@ -2168,7 +2168,7 @@ ORDER_RESULT ArmyData::StealTechnology(const MapPoint &point)
 				SlicObject *so = new SlicObject("102NoAdvancesToSteal");
 				so->AddRecipient(m_owner);
 				so->AddCivilisation(c.GetOwner());
-				g_slicEngine->Execute(so);
+				g_slicEngine->ExecuteAt(so, c);
 				delete [] canSteal;
 				return ORDER_RESULT_ILLEGAL;
 			}
@@ -2283,21 +2283,19 @@ ORDER_RESULT ArmyData::AssassinateRuler(const MapPoint &point)
 			                       GEA_End);
 			Unit u = m_array[i];
 
-			g_slicEngine->Execute
-			    (new CityReport("911ConductHitCompleteVictim", c));
-			g_slicEngine->Execute
-			    (new AggressorReport("911ConductHitCompleteAttacker", u, c));
+			g_slicEngine->ExecuteAt(new CityReport("911ConductHitCompleteVictim", c), c);
+			g_slicEngine->ExecuteAt(new AggressorReport("911ConductHitCompleteAttacker", u, c), c);
 
 			return ORDER_RESULT_INCOMPLETE;
 		}
 	}
 
-	g_slicEngine->Execute(new CityReport("911ConductHitFailedVictim", c));
+	g_slicEngine->ExecuteAt(new CityReport("911ConductHitFailedVictim", c), c);
 	SlicObject *so = new SlicObject("911ConductHitFailedAttack");
 	so->AddRecipient(m_owner);
 	so->AddCity(c);
 	so->AddPlayer(m_owner); // CONDUCTHIT_FAILED_ATTACK's text uses {player[0].sir}
-	g_slicEngine->Execute(so);
+	g_slicEngine->ExecuteAt(so, c);
 
 	return ORDER_RESULT_ILLEGAL;
 }
@@ -2728,6 +2726,13 @@ ORDER_RESULT ArmyData::Expel(const MapPoint &point)
 	n = expelled.Num();
 	if(n > 0)
 	{
+		// Network peers execute the order without receiving the local order event.
+		// Check visibility once, before the expelled units leave the tile.
+		if (g_soundManager && g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(point))
+		{
+			g_soundManager->AddGameSound(GAMESOUNDS_ALERT);
+		}
+
 		for(i = 0; i < n; i++)
 		{
 			// Computed per unit, not shared across the loop via one cpos/
@@ -2917,10 +2922,8 @@ ORDER_RESULT ArmyData::CauseUnhappiness(const MapPoint &point, sint32 uindex)
 	{
 		if (strcmp(unitName, "UNIT_CYBER_NINJA") == 0)
 		{
-			g_slicEngine->Execute
-			    (new CityReport("230TerrorhackFailedVictim", c));
-			g_slicEngine->Execute
-			    (new AggressorReport("229TerrorhackFailedAttacker", u, c));
+			g_slicEngine->ExecuteAt(new CityReport("230TerrorhackFailedVictim", c), c);
+			g_slicEngine->ExecuteAt(new AggressorReport("229TerrorhackFailedAttacker", u, c), c);
 		}
 
 		DPRINTF(k_DBG_GAMESTATE, ("Cause unhappiness failed\n"));
@@ -2944,17 +2947,15 @@ ORDER_RESULT ArmyData::CauseUnhappiness(const MapPoint &point, sint32 uindex)
 
 	if (strcmp(unitName, "UNIT_CYBER_NINJA") == 0)
 	{
-		g_slicEngine->Execute
-		    (new CityReport("228TerrorhackCompleteVictim", c));
-		g_slicEngine->Execute
-		    (new AggressorReport("227TerrorhackCompleteAttacker", u, c)) ;
+		g_slicEngine->ExecuteAt(new CityReport("228TerrorhackCompleteVictim", c), c);
+		g_slicEngine->ExecuteAt(new AggressorReport("227TerrorhackCompleteAttacker", u, c), c) ;
 	}
 	else if (strcmp(unitName, "UNIT_SUBNEURAL_ADS")    == 0 ||
 	         strcmp(unitName, "UNIT_CORPORATE_BRANCH") == 0
 	){
 		SlicObject * so = new CityReport("197AdvertiseCompleteVictim", c);
 		so->AddCivilisation(GetOwner());
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 		/* disabled because success of action is obvious any way (special effect and city icon) and therefore message spamming can be avoided
 		g_slicEngine->Execute
 		(new AggressorReport("911AdvertiseCompleteAttacker", u, c)) ;
@@ -3109,22 +3110,21 @@ ORDER_RESULT ArmyData::PlantNuke(const MapPoint &point)
 
 		ActionSuccessful(SPECATTACK_PLANTNUKE, u, c);
 
-		g_slicEngine->Execute(new CityReport("178NukeCompleteVictim", c));
+		g_slicEngine->ExecuteAt(new CityReport("178NukeCompleteVictim", c), c);
 
 		g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_NukeCity,
 		                       GEA_City,    c,
 		                       GEA_Player,  m_owner,
 		                       GEA_End);
 
-		g_slicEngine->Execute
-		    (new AggressorReport("911NukeCompleteAggressor", u, c));
+		g_slicEngine->ExecuteAt(new AggressorReport("911NukeCompleteAggressor", u, c), c);
 
 		return ORDER_RESULT_SUCCEEDED;
 	}
 	else
 	{
-		g_slicEngine->Execute(new CityReport("10gNukeFailed", c));
-		g_slicEngine->Execute(new AggressorReport("11gNukeFailed", u, c));
+		g_slicEngine->ExecuteAt(new CityReport("10gNukeFailed", c), c);
+		g_slicEngine->ExecuteAt(new AggressorReport("11gNukeFailed", u, c), c);
 	}
 	return ORDER_RESULT_FAILED;
 }
@@ -3687,7 +3687,7 @@ ORDER_RESULT ArmyData::UndergroundRailway(const MapPoint &point)
 		so = new SlicObject("167FreeslaveNoSlavesToFree");
 		so->AddRecipient(GetOwner());
 		so->AddCity(c);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		return ORDER_RESULT_ILLEGAL;
 	}
@@ -3724,12 +3724,12 @@ ORDER_RESULT ArmyData::UndergroundRailway(const MapPoint &point)
 			m_array[uindex].Kill(CAUSE_REMOVE_ARMY_DIED_IN_UNDERGROUND_RR_RAID, -1);
 		}
 
-		g_slicEngine->Execute(new CityReport("164FreeslaveFailedVictim", c));
+		g_slicEngine->ExecuteAt(new CityReport("164FreeslaveFailedVictim", c), c);
 
 		so = new SlicObject("166FreeslaveFailedAgressor");
 		so->AddRecipient(GetOwner());
 		so->AddCity(c);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		return ORDER_RESULT_FAILED;
 	}
@@ -3772,7 +3772,7 @@ ORDER_RESULT ArmyData::InciteUprising(const MapPoint &point, sint32 baseCharge)
 		so = new SlicObject("167FreeslaveNoSlavesToFree");
 		so->AddRecipient(GetOwner());
 		so->AddCity(c);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		return ORDER_RESULT_ILLEGAL;
 	}
@@ -3825,7 +3825,7 @@ ORDER_RESULT ArmyData::InciteUprising(const MapPoint &point, sint32 baseCharge)
 	so = new SlicObject("208UprisingCompleteVictim") ;
 	so->AddRecipient(cityOwner) ;
 	so->AddCity(c) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	ActionSuccessful(SPECATTACK_SLAVEUPRISING, m_array[uindex], c);
 
@@ -3900,7 +3900,7 @@ ORDER_RESULT ArmyData::EstablishEmbassy(const MapPoint &point)
 		else
 		{
 			so->AddRecipient(m_owner);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 		}
 		return ORDER_RESULT_FAILED;
 	}
@@ -4039,13 +4039,13 @@ ORDER_RESULT ArmyData::BioInfect(const MapPoint &point)
 		DPRINTF(k_DBG_GAMESTATE, ("Bio infection failed because city immune\n"));
 		so = new CityReport("10iImmuneToBioInfect", c);
 		so->AddCivilisation(c.GetOwner());
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		so = new SlicObject("11iImmuneToBioInfect");
 		so->AddRecipient(GetOwner());
 		so->AddCivilisation(c.GetOwner());
 		so->AddCity(c) ;
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		return ORDER_RESULT_FAILED;
 	}
@@ -4068,13 +4068,13 @@ ORDER_RESULT ArmyData::BioInfect(const MapPoint &point)
 		DPRINTF(k_DBG_GAMESTATE, ("Bio infection failed because I said so.\n"));
 		so = new CityReport("10iBioInfectFailed", c);
 		so->AddCivilisation(GetOwner());
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		so = new SlicObject("11iBioInfectFailed");
 		so->AddRecipient(GetOwner());
 		so->AddCivilisation(c.GetOwner());
 		so->AddCity(c);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		if(g_rand->Next(100) < sint32(g_theConstDB->Get(0)->GetBioInfectionTerroristDeathChance() * 100.0))
 			m_array[uindex].Kill(CAUSE_REMOVE_ARMY_DIED_IN_SPYING, -1);
@@ -4145,13 +4145,13 @@ ORDER_RESULT ArmyData::Plague(const MapPoint &point)
 		DPRINTF(k_DBG_GAMESTATE, ("Plague failed because city immune\n"));
 		so = new CityReport("10jImmuneToPlague", c);
 		so->AddCivilisation(GetOwner());
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		so = new SlicObject("11jImmuneToPlague");
 		so->AddRecipient(GetOwner());
 		so->AddCivilisation(c.GetOwner());
 		so->AddCity(c);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		return ORDER_RESULT_FAILED;
 	}
@@ -4174,13 +4174,13 @@ ORDER_RESULT ArmyData::Plague(const MapPoint &point)
 		DPRINTF(k_DBG_GAMESTATE, ("Plague failed because I said so.\n"));
 		so = new CityReport("10jPlagueFailed", c);
 		so->AddCivilisation(GetOwner());
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		so = new SlicObject("11jPlagueFailed");
 		so->AddRecipient(GetOwner());
 		so->AddCivilisation(c.GetOwner());
 		so->AddCity(c);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		if(g_rand->Next(100) < sint32(g_theConstDB->Get(0)->GetBioInfectionTerroristDeathChance() * 100.0))
 			m_array[uindex].Kill(CAUSE_REMOVE_ARMY_DIED_IN_SPYING, -1);
@@ -4258,13 +4258,13 @@ ORDER_RESULT ArmyData::NanoInfect(const MapPoint &point)
 	{
 		so = new CityReport("10hImmuneToNanoTerror", c);
 		so->AddCivilisation(GetOwner());
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		so = new SlicObject("11hImmuneToNanoTerror");
 		so->AddRecipient(GetOwner());
 		so->AddCivilisation(c.GetOwner());
 		so->AddCity(c);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		DPRINTF(k_DBG_GAMESTATE, ("Nano infection failed: City immune\n"));
 
@@ -4284,7 +4284,7 @@ ORDER_RESULT ArmyData::NanoInfect(const MapPoint &point)
 
 		so = new CityReport("911CrisisCityIsNanoInfected", c);
 		so->AddCivilisation(c->GetOwner()); // ToDo: Move this into CityReport if possible
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		return ORDER_RESULT_SUCCEEDED;
 	}
@@ -4294,13 +4294,13 @@ ORDER_RESULT ArmyData::NanoInfect(const MapPoint &point)
 
 		so = new CityReport("10hNanoTerrorFailed", c);
 		so->AddCivilisation(GetOwner());
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		so = new SlicObject("11hNanoTerrorFailed");
 		so->AddRecipient(GetOwner());
 		so->AddCivilisation(c.GetOwner());
 		so->AddCity(c);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		if(g_rand->Next(100) < sint32(g_theConstDB->Get(0)->GetNanoInfectionTerroristDeathChance() * 100.0))
 			m_array[uindex].Kill(CAUSE_REMOVE_ARMY_DIED_IN_SPYING, -1);
@@ -4487,7 +4487,7 @@ ORDER_RESULT ArmyData::ConvertCity(const MapPoint &point)
 		{
 			so->AddCivilisation(city.GetOwner());
 			so->AddRecipient(m_owner);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, city);
 		}
 		return ORDER_RESULT_ILLEGAL;
 	}
@@ -4563,10 +4563,8 @@ ORDER_RESULT ArmyData::ConvertCity(const MapPoint &point)
 	{
 		DPRINTF(k_DBG_GAMESTATE, ("Conversion failed\n"));
 
-		g_slicEngine->Execute
-		    (new VictimReport("152ConvertFailedVictim", u, city));
-		g_slicEngine->Execute
-		    (new AggressorReport("153ConvertFailedAttacker", u, city));
+		g_slicEngine->ExecuteAt(new VictimReport("152ConvertFailedVictim", u, city), city);
+		g_slicEngine->ExecuteAt(new AggressorReport("153ConvertFailedAttacker", u, city), city);
 
 		if(g_rand->Next(100) < sint32(best_death_chance * 100.0))
 		{
@@ -4809,7 +4807,7 @@ ORDER_RESULT ArmyData::IndulgenceSale(const MapPoint &point)
 	// Teleevangelist unit may not have index 66 in unit database
 	if(u.GetDBRec()->GetIsTelevangelist())
 	{
-		g_slicEngine->Execute(new CityReport("911FaithHealVictim", c));
+		g_slicEngine->ExecuteAt(new CityReport("911FaithHealVictim", c), c);
 
 		/* disabled because action never fails and gold increase already tells the success and therefore message spamming can be avoided
 		SlicObject * so  = new SlicObject("911FaithHealAttacker");
@@ -4821,7 +4819,7 @@ ORDER_RESULT ArmyData::IndulgenceSale(const MapPoint &point)
 	}
 	else
 	{
-		g_slicEngine->Execute(new CityReport("911IndulgenceCompleteVictim", c));
+		g_slicEngine->ExecuteAt(new CityReport("911IndulgenceCompleteVictim", c), c);
 
 		/* disabled because action never fails and gold increase already tells the success and therefore message spamming can be avoided
 		SlicObject * so = new SlicObject("911IndulgenceCompleteAttacker");
@@ -4878,10 +4876,8 @@ ORDER_RESULT ArmyData::Soothsay(const MapPoint &point)
 		Unit c = GetAdjacentCity(point);
 		if (c.IsValid())
 		{
-			g_slicEngine->Execute
-			    (new VictimReport("911SoothsayCompleteVictim", u, c));
-			g_slicEngine->Execute
-			    (new AggressorReport("911SoothsayCompleteAttacker", u, c));
+			g_slicEngine->ExecuteAt(new VictimReport("911SoothsayCompleteVictim", u, c), c);
+			g_slicEngine->ExecuteAt(new AggressorReport("911SoothsayCompleteAttacker", u, c), c);
 		}
 	}
 	return res;
@@ -5425,7 +5421,7 @@ ORDER_RESULT ArmyData::CreatePark(const MapPoint &point)
 
 	SlicObject * so = new CityReport("911NaniteCleanseCompleteVictim", c);
 	so->AddCivilisation(c->GetOwner());
-	g_slicEngine->Execute(so);
+	g_slicEngine->ExecuteAt(so, c);
 
 	g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_CreateParkUnit,
 	                       GEA_Unit, m_array[uindex].m_id,
@@ -8027,8 +8023,12 @@ bool ArmyData::ExecuteMoveOrder(Order *order)
 	}
 	else
 	{
-		if(order->m_order != UNIT_ORDER_AUTO_EXPLORE &&
-		   DoLeaveOurLandsCheck(order->m_point, UNIT_ORDER_MOVE_TO))
+		// The order point can be either end of the route. Only the next
+		// step can cross a border, and the path still points at that step.
+		MapPoint next;
+		if (order->m_order != UNIT_ORDER_AUTO_EXPLORE &&
+		    m_pos.GetNeighborPosition(d, next) &&
+		    DoLeaveOurLandsCheck(next, order->m_order))
 		{
 			return false;
 		}
@@ -8322,13 +8322,13 @@ bool ArmyData::CheckSpecialUnitMove(const MapPoint &pos)
 					{
 						so = new CityReport("10gSafeFromNukes", city);
 						so->AddCivilisation(city.GetOwner());
-						g_slicEngine->Execute(so);
+						g_slicEngine->ExecuteAt(so, city);
 
 						so = new SlicObject("11gSafeFromNukes");
 						so->AddRecipient(GetOwner());
 						so->AddCivilisation(city.GetOwner());
 						so->AddCity(city);
-						g_slicEngine->Execute(so);
+						g_slicEngine->ExecuteAt(so, city);
 
 						g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_KillUnit,
 						                       GEA_Unit, m_array[i],
@@ -8340,8 +8340,9 @@ bool ArmyData::CheckSpecialUnitMove(const MapPoint &pos)
 					}
 
 					if (g_slicEngine->GetSegment("49WorldPollutionNuclearWar")->TestLastShown(m_owner, 10)) {
-						so = new SlicObject("49WorldPollutionNuclearWar") ;
-						so->AddCity(city);
+						// The fallout report goes to everyone, including players who
+						// have never seen the city hit by the strike.
+						so = new SlicObject("49WorldPollutionNuclearWar");
 						so->AddAllRecipients();
 						g_slicEngine->Execute(so) ;
 					}
@@ -9435,13 +9436,13 @@ void ArmyData::CheckEnteredCell(const MapPoint &to)
 							SlicObject *so = new SlicObject("127CapitalCityCapturedVictim");
 							so->AddRecipient(originalOwner);
 							so->AddCity(c);
-							g_slicEngine->Execute(so);
+							g_slicEngine->ExecuteAt(so, c);
 
 							so = new SlicObject("126CapitalCityCapturedAttacker");
 							so->AddRecipient(a->GetOwner());
 							so->AddCivilisation(originalOwner);
 							so->AddCity(c);
-							g_slicEngine->Execute(so);
+							g_slicEngine->ExecuteAt(so, c);
 						}
 						else if (c.GetData()->GetCityData()->PopCount() >= 1)
 						{
@@ -10406,7 +10407,7 @@ sint32 ArmyData::Fight(CellUnitList &defender)
 		so->AddLocation(pos);
 		so->AddUnit(ta);
 		so->AddUnit(td);
-		g_slicEngine->Execute(so);
+		g_slicEngine->Execute(so, &pos);
 	}
 
 //	double amr = 1.0 / GetHPModifier();
@@ -10697,7 +10698,7 @@ void ArmyData::GetAdvanceFromCityAssault(const Unit &c,
 					so->AddRecipient(m_owner);
 					so->AddCity(c);
 					so->AddAdvance(i);
-					g_slicEngine->Execute(so);
+					g_slicEngine->ExecuteAt(so, c);
 					break;
 				}
 				checked++;
@@ -11438,7 +11439,7 @@ bool ArmyData::ExecuteSpecialOrder(Order *order, bool &keepGoing)
 			Unit c = GetAdjacentCity(order->m_point);
 			if (c.IsValid())
 			{
-				g_slicEngine->Execute(new CityReport(sText, c));
+				g_slicEngine->ExecuteAt(new CityReport(sText, c), c);
 			}
 		}
 	}
@@ -11731,10 +11732,18 @@ bool ArmyData::DoLeaveOurLandsCheck(const MapPoint &newPos,
 			//// similar to ArmyData::InterceptTrade()
 			if(AgreementMatrix::s_agreements.HasAgreement(cell->GetOwner(), m_owner, PROPOSAL_REQUEST_WITHDRAW_TROOPS))
 			{
+				// CheckOrders can run again after the army spent its last points.
+				if (order_type != UNIT_ORDER_UNLOAD && !IsMovePointsEnough(newPos))
+					return false;
+
 				if(!g_player[m_owner]->IsRobot()
 				|| (g_network.IsClient()
 				&&  g_network.IsLocalPlayer(m_owner))
 				){
+					if (m_owner == g_selected_item->GetVisiblePlayer() &&
+					    (!g_network.IsActive() || g_network.IsLocalPlayer(m_owner)))
+						g_gevManager->InterruptEndTurn();
+
 					SlicObject *so = new SlicObject("13IAEnteringLands");
 					so->AddCivilisation(m_owner);
 					so->AddCivilisation(cell->GetOwner());
@@ -13310,7 +13319,7 @@ void ArmyData::CheckHostileTerrain()
 						SlicObject *so = new SlicObject("999HostileTerrain");
 						so->AddRecipient(m_owner);
 						so->AddUnitRecord(m_array[i].GetType());
-						g_slicEngine->Execute(so);
+						g_slicEngine->Execute(so, &m_pos);
 
 						if (m_array[i].GetHP() < 0.999)
 						{

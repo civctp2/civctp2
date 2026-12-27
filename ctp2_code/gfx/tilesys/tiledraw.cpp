@@ -3786,7 +3786,9 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 							else
 							{
 								pop              = unit.GetActor()->GetCitySize();
-								nextpop          = unit.GetActor()->GetNextPop();
+								nextpop          = cityData->GetOwner() == g_selected_item->GetVisiblePlayer()
+								                 ? cityData->TurnsToNextPop()
+								                 : unit.GetActor()->GetNextPop();
 								owner            = unit.GetActor()->GetPlayerNum();
 							}
 

@@ -210,7 +210,7 @@ void Background::MouseRDragInside(aui_MouseEvent *data)
 	}
 
 	if (data->movecount == 0) {
-		ProcessLastMouseMoveThisFrame(data);
+		ProcessLastMouseMoveThisFrame();
 	}
 
 	if (g_tiledMap != NULL) {
@@ -304,7 +304,7 @@ void Background::MouseMoveInside(aui_MouseEvent *data)
     }
 
     if (data->movecount==0) {
-        ProcessLastMouseMoveThisFrame(data);
+        ProcessLastMouseMoveThisFrame();
     }
 
 	if (g_tiledMap != NULL) {
@@ -339,7 +339,7 @@ void Background::MouseLDragInside( aui_MouseEvent *data )
     }
 
     if (data->movecount==0) {
-        ProcessLastMouseMoveThisFrame(data);
+        ProcessLastMouseMoveThisFrame();
     }
 
 	if (g_tiledMap != NULL) {
@@ -366,7 +366,7 @@ void Background::MouseMoveOver(aui_MouseEvent *data)
     }
 
     if (data->movecount==0) {
-        ProcessLastMouseMoveThisFrame(data);
+        ProcessLastMouseMoveThisFrame();
     }
 
 	g_cursorManager->RestoreCursor();
@@ -380,7 +380,7 @@ void Background::MouseMoveOutside(aui_MouseEvent *data)
     Assert(data);
 
     if (data->movecount==0) {
-        ProcessLastMouseMoveThisFrame(data);
+        ProcessLastMouseMoveThisFrame();
     }
 
 
@@ -406,7 +406,7 @@ void Background::MouseMoveAway(aui_MouseEvent *data)
     Assert(data);
 
     if (data->movecount==0) {
-        ProcessLastMouseMoveThisFrame(data);
+        ProcessLastMouseMoveThisFrame();
     }
 
 	g_cursorManager->SaveCursor();
@@ -426,14 +426,25 @@ void Background::MouseNoChange(aui_MouseEvent *data)
     Assert(data);
 
     if (data->movecount==0) {
-        ProcessLastMouseMoveThisFrame(data);
+        ProcessLastMouseMoveThisFrame();
     }
 
 }
 
-void Background::ProcessLastMouseMoveThisFrame(aui_MouseEvent *data)
+void Background::RefreshMouseTile()
 {
-	Assert(data);
+	if (!g_tiledMap || !g_selected_item || !g_infoBar || IsDisabled())
+		return;
+
+	if (g_tiledMap->GetMouseTilePos(m_current_mouse_tile)) {
+		ProcessLastMouseMoveThisFrame();
+		g_tiledMap->SetHiliteMouseTile(m_current_mouse_tile);
+		g_tiledMap->DrawHilite(TRUE);
+	}
+}
+
+void Background::ProcessLastMouseMoveThisFrame()
+{
 	MapPoint cur, old;
 
 	g_selected_item->GetOldMouseTilePos(old);

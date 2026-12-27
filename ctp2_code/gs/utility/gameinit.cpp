@@ -2675,6 +2675,8 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 
 	if (!archive || g_isScenario)
 	{
+		g_theGameSettings->RecordStartingCivilisations();
+
 		if (g_startHotseatGame || g_startEmailGame)
 		{
 			bool foundFirstHuman = false;

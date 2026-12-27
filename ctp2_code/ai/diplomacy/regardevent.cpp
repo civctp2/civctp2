@@ -50,6 +50,7 @@
 #include "GameEventManager.h"
 
 #include "AICause.h"
+#include "network.h"
 #include "Diplomat.h"
 #include "player.h"
 #include "ArmyData.h"
@@ -136,8 +137,9 @@ STDEHANDLER(BorderIncursionRegardEvent)
 {
 	sint32 army_owner;
 	sint32 border_owner;
-	sint32 cost;
-	StringId strId;
+
+	// Visibility may differ on the client. Only the host judges an incursion.
+	if (g_network.IsClient()) return GEV_HD_Continue;
 
 	if(!args->GetPlayer(0, border_owner)) return GEV_HD_Continue;
 	if(!args->GetPlayer(1, army_owner)) return GEV_HD_Continue;
@@ -150,17 +152,7 @@ STDEHANDLER(BorderIncursionRegardEvent)
 		(!AgreementMatrix::s_agreements.HasAgreement(border_owner, army_owner, PROPOSAL_TREATY_ALLIANCE)) &&
 		(!owner_diplomat.GetBorderIncursionBy(army_owner)))
 	{
-
-		owner_diplomat.GetCurrentDiplomacy(army_owner).GetIncursionRegardCost(cost);
-		g_theStringDB->GetStringID("REGARD_EVENT_PEACETIME_BORDER_INCURSION", strId);
-		owner_diplomat.LogRegardEvent( army_owner,
-			cost,
-			REGARD_EVENT_MILITARY_SAFETY,
-			strId);
-
-		owner_diplomat.SetBorderIncursionBy(army_owner);
-
-		owner_diplomat.LogViolationEvent(army_owner, PROPOSAL_REQUEST_WITHDRAW_TROOPS);
+		owner_diplomat.ViolateWithdrawal(army_owner, true);
 	}
 
 	return GEV_HD_Continue;

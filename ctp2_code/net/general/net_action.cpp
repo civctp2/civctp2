@@ -270,6 +270,7 @@ const uint32 NetAction::m_args[NET_ACTION_NULL] = {
 	1,
 	3,
 	1,
+	1, // NET_ACTION_VIOLATE_WITHDRAWAL
 };
 
 NetAction::NetAction(NET_ACTION action, ...)
@@ -938,7 +939,18 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				g_network.Resync(index);
 				break;
 			}
-			army->GroupUnit(unit);
+			if (army.GetOwner() != index || unit.GetOwner() != index ||
+			    (army.Num() && army->RetPos() != unit.RetPos()))
+			{
+				g_network.Resync(index);
+				break;
+			}
+			if (unit.GetArmy() != army)
+			{
+				army->GroupUnit(unit);
+				if (unit.GetArmy() != army)
+					g_network.Resync(index);
+			}
 			break;
 		}
 		case NET_ACTION_UNGROUP_ARMY:
@@ -2143,6 +2155,19 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		{
 			DPRINTF(k_DBG_NET, ("Client %d declaring war on %d\n", index, m_data[0]));
 			Diplomat::GetDiplomat(index).DeclareWar(m_data[0]);
+			break;
+		}
+		case NET_ACTION_VIOLATE_WITHDRAWAL:
+		{
+			const PLAYER_INDEX cellOwner = static_cast<PLAYER_INDEX>(m_data[0]);
+			if (!g_network.IsHost() || cellOwner == index ||
+			    !Diplomat::HasDiplomat(index) || !Diplomat::HasDiplomat(cellOwner))
+				break;
+
+			// The sender already applied the decision in the border alert.
+			g_network.Block(index);
+			Diplomat::GetDiplomat(cellOwner).ViolateWithdrawal(index);
+			g_network.Unblock(index);
 			break;
 		}
 		case NET_ACTION_REQUEST_TRADE_ROUTE:

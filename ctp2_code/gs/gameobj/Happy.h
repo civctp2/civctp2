@@ -141,6 +141,7 @@ class Happy
 		bool ShouldRevolt(const sint32 incite_bonus) const ;
 		double CalcBase(Player *p);
 		double CalcSize(CityData &cd, Player *p);
+		static sint32 GetExcessCityCount(const Player &player);
 		double CalcTooManyCities(Player *p, bool showWarning = true);
 		double CalcPollution(CityData &cd, Player *p);
 		void RecalcPollutionHappiness(CityData &cd, Player *p);

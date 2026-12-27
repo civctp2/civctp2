@@ -161,7 +161,7 @@ public:
 	MessageData(const ID id) ;
 	MessageData(CivArchive &archive);
 	MessageData(const ID id, const PLAYER_INDEX owner, const PLAYER_INDEX sender, const MESSAGE_TYPE type, MBCHAR *s) ;
-	MessageData(const ID id, MessageData *copy);
+	MessageData(const ID id, MessageData *copy, uint32 excludedCity = 0);
 	~MessageData();
 
 	PLAYER_INDEX GetOwner(void) const { return (m_owner) ; }
@@ -204,7 +204,7 @@ public:
 	const MBCHAR *GetMsgSound( void ) { return NULL; }
 
 	sint32 GetNumEyePoints() const;
-	void EyePointCallback( sint32 index );
+	bool EyePointCallback( sint32 index );
 	void EyeDropdownCallback( sint32 index );
 
 	const MBCHAR *GetSubmitString() { return NULL; }
@@ -232,6 +232,7 @@ public:
 	void SetIsHelpBox() { m_isHelpBox = TRUE; }
 	BOOL IsHelpBox() const { return m_isHelpBox; }
 
+	bool IsRuinNotification() const;
 	void SetIsAlertBox() { m_isAlertBox = TRUE; }
 	BOOL IsAlertBox() const { return m_isAlertBox; }
 

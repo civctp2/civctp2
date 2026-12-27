@@ -456,6 +456,20 @@ private:
 
     PointerList<ProfileVar> *m_vars;
     BOOL m_loadedFromTutorial;
+    // ListSort positions are persistent. Append new lists at the end.
+    struct ListSortEntry
+    {
+        const char *name;
+        sint32 value;
+    };
+    ListSortEntry m_listSort[15] = {
+        {"SortUnitStats", 0}, {"SortUnitTactical", 0}, {"SortUnitAdvice", 0},
+        {"SortCityResources", 0}, {"SortCityStatus", 0}, {"SortCitySpecialists", 0},
+        {"SortBuildUnits", 0}, {"SortBuildBuildings", 0}, {"SortBuildWonders", 0},
+        {"SortTradeMarket", 0}, {"SortTradeExport", 0}, {"SortTradeImport", 0},
+        {"SortWonders", 0}, {"SortAdvances", 0}, {"SortMainframes", 0},
+    };
+
     BOOL m_dontSave;
 
 	// Like strcpy, but skips copying when dst == src because

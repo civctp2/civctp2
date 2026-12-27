@@ -176,6 +176,7 @@ public:
 						 const StringId & explain,
 						 const sint16 duration = -1);
 
+	void ViolateWithdrawal(PLAYER_INDEX unitOwner, bool incursion = false);
 	void LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_TYPE proposal_type);
 
 	const ai::Regard GetPublicRegard( const PLAYER_INDEX & foreignerId,

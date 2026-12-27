@@ -33,11 +33,13 @@ private:
 	public:
 
 		Item() : m_item(NULL), m_shortcut(NULL), m_cookie(nullptr) { }
-		~Item() { delete m_shortcut; }
+		~Item() { delete[] m_shortcut; }
 
 		ctp2_ListItem *m_item;
 		MBCHAR *m_shortcut;
 		Cookie m_cookie;
+		COLORREF m_textColor;
+		COLORREF m_shortcutColor;
 	};
 
 	ctp2_Window *m_window;
@@ -64,8 +66,7 @@ private:
 	void ListCallback(aui_Control *control, uint32 action, uint32 data);
 	static void StaticListCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 
-	void MouseMoveCallback(aui_Control *control, uint32 action, uint32 data);
-	static void StaticMouseMoveCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+	friend class ctp2_ListBox;
 	void SetHoverIndex(sint32 index);
 
 	void Resize();

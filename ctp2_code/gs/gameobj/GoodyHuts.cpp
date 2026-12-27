@@ -421,6 +421,8 @@ GOODY GoodyHut::ChooseType(PLAYER_INDEX const & owner)
 
 void GoodyHut::OpenGoody(PLAYER_INDEX const & owner, MapPoint const & point)
 {
+	// The hut is gone by the time the player clicks the eye. Keep its tile
+	// as the fallback destination if the alert script supplies none.
 	SlicObject *so ;
 
 	switch(ChooseType(owner)) {
@@ -428,7 +430,7 @@ void GoodyHut::OpenGoody(PLAYER_INDEX const & owner, MapPoint const & point)
 		{
 			so = new SlicObject("93BesetByNothing");
 			so->AddRecipient(owner) ;
-			g_slicEngine->Execute(so) ;
+			g_slicEngine->Execute(so, &point);
 			DPRINTF(k_DBG_GAMESTATE, ("No soup for you!\n"));
 
 			if (g_soundManager) {
@@ -489,7 +491,7 @@ void GoodyHut::OpenGoody(PLAYER_INDEX const & owner, MapPoint const & point)
 			so = new SlicObject("83DiscoveredAncientTreasure") ;
 			so->AddRecipient(owner) ;
 			so->AddGold(m_value) ;
-			g_slicEngine->Execute(so) ;
+			g_slicEngine->Execute(so, &point);
 			DPRINTF(k_DBG_GAMESTATE, ("You get %d gold!\n", m_value));
 			g_player[owner]->AddGold(m_value);
 			if (owner == g_selected_item->GetVisiblePlayer())
@@ -514,7 +516,7 @@ void GoodyHut::OpenGoody(PLAYER_INDEX const & owner, MapPoint const & point)
             g_player[owner]->m_advances->GiveAdvance(m_value, CAUSE_SCI_GOODY);
 			so->AddRecipient(owner);
 			so->AddAdvance(m_value);
-			g_slicEngine->Execute(so);
+			g_slicEngine->Execute(so, &point);
 
 			if (g_soundManager) {
 				sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
@@ -534,7 +536,7 @@ void GoodyHut::OpenGoody(PLAYER_INDEX const & owner, MapPoint const & point)
 				so = new SlicObject("82MercenariesHaveJoinedYourCivilisation") ;
 
 			so->AddRecipient(owner) ;
-			g_slicEngine->Execute(so) ;
+			g_slicEngine->Execute(so, &point);
 			DPRINTF(k_DBG_GAMESTATE, ("You get unit %d\n", m_value));
 			g_player[owner]->CreateUnit(m_value,
 										point,
@@ -557,7 +559,7 @@ void GoodyHut::OpenGoody(PLAYER_INDEX const & owner, MapPoint const & point)
 			if(Barbarians::AddBarbarians(point, owner, TRUE)) {
 				so = new SlicObject("84BesetByVandals") ;
 				so->AddRecipient(owner);
-				g_slicEngine->Execute(so);
+				g_slicEngine->Execute(so, &point);
 
 				if (g_soundManager) {
 					sint32 visiblePlayer = g_selected_item->GetVisiblePlayer();
@@ -571,7 +573,7 @@ void GoodyHut::OpenGoody(PLAYER_INDEX const & owner, MapPoint const & point)
 			} else {
 				so = new SlicObject("93BesetByNothing");
 				so->AddRecipient(owner) ;
-				g_slicEngine->Execute(so) ;
+				g_slicEngine->Execute(so, &point);
 				DPRINTF(k_DBG_GAMESTATE, ("No soup for you!\n"));
 
 				if (g_soundManager) {

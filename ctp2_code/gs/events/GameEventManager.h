@@ -247,6 +247,9 @@ public:
 
 	GameEvent* GetHeadEvent(){ return m_eventList->GetHead(); };
 	void EndTurnRequest();
+	void EndTurnOnTimeout();
+	void InterruptEndTurn();
+	bool EndTurnInterrupted() const;
 private:
 	bool CheckArg(sint32 num, char got, char want);
 	bool VerifyArgs(GAME_EVENT type, const GAME_EVENT_ARGUMENT* argTypes, const void** args);
@@ -276,6 +279,10 @@ private:
 	sint32 m_lastTurnProcessed;
 	sint32 m_lastTurnPlayer = -1;
 	bool   m_endTurnRequested;
+	bool   m_endTurnInterrupted = false;
+	sint32 m_firstEndTurnEvent = 0;
+	sint32 m_afterEndTurnEvent = 0;
+	PointerList<GameEvent> m_deferredEndTurnEvents;
 };
 
 #endif

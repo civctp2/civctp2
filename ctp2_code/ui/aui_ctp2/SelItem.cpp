@@ -720,7 +720,7 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool execu
 					}
 				}
 				// Loading selects an army without advancing its saved orders.
-				if(executeOrders && selectArmy.NumOrders() > 0)
+				if (executeOrders && selectArmy.NumOrders() > 0 && !g_gevManager->EndTurnInterrupted())
 				{
 //					g_director->IncrementPendingGameActions();
 					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
@@ -962,7 +962,7 @@ void SelectedItem::MaybeAutoEndTurn(bool isFirst)
 		}
 	}
 
-	if(g_player[player]->m_endingTurn)
+	if (g_player[player]->m_endingTurn || g_gevManager->EndTurnInterrupted())
 		return;
 
 	if(player != m_current_player)
@@ -1363,7 +1363,7 @@ void SelectedItem::SetSelectCity(const Unit& u, bool all, bool isDoubleClick)
 	SetSelectUnit(u, all, isDoubleClick);
 }
 
-void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
+void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick, bool centerCity)
 {
 	// Selecting something the usual way ends a box selection.
 	ClearGroupSelection();
@@ -1413,7 +1413,7 @@ void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
 		g_c3ui->AddAction( new WorkWinUpdateAction );
 
 		// Focus on city if option is activated
-		if(IsAutoCenterOn())
+		if(centerCity && IsAutoCenterOn())
 		{
 			if(!g_director->TileWillBeCompletelyVisible(pos.x, pos.y))
 			{
@@ -2233,6 +2233,13 @@ void SelectedItem::AddWaypoint(const MapPoint &pos)
 	m_waypoints.Insert(pos);
 }
 
+// A local LAN player may still have type NETWORK after loading a game.
+static bool UsePlayerPathfinding(PLAYER_INDEX player)
+{
+	return g_player[player]->IsHuman() ||
+	       (g_player[player]->IsNetwork() && g_network.IsLocalPlayer(player));
+}
+
 void SelectedItem::SetDrawablePathDest(MapPoint &dest, bool force)
 {
 	if (!g_theUnitAstar) return;
@@ -2273,7 +2280,7 @@ void SelectedItem::SetDrawablePathDest(MapPoint &dest, bool force)
 
 		float total_cost;
 		Assert(g_theUnitAstar);
-		if(g_player[player]->IsHuman())
+		if (UsePlayerPathfinding(player))
 		{
 			m_is_pathing = g_theUnitAstar->FindPath(a, start,
 												player, m_cur_mouse_tile,
@@ -2387,7 +2394,7 @@ void SelectedItem::ConstructPath(bool &isCircular, double &cost)
 	MapPoint start;
 	a.GetPos(start);
 	Assert(g_theUnitAstar);
-	if(g_player[player]->IsHuman())
+	if (UsePlayerPathfinding(player))
 	{
 		g_theUnitAstar->FindPath(a, start,
 								 player, m_waypoints[0],
@@ -2429,7 +2436,7 @@ void SelectedItem::ConstructPath(bool &isCircular, double &cost)
 	partialPath = new Path;
 	for(sint32 i = 1; i < m_waypoints.Num(); i++)
 	{
-		if(g_player[player]->IsHuman())
+		if (UsePlayerPathfinding(player))
 		{
 			g_theUnitAstar->FindPath(a, m_waypoints[i-1],
 									 player, m_waypoints[i],
@@ -3234,7 +3241,7 @@ void SelectedItem::EnterMovePath(sint32 owner, Army &army,
 	bool r = false;
 	Assert(g_theUnitAstar);
 	PLAYER_INDEX player = GetVisiblePlayer();
-	if(g_player[owner]->IsHuman())
+	if (UsePlayerPathfinding(owner))
 	{
 		r = g_theUnitAstar->FindPath(army, src,
 		                             owner, dest,

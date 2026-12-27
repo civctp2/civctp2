@@ -147,9 +147,7 @@ TileSet::~TileSet()
 		delete [] m_scaledData[i];
 }
 
-// ToDo: Merge the comon parts of CleanupQuick and CleanupMapped
-
-void TileSet::CleanupQuick(void)
+void TileSet::CleanupCommon(void)
 {
 	delete[] m_transforms;
 	m_transforms = NULL;
@@ -161,56 +159,33 @@ void TileSet::CleanupQuick(void)
 	delete[] m_riverData;
 	m_riverData = NULL;
 
-	sint32 i;
-
-	for (i=0; i<k_MAX_BASE_TILES; i++)
+	for (sint32 i=0; i<k_MAX_BASE_TILES; i++)
 	{
 		delete m_baseTiles[i];
 		m_baseTiles[i] = NULL;
 	}
 
-	for (i=0; i < g_theMapIconDB->NumRecords(); i++)
+	for (sint32 i=0; i < g_theMapIconDB->NumRecords(); i++)
 	{
-		delete m_mapIcons[i];
+		delete[] m_mapIcons[i];
 	}
+
 	delete[] m_mapIcons;
 	m_mapIcons = NULL;
 	delete[] m_mapIconDimensions;
 	m_mapIconDimensions = NULL;
+}
 
+void TileSet::CleanupQuick(void)
+{
+	CleanupCommon();
 	delete[] m_tileSetData;
 	m_tileSetData = NULL;
 }
 
 void TileSet::CleanupMapped(void)
 {
-	delete[] m_transforms;
-	m_transforms = NULL;
-	m_numTransforms = 0;
-
-	delete[] m_riverTransforms;
-	m_riverTransforms = NULL;
-
-	delete[] m_riverData;
-	m_riverData = NULL;
-
-	sint32 i;
-
-	for (i=0; i<k_MAX_BASE_TILES; i++)
-	{
-		delete m_baseTiles[i];
-		m_baseTiles[i] = NULL;
-	}
-
-	for (i=0; i < g_theMapIconDB->NumRecords(); i++)
-	{
-		delete m_mapIcons[i];
-	}
-	delete[] m_mapIcons;
-	m_mapIcons = NULL;
-	delete[] m_mapIconDimensions;
-	m_mapIconDimensions = NULL;
-
+	CleanupCommon();
 #ifdef WIN32
 	UnmapViewOfFile(m_tileSetData);
 

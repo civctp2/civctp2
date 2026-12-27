@@ -99,6 +99,7 @@ public:
 		sint32 y = 0 );
 
 	virtual AUI_ERRCODE Idle(void);
+	void RefreshMouseTile();
 
 protected:
     aui_Surface * m_mapSurface;
@@ -121,7 +122,7 @@ protected:
     virtual void	MouseLDoubleClickInside(aui_MouseEvent * data);
     virtual void	MouseRDoubleClickInside(aui_MouseEvent * data);
 
-    void ProcessLastMouseMoveThisFrame(aui_MouseEvent *data);
+    void ProcessLastMouseMoveThisFrame();
 
 	DrawHandler *m_TheDrawHandler;
 };
