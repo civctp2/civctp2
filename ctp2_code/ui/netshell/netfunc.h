@@ -1397,6 +1397,7 @@ public:
 	STATUS Connect(const char *file);
 
 	bool SupportsDirectIP() const;
+	bool GetLanHostAddress(char *address, size_t size) const;
 	STATUS RequestHost(const char *address, bool start);
 
 	STATUS Join(Game *g, const char *password = "");

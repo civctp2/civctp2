@@ -294,6 +294,13 @@ AUI_ERRCODE AllinoneWindow::CreateControls( void )
 	if ( !AUI_NEWOK(control,errcode) ) return errcode;
 	m_controls[ CONTROL_GAMENAMESTATICTEXT ] = control;
 
+	control = new aui_Static(
+		&errcode,
+		aui_UniqueId(),
+		"allinonewindow.playerssheet.hostaddress" );
+	if ( !AUI_NEWOK(control,errcode) ) return errcode;
+	m_controls[ CONTROL_HOSTADDRESS ] = control;
+
 	control = new C3TextField(
 		&errcode,
 		aui_UniqueId(),
@@ -2489,6 +2496,15 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 
 void AllinoneWindow::UpdateDisplay( void )
 {
+	char address[32];
+	char label[128] = {};
+	if (m_joinedGame && g_netfunc->GetLanHostAddress(address, sizeof(address)))
+	{
+		const char *host = g_theStringDB->GetNameStr("str_ldl_CROWN");
+		snprintf(label, sizeof(label), "%s: %s", host ? host : "IP", address);
+	}
+	m_controls[CONTROL_HOSTADDRESS]->SetText(label);
+
 	((aui_TextField *)FindControl(CONTROL_GAMENAMETEXTFIELD))->
 		SetFieldText(g_gamesetup.GetName());
 
@@ -3022,6 +3038,7 @@ AUI_ERRCODE AllinoneWindow::SetParent( aui_Region *region )
 		RemoveChild( m_controls[ CONTROL_EXCLUSIONSSHEET ]->Id() );
 		AddChild( m_controls[ CONTROL_PLAYERSSHEET ] );
 
+		m_controls[CONTROL_HOSTADDRESS]->SetText("");
 		m_joinedGame = false;
 		m_receivedGuids = false;
 		g_playersetup.SetTribe( 0 );

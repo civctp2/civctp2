@@ -2945,6 +2945,19 @@ bool NETFunc::SupportsDirectIP() const
 	return s_transport && IsLanTransport(s_transport->GetTransport()->fname);
 }
 
+bool NETFunc::GetLanHostAddress(char *address, size_t size) const
+{
+	if (!SupportsDirectIP() || !s_game || m_session.m_session.flags & dp_SESSION_FLAGS_ISLOBBY)
+		return false;
+
+	// Use the address advertised by Anet, including the actual bound port.
+	const uint8 *ip = reinterpret_cast<const uint8 *>(m_session.m_session.adrMaster);
+	const unsigned port = (ip[4] << 8) | ip[5];
+	if (!ip[0] || !port) return false;
+	const int written = snprintf(address, size, "%d.%d.%d.%d:%u", ip[0], ip[1], ip[2], ip[3], port);
+	return written > 0 && static_cast<size_t>(written) < size;
+}
+
 // Validate dotted IPv4 before invoking the old driver's permissive ScanAddr.
 // Always include a port so the selected launch/profile port is also the
 // default destination when the user omits :port. Hostnames/IPv6 are not parsed.
