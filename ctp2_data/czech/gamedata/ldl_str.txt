@@ -3412,3 +3412,4 @@ str_profilehelp_WindowedMode	"Spustí hru v oknì místo na celou obrazovku. Projev
 str_profilehelp_SleepingUnitsBoard	"Pokud tvá armáda s transportérem chystá opustit mìsto nebo letištì, tvé spící jednotky tam pøítomné se nejprve automaticky naloží na tento transportér. AI to u sebe dìlá vždy; tato volba urèuje, jestli se to stane i tobì."
 str_profilehelp_PlayIntroMovie	"Pøi spuštìní hry pøehraje úvodní film. Vypnuto jde rovnou do hlavního menu."
 str_profilehelp_RecordReplay	"Jednou za kolo zaznamená vlastnictví území, mìsta a skóre každé øíše do souboru vedle automatických uložení, který lze pozdìji zobrazit jako Historii mapy nebo Velký graf (Ctrl+P). Ve hrách více hráèù se nezaznamenává."
+str_ldl_InvalidCharsFixed	"Neplatné znaky v názvu složky nebo uložené hry byly nahrazeny znakem #."

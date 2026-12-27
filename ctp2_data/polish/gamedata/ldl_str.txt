@@ -3412,3 +3412,4 @@ str_profilehelp_WindowedMode	"Uruchamia grê w oknie zamiast na pe³nym ekranie. Z
 str_profilehelp_SleepingUnitsBoard	"Jeœli twoja armia z transportowcem zamierza opuœciæ miasto lub lotnisko, twoje œpi¹ce jednostki, które tam s¹, zostaj¹ najpierw automatycznie za³adowane na ten transportowiec. AI zawsze robi to u siebie; ta opcja decyduje, czy dzieje siê to te¿ u ciebie."
 str_profilehelp_PlayIntroMovie	"Odtwarza film wstêpny przy starcie gry. Wy³¹czone od razu otwiera menu g³ówne."
 str_profilehelp_RecordReplay	"Raz na turê zapisuje w³asnoœæ terenu, miasta i punktacjê ka¿dej cywilizacji do pliku obok automatycznych zapisów, który mo¿na póŸniej obejrzeæ jako Historiê mapy lub Du¿y wykres (Ctrl+P). Nie jest zapisywane w grach wieloosobowych."
+str_ldl_InvalidCharsFixed	"Niedozwolone znaki w nazwie folderu lub zapisu gry zast¹piono znakiem #."

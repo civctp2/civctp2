@@ -3412,3 +3412,4 @@ str_profilehelp_WindowedMode	"Runs the game in a window instead of full screen. 
 str_profilehelp_SleepingUnitsBoard	"If an army of yours with a transport is about to leave a city or airfield, any sleeping units of yours there are automatically loaded onto that transport first. The AI always does this for itself; this option controls whether it also happens for you."
 str_profilehelp_PlayIntroMovie	"Plays the intro movie when the game starts. Off goes straight to the main menu."
 str_profilehelp_RecordReplay	"Records the map's land ownership, cities, and each civilization's score once a round to a file beside the autosaves, viewable afterward as a Timelapse playback or a Large Graph (Ctrl+P). Not recorded in multiplayer games."
+str_ldl_InvalidCharsFixed	"Invalid characters in the folder or save name were replaced with #."
