@@ -383,6 +383,8 @@ public:
 	BOOL			QuickLoaded(void) { return m_quick; }
 
 private:
+	void			CleanupCommon(void);
+
 	uint16			m_numTransforms;
 	sint16			**m_transforms;
 

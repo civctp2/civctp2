@@ -33,7 +33,7 @@ private:
 	public:
 
 		Item() : m_item(NULL), m_shortcut(NULL), m_cookie(nullptr) { }
-		~Item() { delete m_shortcut; }
+		~Item() { delete[] m_shortcut; }
 
 		ctp2_ListItem *m_item;
 		MBCHAR *m_shortcut;
