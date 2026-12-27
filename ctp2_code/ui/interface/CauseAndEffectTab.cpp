@@ -779,6 +779,7 @@ m_summaryCommerceConversionsGold(static_cast<ctp2_Static*>(aui_Ldl::GetObject(ld
 {
 
 	Assert(m_numberOfCities);
+	m_numberOfCitiesColor = m_numberOfCities->GetTextColor();
 	Assert(m_population);
 	Assert(m_happinessValue);
 	Assert(m_happinessBar);
@@ -967,8 +968,12 @@ void CauseAndEffectTab::UpdateGeneral()
 {
 	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
 
-	static char stringBuffer[16];
+	const GovernmentRecord *government = g_theGovernmentDB->Get(player->GetGovernmentType());
+	const bool hasCityPenalty = government->GetTooManyCitiesCoefficient() > 0.0 &&
+	                            Happy::GetExcessCityCount(*player) > 0;
+	m_numberOfCities->SetTextColor(hasCityPenalty ? g_colorSet->GetColorRef(COLOR_RED) : m_numberOfCitiesColor);
 
+	static char stringBuffer[16];
 	sprintf(stringBuffer, "%d", player->GetNumCities());
 	m_numberOfCities->SetText(stringBuffer);
 	sprintf(stringBuffer, "%d", player->GetTotalPopulation()*k_PEOPLE_PER_POPULATION+player->GetPartialPopulation());
@@ -978,9 +983,6 @@ void CauseAndEffectTab::UpdateGeneral()
 	happiness=player->GetAverageHappiness();
 	sprintf(stringBuffer, "%d", happiness);
 	m_happinessValue->SetText(stringBuffer);
-
-	const GovernmentRecord *government =
-	    g_theGovernmentDB->Get(player->GetGovernmentType());
 
 	m_government->SetText(government->GetNameText());
 }

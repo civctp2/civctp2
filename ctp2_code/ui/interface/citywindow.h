@@ -200,6 +200,7 @@ private:
 	ctp2_ListBox *m_happinessList, *m_pollutionList;
 
 	ctp2_Button *m_rushBuyButton;
+	COLORREF m_rushBuyColor;
 	ctp2_Button *m_sellButton;
 
 	aui_Image *m_happyIcon, *m_unhappyIcon;

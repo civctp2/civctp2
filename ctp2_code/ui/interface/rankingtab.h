@@ -35,6 +35,8 @@
 #ifndef __RankingTab_H__
 #define __RankingTab_H__
 
+#include <set>
+
 class aui_Control;
 class ctp2_Window;
 class ctp2_Button;
@@ -73,6 +75,9 @@ private:
 	ctp2_Button    *m_timelapseButton;
 	ctp2_Button    *m_largeGraphButton;
 	ctp2_ListBox   *m_infoPlayerList;
+	ctp2_Button    *m_keepSelection;
+	ctp2_Button    *m_originalOnly;
+	std::set<uint32> m_visibleCivs;
 
 	sint32          m_rankingMilitary;
 	sint32          m_rankingEconomic;
@@ -96,12 +101,14 @@ private:
 
 	void SetLineGraph( bool line_graph );
 
-	void UpdatePlayerList();
+	void UpdatePlayerList(bool resetSelection);
 
 
 	void UpdateGraph();
 
 	void CleanupGraph();
+
+	static void TogglePlayer(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 
 	static void SelectRankingActionCallback(aui_Control *control,
 		uint32 action, uint32 data, Cookie cookie);

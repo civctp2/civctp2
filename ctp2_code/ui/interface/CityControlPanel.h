@@ -109,6 +109,7 @@ private:
 	ctp2_Button *m_buildRushBuy;
 	ctp2_Static *m_buildItemProgressBar;
 	ctp2_Static *m_rushBuyCost;
+	COLORREF m_rushBuyColor;
 
 	ctp2_Button *m_cityListPreviousButton;
 	ctp2_DropDown *m_cityListDropDown;

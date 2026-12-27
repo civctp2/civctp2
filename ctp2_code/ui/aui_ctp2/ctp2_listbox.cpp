@@ -46,6 +46,7 @@
 #include "c3_header.h"
 #include "c3_ranger.h"
 #include "c3_listitem.h"
+#include "profileDB.h"
 
 #include "ctp2_dropdown.h"
 
@@ -320,15 +321,53 @@ void ctp2_ListBox::Clear(void)
 	BuildListEnd(); // Now sort again and do whatever is necessary.
 }
 
+void ctp2_ListBox::RestoreSortPreference(const char * profileKey, sint32 defaultColumn)
+{
+	m_sortProfileKey = profileKey;
+	m_sortColumn = defaultColumn;
+	if (!g_theProfileDB)
+		return;
+
+	// The signed, one-based column stores the direction. Zero means no sort.
+	const sint32 value = g_theProfileDB->GetValueByName(profileKey);
+	// The header starts with a dummy switch before the real columns.
+	const sint32 headerSize = static_cast<sint32>(m_header->ChildList()->L());
+	if (value == 0 || value <= -headerSize || value >= headerSize)
+		return;
+
+	CalculateDimensions();
+	const bool ascending = value > 0;
+	GetHeaderSwitchByIndex(ascending ? value : -value)->SetState(ascending ? 1 : 2);
+}
+
 AUI_ERRCODE ctp2_ListBox::SortByColumn(
 	sint32 column,
 	BOOL ascending )
 {
 	if ( column == -1 ) return AUI_ERRCODE_OK;
 
+	// A repeated sort during a list refresh must not undo manual scrolling.
+	bool follow = false;
+	if (m_followSelectionOnSort && (column != m_sortColumn || ascending != m_sortAscending)
+	    && m_verticalRanger && m_itemsPerHeight > 0 && GetSelectedList()->L() == 1) {
+		sint32 top, bottom;
+		GetDisplayRange(top, bottom);
+		sint32 const selected = GetSelectedItemIndex();
+		follow = top <= selected && selected <= bottom;
+	}
+
 	Assert( 0 <= column && column < m_numColumns );
 	if ( 0 > column || column >= m_numColumns ) return AUI_ERRCODE_INVALIDPARAM;
 
+	if (m_sortProfileKey && g_theProfileDB && (m_sortColumn != column || m_sortAscending != ascending))
+	{
+		const sint32 value = ascending ? column + 1 : -(column + 1);
+		if (value != g_theProfileDB->GetValueByName(m_sortProfileKey))
+		{
+			g_theProfileDB->SetValueByName(m_sortProfileKey, value);
+			g_theProfileDB->Save();
+		}
+	}
 	m_sortColumn = static_cast<sint32>(column);
 	m_sortAscending = ascending;
 
@@ -360,6 +399,8 @@ AUI_ERRCODE ctp2_ListBox::SortByColumn(
 	} while ( changed );
 
 	RepositionItems();
+	if (follow)
+		EnsureItemVisible(GetSelectedItemIndex());
 
 	return AUI_ERRCODE_OK;
 }

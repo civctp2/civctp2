@@ -114,18 +114,20 @@ void InfoWindow::Open(void)
 	s_InfoWindow->Show();
 }
 
-/// Update the data, without modifying the current window status
+static bool IsInfoWindowOpen()
+{
+	return s_InfoWindow && g_c3ui && g_c3ui->GetWindow(s_InfoWindow->GetWindow()->Id());
+}
+
 void InfoWindow::Update(void)
 {
-    if (s_InfoWindow)
-    {
-        s_InfoWindow->UpdateData();
-    }
+	if (IsInfoWindowOpen())
+		s_InfoWindow->UpdateData();
 }
 
 void InfoWindow::UpdateWonders()
 {
-	if (s_InfoWindow && g_c3ui && g_c3ui->GetWindow(s_InfoWindow->m_window->Id()))
+	if (IsInfoWindowOpen())
 		s_InfoWindow->m_wonder_tab->UpdateList();
 }
 

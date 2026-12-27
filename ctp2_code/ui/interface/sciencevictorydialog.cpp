@@ -134,6 +134,7 @@ m_closeButton(static_cast<ctp2_Button*>(aui_Ldl::GetObject(
 	Assert(m_closeButton);
 
 	m_map->SetInteractive(false);
+	m_mainframeList->RestoreSortPreference("SortMainframes", 1);
 
 	// false, false: this dialog's own embedded construction-coverage map
 	// shouldn't show units/cities/borders, but it must NOT persist that
@@ -338,9 +339,8 @@ void ScienceVictoryDialog::UpdateConstructionList(
 	const GaiaController *gaiaController)
 {
 
-	m_mainframeList->BuildListStart();
-
 	m_mainframeList->Clear();
+	m_mainframeList->BuildListStart();
 
 	UnitDynamicArray *cityList =
 		g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList();
@@ -368,8 +368,6 @@ void ScienceVictoryDialog::UpdateConstructionList(
 	}
 
 	m_mainframeList->BuildListEnd();
-
-	m_mainframeList->SortByColumn(1, true);
 }
 
 void ScienceVictoryDialog::UpdateConstructionMap(

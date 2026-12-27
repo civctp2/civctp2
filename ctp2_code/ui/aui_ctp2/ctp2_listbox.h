@@ -97,6 +97,7 @@ public:
     }
 
 	void Clear();
+	void RestoreSortPreference(const char * profileKey, sint32 defaultColumn = -1);
 
 	virtual AUI_ERRCODE SortByColumn( sint32 column, BOOL ascending );
 	virtual AUI_ERRCODE Draw(aui_Surface *surface = NULL, sint32 x = 0, sint32 y = 0);
@@ -112,6 +113,7 @@ public:
 
 	void GetDisplayRange(sint32 &top, sint32 &bottom);
 	void EnsureItemVisible(sint32 index);
+	void SetFollowSelectionOnSort(bool follow) { m_followSelectionOnSort = follow; }
 
 	static uint32		m_ctp2_listboxClassId;
 
@@ -131,12 +133,14 @@ protected:
 	virtual void	MouseLDragAway(aui_MouseEvent * mouseData);
 
 private:
+	bool m_followSelectionOnSort = false;
 	sint32		m_bevelWidth;
 	sint32		m_bevelType;
 
 	ctp2_MenuButton *m_menuButton;
 
 	RECT m_borderOffset;
+	const char * m_sortProfileKey = nullptr;
 };
 
 #endif

@@ -66,6 +66,16 @@ Breakdown:CTP2_STATIC_GROUP {
 #
 
 # Rank graph selection.
+template RANKING_FILTER:CTP2_CHECKBOX {
+	int ypix      255
+	int heightpix 24
+	string image00 "upbt16aX.tga"
+	string image10 "upbt16aU.tga"
+	string image20 "upbt16aD.tga"
+	string image30 "upbt16aH.tga"
+	string image40 "upbt16aD.tga"
+}
+
 template RANKING_PULLDOWN_TOGGLE:CTP2_STATIC_GROUP {
 	# Size
 	int		widthpix		400
@@ -283,9 +293,9 @@ InfoDialog:CTP2_3TAB_DIALOG_WINDOW {
 				# LineOrZeroSum button.
 				LineOrZeroSum:CTP2_GENERIC_SIZABLE_TEXT_BUTTON {
 					# Location
-					int xpix     30
+					int xpix     13
 					int ypix     255
-					int widthpix 136
+					int widthpix 130
 
 					# Label
 					string text "str_ldl_LINE_BUTTON"
@@ -293,18 +303,18 @@ InfoDialog:CTP2_3TAB_DIALOG_WINDOW {
 
 				# Opens the map timelapse (ReplayWindow)
 				Timelapse:CTP2_GENERIC_SIZABLE_TEXT_BUTTON {
-					int xpix     176
-					int ypix     255
-					int widthpix 136
+					int xpix     240
+					int ypix     10
+					int widthpix 114
 
 					string text "str_ldl_REPLAY_BUTTON"
 				} # Timelapse
 
 				# Opens the large graph window (GraphWindow)
 				LargeGraph:CTP2_GENERIC_SIZABLE_TEXT_BUTTON {
-					int xpix     329
-					int ypix     255
-					int widthpix 144
+					int xpix     362
+					int ypix     10
+					int widthpix 128
 
 					string text "str_ldl_GRAPH_BUTTON"
 				} # LargeGraph
@@ -327,6 +337,18 @@ InfoDialog:CTP2_3TAB_DIALOG_WINDOW {
 					int widthpix  144
 					int heightpix 186
 				} # InfoPlayerList
+
+				OriginalOnly:RANKING_FILTER {
+					int xpix      149
+					int widthpix  174
+					string text "str_ldl_RANKING_ORIGINAL_ONLY"
+				}
+
+				KeepSelection:RANKING_FILTER {
+					int xpix      329
+					int widthpix  156
+					string text "str_ldl_RANKING_KEEP_SELECTION"
+				}
 			} # TabPanel
 		}
 		########################################################################
