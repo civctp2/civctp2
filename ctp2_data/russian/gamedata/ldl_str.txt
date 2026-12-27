@@ -2977,6 +2977,8 @@ CONTEXT_CITY_DISBAND				"  Упразднить город"
 CONTEXT_ARMY_MANAGEMENT				"Управление армиями"
 CONTEXT_AUTO_EXPLORE				"Авторазведка"
 CONTEXT_CLEAR_ORDERS				"Отменить приказы"
+CONTEXT_MSG_CLEAR_ALL				"Удалить все сообщения"
+CONTEXT_MSG_MARK_READ				"Отметить все как прочитанные"
 
 ADVANCE_GIVES_UNITS				"Отряды:"
 ADVANCE_GIVES_BUILDINGS				"Постройки:"

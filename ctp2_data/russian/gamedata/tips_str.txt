@@ -259,9 +259,9 @@ STATUSBAR_TILEIMP_OCEANMTN_BUTTON			"Создайте подводную гору на любой клетке оке
 TOOLTIP_TILEIMP_OCEANMTN_BUTTON				"Подводные горы"
 
 # Messages Tab
-STATUSBAR_MESSAGES_MAINTAB				"Здесь хранится архив всех игровых сообщений."
+STATUSBAR_MESSAGES_MAINTAB				"Архив сообщений. Правая кнопка мыши открывает меню."
 TOOLTIP_MESSAGES_MAINTAB				"Игровые сообщения"
-STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Нажмите, чтобы прочитать сообщение целиком."
+STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Дважды щёлкните, чтобы перейти к месту события."
 TOOLTIP_MESSAGES_READMESSAGE_BUTTON			"Прочитать сообщение"
 STATUSBAR_MESSAGES_READNEWSPAPER_BUTTON			"Нажмите, чтобы прочитать эту газету."
 TOOLTIP_MESSAGES_READNEWSPAPER_BUTTON			"Прочитать газету"
