@@ -93,6 +93,16 @@ sint32 const                SLIDER_MIDDLE               = 5;
 sint32 const                USE_UNKNOWN                 = 0;
 }
 
+sint32 ProfileDB::s_networkPortOverride = 0;
+
+// Anet2 UDP default: 0x52A1 + commapi_NET_PORTOFFSET (3) + 1.
+sint32 ProfileDB::GetNetworkPort() const
+{
+	if (s_networkPortOverride > 0 && s_networkPortOverride <= 65535)
+		return s_networkPortOverride;
+	return m_networkPort > 0 && m_networkPort <= 65535 ? m_networkPort : 21157;
+}
+
 ProfileDB::ProfileDB()
 :
     m_nPlayers                          (PLAYER_COUNT_DEFAULT),
@@ -283,6 +293,7 @@ ProfileDB::ProfileDB()
     m_playIntroMovie                    (TRUE),
     m_displayScale                      (-1),
     // Add above this line new profile options
+	m_networkPort                      (21157),
     m_vars                              (new PointerList<ProfileVar>),
     m_loadedFromTutorial                (FALSE),
     m_dontSave                          (FALSE)
@@ -477,6 +488,7 @@ ProfileDB::ProfileDB()
 	Var("CityClick"                  , PV_BOOL  , &m_cityClick                  , NULL, false);
 	Var("EndTurnWithEmptyBuildQueues", PV_BOOL  , &m_endTurnWithEmptyBuildQueues, NULL, false);
 	Var("RunInBackground"            , PV_BOOL  , &m_runInBackground            , NULL);
+	Var("NetPort"                    , PV_NUM   , &m_networkPort                , NULL, false);
 	Var("AutoExpireTreatyBase"       , PV_NUM   , &m_autoExpireTreatyTurn       , NULL, false);   //
 	Var("CityCaptureOptions"         , PV_BOOL  , &m_cityCaptureOptions         , NULL, false);   //
 	/// @todo Move this to the scenario editor

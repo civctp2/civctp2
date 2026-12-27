@@ -1358,6 +1358,45 @@ void ParseCommandLine(PSTR szCmdLine)
 		g_useIntroMovie   = FALSE;
 		g_noAssertDialogs = TRUE;
 	}
+
+	// Parse a complete option, rather than matching a substring in another argument.
+	// The override stays outside ProfileDB's persisted variables.
+	const char *argument = szCmdLine;
+	while (*argument)
+	{
+		while (*argument && isspace(static_cast<unsigned char>(*argument))) ++argument;
+		const char *end = argument;
+		bool quoted = false;
+		while (*end && (quoted || !isspace(static_cast<unsigned char>(*end))))
+		{
+			if (*end == '"') quoted = !quoted;
+			++end;
+		}
+		if (end - argument >= 8 && strncmp(argument, "-netport", 8) == 0 &&
+			(end - argument == 8 || argument[8] == '='))
+		{
+			const char *value = argument + 8;
+			if (*value == '=') ++value;
+			else while (*value && isspace(static_cast<unsigned char>(*value))) ++value;
+			sint32 port = 0;
+			const char *digit = value;
+			while (*digit >= '0' && *digit <= '9' && port <= 65535)
+				port = port * 10 + (*digit++ - '0');
+			if (digit == value || port < 1 || port > 65535 ||
+				(*digit && !isspace(static_cast<unsigned char>(*digit))))
+			{
+#ifdef WIN32
+				MessageBox(NULL, "Invalid -netport. Use -netport 1..65535.", "CTP II", MB_OK | MB_ICONERROR);
+#else
+				fprintf(stderr, "Invalid -netport. Use -netport 1..65535.\n");
+#endif
+				exit(EXIT_FAILURE);
+			}
+			ProfileDB::SetNetworkPortOverride(port);
+			end = digit;
+		}
+		argument = end;
+	}
 	g_runSpriteEditor = (NULL != strstr(szCmdLine, "runspriteeditor"));
 
 #if defined(__AUI_USE_SDL__)

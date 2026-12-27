@@ -226,8 +226,8 @@ commEnumPorts(
  used in portnum:
 	0				Let the OS choose a port number.
 
- Note: the port number parameter is ignored if TCP_LAN is defined,
- since everyone has to use the same port number for broadcast to work.
+ With TCP_LAN, zero keeps the legacy default. All broadcast participants
+ must select the same port; explicit ports also support isolated LAN games.
 
  Return TRUE if successful, FALSE otherwise.  On successful return,
  the port number in req is set to the actual port number used.
@@ -254,7 +254,11 @@ commInit(
 	}
 
 #ifdef TCP_LAN
-	port = TCP_SOCKET_DEFAULT;
+	if (req && req->portnum != 0 && (req->portnum < 1 || req->portnum > 65535)) {
+		resp->status = comm_STATUS_BAD;
+		return FALSE;
+	}
+	port = (req && req->portnum) ? (u_short)req->portnum : TCP_SOCKET_DEFAULT;
 #else
 	if ((NULL == req) || (0L == req->portnum)) {
 		/*
