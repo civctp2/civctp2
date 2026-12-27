@@ -3020,7 +3020,15 @@ NETFunc::STATUS NETFunc::Join(Game *g, const char *password) {
 
 			return BADPASSWORD;
 
-		} else if(g->GetFree() && !g->IsClosed() && !g->IsHostile()) {
+		} else if (g->IsHostile()) {
+			return ROOM_DENIED;
+		} else if (g->IsClosed()) {
+			return ROOM_CLOSED;
+		} else if (g->GetMaxPlayers() <= 0) {
+			return BUSSY;
+		} else if (g->GetFree() <= 0) {
+			return ROOM_FULL;
+		} else {
 			Close();
 			*(Game *)&gameSetup = *g;
 			s_theHost = false;
@@ -3033,8 +3041,7 @@ NETFunc::STATUS NETFunc::Join(Game *g, const char *password) {
 			m_session= *(Session *)g;
 			m_nextStatus = OPENSESSION;
 			return OK;
-		} else
-			return ERR;
+		}
 	}
 	return BUSSY;
 }

@@ -118,7 +118,10 @@ enum STATUS
 	WAITDELAY,
 	CREATEPLAYER,
 	OPEN,
-	RESET
+	RESET,
+	ROOM_CLOSED,
+	ROOM_FULL,
+	ROOM_DENIED
 };
 
 static void StringMix(sint32 c, char *mix, const char *msg, ...);

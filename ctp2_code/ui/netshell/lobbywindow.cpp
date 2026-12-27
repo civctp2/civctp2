@@ -35,6 +35,7 @@
 #include <time.h>
 #include "autotest.h"                   // ctp2-redux test mode
 #include "profileDB.h"
+#include "StrDB.h"
 
 #include "aui_ldl.h"
 #include "aui_uniqueid.h"
@@ -105,7 +106,7 @@ AUI_ERRCODE LobbyWindow::InitCommon( void )
 	const char *last = g_theProfileDB->GetLastLanAddress();
 	strcpy(m_directAddress, strlen(last) < sizeof(m_directAddress) ? last : "");
 	m_directStarted = 0;
-	m_directInvalid = false;
+	m_joinError = nullptr;
 	m_directPending = false;
 
 	AUI_ERRCODE errcode = AUI_ERRCODE_OK;
@@ -618,16 +619,21 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 				GetInputField())->SetKeyboardFocus();
 		}
 	}
-	if (m_directInvalid && !aui_Ldl::GetObject("MessageBoxDialog"))
+	if (m_joinError && !aui_Ldl::GetObject("MessageBoxDialog"))
 	{
-		m_directInvalid = false;
-		ns_String message("lobbywindow.ipinvalid");
-		MessageBoxDialog::Information(message.GetString(), "DirectIPInvalidAddress", NULL, nullptr, "str_ldl_MB_OK", false);
+		// Defer until the address or password dialog has finished closing.
+		const char *message = g_theStringDB->GetNameStr(m_joinError);
+		MessageBoxDialog::Information(message ? message : "Could not join this game.",
+			"LanJoinError", NULL, nullptr, "str_ldl_MB_OK", false);
+		m_joinError = nullptr;
 	}
 	if (m_directPending)
 	{
 		if (g_netfunc->GetStatus() != NETFunc::OK)
+		{
 			CancelDirectIP();
+			m_joinError = "str_ldl_lan_unavailable";
+		}
 		else
 		{
 			ns_GameListBox *list = static_cast<ns_GameListBox *>(m_controls[CONTROL_GAMESLISTBOX]);
@@ -647,8 +653,7 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 			if (m_directPending && uint32(GetTickCount() - m_directStarted) >= 10000)
 			{
 				CancelDirectIP();
-				ns_String message("lobbywindow.iptimeout");
-				MessageBoxDialog::Information(message.GetString(), "DirectIPNoResponse", NULL, nullptr, "str_ldl_MB_OK", false);
+				m_joinError = "str_ldl_lan_timeout";
 			}
 		}
 	}
@@ -759,10 +764,12 @@ void LobbyWindow::DirectIPButtonAction::Execute(aui_Control *control, uint32 act
 void LobbyWindow::DirectIPResponse(bool response, const char *text, Cookie cookie)
 {
 	if (!response || !g_lobbyWindow || !text) return;
-	if (strlen(text) >= sizeof(g_lobbyWindow->m_directAddress) ||
-		g_netfunc->RequestHost(text, true) != NETFunc::OK)
+	const NETFunc::STATUS status = strlen(text) >= sizeof(g_lobbyWindow->m_directAddress)
+		? NETFunc::BADSETUP : g_netfunc->RequestHost(text, true);
+	if (status != NETFunc::OK)
 	{
-		g_lobbyWindow->m_directInvalid = true;
+		g_lobbyWindow->m_joinError = status == NETFunc::BADSETUP
+			? "str_ldl_lan_invalid" : "str_ldl_lan_unavailable";
 		return;
 	}
 	// Preserve an omitted port so the next launch can use its own NetPort.
@@ -832,7 +839,8 @@ void LobbyWindow::PasswordScreenDone( const MBCHAR *password )
 			}
 
 			g_playersetup.SetReadyToLaunch(false);
-			if(g_netfunc->Join(g, temp) == NETFunc::OK) {
+			const NETFunc::STATUS status = g_netfunc->Join(g, temp);
+			if (status == NETFunc::OK) {
 				g_gamesetup = nf_GameSetup(g);
 
 				g_gamesetup.SetSavedId( ((uint32 *)g->GetUserField())[ 1 ] );
@@ -851,10 +859,21 @@ void LobbyWindow::PasswordScreenDone( const MBCHAR *password )
 			}
 			else
 			{
-				passwordscreen_displayMyWindow( PASSWORDSCREEN_MODE_DENY );
+				switch (status)
+				{
+				case NETFunc::BADPASSWORD: m_joinError = "str_ldl_lan_password"; break;
+				case NETFunc::ROOM_CLOSED:
+					m_joinError = g->IsLaunched() ? "str_ldl_lan_started" : "str_ldl_lan_closed";
+					break;
+				case NETFunc::ROOM_FULL:   m_joinError = "str_ldl_lan_full"; break;
+				case NETFunc::BUSSY:       m_joinError = "str_ldl_lan_busy"; break;
+				case NETFunc::ROOM_DENIED: m_joinError = "str_ldl_lan_denied"; break;
+				default: JoinFailed(); break;
+				}
 			}
 		}
 	}
+	else JoinFailed();
 }
 
 

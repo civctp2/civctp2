@@ -2269,7 +2269,8 @@ AUI_ERRCODE AllinoneWindow::Idle( void )
 						s_dbw = NULL;
 					}
 
-					passwordscreen_displayMyWindow( PASSWORDSCREEN_MODE_FULL );
+					// Returning to the lobby alone does not establish that the room was full.
+					g_lobbyWindow->JoinFailed();
 
 					aui_Button *cancel = (aui_Button *)
 						m_controls[ CONTROL_CANCELBUTTON ];

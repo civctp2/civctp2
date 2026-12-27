@@ -34,6 +34,7 @@ public:
 	void PasswordScreenDone( const MBCHAR *password );
 	static void DirectIPResponse(bool response, const char *text, Cookie cookie);
 	void CancelDirectIP();
+	void JoinFailed() { m_joinError = "str_ldl_lan_join_failed"; }
 
 
 
@@ -92,7 +93,7 @@ protected:
 	char m_directAddress[64];
 	uint32 m_directStarted;
 	bool m_directPending;
-	bool m_directInvalid;
+	const char *m_joinError;
 
 	aui_Action *m_dbActionArray[ 1 ];
 

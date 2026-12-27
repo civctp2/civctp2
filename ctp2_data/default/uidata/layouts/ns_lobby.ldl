@@ -223,13 +223,7 @@ lobbywindow:nswindow {
 		string text "str_ldl_IP"
 	}
 	ipprompt {
-		string text "str_ldl_IP_Prompt"
-	}
-	ipinvalid {
-		string text "str_ldl_IP_Invalid"
-	}
-	iptimeout {
-		string text "str_ldl_IP_Timeout"
+		string text "str_ldl_lan_prompt"
 	}
 
 	currentlobbystatictext:nsstatictext {
