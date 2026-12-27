@@ -49,6 +49,7 @@
 
 #include "c3.h"
 #include "aui_bitmapfont.h"
+#include "LanguageRecord.h"
 
 #include <algorithm>
 #include "aui_blitter.h"
@@ -58,6 +59,10 @@
 #include "aui_ui.h"
 #include <locale.h>
 
+#if !defined(WIN32)
+#include <iconv.h>
+#endif
+
 #if defined(_JAPANESE)
 #include "japanese.h"
 #endif
@@ -66,6 +71,29 @@ namespace
 {
     bool    SUPPORT_MBCS      = false;
     bool    SUPPORT_UNICODE   = false;
+}
+
+static uint32 s_defaultCodePage = 0;
+
+// Look up the code page in the language database (Language.txt) instead of
+// keeping a list of language directories in the font layer.
+void aui_BitmapFont::SetDefaultCodePageForLanguage(const MBCHAR *languageDir)
+{
+	s_defaultCodePage = 0;
+	if (!languageDir || !g_theLanguageDB)
+		return;
+
+	for (sint32 i = 0; i < g_theLanguageDB->NumRecords(); ++i)
+	{
+		const LanguageRecord *record = g_theLanguageDB->Get(i);
+		if (record
+		 && record->GetDirectory()
+		 && !strcmp(record->GetDirectory(), languageDir))
+		{
+			s_defaultCodePage = static_cast<uint32>(record->GetCodePage());
+			return;
+		}
+	}
 }
 
 sint32      aui_BitmapFont::s_bitmapFontRefCount    = 0;
@@ -153,22 +181,50 @@ AUI_ERRCODE aui_BitmapFont::InitCommon( const MBCHAR *descriptor )
 		&m_italic,
 		&codePage );
 
-	// Descriptors without a code page retain the original byte-to-glyph mapping.
+	// Descriptors without a code page use the active language's code page.
+	uint32 const effectiveCodePage = codePage ? codePage : s_defaultCodePage;
 	for (uint16 i = 0; i < 256; ++i) m_charCodes[i] = i;
-#ifdef WIN32
-	CPINFO info;
-	if (codePage && GetCPInfo(codePage, &info) && info.MaxCharSize == 1)
+	if (effectiveCodePage)
 	{
-		for (uint16 i = 128; i < 256; ++i)
+#ifdef WIN32
+		CPINFO info;
+		if (GetCPInfo(effectiveCodePage, &info) && info.MaxCharSize == 1)
 		{
-			char byte = static_cast<char>(i);
-			WCHAR character;
-			if (MultiByteToWideChar(codePage, MB_ERR_INVALID_CHARS,
-				&byte, 1, &character, 1) == 1)
-				m_charCodes[i] = static_cast<uint16>(character);
+			for (uint16 i = 128; i < 256; ++i)
+			{
+				char byte = static_cast<char>(i);
+				WCHAR character;
+				if (MultiByteToWideChar(effectiveCodePage, MB_ERR_INVALID_CHARS,
+					&byte, 1, &character, 1) == 1)
+					m_charCodes[i] = static_cast<uint16>(character);
+			}
 		}
-	}
+#else
+		// Let the platform converter do the mapping; undefined bytes and code
+		// pages it does not know keep their identity mapping.
+		MBCHAR codePageName[16];
+		snprintf(codePageName, sizeof(codePageName), "CP%u", effectiveCodePage);
+		iconv_t converter = iconv_open("UTF-16LE", codePageName);
+		if (converter != (iconv_t)-1)
+		{
+			for (uint16 i = 128; i < 256; ++i)
+			{
+				char byte = static_cast<char>(i);
+				char *input = &byte;
+				size_t inputLeft = 1;
+				uint8 utf16[2];
+				char *output = reinterpret_cast<char *>(utf16);
+				size_t outputLeft = sizeof(utf16);
+				if (iconv(converter, &input, &inputLeft, &output, &outputLeft) == 0
+				 && inputLeft == 0 && outputLeft == 0)
+				{
+					m_charCodes[i] = static_cast<uint16>(utf16[0] | (utf16[1] << 8));
+				}
+			}
+			iconv_close(converter);
+		}
 #endif
+	}
 
 #if defined(_MBCS)
     Assert(SUPPORT_MBCS);
