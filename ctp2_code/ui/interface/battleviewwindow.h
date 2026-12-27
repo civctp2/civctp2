@@ -120,6 +120,7 @@ private:
 	ctp2_Static				*m_statRetreatInfo;
 
 	void					SetupBattleStats(Battle *battle);
+	void					LayoutBattleStats(sint32 maxUnits);
 };
 
 class RemoveBattleViewAction : public aui_Action

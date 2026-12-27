@@ -733,6 +733,51 @@ AUI_ERRCODE BattleViewWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	return AUI_ERRCODE_OK;
 }
 
+// Shrink the top information area to the number of unit rows actually in
+// use.  The battle map keeps its 336 px height; the dialog gets shorter
+// instead of leaving a large empty block when a side has only a few units.
+void BattleViewWindow::LayoutBattleStats(sint32 maxUnits)
+{
+	if (maxUnits < 1)
+	{
+		maxUnits = 1;
+	}
+	if (maxUnits > k_BV_MAX_UNIT_ROWS)
+	{
+		maxUnits = k_BV_MAX_UNIT_ROWS;
+	}
+
+	sint32 const top = 261 + (maxUnits - 1) * 14;
+
+	if (m_topBorder != NULL)
+	{
+		m_topBorder->Resize(Width(), top);
+	}
+	if (m_leftBorder != NULL)
+	{
+		m_leftBorder->Move(0, top);
+		m_leftBorder->Resize(17, 353);
+	}
+	if (m_rightBorder != NULL)
+	{
+		m_rightBorder->Move(735, top);
+		m_rightBorder->Resize(17, 353);
+	}
+	if (m_bottomBorder != NULL)
+	{
+		m_bottomBorder->Move(17, top + 336);
+	}
+	if (m_cityName != NULL)
+	{
+		m_cityName->Move(520, top + 85);
+	}
+
+	m_battleViewRect.top = top;
+	m_battleViewRect.bottom = top + 336;
+
+	Resize(Width(), top + 353);
+}
+
 void BattleViewWindow::SetupBattle(Battle *battle)
 {
 	if(!m_battleView)
@@ -754,6 +799,32 @@ void BattleViewWindow::SetupBattle(Battle *battle)
 	{
 		m_retreatButton->Hide();
 	}
+
+	sint32 maxUnits = 0;
+	for (sint32 side = 0; side < 2; ++side)
+	{
+		sint32 count = 0;
+		for (sint32 i = 0; i < k_BV_MAX_UNIT_ROWS; ++i)
+		{
+			BattleViewActor *actor = (side == 1) ? battle->GetDefender(i)
+			                                     : battle->GetAttacker(i);
+			if (actor == NULL)
+			{
+				continue;
+			}
+			Unit const u = actor->GetUnitID();
+			if (!u.IsValid() || u.GetHP() < kBattleStatDeadHp)
+			{
+				continue;
+			}
+			++count;
+		}
+		if (count > maxUnits)
+		{
+			maxUnits = count;
+		}
+	}
+	LayoutBattleStats(maxUnits);
 
 	RECT battleRect = m_battleViewRect;
 	OffsetRect(&battleRect, -battleRect.left, -battleRect.top);
