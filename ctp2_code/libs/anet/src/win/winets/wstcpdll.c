@@ -792,6 +792,20 @@ commScanAddr(
 		}
 	}
 
+#ifdef TCP_LAN
+	/* Use the advertised local address for loopback so discovery and joining
+	   share one peer identity. Keep the requested destination port. */
+	if (adr == htonl(INADDR_LOOPBACK)) {
+		TCPPEER localAddress;
+		TCPPEER2 secondaryAddress;
+		if (!pTcp || TCPWIN_Handle2Address(pTcp, pTcp->myHandle, &localAddress, &secondaryAddress) != TCP_RES_OK) {
+			resp->status = TCP_RES_BAD;
+			return FALSE;
+		}
+		adr = localAddress.addr;
+	}
+#endif
+
 	/* Save and return */
 	/* Note: yes, it really expects the returned address in a field
 	   in the req parameter, and the length of that address in a field

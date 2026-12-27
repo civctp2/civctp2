@@ -56,6 +56,7 @@
 #include "playerselectwindow.h"
 #include "allinonewindow.h"
 #include "passwordscreen.h"
+#include "MessageBoxDialog.h"
 
 #include "ctp2_Switch.h"
 #include "spnewgamewindow.h"
@@ -100,6 +101,10 @@ AUI_ERRCODE LobbyWindow::InitCommon( void )
 	s_startedLeavingAt = 0;
 
 	m_wait = false;
+	m_directAddress[0] = 0;
+	m_directStarted = 0;
+	m_directInvalid = false;
+	m_directPending = false;
 
 	AUI_ERRCODE errcode = AUI_ERRCODE_OK;
 	m_PPStrings = new aui_StringTable(
@@ -289,6 +294,11 @@ AUI_ERRCODE LobbyWindow::CreateControls( void )
 
 
 
+	control = spNew_ctp2_Button(&errcode, "lobbywindow", "ipbutton", NULL);
+	Assert(AUI_NEWOK(control, errcode));
+	if (!AUI_NEWOK(control, errcode)) return errcode;
+	m_controls[CONTROL_IPBUTTON] = control;
+
 	aui_Ldl::SetupHeirarchyFromRoot( "lobbywindow" );
 
 
@@ -310,6 +320,9 @@ AUI_ERRCODE LobbyWindow::CreateControls( void )
 	Assert( action != NULL );
 	if ( !action ) return AUI_ERRCODE_MEMALLOCFAILED;
 	m_controls[ CONTROL_JOINBUTTON ]->SetAction( action );
+
+	action = new DirectIPButtonAction;
+	m_controls[CONTROL_IPBUTTON]->SetAction(action);
 
 	action = new CreateButtonAction;
 	Assert( action != NULL );
@@ -413,6 +426,9 @@ LobbyWindow::~LobbyWindow( void )
 
 void LobbyWindow::Update(BOOL init)
 {
+	// A discovered game selects a list row and calls Update(FALSE). Keep its request alive.
+	if (init) CancelDirectIP();
+	m_controls[CONTROL_IPBUTTON]->Enable(g_netfunc->SupportsDirectIP() && !m_directPending);
 	if ( init )
 	{
 		ns_PlayerListBox *list = (ns_PlayerListBox *)
@@ -600,6 +616,40 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 				GetInputField())->SetKeyboardFocus();
 		}
 	}
+	if (m_directInvalid && !aui_Ldl::GetObject("MessageBoxDialog"))
+	{
+		m_directInvalid = false;
+		ns_String message("lobbywindow.ipinvalid");
+		MessageBoxDialog::Information(message.GetString(), "DirectIPInvalidAddress", NULL, nullptr, "str_ldl_MB_OK", false);
+	}
+	if (m_directPending)
+	{
+		if (g_netfunc->GetStatus() != NETFunc::OK)
+			CancelDirectIP();
+		else
+		{
+			ns_GameListBox *list = static_cast<ns_GameListBox *>(m_controls[CONTROL_GAMESLISTBOX]);
+			for (sint32 i = 0; i < list->NumItems(); ++i)
+			{
+				ns_GameItem *item = static_cast<ns_GameItem *>(list->GetItemByIndex(i));
+				NETFunc::Game *game = item->GetNetShellObject()->GetNETFuncObject();
+				if (!game->IsMine() && game->IsAtAddress(m_directAddress))
+				{
+					CancelDirectIP();
+					list->SelectItem(i);
+					aui_Control *join = m_controls[CONTROL_JOINBUTTON];
+					join->GetAction()->Execute(join, AUI_BUTTON_ACTION_EXECUTE, 0);
+					break;
+				}
+			}
+			if (m_directPending && uint32(GetTickCount() - m_directStarted) >= 10000)
+			{
+				CancelDirectIP();
+				ns_String message("lobbywindow.iptimeout");
+				MessageBoxDialog::Information(message.GetString(), "DirectIPNoResponse", NULL, nullptr, "str_ldl_MB_OK", false);
+			}
+		}
+	}
 	if(g_netfunc->GetStatus() == NETFunc::READY || (s_startedLeavingAt > 0 && time(0) > s_startedLeavingAt + k_LEAVE_LOBBY_TIMEOUT)) {
 
 		if ( s_dbw )
@@ -623,6 +673,7 @@ AUI_ERRCODE LobbyWindow::SetParent( aui_Region *region )
 		chatbox->SetText( "" );
 		chatbox->GetInputField()->SetKeyboardFocus();
 	}
+	if (!region) CancelDirectIP();
 	return ns_Window::SetParent( region );
 }
 
@@ -684,6 +735,38 @@ void LobbyWindow::GamesListBoxAction::Execute(
 	default:
 		break;
 	}
+}
+
+void LobbyWindow::CancelDirectIP()
+{
+	if (!m_directPending) return;
+	m_directPending = false;
+	g_netfunc->RequestHost(m_directAddress, false);
+	m_controls[CONTROL_IPBUTTON]->Enable(g_netfunc->SupportsDirectIP());
+}
+
+void LobbyWindow::DirectIPButtonAction::Execute(aui_Control *control, uint32 action, uint32 data)
+{
+	if (action != AUI_BUTTON_ACTION_EXECUTE || !g_netfunc->SupportsDirectIP()) return;
+	g_lobbyWindow->CancelDirectIP();
+	ns_String prompt("lobbywindow.ipprompt");
+	MessageBoxDialog::TextQuery(prompt.GetString(), DirectIPResponse, nullptr,
+		"str_ldl_MB_OK", "str_ldl_MB_CANCEL", g_lobbyWindow->m_directAddress);
+}
+
+void LobbyWindow::DirectIPResponse(bool response, const char *text, Cookie cookie)
+{
+	if (!response || !g_lobbyWindow || !text) return;
+	if (strlen(text) >= sizeof(g_lobbyWindow->m_directAddress) ||
+		g_netfunc->RequestHost(text, true) != NETFunc::OK)
+	{
+		g_lobbyWindow->m_directInvalid = true;
+		return;
+	}
+	strcpy(g_lobbyWindow->m_directAddress, text);
+	g_lobbyWindow->m_directStarted = GetTickCount();
+	g_lobbyWindow->m_directPending = true;
+	g_lobbyWindow->m_controls[CONTROL_IPBUTTON]->Enable(FALSE);
 }
 
 void LobbyWindow::JoinButtonAction::Execute(

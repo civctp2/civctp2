@@ -6886,6 +6886,41 @@ DP_API dp_result_t dpEnumSessions(
 }
 
 /*----------------------------------------------------------------------
+ Discover a specific LAN peer without relying on broadcast. Subscribe to
+ MYSESSIONS, not a game server's SESSIONS table: ordinary game hosts already
+ publish their own rooms there. Keep the wire format and password-bearing
+ session description identical to normal LAN discovery.
+----------------------------------------------------------------------*/
+DP_API dp_result_t DP_APIX dpRequestSessionsAt(dp_t *dp, char *address, sint32 start)
+{
+	char adr[dp_MAX_ADR_LEN];
+	char key = dp_KEY_MYSESSIONS;
+	playerHdl_t peer;
+	dp_result_t err;
+
+	if (!dp || !address || !*address)
+		return dp_RES_BAD;
+	err = dpResolveHostname(dp, address, adr);
+	if (err != dp_RES_OK)
+		return err;
+	peer = dpio_openHdl(dp->dpio, adr, NULL, NULL);
+	if (peer == PLAYER_NONE || peer == PLAYER_ME || peer == PLAYER_BROADCAST)
+		return dp_RES_BAD;
+	if (!start)
+		return dptab_requestUnsubscription(dp->dt, &key, 1, peer);
+	err = dptab_addPeer(dp->dt, peer);
+	if (err != dp_RES_OK && err != dp_RES_ALREADY)
+		return err;
+	err = dptab_addPublisher(dp->dt, dp->sessions, &key, 1, peer);
+	if (err != dp_RES_OK)
+		return err;
+	err = dptab_requestSubscription(dp->dt, &key, 1, peer, NULL, NULL);
+	if (err != dp_RES_OK)
+		dptab_deletePublisher(dp->dt, &key, 1, peer);
+	return err;
+}
+
+/*----------------------------------------------------------------------
  Declare that the current session is a lobby.
  May only be called by host.
  The parameter 'flags' should be set to 0 for a peer lobby,

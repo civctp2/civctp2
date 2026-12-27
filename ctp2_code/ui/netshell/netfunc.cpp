@@ -723,6 +723,19 @@ NETFunc::STATUS NETFunc::Transport::SetContact(Contact *c) {
 	return BADSETUP;
 }
 
+// The transport is reported as "wudplan.dll" on Windows and plain "wudplan" on Linux,
+// so match the base name and ignore whatever extension (if any) follows it.
+static bool IsLanTransport(const char *path)
+{
+	const char *filename = strrchr(path, '\\');
+	const char *slash = strrchr(path, '/');
+	if (slash && (!filename || slash > filename)) filename = slash;
+	filename = filename ? filename + 1 : path;
+	size_t const baseLen = strlen("wudplan");
+	return strnicmp(filename, "wudplan", baseLen) == 0 &&
+		(filename[baseLen] == '\0' || filename[baseLen] == '.');
+}
+
 NETFunc::TransportSetup::TransportSetup(Transport *t) {
 
 	m_transport = *t->GetTransport();
@@ -732,15 +745,7 @@ NETFunc::TransportSetup::TransportSetup(Transport *t) {
 	m_parameters.phonenum = StringDup(t->GetParams()->phonenum);
 	type = t->GetType();
 	// The LAN port must be shared by broadcast participants; other transports keep their setup.
-	// The transport is reported as "wudplan.dll" on Windows and plain "wudplan" on Linux,
-	// so match the base name and ignore whatever extension (if any) follows it.
-	const char *filename = strrchr(m_transport.fname, '\\');
-	const char *slash = strrchr(m_transport.fname, '/');
-	if (slash && (!filename || slash > filename)) filename = slash;
-	filename = filename ? filename + 1 : m_transport.fname;
-	size_t const baseLen = strlen("wudplan");
-	if (strnicmp(filename, "wudplan", baseLen) == 0 &&
-		(filename[baseLen] == '\0' || filename[baseLen] == '.'))
+	if (IsLanTransport(m_transport.fname))
 		m_parameters.portnum = g_theProfileDB->GetNetworkPort();
 }
 
@@ -2933,6 +2938,62 @@ NETFunc::STATUS NETFunc::Reset() {
 
 
 	return OK;
+}
+
+bool NETFunc::SupportsDirectIP() const
+{
+	return s_transport && IsLanTransport(s_transport->GetTransport()->fname);
+}
+
+// Validate dotted IPv4 before invoking the old driver's permissive ScanAddr.
+// Always include a port so the selected launch/profile port is also the
+// default destination when the user omits :port. Hostnames/IPv6 are not parsed.
+static bool DirectIPAddress(const char *address, char *endpoint, size_t size)
+{
+	if (!address) return false;
+	while (isspace(static_cast<unsigned char>(*address))) ++address;
+	unsigned int octets[4];
+	for (sint32 i = 0; i < 4; ++i)
+	{
+		unsigned int octet = 0;
+		const char *begin = address;
+		while (*address >= '0' && *address <= '9' && address - begin < 3)
+			octet = octet * 10 + (*address++ - '0');
+		if (address == begin || octet > 255) return false;
+		octets[i] = octet;
+		if (i < 3 && *address++ != '.') return false;
+	}
+	if (octets[0] == 0 || octets[0] >= 224) return false;
+	sint32 port = g_theProfileDB->GetNetworkPort();
+	if (*address == ':')
+	{
+		const char *begin = ++address;
+		port = 0;
+		while (*address >= '0' && *address <= '9' && port <= 65535)
+			port = port * 10 + (*address++ - '0');
+		if (address == begin || port < 1 || port > 65535) return false;
+	}
+	while (isspace(static_cast<unsigned char>(*address))) ++address;
+	if (*address) return false;
+	snprintf(endpoint, size, "%u.%u.%u.%u:%d", octets[0], octets[1], octets[2], octets[3], port);
+	return true;
+}
+
+NETFunc::STATUS NETFunc::RequestHost(const char *address, bool start)
+{
+	if (!SupportsDirectIP() || !s_dp || (start && s_status != OK)) return ERR;
+	char endpoint[32];
+	if (!DirectIPAddress(address, endpoint, sizeof(endpoint))) return BADSETUP;
+	return dpRequestSessionsAt(s_dp, endpoint, start) == dp_RES_OK ? OK : ERR;
+}
+
+bool NETFunc::Session::IsAtAddress(const char *address) const
+{
+	char endpoint[32], adr[dp_MAX_ADR_LEN] = {0};
+	if (!DirectIPAddress(address, endpoint, sizeof(endpoint))) return false;
+	if (dpResolveHostname(s_dp, endpoint, adr) != dp_RES_OK) return false;
+	// wudplan's address consists of four IPv4 octets and two port bytes.
+	return memcmp(adr, m_session.adrMaster, 6) == 0;
 }
 
 NETFunc::STATUS NETFunc::Join(Game *g, const char *password) {

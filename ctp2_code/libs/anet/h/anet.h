@@ -1146,6 +1146,17 @@ DP_API dp_result_t DP_APIX dpEnumSessions(
 	void *context);
 
 /*------------------------------------------------------------------------
+ Request a LAN peer's own sessions over a reliable unicast connection.
+ Existing session enumeration/object-delta callbacks report the results.
+ address must include a port when it differs from the transport default.
+ Call with start == 0 to stop the subscription; it does not close the
+ connection, which may now be carrying a joined game. No game server or
+ account login is involved. dpDestroy also releases the subscription.
+----------------------------------------------------------------------*/
+DP_API dp_result_t DP_APIX dpRequestSessionsAt(
+	dp_t *dp, char *address, sint32 start);
+
+/*------------------------------------------------------------------------
  Start or stop monitoring the given object table for changes.
  Initially, and on any change to the given table, a dp_objectDelta_packet_t
  is generated and placed in a queue for retrieval with dpReceive.

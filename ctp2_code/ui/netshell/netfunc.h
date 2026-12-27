@@ -1116,6 +1116,8 @@ public:
 
 	bool IsMine(void);
 
+	bool IsAtAddress(const char *address) const;
+
 	bool IsCurrentSession(void);
 };
 static Session m_session;
@@ -1393,6 +1395,9 @@ public:
 	STATUS Reset(void);
 
 	STATUS Connect(const char *file);
+
+	bool SupportsDirectIP() const;
+	STATUS RequestHost(const char *address, bool start);
 
 	STATUS Join(Game *g, const char *password = "");
 
