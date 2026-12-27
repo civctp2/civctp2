@@ -68,6 +68,8 @@ ctp2_Menu::~ctp2_Menu()
 {
 	m_owner = NULL;   // the button may be going away too
 	Close();
+	if (m_list)
+		m_list->m_menu = nullptr;
 
 	if(m_window) {
 
@@ -129,7 +131,7 @@ void ctp2_Menu::Init(const MBCHAR *block, bool atMouse, CTP2MenuCallback *callba
 	if(m_list) {
 		m_list->Clear();
 		m_list->SetActionFuncAndCookie(ctp2_Menu::StaticListCallback, this);
-		m_list->SetMouseMoveFuncAndCookie(ctp2_Menu::StaticMouseMoveCallback, this);
+		m_list->m_menu = this;
 		m_list->SetIgnoreOutsideDrops(true);
 
 		// Read borderOffset and position correctly
@@ -219,6 +221,8 @@ ctp2_Menu::Item *ctp2_Menu::CreateItem(const MBCHAR *block, const MBCHAR *text, 
 		return menuItem;
 
 	shortcutBox->SetText(shortcut);
+	menuItem->m_textColor = textBox->GetTextColor();
+	menuItem->m_shortcutColor = shortcutBox->GetTextColor();
 
 	m_items->AddTail(menuItem);
 
@@ -376,6 +380,7 @@ void ctp2_Menu::Open()
 		Move(m_window->X(), y);
 	}
 
+	SetHoverIndex(-1);
 	g_c3ui->AddWindow(m_window);
 	m_window->ResetCurrentMouseState();
 }
@@ -391,6 +396,7 @@ void ctp2_Menu::Close()
 		return;
 	}
 
+	SetHoverIndex(-1);
 	g_c3ui->RemoveWindow(m_window->Id());
 
 	if (m_owner)
@@ -408,57 +414,30 @@ void ctp2_Menu::Move(sint32 x, sint32 y)
 	m_window->Move(x, y);
 }
 
-void ctp2_Menu::MouseMoveCallback(aui_Control *control, uint32 action, uint32 data)
-{
-	// List items ignore mouse events, so WhichSeesMouse is not usable to find
-	// the hovered row; compute the item index from the pointer position
-	// (window-local Y minus the list and pane offsets, divided by item height).
-	sint32 relY = g_c3ui->TheMouse()->Y() - m_window->Y() - m_list->Y()
-		- (m_list->GetPane() ? m_list->GetPane()->Y() : 0);
-	sint32 idx = -1;
-	if (m_maxItemHeight > 0 && relY >= 0) {
-		idx = relY / m_maxItemHeight;
-		if (idx >= GetNumItems())
-			idx = -1;
-	}
-	SetHoverIndex(idx);
-}
-
-void ctp2_Menu::StaticMouseMoveCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
-{
-	ctp2_Menu *menu = (ctp2_Menu *)cookie.m_voidPtr;
-	if (menu)
-		menu->MouseMoveCallback(control, action, data);
-}
-
 void ctp2_Menu::SetHoverIndex(sint32 index)
 {
 	if (index == m_hoverIndex)
 		return;
 
+	const sint32 previous = m_hoverIndex;
 	m_hoverIndex = index;
+	m_window->ShouldDraw();
 
-	COLORREF normal = g_colorSet->GetColorRef(COLOR_BLACK);
-	COLORREF hot = g_colorSet->GetColorRef(COLOR_BLUE);
+	const COLORREF hot = g_colorSet->GetColorRef(COLOR_BLUE);
 
 	sint32 i = 0;
 	PointerList<Item>::Walker walk(m_items);
 	while (walk.IsValid()) {
 		Item *info = walk.GetObj();
-		if (info && info->m_item) {
+		if ((i == previous || i == index) && info && info->m_item) {
 			ctp2_Static *box = (ctp2_Static *)info->m_item->GetChildByIndex(0);
 			if (box) {
 				ctp2_Static *textBox = (ctp2_Static *)box->GetChildByIndex(0);
 				ctp2_Static *shortcutBox = (ctp2_Static *)box->GetChildByIndex(1);
-				COLORREF color = (i == index) ? hot : normal;
-				if (textBox) {
-					textBox->SetTextColor(color);
-					textBox->ShouldDraw(TRUE);
-				}
-				if (shortcutBox) {
-					shortcutBox->SetTextColor(color);
-					shortcutBox->ShouldDraw(TRUE);
-				}
+				if (textBox)
+					textBox->SetTextColor(i == index ? hot : info->m_textColor);
+				if (shortcutBox)
+					shortcutBox->SetTextColor(i == index ? hot : info->m_shortcutColor);
 			}
 		}
 		i++;
@@ -547,6 +526,7 @@ void ctp2_Menu::WeaklyModalCancel(aui_MouseEvent *event, ctp2_Window *window, Co
 	Assert(menu);
 
 	if(menu) {
+		menu->SetHoverIndex(-1);
 		if(menu->m_siblingArea) {
 			if((event->position.x >= menu->m_siblingArea->X()) &&
 			   (event->position.x <= menu->m_siblingArea->X() + menu->m_siblingArea->Width()) &&

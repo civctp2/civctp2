@@ -129,11 +129,15 @@ Message MessagePool::Recreate(PLAYER_INDEX owner, MBCHAR *msg, MBCHAR *title)
 	return (newMessage) ;
 }
 
-Message MessagePool::Create(PLAYER_INDEX owner, MessageData *copy)
+Message MessagePool::Create(PLAYER_INDEX owner, MessageData *copy, uint32 ownerOnlyCity)
 {
 	MessageData *newData;
 	Message newMessage(NewKey(k_BIT_GAME_OBJ_TYPE_MESSAGE));
-	newData = new MessageData(newMessage, copy);
+	// One announcement can reach a city's owner and every rival. Only
+	// the owner's copy should contain a link to the restricted city.
+	const Unit city(ownerOnlyCity);
+	const bool isOwner = ownerOnlyCity && city.IsValid() && city.GetOwner() == owner;
+	newData = new MessageData(newMessage, copy, isOwner ? 0 : ownerOnlyCity);
 	newData->SetOwner(owner);
 	Insert(newData);
 	g_player[owner]->AddMessage(newMessage);

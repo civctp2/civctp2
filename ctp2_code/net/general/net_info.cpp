@@ -1236,7 +1236,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				so->AddCity(src);
 				so->AddCity(dest);
 				so->AddGood(m_data3);
-				g_slicEngine->Execute(so);
+				g_slicEngine->ExecuteAt(so, dest);
 			}
 			break;
 		}
@@ -1391,6 +1391,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				so->AddWonder(m_data2);
 				so->AddCivilisation(m_data);
 				so->AddCity(Unit(m_data3));
+				so->RestrictCityEyePointToOwner(Unit(m_data3));
 				g_slicEngine->Execute(so);
 			}
 			break;
@@ -1437,7 +1438,8 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 					so->AddCivilisation(m_data);
 					so->AddCivilisation(m_data2);
 					so->AddCity(city);
-					g_slicEngine->Execute(so) ;
+					const MapPoint pos = city.RetPos();
+					g_slicEngine->Execute(so, &pos);
 				}
 			}
 			break;

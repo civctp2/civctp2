@@ -796,7 +796,7 @@ void CityControlPanel::SelectedCity()
 	Unit currentCity;
 	if (GetSelectedCity(currentCity) && currentCity == newCity)
 	{
-		if (!g_network.IsClient()) {
+		if (!g_network.IsActive() || (g_network.IsHost() && g_network.IsMyTurn())) {
 			CityWindow::Project(newCity);
 		}
 		return;

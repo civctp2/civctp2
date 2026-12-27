@@ -54,6 +54,7 @@
 #include "primitives.h"
 #include "colorset.h"               // g_colorSet
 
+#include "ctp2_Menu.h"
 #include "ctp2_MenuButton.h"
 #include "aui_dragdropwindow.h"
 
@@ -523,6 +524,29 @@ AUI_ERRCODE ctp2_ListBox::DrawThis( aui_Surface *surface, sint32 x, sint32 y )
 	}
 
 	return AUI_ERRCODE_OK;
+}
+
+void ctp2_ListBox::PostChildrenCallback(aui_MouseEvent *mouseData)
+{
+	aui_ListBox::PostChildrenCallback(mouseData);
+	if (!m_menu)
+		return;
+
+	// Use this event, including drags and moves outside the popup. A window
+	// change can update the mouse state without dispatching MouseMoveAway.
+	const sint32 x = mouseData->position.x - m_x - m_pane->X();
+	const sint32 y = mouseData->position.y - m_y - m_pane->Y();
+	aui_Region *seen = GetWhichSeesMouse();
+	sint32 index = -1;
+	if (x >= 0 && x < WidthForItems() && y >= 0 && y < HeightForItems()
+	    && m_maxItemHeight > 0 && !IsHidden() && !IsDisabled()
+	    && (!seen || seen == this || IsItem(seen)))
+	{
+		index = m_verticalRanger->GetValueY() + y / m_maxItemHeight;
+		if (index >= m_numRows)
+			index = -1;
+	}
+	m_menu->SetHoverIndex(index);
 }
 
 void ctp2_ListBox::MouseLDragAway( aui_MouseEvent *mouseData )

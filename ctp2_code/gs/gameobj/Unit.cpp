@@ -2653,7 +2653,7 @@ bool Unit::Sink(sint32 chance)
 			SlicObject *so = new SlicObject("999LostAtSea");
 			so->AddRecipient(GetOwner());
 			so->AddUnitRecord(GetType());
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, *this);
 			KillUnit(CAUSE_REMOVE_ARMY_DISBANDED, -1);
 
 			return true;

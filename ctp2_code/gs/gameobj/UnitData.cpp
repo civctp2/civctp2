@@ -2612,7 +2612,7 @@ ORDER_RESULT UnitData::InterceptTrade()
 			sint32 resource;
 			route.GetSourceResource(type, resource);
 			so->AddGood(resource);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, fromCity);
 		}
 		if(toCity.m_id != (0)) {
 			if(fromCity.m_id == (0) || toCity.GetOwner() != fromCity.GetOwner()) {
@@ -2630,7 +2630,7 @@ ORDER_RESULT UnitData::InterceptTrade()
 				sint32 resource;
 				route.GetSourceResource(type, resource);
 				so->AddGood(resource);
-				g_slicEngine->Execute(so);
+				g_slicEngine->ExecuteAt(so, toCity);
 			}
 		}
 		g_player[m_owner]->AddGold(g_theConstDB->GoldFromPiracy());
@@ -4270,14 +4270,14 @@ bool UnitData::StoppedBySpies(const Unit &c)
 	so->AddCivilisation(m_owner) ;
 	so->AddCity(c) ;
 	so->AddUnitRecord(m_type);
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	so = new SlicObject("11zStoppedBySpies") ;
 	so->AddRecipient(m_owner) ;
 	so->AddCivilisation(c.GetOwner()) ;
 	so->AddCity(c) ;
 	so->AddUnitRecord(m_type);
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 	Unit me(m_id);
 	me.Kill(CAUSE_REMOVE_ARMY_DIED_IN_SPYING, -1);
 
@@ -4337,13 +4337,13 @@ ORDER_RESULT UnitData::InvestigateCity(Unit c)
 			so->AddCivilisation(m_owner);
 			so->AddCity(c);
 			so->AddUnitRecord(m_type);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 
 			so = new SlicObject("11aInvestigateCityFailed");
 			so->AddRecipient(m_owner);
 			so->AddCity(c);
 			so->AddUnitRecord(m_type);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 
 			SpecialCityAttackDied(SPECATTACK_SPY, c, CAUSE_REMOVE_ARMY_DIED_IN_SPYING);
 		}
@@ -4354,13 +4354,13 @@ ORDER_RESULT UnitData::InvestigateCity(Unit c)
 			so->AddCivilisation(m_owner);
 			so->AddCity(c);
 			so->AddUnitRecord(m_type);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 
 			so = new SlicObject("11aInvestigateCityFailedEsc");
 			so->AddRecipient(m_owner);
 			so->AddCity(c);
 			so->AddUnitRecord(m_type);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 		}
 
 		return ORDER_RESULT_FAILED;
@@ -4466,7 +4466,7 @@ ORDER_RESULT UnitData::StealTechnology(Unit c, sint32 whichAdvance)
 		so->AddAdvance(whichAdvance);
 		so->AddCity(c);
 		so->AddUnitRecord(m_type);
-		g_slicEngine->Execute(so);
+		g_slicEngine->Execute(so, &pos);
 		return SpecialCityAttackResult(ORDER_RESULT_SUCCEEDED, SPECATTACK_STEALTECH, c);
 	}
 	else if (ORDER_RESULT_FAILED == orderResult)
@@ -4476,7 +4476,7 @@ ORDER_RESULT UnitData::StealTechnology(Unit c, sint32 whichAdvance)
 		so->AddCivilisation(m_owner);
 		so->AddCity(c);
 		so->AddUnitRecord(m_type);
-		g_slicEngine->Execute(so);
+		g_slicEngine->Execute(so, &pos);
 
 		so = new SlicObject("11bStealTechnologyFailed");
 		so->AddRecipient(m_owner);
@@ -4547,14 +4547,14 @@ ORDER_RESULT UnitData::InciteRevolution(Unit c)
 		so->AddCivilisation(m_owner);
 		so->AddCity(c);
 		so->AddUnitRecord(m_type);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		so = new SlicObject("11cInciteRevolutionFailed");
 		so->AddRecipient(m_owner);
 		so->AddCivilisation(c.GetOwner());
 		so->AddCity(c);
 		so->AddUnitRecord(m_type);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		if(g_rand->Next(100) < sint32(deathChance * 100.0)) {
 			return SpecialCityAttackDied(SPECATTACK_INCITEREVOLUTION, c, CAUSE_REMOVE_ARMY_DIED_IN_SPYING);
@@ -4564,6 +4564,7 @@ ORDER_RESULT UnitData::InciteRevolution(Unit c)
 
 
     PLAYER_INDEX city_owner = c.GetOwner();
+	const MapPoint revoltPos = c.RetPos();
 	c.AccessData()->m_city_data->Revolt(g_player[c.GetOwner()]->m_civRevoltingCitiesShouldJoin, true);
 	c.SetSpiedUpon();
 
@@ -4571,7 +4572,7 @@ ORDER_RESULT UnitData::InciteRevolution(Unit c)
 	so->AddRecipient(city_owner);
 	so->AddCity(c);
 	so->AddUnitRecord(m_type);
-	g_slicEngine->Execute(so);
+	g_slicEngine->Execute(so, &revoltPos);
 
 	return SpecialCityAttackResult(ORDER_RESULT_SUCCEEDED, SPECATTACK_INCITEREVOLUTION, c);
 }
@@ -4604,13 +4605,13 @@ ORDER_RESULT UnitData::AssassinateRuler(Unit c)
 		so->AddRecipient(c.GetOwner()) ;
 		so->AddCivilisation(m_owner) ;
 		so->AddCity(c) ;
-		g_slicEngine->Execute(so) ;
+		g_slicEngine->ExecuteAt(so, c) ;
 
 		so = new SlicObject("11dAssassinationFailed") ;
 		so->AddRecipient(m_owner) ;
 		so->AddCivilisation(c.GetOwner()) ;
 		so->AddCity(c) ;
-		g_slicEngine->Execute(so) ;
+		g_slicEngine->ExecuteAt(so, c) ;
 		if(g_rand->Next(100) < sint32(deathChance * 100.0)) {
 			return SpecialCityAttackDied(SPECATTACK_BOMBCABINET, c, CAUSE_REMOVE_ARMY_DIED_IN_SPYING);
 		}
@@ -4748,7 +4749,7 @@ void UnitData::HearGossip(Unit c)
 						so = new SlicObject("146GossipCompleteAttacker");
 						so->AddRecipient(m_owner);
 						so->AddAdvance(i);
-						g_slicEngine->Execute(so);
+						g_slicEngine->ExecuteAt(so, c);
 
 						break;
 					}
@@ -4759,7 +4760,7 @@ void UnitData::HearGossip(Unit c)
 				so = new SlicObject("97GossipBoring");
 				so->AddCivilisation(oplayer);
 				so->AddRecipient(m_owner);
-				g_slicEngine->Execute(so);
+				g_slicEngine->ExecuteAt(so, c);
 			}
 
 			delete [] canSteal;
@@ -4786,7 +4787,7 @@ void UnitData::HearGossip(Unit c)
 					so = new SlicObject("97GossipBoring");
 					so->AddCivilisation(oplayer);
 					so->AddRecipient(m_owner);
-					g_slicEngine->Execute(so);
+					g_slicEngine->ExecuteAt(so, c);
 					return;
 				}
 				n = g_rand->Next(maxCostUnits.Num());
@@ -4820,7 +4821,7 @@ void UnitData::HearGossip(Unit c)
 			}
 			so->AddRecipient(m_owner);
 			so->AddCivilisation(c.GetOwner());
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 
 			break;
 		}

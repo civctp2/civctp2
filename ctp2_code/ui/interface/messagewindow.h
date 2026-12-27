@@ -60,6 +60,7 @@ public:
 	MessageOpenAction	*GetMessageOpenAction( void );
 
 	AUI_ERRCODE	ShowWindow( BOOL show );
+	AUI_ERRCODE Idle() override;
 
 	void SetMessageText( const MBCHAR *text ) { m_messageText->SetHyperText( text ); }
 

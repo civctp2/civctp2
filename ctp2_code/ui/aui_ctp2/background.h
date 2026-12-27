@@ -83,6 +83,7 @@ public:
 		sint32 y = 0 );
 
 	virtual AUI_ERRCODE Idle(void);
+	void RefreshMouseTile();
 
 protected:
     sint32 m_lbutton_isdown;
@@ -104,7 +105,7 @@ protected:
     virtual void	MouseLDoubleClickInside(aui_MouseEvent * data);
     virtual void	MouseRDoubleClickInside(aui_MouseEvent * data);
 
-    void ProcessLastMouseMoveThisFrame(aui_MouseEvent *data);
+    void ProcessLastMouseMoveThisFrame();
 
 	DrawHandler *m_TheDrawHandler;
 };

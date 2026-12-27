@@ -178,7 +178,7 @@ void World::FloodCity(Cell *c)
 		SlicObject *so = new SlicObject("04CitiesKilledByCalamity");
 		so->AddCity(u);
 		so->AddRecipient(u.GetOwner());
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, u);
 
 		u.KillUnit(CAUSE_REMOVE_ARMY_FLOOD, -1);
 	}

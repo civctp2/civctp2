@@ -495,8 +495,10 @@ void RadarRender::RenderSingleTile(aui_Surface & surface, const MapPoint & world
 
 	const MapPointDouble position = GetScreenPosition(radarPos);
 
-	sint32 y1 = static_cast<sint32>(position.y);
-	sint32 y2 = static_cast<sint32>(position.y + m_tileSize.y);
+	// Use the very same edge for the bottom of a row and the top of
+	// the next one, including when only one exposed tile is repainted.
+	const sint32 y1 = radarPos.y * surface.Height() / m_mapSize.y;
+	const sint32 y2 = (radarPos.y + 1) * surface.Height() / m_mapSize.y;
 
 	sint32 x1 = static_cast<sint32>(position.x);
 	sint32 x2 = static_cast<sint32>(position.x + m_tileSize.x);
@@ -525,13 +527,11 @@ void RadarRender::RenderMapTexture(aui_Surface & surface, RadarMapCell::Type * m
 	RadarMapCell::Type * const mapEnd = mapStart + m_mapSize.y * mapPitch;
 	RadarMapCell::Type * mapRowStart = mapStart + startWorldPosY * mapPitch;
 
-	double y = 0.0;
 	bool oddY = startWorldPosY & 1;
-	while (y < radarSize.y)
+	for (sint32 row = 0; row < m_mapSize.y; ++row)
 	{
-		sint32 y1 = static_cast<sint32>(y);
-		y += m_tileSize.y;
-		sint32 y2 = static_cast<sint32>(y);
+		const sint32 y1 = row * radarSize.y / m_mapSize.y;
+		const sint32 y2 = (row + 1) * radarSize.y / m_mapSize.y;
 
 		RadarMapCell::Type * const colorMapRowEnd = mapRowStart + m_mapSize.x;
 		RadarMapCell::Type * colorMapCell = mapRowStart + startWorldPosX;

@@ -186,8 +186,11 @@ void MessageStandardEyePointAction::Execute( aui_Control *control, uint32 action
 	if (!message_EyeAction( &targetMessage ))
 		return;
 
+	// Minimizing a modal alert deletes it. A map preview must leave
+	// the player free to answer a question such as where to unload.
 	if (g_theProfileDB->GetValueByName("CloseOnEyepoint") &&
-	    g_theMessagePool->IsValid(targetMessage))
+	    g_theMessagePool->IsValid(targetMessage) &&
+	    (!targetMessage.IsAlertBox() || targetMessage.GetData()->GetNumButtons() <= 1))
 	{
 		targetMessage.Minimize();
 	}
@@ -212,13 +215,7 @@ bool message_EyeAction( Message *message )
 		break;
 	}
 
-	if (data->GetNumEyePoints() > 0)
-	{
-		data->EyePointCallback(0);
-		return true;
-	}
-
-	return false;
+	return data->EyePointCallback(0);
 }
 
 void MessageDropdownEyePointAction::Execute( aui_Control *control, uint32 action, uint32 data )
