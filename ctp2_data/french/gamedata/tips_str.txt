@@ -259,7 +259,7 @@ STATUSBAR_TILEIMP_OCEANMTN_BUTTON			"Terraformez n'importe quelle case maritime 
 TOOLTIP_TILEIMP_OCEANMTN_BUTTON				"Montagnes sous-marines"
 
 # Messages Tab
-STATUSBAR_MESSAGES_MAINTAB				"C'est ici que sont archivés les messages d'interface. Clic droit pour le menu contextuel."
+STATUSBAR_MESSAGES_MAINTAB				"Messages archivés. Clic droit pour ouvrir le menu."
 TOOLTIP_MESSAGES_MAINTAB				"Messages du jeu"
 STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Double-clic gauche pour aller à l'emplacement du message."
 TOOLTIP_MESSAGES_READMESSAGE_BUTTON			"Lire message"
