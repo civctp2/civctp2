@@ -2982,6 +2982,25 @@ Los caimanes se encuentran en las <L:DATABASE_TERRAIN,TERRAIN_SWAMP>ciénagas<e>.
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+Hábitat:
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Bosque<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Alimentos<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Comercio<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+En los <L:DATABASE_TERRAIN,TERRAIN_FOREST>bosques<e> crecen muchas especies de setas. Las comestibles se venden frescas, en conserva o secas. Las variedades más raras pueden alcanzar precios elevados.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+La seta que se recoge en el bosque es el cuerpo fructífero del hongo. El micelio, una red de filamentos muy finos, crece en el suelo o en la madera. En muchas especies el pie sostiene un sombrero. En las láminas o los tubos de su cara inferior se forman pequeñas esporas que permiten al hongo dispersarse. En los pedos de lobo, las esporas maduran dentro del cuerpo fructífero.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Los osos a los que sólo se encuentra en zonas de <L:DATABASE_TERRAIN,TERRAIN_FOREST>bosques<e>, se les da caza por su piel, sus garras, e incluso por sus órganos internos que se utilizan en medicina.
 [END]
@@ -4797,11 +4816,11 @@ Defensa: +25%
 [END]
 
 [TERRAIN_FOREST_GAMEPLAY]
-Los bosques proporcionan una bonificación sustancial en la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> total de las <L:DATABASE_CONCEPTS,CONCEPT_CITY>ciudades<e>. Sin embargo, se pueden construir mejoras de casilla<e> excepto <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_ROAD>carreteras<e>. Los <L:DATABASE_CONCEPTS,CONCEPT_RIVER>ríos<e> que fluyen por las casillas de bosques incrementan sustancialmente los <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>, la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> y el <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>.
+Los bosques proporcionan una bonificación sustancial en la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> total de las <L:DATABASE_CONCEPTS,CONCEPT_CITY>ciudades<e>. Sin embargo, se pueden construir <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>mejoras de casilla<e> excepto <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_ROAD>carreteras<e>. Los <L:DATABASE_CONCEPTS,CONCEPT_RIVER>ríos<e> que fluyen por las casillas de bosques incrementan sustancialmente los <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>, la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> y el <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>.
 
 Después del descubrimiento del adelanto de la <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>Revolución Agrícola<e>, los jugadores pueden <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>terraformar<e> las casillas de bosques.
 
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Madera dura<e> exótica y <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>osos<e> son las <L:DATABASE_CONCEPTS,CONCEPT_GOODS>mercancías<e> comerciales originarias de las casillas de bosque.
+La <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>madera dura<e>, los <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>osos<e>, las <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>setas<e> y los castores son las <L:DATABASE_CONCEPTS,CONCEPT_GOODS>mercancías<e> propias de las casillas de bosque.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]

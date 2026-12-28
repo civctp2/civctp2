@@ -3696,22 +3696,22 @@ Olives grow on <L:DATABASE_TERRAIN,TERRAIN_HILL>Hill<e>.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_PREREQ]
-Location:
+Hábitat:
 
-<L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e>
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Bosque<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_STATISTICS]
-+15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
-+10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Alimentos<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Comercio<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
-Mushrooms of various types can be found on <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> tiles. They can grow rapidly and -if not poisonous- serve as food. They can be traded fresh, pickled or dried and precious types can be very expensive.
+En los <L:DATABASE_TERRAIN,TERRAIN_FOREST>bosques<e> crecen muchas especies de setas. Las comestibles se venden frescas, en conserva o secas. Las variedades más raras pueden alcanzar precios elevados.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
-A mushroom, or toadstool, is the fleshy, spore-bearing fruiting body of a fungus, typically produced above ground on soil or on its food source. The standard for the name "mushroom" is the cultivated white button mushroom, Agaricus bisporus; hence the word "mushroom" is most often applied to those fungi (Basidiomycota, Agaricomycetes) that have a stem (stipe), a cap (pileus), and gills (lamellae, sing. lamella) on the underside of the cap. "Mushroom" also describes a variety of other gilled fungi, with or without stems, therefore the term is used to describe the fleshy fruiting bodies of some Ascomycota. These gills produce microscopic spores that help the fungus spread across the ground or its occupant surface. Forms deviating from the standard morphology usually have more specific names, such as "bolete", "puffball", "stinkhorn", and "morel", and gilled mushrooms themselves are often called "agarics" in reference to their similarity to Agaricus or their order Agaricales. By extension, the term "mushroom" can also designate the entire fungus when in culture; the thallus (called a mycelium) of species forming the fruiting bodies called mushrooms; or the species itself. 
+La seta que se recoge en el bosque es el cuerpo fructífero del hongo. El micelio, una red de filamentos muy finos, crece en el suelo o en la madera. En muchas especies el pie sostiene un sombrero. En las láminas o los tubos de su cara inferior se forman pequeñas esporas que permiten al hongo dispersarse. En los pedos de lobo, las esporas maduran dentro del cuerpo fructífero.
 [END]
 
 [TERRAIN_JUNGLE_GOOD_THREE_PREREQ]
@@ -5958,11 +5958,11 @@ Alimentos: 10
 Producción: 5
 Comercio: 10
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bear<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Apples<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Beavers<e>
+Mercancías:
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Madera dura<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Oso<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Setas<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Castores<e>
 [END]
 
 [TERRAIN_FOREST_STATISTICS]
@@ -5971,11 +5971,11 @@ Defensa: +25%
 [END]
 
 [TERRAIN_FOREST_GAMEPLAY]
-Los bosques proporcionan una bonificación sustancial en la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> total de las <L:DATABASE_CONCEPTS,CONCEPT_CITY>ciudades<e>. Sin embargo, se pueden construir mejoras de casilla<e> excepto <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_ROAD>carreteras<e>. Los <L:DATABASE_CONCEPTS,CONCEPT_RIVER>ríos<e> que fluyen por las casillas de bosques incrementan sustancialmente los <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>, la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> y el <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>.
+Los bosques proporcionan una bonificación sustancial en la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> total de las <L:DATABASE_CONCEPTS,CONCEPT_CITY>ciudades<e>. Sin embargo, se pueden construir <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>mejoras de casilla<e> excepto <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_ROAD>carreteras<e>. Los <L:DATABASE_CONCEPTS,CONCEPT_RIVER>ríos<e> que fluyen por las casillas de bosques incrementan sustancialmente los <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>, la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> y el <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>.
 
 Después del descubrimiento del adelanto de la <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>Revolución Agrícola<e>, los jugadores pueden <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>terraformar<e> las casillas de bosques.
 
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Madera dura<e> exótica y <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>osos<e> son las <L:DATABASE_CONCEPTS,CONCEPT_GOODS>mercancías<e> comerciales originarias de las casillas de bosque.
+La <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>madera dura<e>, los <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>osos<e>, las <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>setas<e> y los <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>castores<e> son las <L:DATABASE_CONCEPTS,CONCEPT_GOODS>mercancías<e> propias de las casillas de bosque.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]

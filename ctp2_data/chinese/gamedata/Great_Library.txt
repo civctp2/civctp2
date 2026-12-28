@@ -3688,22 +3688,42 @@ Olives grow on <L:DATABASE_TERRAIN,TERRAIN_HILL>Hill<e>.
 [TERRAIN_HILL_GOOD_FOUR_HISTORICAL]
 [END]
 
-[TERRAIN_FOREST_GOOD_THREE_PREREQ]
-Location:
+# Apples - retained for possible reuse, outside the active library.
+# {TERRAIN_FOREST_GOOD_THREE_PREREQ}
+# "Location:"
+#
+# "<L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e>"
+# {END}
+#
+# {TERRAIN_FOREST_GOOD_THREE_STATISTICS}
+# "+10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>"
+# {END}
+#
+# {TERRAIN_FOREST_GOOD_THREE_GAMEPLAY}
+# "Apples are the tree (and the fruit) of the genus Malus from the ROSE family. Since the fruit grows on trees, apples can only be found on <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> tiles."
+# {END}
+#
+# {TERRAIN_FOREST_GOOD_THREE_HISTORICAL}
+# "Apples are any tree (and its fruit) of the genus Malus of the rose family. The common apple (M. sylvestris) is the best known and the most important commercial temperate fruit. It is native to Western Asia, but has been widely cultivated since prehistoric times. Thousands of varieties of apples exist, such as Golden Delicious, Winesap, Jonathan, and McIntosh. The fruit is consumed fresh or cooked, or is used for juice. Partial fermentation of apple juice (sweet cider) produces hard cider (from which applejack liquor is made); fully fermented juice yields vinegar. The hardwood is used in cabinet making and as fuel. The fruit of crab apple trees (which are cultivated as ornamentals) is used for preserves and jellies."
+# {END}
 
-<L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e>
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+产地：
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>森林<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_STATISTICS]
-+10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>食物<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>贸易<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
-Apples are the tree (and the fruit) of the genus Malus from the ROSE family. Since the fruit grows on trees, apples can only be found on <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> tiles.
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>森林<e>中生长着许多种蘑菇。食用菌可以鲜售，也可以腌制或晒干后出售。稀有品种往往价格昂贵。
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
-Apples are any tree (and its fruit) of the genus Malus of the rose family. The common apple (M. sylvestris) is the best known and the most important commercial temperate fruit. It is native to Western Asia, but has been widely cultivated since prehistoric times. Thousands of varieties of apples exist, such as Golden Delicious, Winesap, Jonathan, and McIntosh. The fruit is consumed fresh or cooked, or is used for juice. Partial fermentation of apple juice (sweet cider) produces hard cider (from which applejack liquor is made); fully fermented juice yields vinegar. The hardwood is used in cabinet making and as fuel. The fruit of crab apple trees (which are cultivated as ornamentals) is used for preserves and jellies.
+人们在森林里采到的蘑菇，其实是真菌的子实体。细长的菌丝在土壤或木材中交织成菌丝体。许多蘑菇都有菌柄和菌盖，菌盖下方的菌褶或菌管会产生微小的孢子。真菌借助孢子传播。马勃等真菌的孢子则在子实体内部成熟。
 [END]
 
 [TERRAIN_JUNGLE_GOOD_THREE_PREREQ]
@@ -5920,11 +5940,11 @@ END]
 生产力: 5
 贸易: 10
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bear<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Apples<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Beavers<e>
+特产：
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>硬木<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>熊<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>蘑菇<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>河狸<e>
 [END]
 
 [TERRAIN_FOREST_STATISTICS]
@@ -5937,7 +5957,7 @@ Goods:
 
 发明<L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>农业革命<e>之后，玩家可以<L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>改造<e>。
 
-奇特的<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>硬木<e>和 <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>熊<e>，<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Apples<e> and <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Beavers<e>都是森林地形特有的<L:DATABASE_CONCEPTS,CONCEPT_GOODS>特产<e>。 
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>硬木<e>、<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>熊<e>、<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>蘑菇<e>和<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>河狸<e>是森林地形的<L:DATABASE_CONCEPTS,CONCEPT_GOODS>特产<e>。
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]

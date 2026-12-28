@@ -2999,6 +2999,25 @@ Alligators are found in <L:DATABASE_TERRAIN,TERRAIN_SWAMP>Swamps<e>.  They are a
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+Vıskyt:
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Les<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+V <L:DATABASE_TERRAIN,TERRAIN_FOREST>lesích<e> roste mnoho druhù hub. Jedlé houby se prodávají èerstvé, nakládané i sušené. Za vzácné druhy jsou kupci ochotni zaplatit vysokou cenu.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+Houby, které sbíráme v lese, jsou zpravidla jen plodnice. V pùdì nebo ve døevì se rozrùstá podhoubí, sí jemnıch vláken. Plodnice mnoha druhù mají tøeò a klobouk. Na lupenech nebo v rourkách na spodní stranì klobouku vznikají drobné vıtrusy, jimi se houba šíøí. U pıchavek vıtrusy dozrávají uvnitø plodnice.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Found exclusively in <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> areas, Bears are hunted for their pelts, their claws and even their internal organs, which have medicinal value.
 [END]
@@ -4798,7 +4817,7 @@ Forests provide a substantial bonus to the <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTI
 
 After the discovery of the <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>Agricultural Revolution<e> Advance, players can <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>Terraform<e> Forest tiles.
 
-Exotic <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e> and <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bears<e> are the trade <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Goods<e> native to Forest tiles.
+V lesích se vyskytují tyto <L:DATABASE_CONCEPTS,CONCEPT_GOODS>suroviny<e>: <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>tvrdé døevo<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>medvìdi<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>houby<e> a bobøi.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]

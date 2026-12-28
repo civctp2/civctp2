@@ -2999,6 +2999,25 @@ Alligators are found in <L:DATABASE_TERRAIN,TERRAIN_SWAMP>Swamps<e>.  They are a
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+Miejsce wystêpowania:
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Las<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>¯ywnoœæ<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Handel<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+W <L:DATABASE_TERRAIN,TERRAIN_FOREST>lasach<e> rosn¹ ró¿ne gatunki grzybów. Grzyby jadalne sprzedaje siê œwie¿e, marynowane lub suszone. Rzadkie gatunki osi¹gaj¹ wysokie ceny.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+Grzyby zbierane w lesie to najczêœciej owocniki. W glebie lub drewnie rozrasta siê grzybnia, czyli sieæ cienkich nitek zwanych strzêpkami. Wiele owocników sk³ada siê z trzonu i kapelusza. Na blaszkach lub w rurkach pod kapeluszem powstaj¹ drobne zarodniki, dziêki którym grzyby siê rozprzestrzeniaj¹. U purchawek zarodniki dojrzewaj¹ wewn¹trz owocnika.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Found exclusively in <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> areas, Bears are hunted for their pelts, their claws and even their internal organs, which have medicinal value.
 [END]
@@ -4798,7 +4817,7 @@ Forests provide a substantial bonus to the <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTI
 
 After the discovery of the <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>Agricultural Revolution<e> Advance, players can <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>Terraform<e> Forest tiles.
 
-Exotic <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e> and <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bears<e> are the trade <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Goods<e> native to Forest tiles.
+W lasach wystêpuj¹ nastêpuj¹ce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>drewno<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>niedŸwiedzie<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>grzyby<e> i bobry.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]

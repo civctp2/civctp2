@@ -2986,6 +2986,25 @@ Alligatoren leben in <L:DATABASE_TERRAIN,TERRAIN_SWAMP>Sumpfgebieten<e>. Hierbei
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+Fundorte:
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Wald<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+Im <L:DATABASE_TERRAIN,TERRAIN_FOREST>Wald<e> wachsen viele verschiedene Pilze. Essbare Arten werden frisch, eingelegt oder getrocknet gehandelt. Seltene Sorten erzielen hohe Preise.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+Was wir als Pilz sammeln, ist meist nur der Fruchtkörper. Der eigentliche Pilz durchzieht als feines Geflecht von Fäden, dem Myzel, den Boden oder das Holz. Bei vielen Arten trägt der Stiel einen Hut. An dessen Unterseite bilden sich auf Lamellen oder in Röhren winzige Sporen, durch die sich der Pilz verbreitet. Bei anderen Arten, etwa den Stäublingen, reifen die Sporen im Inneren des Fruchtkörpers.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Bären leben ausschließlich in <L:DATABASE_TERRAIN,TERRAIN_FOREST>Wäldern<e> und werden wegen ihres Fells, ihrer Klauen und auch wegen ihrer Organe gejagt, die zur Herstellung von Medikamenten verwendet werden.
 [END]
@@ -4929,9 +4948,9 @@ Verteidigung: +25%
 [TERRAIN_FOREST_GAMEPLAY]
 Wälder sind für die <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktionserträge<e> von <L:DATABASE_CONCEPTS,CONCEPT_CITY>Städten<e> enorm ertragreich, allerdings können auf diesen Geländefeldern keine <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Feld-Modernisierungen<e> errichtet werden, ausgenommen <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_ROAD>Straßen<e>. <L:DATABASE_CONCEPTS,CONCEPT_RIVER>Flüsse<e>, die Wald-Geländefelder durchfließen, bewirken eine enorme Erhöhung der <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrungs-<e>, <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktions-<e> und <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaftserträge<e>.
 
-Nach der Entdeckung der <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>landwirtschaftlichen Revolution<e> ist die Umwandlung von Wald-Geländefeldern per Terraforming<e> möglich.
+Nach der Entdeckung der <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>landwirtschaftlichen Revolution<e> ist die Umwandlung von Wald-Geländefeldern per <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>Terraforming<e> möglich.
 
-Auf Wald-Geländefeldern sind die <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Handelsgüter<e> <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hartholz<e> und <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bären<e> zu finden.
+Im Wald gibt es die <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Handelsgüter<e> <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hartholz<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bären<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Pilze<e> und Biber.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]

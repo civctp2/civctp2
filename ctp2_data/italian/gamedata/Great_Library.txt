@@ -3716,22 +3716,22 @@ Olives grow on <L:DATABASE_TERRAIN,TERRAIN_HILL>Hill<e>.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_PREREQ]
-Location:
+Habitat:
 
-<L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e>
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Foresta<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_STATISTICS]
-+15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
-+10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Cibo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commercio<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
-Mushrooms of various types can be found on <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> tiles. They can grow rapidly and -if not poisonous- serve as food. They can be traded fresh, pickled or dried and precious types can be very expensive.
+Nelle <L:DATABASE_TERRAIN,TERRAIN_FOREST>foreste<e> crescono molte specie di funghi. I funghi commestibili si vendono freschi, secchi o sottaceto. Le specie più rare possono raggiungere prezzi elevati.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
-A mushroom, or toadstool, is the fleshy, spore-bearing fruiting body of a fungus, typically produced above ground on soil or on its food source. The standard for the name "mushroom" is the cultivated white button mushroom, Agaricus bisporus; hence the word "mushroom" is most often applied to those fungi (Basidiomycota, Agaricomycetes) that have a stem (stipe), a cap (pileus), and gills (lamellae, sing. lamella) on the underside of the cap. "Mushroom" also describes a variety of other gilled fungi, with or without stems, therefore the term is used to describe the fleshy fruiting bodies of some Ascomycota. These gills produce microscopic spores that help the fungus spread across the ground or its occupant surface. Forms deviating from the standard morphology usually have more specific names, such as "bolete", "puffball", "stinkhorn", and "morel", and gilled mushrooms themselves are often called "agarics" in reference to their similarity to Agaricus or their order Agaricales. By extension, the term "mushroom" can also designate the entire fungus when in culture; the thallus (called a mycelium) of species forming the fruiting bodies called mushrooms; or the species itself. 
+La parte del fungo che si raccoglie nel bosco è il corpo fruttifero. Il micelio, una rete di sottili filamenti, si sviluppa nel terreno o nel legno. In molte specie il gambo sostiene un cappello. Sulle lamelle o nei tubuli sotto il cappello si formano minuscole spore che permettono al fungo di diffondersi. Nelle vesce le spore maturano invece all’interno del corpo fruttifero.
 [END]
 
 [TERRAIN_JUNGLE_GOOD_THREE_PREREQ]
@@ -5925,11 +5925,11 @@ Cibo: 10
 Produzione: 5
 Commercio: 10
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bear<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Apples<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Beavers<e>
+Beni:
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Legno duro<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Orso<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Funghi<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Castoro<e>
 [END]
 
 [TERRAIN_FOREST_STATISTICS]
@@ -5942,7 +5942,7 @@ Le foreste forniscono un bonus consistente per la <L:DATABASE_CONCEPTS,CONCEPT_P
 
 Dopo la scoperta dell'avanzamento <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>Rivoluzione Agricola<e>, i giocatori possono <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>trasformare<e> le caselle Foresta.
 
-Il <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>legno duro<e> esotico e gli <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>orsi<e> sono i <L:DATABASE_CONCEPTS,CONCEPT_GOODS>beni<e> commerciali caratteristici delle caselle Foresta.
+I <L:DATABASE_CONCEPTS,CONCEPT_GOODS>beni<e> commerciali delle caselle di foresta sono il <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>legno duro<e>, gli <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>orsi<e>, i <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>funghi<e> e i <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>castori<e>.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]

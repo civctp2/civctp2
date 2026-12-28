@@ -2995,6 +2995,25 @@ Les alligators sont présents dans les <L:DATABASE_TERRAIN,TERRAIN_SWAMP>marécage
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+Milieu :
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Forêt<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nourriture<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+De nombreuses espèces de champignons poussent en <L:DATABASE_TERRAIN,TERRAIN_FOREST>forêt<e>. Les champignons comestibles se vendent frais, séchés ou en conserve. Les espèces rares peuvent atteindre des prix élevés.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+Ce que l’on cueille en forêt est la partie du champignon qui produit les spores. Le mycélium, réseau de fins filaments, se développe dans le sol ou le bois. Chez de nombreuses espèces, un pied porte un chapeau. De minuscules spores se forment sur les lamelles ou dans les tubes situés sous ce chapeau. Elles assurent la dispersion du champignon. Chez les vesses-de-loup, les spores mûrissent à l’intérieur du champignon.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Présents exclusivement dans les zones de <L:DATABASE_TERRAIN,TERRAIN_FOREST>forêt<e>, les ours sont chassés pour leur fourrure, leurs griffes, voire leurs organes, très prisés pour leur valeur curative.
 [END]
@@ -4837,7 +4856,7 @@ Les forêts fournissent un bonus de <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>produ
 
 Une fois la <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>révolution agricole<e> découverte, il est possible de <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>terraformer<e> des cases de forêt.
 
-Le <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>bois dur<e> exotique et les <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>ours<e> sont les <L:DATABASE_CONCEPTS,CONCEPT_GOODS>marchandises<e> spécifiques aux cases de forêt.
+Le <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>bois dur<e>, les <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>ours<e>, les <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>champignons<e> et les castors sont les <L:DATABASE_CONCEPTS,CONCEPT_GOODS>marchandises<e> propres aux cases de forêt.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]

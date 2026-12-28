@@ -2982,6 +2982,25 @@ Los caimanes se encuentran en las <L:DATABASE_TERRAIN,TERRAIN_SWAMP>ciénagas<e>.
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+En una partida normal:
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Bosque<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Alimentos<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Comercio<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+En los <L:DATABASE_TERRAIN,TERRAIN_FOREST>bosques<e> crecen muchas especies de setas. Las comestibles se venden frescas, en conserva o secas. Las variedades más raras pueden alcanzar precios elevados.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+La seta que se recoge en el bosque es el cuerpo fructífero del hongo. El micelio, una red de filamentos muy finos, crece en el suelo o en la madera. En muchas especies el pie sostiene un sombrero. En las láminas o los tubos de su cara inferior se forman pequeñas esporas que permiten al hongo dispersarse. En los pedos de lobo, las esporas maduran dentro del cuerpo fructífero.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Los osos a los que sólo se encuentra en zonas de <L:DATABASE_TERRAIN,TERRAIN_FOREST>bosques<e>, se les da caza por su piel, sus garras, e incluso por sus órganos internos que se utilizan en medicina.
 [END]
