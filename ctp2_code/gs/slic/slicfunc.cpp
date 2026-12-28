@@ -2344,7 +2344,7 @@ SFN_ERROR Slic_DoFreeSlaves::Call(SlicArgList *args)
 
 	if(!city.GetData()->GetCityData()->CapturedThisTurn()) {
 		if(g_network.IsClient()) {
-			g_network.RequestResync(RESYNC_PROBABLE_CHEATER);
+			g_network.RequestResync(RESYNC_PROBABLE_CHEATER, "slic.free-slaves.not-captured city=%08x", city.m_id);
 		}
 		return SFN_ERROR_OK;
 	}
@@ -4503,7 +4503,7 @@ SFN_ERROR Slic_BreakLeaveOurLands::Call(SlicArgList *args)
 		// Send the decision first so the same agreement cannot stop the retry.
 		if (g_network.IsClient() && g_network.IsLocalPlayer(unitOwner))
 			g_network.SendAction(new NetAction(NET_ACTION_VIOLATE_WITHDRAWAL, cellOwner));
-		Diplomat::GetDiplomat(cellOwner).ViolateWithdrawal(unitOwner);
+		Diplomat::GetDiplomat(cellOwner).ViolateWithdrawal(unitOwner, false, "confirm");
 	}
 	return SFN_ERROR_OK;
 }
@@ -7580,7 +7580,7 @@ SFN_ERROR Slic_KillCity::Call(SlicArgList *args)
 	{
 		if(g_network.IsClient())
 		{
-			g_network.RequestResync(RESYNC_PROBABLE_CHEATER);
+			g_network.RequestResync(RESYNC_PROBABLE_CHEATER, "slic.kill-city.not-captured city=%08x", city.m_id);
 		}
 		return SFN_ERROR_OK;
 	}
@@ -7613,7 +7613,7 @@ SFN_ERROR Slic_Pillage::Call(SlicArgList *args)
 	{
 		if(g_network.IsClient())
 		{
-			g_network.RequestResync(RESYNC_PROBABLE_CHEATER);
+			g_network.RequestResync(RESYNC_PROBABLE_CHEATER, "slic.pillage.not-captured city=%08x", city.m_id);
 		}
 		return SFN_ERROR_OK;
 	}
@@ -7690,7 +7690,7 @@ SFN_ERROR Slic_Plunder::Call(SlicArgList *args)
 	{
 		if(g_network.IsClient())
 		{
-			g_network.RequestResync(RESYNC_PROBABLE_CHEATER);
+			g_network.RequestResync(RESYNC_PROBABLE_CHEATER, "slic.plunder.not-captured city=%08x", city.m_id);
 		}
 		return SFN_ERROR_OK;
 	}
@@ -7741,7 +7741,7 @@ SFN_ERROR Slic_Liberate::Call(SlicArgList *args)
 	{
 		if(g_network.IsClient())
 		{
-			g_network.RequestResync(RESYNC_PROBABLE_CHEATER);
+			g_network.RequestResync(RESYNC_PROBABLE_CHEATER, "slic.liberate.not-captured city=%08x", city.m_id);
 		}
 		return SFN_ERROR_OK;
 	}

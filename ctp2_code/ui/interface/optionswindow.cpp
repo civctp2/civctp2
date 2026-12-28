@@ -37,6 +37,7 @@
 #include "aui_uniqueid.h"
 #include "aui_imagebase.h"
 #include "aui_textbase.h"
+#include "aui_bitmapfont.h"
 #include "aui_textfield.h"
 #include "aui_stringtable.h"
 #include "c3ui.h"
@@ -46,10 +47,12 @@
 #include "c3_dropdown.h"
 #include "StrDB.h"
 #include "network.h"
+#include "civapp.h"
 
 #include "spnewgamewindow.h"
 #include "optionswindow.h"
 
+extern CivApp *g_civApp;
 extern StringDB						*g_theStringDB;
 extern Network						g_network;
 
@@ -73,6 +76,15 @@ c3_PopupWindow(retval,id,ldlBlock,bpp,type,bevel)
 	m_configHeader = spNew_c3_Static(retval,ldlBlock,"ConfigHeader");
 	m_gameHeader = spNew_c3_Static(retval,ldlBlock,"GameHeader");
 
+	// Use the free button slot next to Language, even with older layouts.
+	m_gameIdentity = new c3_Static(retval, aui_UniqueId(), m_quittoshell->X(), m_language->Y(),
+		m_quittoshell->Width(), m_language->Height(), NULL, "", 32, 0, 0);
+	m_gameIdentity->SetTextColor(m_gameHeader->GetTextColor());
+	m_gameIdentity->SetTextFontSize(10);
+	m_gameIdentity->TextFlags() |= k_AUI_BITMAPFONT_DRAWFLAG_WORDWRAP;
+	m_gameIdentity->SetBlindness(TRUE);
+	AddChild(m_gameIdentity);
+
 	AddClose( optionsscreen_returnPress );
 }
 
@@ -95,8 +107,17 @@ OptionsWindow::~OptionsWindow()
 
 	mycleanup(m_configHeader);
 	mycleanup(m_gameHeader);
+	mycleanup(m_gameIdentity);
 
 #undef mycleanup
+}
+
+void OptionsWindow::UpdateGameIdentity(bool inGame)
+{
+	MBCHAR text[32] = "";
+	if (inGame && g_civApp)
+		g_civApp->FormatGameIdentity(text, sizeof(text));
+	m_gameIdentity->SetText(text);
 }
 
 sint32 OptionsWindow::EnableButtons( void )

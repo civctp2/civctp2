@@ -99,6 +99,7 @@ sint32	optionsscreen_displayMyWindow( sint32 from )
 
 	s_return = from;
 
+	g_optionsWindow->UpdateGameIdentity(from != 0);
 	g_c3ui->AddWindow(g_optionsWindow);
 
 	if ( !from )

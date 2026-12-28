@@ -85,6 +85,7 @@ extern Diplomacy_Log *      g_theDiplomacyLog;
 
 namespace
 {
+sint32 const                DEFAULT_LOG_SIZE_KB         = 64;
 sint32 const                AUDIO_VOLUME_DEFAULT        = 8;
 sint32 const                PLAYER_COUNT_DEFAULT        = 3;
 sint32 const                PLAYER_COUNT_MAX_DEFAULT    = 16;
@@ -221,6 +222,7 @@ ProfileDB::ProfileDB()
     m_endTurnSound                      (TRUE),
     m_rightClickClose                   (TRUE),
     m_enableLogs                        (TRUE),
+	m_logSizeKB                         (DEFAULT_LOG_SIZE_KB),
     m_displayUnits                      (TRUE),
     m_displayCities                     (TRUE),
     m_displayBorders                    (TRUE),
@@ -457,6 +459,8 @@ ProfileDB::ProfileDB()
 	Var("EndTurnSound"               , PV_BOOL  , &m_endTurnSound               , NULL);
 	Var("RightClickClose"            , PV_BOOL  , &m_rightClickClose            , NULL);
 	Var("EnableLogs"                 , PV_BOOL  , &m_enableLogs                 , NULL, false);
+	Var("LogSizeKB"                  , PV_NUM   , &m_logSizeKB                  , NULL, false);
+	Var("LogFormat"                  , PV_STRING, NULL, m_logFormat                   , false);
 	Var("DisplayUnits"               , PV_BOOL  , &m_displayUnits               , NULL, false);
 	Var("DisplayCities"              , PV_BOOL  , &m_displayCities              , NULL, false);
 	Var("DisplayBorders"             , PV_BOOL  , &m_displayBorders             , NULL, false);
@@ -683,6 +687,17 @@ BOOL ProfileDB::Parse(FILE *file)
 						}
 						break;
 					case PV_NUM:
+						if (var->m_numValue == &m_logSizeKB)
+						{
+							// Only an explicit zero disables this log. Avoid atoi overflow.
+							char *end;
+							const long kb = strtol(value, &end, 10);
+							if (end == value || *end != '\0' || kb < 0)
+								m_logSizeKB = DEFAULT_LOG_SIZE_KB;
+							else
+								m_logSizeKB = static_cast<sint32>(kb > 1024 ? 1024 : kb);
+							break;
+						}
 						if(*value == 0) {
 							c3errors_ErrorDialog("Profile", "Line %d: no value found", linenum);
 							return FALSE;
@@ -690,6 +705,11 @@ BOOL ProfileDB::Parse(FILE *file)
 						*var->m_numValue = atoi(value);
 						break;
 					case PV_STRING:
+						if (var->m_stringValue == m_logFormat)
+						{
+							strcpy(m_logFormat, stricmp(value, "CSV") == 0 ? "CSV" : "TXT");
+							break;
+						}
 						if(strlen(value) > k_MAX_NAME_LEN - 1) {
 							c3errors_ErrorDialog("Profile", "Line %d: string too long");
 							return FALSE;
