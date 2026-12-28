@@ -173,6 +173,7 @@
 #include "gameinit.h"
 #include "gameplayoptions.h"
 #include "GameSettings.h"
+#include "GSLogs.h"
 #include "gamesounds.h"
 #include "gfx_options.h"
 #include "Globals.h"                    // allocated::clear, allocated::reassign
@@ -592,6 +593,7 @@ CivApp::CivApp()
     m_isKeyboardScrolling   (false),
     m_keyboardScrollingKey  (0)
 {
+	m_sourceSaveId[0] = '\0';
 }
 
 void CivApp::InitializeAppUI(void)
@@ -1292,6 +1294,7 @@ sint32 CivApp::InitializeApp(HINSTANCE hInstance, int iCmdShow)
 	CivPaths_InitCivPaths();
 
 	g_logCrashes = g_theProfileDB->GetEnableLogs();
+	gslog_Start();
 
 	InitDataIncludePath();
 #if !defined(USE_SDL)
@@ -1543,6 +1546,7 @@ void CivApp::CleanupApp(void)
 		CivScenarios::Cleanup();
 		SoundManager::Cleanup();
 
+		gslog_Diagnostic("exit");
 		allocated::clear(g_theProfileDB);
 
 		gameinit_Cleanup();
@@ -2060,6 +2064,14 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 		                       GEA_Player, g_selected_item->GetCurPlayer(),
 		                       GEA_Int,    g_player[g_selected_item->GetCurPlayer()]->GetCurRound() + 1,
 		                       GEA_End);
+	}
+
+	if (!g_network.IsActive() && !g_network.IsNetworkLaunch())
+	{
+		// The turn state covers both a new local game and a restored save.
+		const char *mode = g_turn->IsHotSeat() ? "hotseat" :
+		                   g_turn->IsEmail()   ? "email" : "single";
+		gslog_Diagnostic(mode);
 	}
 
 	ProgressWindow::EndProgress( g_theProgressWindow );
@@ -2741,9 +2753,33 @@ sint32 CivApp::Process(void)
 	return 0;
 }
 
+void CivApp::FormatGameIdentity(MBCHAR *text, size_t size, char separator) const
+{
+	// NetRand supplies the host's starting seed after a client starts up.
+	// Read it here, without advancing the generator or caching a local seed.
+	char game[9] = "?";
+	if (g_rand)
+		snprintf(game, sizeof(game), "%08lX", static_cast<unsigned long>(static_cast<uint32>(g_rand->GetSeed())));
+
+	const char *source = g_rand ? m_sourceSaveId : "?";
+	if (separator)
+		snprintf(text, size, "%s%c%s", game, separator, source);
+	else
+		snprintf(text, size, "game=%s from=%s", game, source);
+}
+
 sint32 CivApp::StartGame(void)
 {
+	// A returning LAN client receives the world, not the host's save file.
+	strcpy(m_sourceSaveId, g_network.IsJoiningSavedGame() ? "host" : "new");
 	return InitializeGame(NULL);
+}
+
+sint32 CivApp::StartSavedGame(CivArchive &archive, const MBCHAR *sourceSaveId)
+{
+	// Saving again does not change the file this session started from.
+	snprintf(m_sourceSaveId, sizeof(m_sourceSaveId), "%s", sourceSaveId);
+	return InitializeGame(&archive);
 }
 
 sint32 CivApp::StartSpriteEditor(void)

@@ -742,7 +742,8 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				Assert(city.GetOwner() == (PLAYER_INDEX)m_data);
 				city.BuildImprovement(m_data2);
 			} else {
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "build.invalid-city city=%08x improvement=%u",
+					city.m_id, m_data2);
 			}
 			break;
 		}
@@ -753,7 +754,8 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			if(city.IsValid()) {
 				city.ChangeCurrentlyBuildingItem(m_data3, m_data4);
 			} else {
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "change-build.invalid-city city=%08x category=%u type=%u",
+					city.m_id, m_data3, m_data4);
 			}
 			break;
 		}
@@ -977,7 +979,8 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 								m_data, m_data3, m_data2));
 			Army army(m_data3);
 			if(!army.IsValid()) {
-				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "add.invalid-army army=%08x owner=%u cause=%u",
+					army.m_id, m_data, m_data2);
 				break;
 			}
 
@@ -995,7 +998,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				unit.SetMovementPoints(0.0);
 				unit.ClearFlag(k_UDF_FIRST_MOVE);
 			} else {
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "zero-movement.invalid-unit unit=%08x", unit.m_id);
 			}
 			break;
 		}
@@ -1008,13 +1011,14 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			Assert(g_theUnitPool->IsValid(unit) || g_network.DeadUnit(unit.m_id));
 			if(g_theUnitPool->IsValid(unit)) {
 				if(!g_theArmyPool->IsValid(m_data2)) {
-					g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+					g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "set-army.invalid-army unit=%08x current=%08x new=%08x",
+						unit.m_id, unit.GetArmy().m_id, m_data2);
 				} else {
 					unit.SetArmy(m_data2);
 				}
 			} else {
 				if(!g_network.DeadUnit(unit.m_id)) {
-					g_network.RequestResync(RESYNC_INVALID_UNIT);
+					g_network.RequestResync(RESYNC_INVALID_UNIT, "set-army.invalid-unit unit=%08x army=%08x", unit.m_id, m_data2);
 				}
 			}
 			break;
@@ -1026,7 +1030,8 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 					m_data, m_data3, m_data2));
 			Unit unit(m_data);
 			if(!unit.IsValid()) {
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "change-army.invalid-unit unit=%08x old=%08x new=%08x",
+					unit.m_id, m_data2, m_data3);
 				break;
 			}
 
@@ -1036,11 +1041,13 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			if(unit.GetArmy() != oldArmy && unit.GetArmy() != newArmy) {
 
 
-				g_network.RequestResync(RESYNC_INVALID_POP);
+				g_network.RequestResync(RESYNC_INVALID_POP, "change-army.mismatch unit=%08x current=%08x old=%08x new=%08x",
+					unit.m_id, unit.GetArmy().m_id, oldArmy.m_id, newArmy.m_id);
 			}
 			if(unit.GetArmy() != newArmy) {
 				if(!newArmy.IsValid()) {
-					g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+					g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "change-army.invalid-army unit=%08x old=%08x new=%08x",
+						unit.m_id, oldArmy.m_id, newArmy.m_id);
 				} else {
 					unit.ChangeArmy(newArmy, CAUSE_NEW_ARMY_NETWORK);
 				}
@@ -1082,7 +1089,8 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				Unit fromCity(m_data2);
 				Unit toCity(m_data4);
 				if(!fromCity.IsValid() || !toCity.IsValid()) {
-					g_network.RequestResync(RESYNC_INVALID_UNIT);
+					g_network.RequestResync(RESYNC_INVALID_UNIT, "bid.invalid-%s src=%08x dst=%08x",
+						fromCity.IsValid() ? "destination" : "source", fromCity.m_id, toCity.m_id);
 				} else {
 					g_player[m_data]->SendTradeBid(fromCity, m_data3, toCity, m_data5);
 				}
@@ -1316,7 +1324,8 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			Unit unit(m_data);
 			if(g_theUnitPool->IsValid(unit)) {
 				if(!g_player[unit.GetOwner()]) {
-					g_network.RequestResync(RESYNC_BAD_PLAYER);
+					g_network.RequestResync(RESYNC_BAD_PLAYER, "permanent.invalid-owner unit=%08x army=%08x owner=%d",
+						unit.m_id, unit.GetArmy().m_id, unit.GetOwner());
 					break;
 				}
 				unit.SetTempSlaveUnit(FALSE);
@@ -1579,7 +1588,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			DPRINTF(k_DBG_NET, ("set city 0x%lx mayor to %d,%d\n", m_data, m_data2, m_data3));
 			Unit city(m_data);
 			if(!city.IsValid()) {
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "mayor.invalid-city city=%08x", city.m_id);
 			} else {
 				city.CD()->SetUseGovernor(m_data3 != 0);
 				city.CD()->SetBuildListSequenceIndex(m_data2);
@@ -1655,12 +1664,12 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 			DPRINTF(k_DBG_NET, ("Server says group unit %lx into army %lx\n", m_data2, m_data));
 			if(!g_theArmyPool->IsValid(m_data)) {
-				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "remote-group.invalid-army army=%08x unit=%08x", m_data, m_data2);
 				break;
 			}
 
 			if(!g_theUnitPool->IsValid(m_data2)) {
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "remote-group.invalid-unit army=%08x unit=%08x", m_data, m_data2);
 				break;
 			}
 
@@ -1697,7 +1706,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		{
 			DPRINTF(k_DBG_NET, ("Reentry for army %lx\n", m_data));
 			if(!g_theArmyPool->IsValid(m_data)) {
-				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "reenter.invalid-army army=%08x", m_data);
 			} else {
 				g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_Reentry,
 									   GEA_Army, m_data,
@@ -1709,7 +1718,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		{
 			DPRINTF(k_DBG_NET, ("Player %d trade points: %d/%d\n", m_data, m_data2, m_data3));
 			if(!g_player[m_data]) {
-				g_network.RequestResync(RESYNC_BAD_PLAYER);
+				g_network.RequestResync(RESYNC_BAD_PLAYER, "trade-data.invalid-player owner=%u", m_data);
 				break;
 			}
 
@@ -1723,7 +1732,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			DPRINTF(k_DBG_NET, ("Server says city %lx created wonder %d\n", m_data, m_data2));
 			Unit city(m_data);
 			if(!city.IsValid()) {
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "wonder.invalid-city city=%08x wonder=%u", city.m_id, m_data2);
 			} else {
 				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_CreateWonder,
 									   GEA_City, m_data,
@@ -1778,7 +1787,7 @@ NetInfo::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			}
 			else
 			{
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "disband-city.invalid-settler unit=%08x", unit.m_id);
 			}
 			break;
 		}

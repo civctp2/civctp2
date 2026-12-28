@@ -730,7 +730,8 @@ void ArmyManagerWindow::AddSelectedUnits()
 		if(node->m_army.m_id != 0) {
 			Assert(node->m_army.IsValid());
 			if(!node->m_army.IsValid()) {
-				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "army-window.invalid-army army=%08x selected=%d",
+					node->m_army.m_id, units.Num());
 			} else {
 				g_network.SendGroupRequest(units, node->m_army);
 			}

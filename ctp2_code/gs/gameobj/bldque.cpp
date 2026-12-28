@@ -1513,9 +1513,11 @@ bool BuildQueue::RemoveNodeByIndex(sint32 index,
 
 	if(!found) {
 		if(g_network.IsHost() && !g_network.IsLocalPlayer(m_owner)) {
-			g_network.Resync(m_owner);
+			g_network.Resync(m_owner, "queue.missing-node city=%08x index=%d count=%d cause=%d",
+				m_city.m_id, index, count, static_cast<int>(cause));
 		} else if(g_network.IsClient()) {
-			g_network.RequestResync(RESYNC_BAD_BUILD_NODE);
+			g_network.RequestResync(RESYNC_BAD_BUILD_NODE, "queue.missing-node city=%08x index=%d count=%d cause=%d",
+				m_city.m_id, index, count, static_cast<int>(cause));
 		}
 		return false;
 	}

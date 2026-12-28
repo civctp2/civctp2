@@ -1909,7 +1909,7 @@ void ResyncCommand::Execute(sint32 argc, char **argv)
 		return;
 
 	if(g_network.IsHost()) {
-		g_network.Resync(atoi(argv[1]));
+		g_network.Resync(atoi(argv[1]), "manual.console");
 	}
 }
 
