@@ -100,6 +100,7 @@ LoadSaveWindow::LoadSaveWindow(AUI_ERRCODE *retval, uint32 id,
     m_noteTextBox               (NULL),
     m_playerText                (NULL),
     m_civText                   (NULL),
+    m_fileId                    (NULL),
     m_listOne                   (NULL),
     m_listTwo                   (NULL),
     m_tabGroup                  (NULL),
@@ -135,6 +136,12 @@ LoadSaveWindow::LoadSaveWindow(AUI_ERRCODE *retval, uint32 id,
 	m_titlePanel = new c3_Static(retval, aui_UniqueId(), block);
 
 	m_gameText = spNew_c3_Static(retval, block, "GameText");
+	m_fileId = new c3_Static(retval, aui_UniqueId(), m_titlePanel->X(), m_titlePanel->Y() - 24,
+		m_titlePanel->Width(), 20, NULL, "", 32, 0, 0);
+	m_fileId->SetTextColor(m_gameText->GetTextColor());
+	m_fileId->SetTextFontSize(10);
+	m_fileId->SetBlindness(TRUE);
+	AddChild(m_fileId);
 
 	m_gameTextBox = spNewTextEntry(retval, block, "GameTextBox");
 	m_gameTextBox->SetIsFileName(TRUE);
@@ -238,6 +245,7 @@ LoadSaveWindow::~LoadSaveWindow()
 	delete m_noteTextBox;
 	delete m_playerText;
 	delete m_civText;
+	delete m_fileId;
 	delete m_listOne;
 	delete m_listTwo;
 	delete m_tabGroup;
@@ -387,6 +395,7 @@ bool LoadSaveWindow::IsLoadMode() const
 void LoadSaveWindow::SetType(uint32 type)
 {
 	m_type = type;
+	m_fileId->SetText("");
 
 	if((m_type>=LSS_FIRST) && (m_type<LSS_TOTAL))
 	{
@@ -811,6 +820,10 @@ void LoadSaveWindow::SetGameInfo(GameInfo *info)
 void LoadSaveWindow::SetSaveInfo(SaveInfo *info)
 {
 	m_saveInfo = info;
+	MBCHAR text[32] = "";
+	if (IsLoadMode() && info && info->fileId[0])
+		snprintf(text, sizeof(text), "ID %s", info->fileId);
+	m_fileId->SetText(text);
 
 	if (info != NULL) {
 		SetSaveName(info->fileName);

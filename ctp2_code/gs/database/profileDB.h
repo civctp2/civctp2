@@ -337,6 +337,8 @@ private:
     sint32 m_hideButtonForNet;
 
     sint32 m_enableLogs;
+	sint32 m_logSizeKB;
+	MBCHAR m_logFormat[4] = "TXT";
 
     sint32 m_displayUnits;
     sint32 m_displayCities;
@@ -902,6 +904,8 @@ public:
     BOOL GetDisplayCapitols()                   { return m_displayCapitols; }
     BOOL GetDisplayRelations()                  { return m_displayRelations; }
     BOOL GetEnableLogs()                        { return m_enableLogs; }
+	sint32 GetLogSizeKB() const                 { return m_logSizeKB; }
+	bool UseCsvLog() const                     { return m_logFormat[0] == 'C'; }
     MBCHAR const *  GetRuleSets(void) const     { return m_ruleSets; };
 
     void SetPercentForest(sint32 forest)        { m_forest = forest; }

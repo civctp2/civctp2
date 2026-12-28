@@ -124,6 +124,8 @@ extern sint32 g_debugOwner;
 #include "SlicObject.h"
 #include "Exclusions.h"
 #include "profileDB.h"
+#include "GSLogs.h"
+#include <cstdarg>
 #include "pointerlist.h"
 #include "c3_utilitydialogbox.h"
 #include "netfunc.h"
@@ -400,6 +402,7 @@ Network::Cleanup()
 	}
 
 	m_initialized = FALSE;
+	m_loggedGameStart = false;
 	m_pid = 0;
 	m_hostId = 0;
 	m_iAmHost = FALSE;
@@ -1070,7 +1073,8 @@ void Network::PacketReady(sint32 from,
 
 			if (city.GetOwner() != sender)
 			{
-				Resync(sender);
+				Resync(sender, "city.sender packet=%c%c city=%08x owner=%d",
+					buf[0], buf[1], city.m_id, city.GetOwner());
 				return;
 			}
 		}
@@ -1248,7 +1252,7 @@ void Network::SetToHost()
 
 
 				g_player[p]->SetPlayerType(PLAYER_TYPE_NETWORK);
-				Resync(p);
+				Resync(p, "host-change newHost=%d", m_playerIndex);
 			}
 		}
 
@@ -3458,11 +3462,16 @@ void Network::RemoveEnact(DiplomaticRequest &req)
 	} else {
 		Assert(m_enactedDiplomaticRequests->Access(0).m_id == req.m_id);
 		if(m_enactedDiplomaticRequests->Access(0).m_id != req.m_id) {
+			// Enact can destroy the requests before the queue has drained.
+			const uint32 expected = m_enactedDiplomaticRequests->Access(0).m_id;
+			const uint32 received = req.m_id;
+			const sint32 queued = m_enactedDiplomaticRequests->Num();
 			while(m_enactedDiplomaticRequests->Num() > 0) {
 				m_enactedDiplomaticRequests->Access(0).Enact(TRUE);
 				m_enactedDiplomaticRequests->DelIndex(0);
 			}
-			Resync(g_selected_item->GetCurPlayer());
+			Resync(g_selected_item->GetCurPlayer(), "enact.order expected=%08x received=%08x queued=%d",
+				expected, received, queued);
 			return;
 		}
 		if(g_theDiplomaticRequestPool->IsValid(req)) {
@@ -3620,6 +3629,13 @@ void Network::SetReadyToStart(BOOL ready)
 {
 	m_readyToStart = ready;
 	if(ready) {
+		// NetRand and the local slot are known now. Resync also passes here.
+		if (!m_loggedGameStart)
+		{
+			gslog_Diagnostic("multiplayer", "", IsHost() ? "H" : "C", m_playerIndex);
+			m_loggedGameStart = true;
+		}
+
 		g_director->AddCopyVision();
 		g_tiledMap->InvalidateMix();
 		g_tiledMap->InvalidateMap();
@@ -3762,7 +3778,44 @@ void Network::SendNewHostMessage(MBCHAR *name, sint32 player)
 	}
 }
 
-void Network::Resync(sint32 playerIndex)
+// Client requests carry a reason code. A host-initiated restore carries none.
+const char *Network::ResyncReasonName(sint32 reason)
+{
+	switch (reason)
+	{
+		case -1:                        return "manual";
+		case RESYNC_INVALID_UNIT:       return "invalid-unit-or-city";
+		case RESYNC_INVALID_POP:        return "change-army.mismatch";
+		case RESYNC_INVALID_INSTALLATION: return "invalid-installation";
+		case RESYNC_INVALID_ARMY_ORDER: return "order.invalid-army";
+		case RESYNC_INVALID_ARMY_OTHER: return "invalid-army";
+		case RESYNC_CITY_STATS:         return "city-stats";
+		case RESYNC_ARMY_POS:           return "move.no-direction";
+		case RESYNC_BAD_BUILD_NODE:     return "queue.missing-node";
+		case RESYNC_BAD_PLAYER:         return "invalid-player";
+		case RESYNC_BAD_TRADE_ROUTE:    return "trade-route";
+		case RESYNC_PROBABLE_CHEATER:   return "city.not-captured-this-turn";
+		default:                        return "unknown";
+	}
+}
+
+void Network::LogEvent(const char *event, sint32 player, const char *format, ...)
+{
+	if (!IsActive())
+		return;
+
+	char cause[208];
+	va_list args;
+	va_start(args, format);
+	vsnprintf(cause, sizeof(cause), format, args);
+	va_end(args);
+
+	const sint32 turn = g_player && player >= 0 && player < k_MAX_PLAYERS && g_player[player]
+	                  ? g_player[player]->GetCurRound() : -1;
+	gslog_Diagnostic(event, cause, IsHost() ? "H" : "C", player, turn);
+}
+
+void Network::Resync(sint32 playerIndex, const char *format, ...)
 {
 	autotest_NoteResyncSent(playerIndex);
 	if(!m_playerData[playerIndex]) {
@@ -3776,8 +3829,12 @@ void Network::Resync(sint32 playerIndex)
 	if(id != 0xffff) {
 		m_playerData[playerIndex]->m_sentResync = TRUE;
 
-
-
+		char cause[192];
+		va_list args;
+		va_start(args, format);
+		vsnprintf(cause, sizeof(cause), format, args);
+		va_end(args);
+		LogEvent("resync", playerIndex, "%s", cause);
 
 		m_playerData[playerIndex]->m_createdUnits.Clear();
 		m_playerData[playerIndex]->m_createdArmies.Clear();
@@ -3809,6 +3866,10 @@ void Network::StartResync()
 	Assert(m_iAmClient);
 	if(!m_iAmClient)
 		return;
+
+	// A reply to our own request has already been logged at the failing check.
+	if (!m_waitingOnResync)
+		LogEvent("resync", m_playerIndex, "host-command reason=unknown");
 
 	close_AllScreens();
 
@@ -3871,6 +3932,21 @@ void Network::AckResync(sint32 index)
 	m_playerData[index]->m_sentResync = FALSE;
 }
 
+// Keep the detail on this machine. Only the original reason goes on the wire.
+void Network::RequestResync(RESYNC_REASON reason, const char *format, ...)
+{
+	if (m_iAmClient && !m_waitingOnResync)
+	{
+		char detail[176];
+		va_list args;
+		va_start(args, format);
+		vsnprintf(detail, sizeof(detail), format, args);
+		va_end(args);
+		LogEvent("resync", m_playerIndex, "request code=%d %s", static_cast<int>(reason), detail);
+	}
+	RequestResync(reason);
+}
+
 void Network::RequestResync(RESYNC_REASON reason)
 {
 	autotest_NoteResyncRequest((int)reason);
@@ -3880,6 +3956,10 @@ void Network::RequestResync(RESYNC_REASON reason)
 
 	if(m_waitingOnResync)
 		return;
+
+	// An explicit operator request has no failed game check.
+	if (static_cast<sint32>(reason) == -1)
+		LogEvent("resync", m_playerIndex, "request code=-1 manual");
 
 #ifdef WIN32
 	DPRINTF(k_DBG_NET, ("RequestResync(%d) stack trace: %s\n", reason, c3debug_StackTrace()));
@@ -4118,7 +4198,8 @@ void network_VerifyGameData()
 
 		for(u = 0; u < g_player[p]->m_all_units->Num(); u++) {
 			if(!g_player[p]->m_all_units->Access(u).IsValid()) {
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "verify.invalid-unit owner=%d slot=%d unit=%08x",
+					p, u, g_player[p]->m_all_units->Access(u).m_id);
 				return;
 			}
 		}
@@ -4126,7 +4207,8 @@ void network_VerifyGameData()
 		sint32 a;
 		for(a = 0; a < g_player[p]->m_all_armies->Num(); a++) {
 			if(!g_player[p]->m_all_armies->Access(a).IsValid()) {
-				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "verify.invalid-army owner=%d slot=%d army=%08x",
+					p, a, g_player[p]->m_all_armies->Access(a).m_id);
 				return;
 			}
 		}
@@ -4134,7 +4216,8 @@ void network_VerifyGameData()
 		sint32 c;
 		for(c = 0; c < g_player[p]->m_all_cities->Num(); c++) {
 			if(!g_player[p]->m_all_cities->Access(c).IsValid()) {
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "verify.invalid-city owner=%d slot=%d city=%08x",
+					p, c, g_player[p]->m_all_cities->Access(c).m_id);
 				return;
 			}
 		}
@@ -4146,11 +4229,13 @@ void network_VerifyGameData()
 			Cell *cell = g_theWorld->GetCell(x, y);
 			for(u = 0; u < cell->GetNumUnits(); u++) {
 				if(!cell->AccessUnit(u).IsValid()) {
-					g_network.RequestResync(RESYNC_INVALID_UNIT);
+					g_network.RequestResync(RESYNC_INVALID_UNIT, "verify.tile-unit at=%d,%d unit=%08x",
+						x, y, cell->AccessUnit(u).m_id);
 					return;
 				}
 				if(cell->GetCity().m_id != 0 && !cell->GetCity().IsValid()) {
-					g_network.RequestResync(RESYNC_INVALID_UNIT);
+					g_network.RequestResync(RESYNC_INVALID_UNIT, "verify.tile-city at=%d,%d city=%08x",
+						x, y, cell->GetCity().m_id);
 					return;
 				}
 			}

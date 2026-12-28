@@ -89,6 +89,7 @@ public:
 	MBCHAR					gameName[_MAX_PATH];
 	MBCHAR					fileName[_MAX_PATH];
 	MBCHAR					pathName[_MAX_PATH];
+	MBCHAR					fileId[9]; // Preview only, never serialized
 	MBCHAR					leaderName[k_MAX_NAME_LEN];
 	MBCHAR					civName[k_MAX_NAME_LEN];
 	MBCHAR					note[_MAX_PATH];

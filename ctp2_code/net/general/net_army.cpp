@@ -284,10 +284,15 @@ void NetGroupRequest::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	// Acknowledge only a group the host can actually form. Validate
 	// positions before allocating a new army or moving its first unit.
 	Army theArmy(m_armyId);
-	if (!n || n > k_MAX_ARMY_SIZE || size - pos != n * sizeof(uint32) ||
-	    (m_armyId && (!theArmy.IsValid() || theArmy.GetOwner() != pl)))
+	if (!n || n > k_MAX_ARMY_SIZE || size - pos != n * sizeof(uint32))
 	{
-		g_network.Resync(pl);
+		g_network.Resync(pl, "group-request.size army=%08x count=%d bytes=%d", m_armyId, n, size - pos);
+		return;
+	}
+	if (m_armyId && (!theArmy.IsValid() || theArmy.GetOwner() != pl))
+	{
+		g_network.Resync(pl, "group-request.invalid-army army=%08x owner=%d",
+		                 m_armyId, theArmy.IsValid() ? theArmy.GetOwner() : -1);
 		return;
 	}
 
@@ -297,11 +302,19 @@ void NetGroupRequest::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		uint32 uid;
 		PULLLONG(uid);
 		Unit unit(uid);
-		if (!unit.IsValid() || unit.GetOwner() != pl ||
-		    (i && unit.RetPos() != m_units[0].RetPos()) ||
+		if (!unit.IsValid() || unit.GetOwner() != pl)
+		{
+			g_network.Resync(pl, "group-request.invalid-unit army=%08x unit=%08x owner=%d",
+			                 m_armyId, uid, unit.IsValid() ? unit.GetOwner() : -1);
+			return;
+		}
+		if ((i && unit.RetPos() != m_units[0].RetPos()) ||
 		    (m_armyId && theArmy.Num() && unit.RetPos() != theArmy->RetPos()))
 		{
-			g_network.Resync(pl);
+			const MapPoint expected = i ? m_units[0].RetPos() : theArmy->RetPos();
+			const MapPoint actual = unit.RetPos();
+			g_network.Resync(pl, "group-request.position army=%08x unit=%08x expected=%d,%d actual=%d,%d",
+			                 m_armyId, uid, expected.x, expected.y, actual.x, actual.y);
 			return;
 		}
 		m_units.Insert(unit);
@@ -318,9 +331,11 @@ void NetGroupRequest::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		Unit unit = m_units[i];
 		if (unit.GetArmy() != theArmy)
 			theArmy->GroupUnit(unit);
-		if (unit.GetArmy() != theArmy)
+		const Army current = unit.GetArmy();
+		if (current != theArmy)
 		{
-			g_network.Resync(pl);
+			g_network.Resync(pl, "group-request.failed army=%08x unit=%08x current=%08x",
+			                 theArmy.m_id, unit.m_id, current.m_id);
 			return;
 		}
 		g_network.QueuePacket(id, new NetInfo(NET_INFO_CODE_REMOTE_GROUP, theArmy, unit.m_id));
@@ -361,7 +376,7 @@ void NetUngroupRequest::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	Army theArmy(m_armyId);
 	Assert(theArmy.IsValid());
 	if(!theArmy.IsValid()) {
-		g_network.Resync(pl);
+		g_network.Resync(pl, "ungroup-request.invalid-army army=%08x", m_armyId);
 		return;
 	}
 

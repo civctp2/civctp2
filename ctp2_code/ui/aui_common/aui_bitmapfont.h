@@ -106,6 +106,9 @@ public:
 		sint32 *italic,
 		uint32 *codePage = NULL );
 	static uint32 GetSingleByteAnsiCodePage();
+	// Looks up the single-byte code page for the language directory in the
+	// language database; used for fonts without an explicit code page.
+	static void SetDefaultCodePageForLanguage( const MBCHAR * languageDir );
 
 protected:
 	aui_BitmapFont() : aui_Base() {}

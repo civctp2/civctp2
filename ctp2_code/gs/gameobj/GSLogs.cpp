@@ -27,6 +27,19 @@
 
 #include "c3.h"
 #include "GSLogs.h"
+#include "civapp.h"
+#include <string>
+#include "c3files.h"
+#include <algorithm>
+#include <cerrno>
+#include <chrono>
+#include <ctime>
+#ifdef WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
+#include <sys/stat.h>
 #include "player.h"
 #include "StrDB.h"
 #include "citydata.h"
@@ -43,6 +56,196 @@
 #include "PlayHap.h"
 #include "profileDB.h"
 #include "c3math.h"		// AsPercentage
+
+extern CivApp *g_civApp;
+
+static long DiagnosticLimit()
+{
+	if (!g_theProfileDB || !g_theProfileDB->GetEnableLogs())
+		return 0;
+
+	// Each generation gets half of the total budget.
+	return std::min<sint32>(g_theProfileDB->GetLogSizeKB(), 1024) * 512L;
+}
+
+static bool TruncateLog(FILE *file, long size)
+{
+#ifdef WIN32
+	return _chsize_s(_fileno(file), size) == 0;
+#else
+	return ftruncate(fileno(file), size) == 0;
+#endif
+}
+
+// Keep complete recent lines on a budget decrease or after an interrupted write.
+// Missing files are normal. An unreadable file must not be treated as empty.
+static long TrimDiagnosticFile(const char *path, long limit)
+{
+	struct stat info;
+	if (stat(path, &info) != 0)
+		return errno == ENOENT ? 0 : -1;
+#ifdef WIN32
+	if (!(info.st_mode & _S_IFREG))
+#else
+	if (!S_ISREG(info.st_mode))
+#endif
+		return -1;
+	if (info.st_size == 0)
+		return 0;
+
+	FILE *file = fopen(path, "r+b");
+	if (!file)
+		return -1;
+
+	long size = -1;
+	if (info.st_size <= limit && fseek(file, -1, SEEK_END) == 0 && fgetc(file) == '\n')
+	{
+		size = static_cast<long>(info.st_size);
+	}
+	else
+	{
+		// Read one extra byte so the first retained line starts after a newline.
+		const long bytes = info.st_size > limit ? limit + 1 : static_cast<long>(info.st_size);
+		char *tail = static_cast<char *>(malloc(bytes));
+		if (tail && fseek(file, -bytes, SEEK_END) == 0 && fread(tail, 1, bytes, file) == static_cast<size_t>(bytes))
+		{
+			long start = 0;
+			if (bytes > limit)
+				while (start < bytes && tail[start++] != '\n') {}
+			long end = bytes;
+			while (end > start && tail[end - 1] != '\n')
+				--end;
+			const size_t kept = end - start;
+			if (fseek(file, 0, SEEK_SET) == 0 &&
+			    (!start || fwrite(tail + start, 1, kept, file) == kept) &&
+			    fflush(file) == 0 && TruncateLog(file, static_cast<long>(kept)))
+				size = static_cast<long>(kept);
+		}
+		free(tail);
+	}
+	fclose(file);
+	return size;
+}
+
+void gslog_Start()
+{
+#if defined(WIN32)
+	const char *os = "Windows";
+#elif defined(__linux__)
+	const char *os = "Linux";
+#elif defined(__APPLE__)
+	const char *os = "macOS";
+#else
+	const char *os = "other";
+#endif
+#if defined(_M_ARM64) || defined(__aarch64__)
+	const char *arch = "arm64";
+#elif defined(_M_ARM) || defined(__arm__)
+	const char *arch = "arm";
+#elif defined(_M_X64) || defined(__x86_64__)
+	const char *arch = "x64";
+#elif defined(_M_IX86) || defined(__i386__)
+	const char *arch = "x86";
+#else
+	const char *arch = "other";
+#endif
+#ifdef __AUI_USE_SDL__
+	const char *ui = "SDL";
+#else
+	const char *ui = "DX";
+#endif
+#ifndef CTP2_BUILD_ID
+#define CTP2_BUILD_ID __DATE__ " " __TIME__
+#endif
+	char info[96];
+	snprintf(info, sizeof(info), "%s %s %s build=%s", os, arch, ui, CTP2_BUILD_ID);
+	gslog_Diagnostic("start", info);
+}
+
+void gslog_Diagnostic(const char *event, const char *detail, const char *side, sint32 player, sint32 turn)
+{
+	const long limit = DiagnosticLimit();
+	if (limit <= 0)
+		return;
+
+	const bool csv = g_theProfileDB->UseCsvLog();
+	const char *current = csv ? "logs" FILE_SEP "logfile.csv" : "logs" FILE_SEP "logfile.log";
+	const char *previous = csv ? "logs" FILE_SEP "logfile.old.csv" : "logs" FILE_SEP "logfile.old.log";
+	if (!strcmp(event, "start"))
+		TrimDiagnosticFile(previous, limit);
+
+	// H/C = host/client, T = turn of player P. Keep each row usable after rotation.
+	char id[24] = "";
+	if (g_civApp && (*side || g_civApp->IsGameLoaded()))
+		g_civApp->FormatGameIdentity(id, sizeof(id), csv ? ';' : '/');
+
+	std::string row;
+	if (csv)
+	{
+		// UTC;game;from;side;turn;player;event;details. Only internal labels and numbers.
+		row = *id ? id : ";";
+		row += ';'; row += side;
+		row += ';'; if (turn >= 0) row += std::to_string(turn);
+		row += ';'; if (player >= 0) row += std::to_string(player);
+		row += ';'; row += event;
+		row += ';'; row += detail;
+	}
+	else
+	{
+		if (*id) row = std::string(id) + " ";
+		if (*side) row += std::string(side) + " ";
+		if (turn >= 0) row += "T" + std::to_string(turn) + " ";
+		if (player >= 0) row += "P" + std::to_string(player) + " ";
+		row += event;
+		if (*detail) row += std::string(" ") + detail;
+	}
+
+	// Only coalesce repeated checks, never separate restores or game starts.
+	static std::string last;
+	if (turn >= 0 && last == row && strcmp(event, "resync") != 0)
+		return;
+
+	using namespace std::chrono;
+	const auto now = system_clock::now();
+	const auto secondsSinceEpoch = duration_cast<seconds>(now.time_since_epoch());
+	const time_t secondsUtc = static_cast<time_t>(secondsSinceEpoch.count());
+	const struct tm *utc = gmtime(&secondsUtc);
+	char stamp[24];
+	if (!utc || !strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%S", utc))
+		return;
+
+	const int ms = static_cast<int>(duration_cast<milliseconds>(now.time_since_epoch() - secondsSinceEpoch).count());
+	char line[384];
+	const int length = snprintf(line, sizeof(line), "%s.%03dZ%c%s\n", stamp, ms, csv ? ';' : ' ', row.c_str());
+	if (length <= 0 || static_cast<size_t>(length) >= sizeof(line) || length > limit)
+		return;
+
+	long size = TrimDiagnosticFile(current, limit);
+	if (size < 0)
+		return;
+	if (size + length > limit)
+	{
+		if (TrimDiagnosticFile(previous, limit) < 0)
+			return;
+		if (remove(previous) != 0 && errno != ENOENT)
+			return;
+		if (rename(current, previous) != 0)
+			return;
+		size = 0;
+	}
+
+	FILE *file = fopen(current, "ab");
+	if (!file && errno == ENOENT && c3files_CreateDirectory("logs"))
+		file = fopen(current, "ab");
+	if (!file)
+		return;
+
+	const bool written = fwrite(line, 1, length, file) == static_cast<size_t>(length) && fflush(file) == 0;
+	if (!written)
+		TruncateLog(file, size);
+	if (fclose(file) == 0 && written)
+		last = row;
+}
 
 static bool s_initialized		= false;
 static bool s_dip_initialized	= false;

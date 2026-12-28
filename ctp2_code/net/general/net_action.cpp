@@ -538,7 +538,7 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			DPRINTF(k_DBG_NET, ("Server: settling unit %lx, client created city %lx\n", m_data[0], 0xdeadbeef));
 			Unit unit(m_data[0]);
 			if(!unit.IsValid()) {
-				g_network.Resync(index);
+				g_network.Resync(index, "settle.invalid-unit unit=%08x", unit.m_id);
 				break;
 			}
 
@@ -691,7 +691,7 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			PlayerData *pd = g_network.m_playerData[index];
 			Assert(pd->m_createdUnits.Num() > 0);
 			if(pd->m_createdUnits.Num() <= 0) {
-				g_network.Resync(index);
+				g_network.Resync(index, "create.unexpected-unit unit=%08x", m_data[0]);
 				break;
 			}
 
@@ -936,20 +936,31 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			Unit unit(m_data[1]);
 			DPRINTF(k_DBG_NET, ("Server: client grouping unit 0x%lx into army 0x%lx\n", unit.m_id, army.m_id));
 			if(!army.IsValid() || !unit.IsValid()) {
-				g_network.Resync(index);
+				g_network.Resync(index, "group.invalid-%s army=%08x unit=%08x",
+					army.IsValid() ? "unit" : "army", army.m_id, unit.m_id);
 				break;
 			}
-			if (army.GetOwner() != index || unit.GetOwner() != index ||
-			    (army.Num() && army->RetPos() != unit.RetPos()))
+			if (army.GetOwner() != index || unit.GetOwner() != index)
 			{
-				g_network.Resync(index);
+				g_network.Resync(index, "group.owner army=%08x armyOwner=%d unit=%08x unitOwner=%d",
+				                 army.m_id, army.GetOwner(), unit.m_id, unit.GetOwner());
+				break;
+			}
+			if (army.Num() && army->RetPos() != unit.RetPos())
+			{
+				const MapPoint expected = army->RetPos();
+				const MapPoint actual = unit.RetPos();
+				g_network.Resync(index, "group.position army=%08x unit=%08x expected=%d,%d actual=%d,%d",
+				                 army.m_id, unit.m_id, expected.x, expected.y, actual.x, actual.y);
 				break;
 			}
 			if (unit.GetArmy() != army)
 			{
 				army->GroupUnit(unit);
-				if (unit.GetArmy() != army)
-					g_network.Resync(index);
+				const Army current = unit.GetArmy();
+				if (current != army)
+					g_network.Resync(index, "group.failed army=%08x unit=%08x current=%08x",
+					                 army.m_id, unit.m_id, current.m_id);
 			}
 			break;
 		}
@@ -997,11 +1008,12 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			Unit city(m_data[1]);
 			sint32 advance = sint32(m_data[2]);
 			if(!g_theUnitPool->IsValid(u)) {
-				g_network.Resync(index);
+				g_network.Resync(index, "steal.invalid-unit unit=%08x city=%08x", u.m_id, city.m_id);
 				break;
 			}
 			if(!g_theUnitPool->IsValid(city)) {
-				g_network.Resync(index);
+				g_network.Resync(index, "steal.invalid-city city=%08x unit=%08x army=%08x",
+					city.m_id, u.m_id, u.GetArmy().m_id);
 				break;
 			}
 
@@ -1437,7 +1449,7 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			}
 			Assert(req.GetRecipient() == index);
 			if(req.GetRecipient() != index) {
-				g_network.Resync(index);
+				g_network.Resync(index, "enact.recipient request=%08x recipient=%d", req.m_id, req.GetRecipient());
 				break;
 			}
 			req.Enact(g_selected_item->GetCurPlayer() == index &&
@@ -1454,7 +1466,7 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				break;
 			Assert(req.GetRecipient() == index);
 			if(req.GetRecipient() != index) {
-				g_network.Resync(index);
+				g_network.Resync(index, "reject.recipient request=%08x recipient=%d", req.m_id, req.GetRecipient());
 				break;
 			}
 			g_network.Block(index);
@@ -1664,10 +1676,11 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 			if(g_theArmyPool->IsValid(army)) {
 				g_gevManager->Pause();
-				BOOL res = army->ExecuteOrders();
+				const char *failure = "failed";
+				BOOL res = army->ExecuteOrders(true, &failure);
 				Assert(res);
 				if(!res) {
-					g_network.Resync(index);
+					g_network.Resync(index, "execute.%s army=%08x", failure, m_data[0]);
 				}
 				g_gevManager->Resume();
 			} else {
@@ -1684,7 +1697,7 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			PlayerData *pd = g_network.m_playerData[index];
 			Assert((pd && pd->m_createdArmies.Num() > 0) || (cause == CAUSE_NEW_ARMY_UNGROUPING) || (cause == CAUSE_NEW_ARMY_GROUPING));
 			if((!pd || pd->m_createdArmies.Num() <= 0) && (cause != CAUSE_NEW_ARMY_UNGROUPING) && (cause != CAUSE_NEW_ARMY_GROUPING)) {
-				g_network.Resync(index);
+				g_network.Resync(index, "create.unexpected-army army=%08x cause=%u", m_data[0], m_data[1]);
 				break;
 			}
 
@@ -1913,7 +1926,8 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		case NET_ACTION_REQUEST_RESYNC:
 		{
 			DPRINTF(k_DBG_NET, ("Client %d requests resync, reason %d\n", index, m_data[0]));
-			g_network.Resync(index);
+			g_network.Resync(index, "client-request code=%d reason=%s", static_cast<sint32>(m_data[0]),
+				Network::ResyncReasonName(static_cast<sint32>(m_data[0])));
 			break;
 		}
 		case NET_ACTION_ACK_RESYNC:
@@ -1938,11 +1952,13 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				if(apos.x != (sint16)m_data[1] ||
 					apos.y != (sint16)m_data[2]) {
 					DPRINTF(k_DBG_NET, ("It's actually at (%d,%d)\n",apos.x, apos.y));
-					g_network.Resync(index);
+					g_network.Resync(index, "verify.position army=%08x local=%d,%d received=%d,%d",
+						army.m_id, apos.x, apos.y, (sint16)m_data[1], (sint16)m_data[2]);
 				}
 			} else {
 				DPRINTF(k_DBG_NET, ("But it isn't even a valid army\n"));
-				g_network.Resync(index);
+				g_network.Resync(index, "verify.invalid-army army=%08x received=%d,%d",
+					m_data[0], (sint16)m_data[1], (sint16)m_data[2]);
 			}
 			break;
 		}
@@ -2013,7 +2029,7 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 				if(ag.GetRecipient() == index) {
 					ag.AccessData()->RecipientIsViolating(ag.GetOwner(), TRUE);
 				} else {
-					g_network.Resync(index);
+					g_network.Resync(index, "violate.recipient agreement=%08x recipient=%d", ag.m_id, ag.GetRecipient());
 				}
 			}
 			break;
@@ -2054,7 +2070,7 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			if(g_theUnitPool->IsValid(city)) {
 				if(city.GetOwner() == index) {
 					if(!city.GetData()->GetCityData()->CapturedThisTurn()) {
-						g_network.Resync(index);
+						g_network.Resync(index, "free-slaves.not-captured city=%08x", city.m_id);
 					} else {
 						city.FreeSlaves();
 					}
@@ -2088,14 +2104,15 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			TradeRoute route(m_data[0]);
 
 			if(!g_theTradePool->IsValid(route)) {
-				g_network.Resync(index);
+				g_network.Resync(index, "reset.invalid-route route=%08x", route.m_id);
 			} else {
 				ROUTE_TYPE	routeType;
 				sint32		resIndex = 0;
 
 				Unit sourceCity = route.GetSource();
 				if(!g_theUnitPool->IsValid(sourceCity)) {
-					g_network.Resync(index);
+					g_network.Resync(index, "reset.invalid-source route=%08x city=%08x",
+						route.m_id, sourceCity.m_id);
 					return;
 				}
 
@@ -2104,7 +2121,8 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 				Unit destCity = route.GetDestination();
 				if(!g_theUnitPool->IsValid(destCity)) {
-					g_network.Resync(index);
+					g_network.Resync(index, "reset.invalid-destination route=%08x city=%08x",
+						route.m_id, destCity.m_id);
 					return;
 				}
 
@@ -2122,7 +2140,7 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			DPRINTF(k_DBG_NET, ("Client %d set city 0x%lx mayor to %d,%d\n", index, m_data[0], m_data[1], m_data[2]));
 			Unit city(m_data[0]);
 			if(!city.IsValid()) {
-				g_network.Resync(index);
+				g_network.Resync(index, "mayor.invalid-city city=%08x", city.m_id);
 			} else {
 				city.CD()->SetUseGovernor(m_data[2] != 0);
 				city.CD()->SetBuildListSequenceIndex(m_data[1]);
@@ -2135,7 +2153,8 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 								index, m_data[1], m_data[0], m_data[2]));
 			Unit city(m_data[0]);
 			if(!city.IsValid()) {
-				g_network.Resync(index);
+				g_network.Resync(index, "specialists.invalid-city city=%08x type=%u count=%u",
+					city.m_id, m_data[1], m_data[2]);
 			} else {
 				sint32 oldValue = city.CD()->SpecialistCount((POP_TYPE)m_data[1]);
 				city.CD()->ChangeSpecialists((POP_TYPE)m_data[1], (sint32)m_data[2] - oldValue);
@@ -2166,7 +2185,7 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 			// The sender already applied the decision in the border alert.
 			g_network.Block(index);
-			Diplomat::GetDiplomat(cellOwner).ViolateWithdrawal(index);
+			Diplomat::GetDiplomat(cellOwner).ViolateWithdrawal(index, false, "confirm");
 			g_network.Unblock(index);
 			break;
 		}
@@ -2177,12 +2196,13 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 			DPRINTF(k_DBG_NET, ("Client %d wants a trade route from %lx(%d) to %lx(%d) carrying %d\n",
 								index, m_data[1], src.IsValid(), m_data[2], dest.IsValid(), m_data[0]));
 			if(!g_player[NET_PLAYER(index)]) {
-				g_network.Resync(index);
+				g_network.Resync(index, "trade.invalid-player src=%08x dst=%08x", src.m_id, dest.m_id);
 				break;
 			}
 
 			if(!src.IsValid() || !dest.IsValid()) {
-				g_network.Resync(index);
+				g_network.Resync(index, "trade.invalid-%s src=%08x dst=%08x",
+					src.IsValid() ? "destination" : "source", src.m_id, dest.m_id);
 				break;
 			}
 
@@ -2194,12 +2214,13 @@ void NetAction::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		{
 			Unit u(m_data[0]);
 			if(!u.IsValid()) {
-				g_network.Resync(index);
+				g_network.Resync(index, "disband.invalid-unit unit=%08x", u.m_id);
 				break;
 			}
 
 			if(u.GetOwner() != index) {
-				g_network.Resync(index);
+				g_network.Resync(index, "disband.owner unit=%08x army=%08x owner=%d",
+					u.m_id, u.GetArmy().m_id, u.GetOwner());
 				break;
 			}
 

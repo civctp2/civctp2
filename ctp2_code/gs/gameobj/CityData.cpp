@@ -4685,7 +4685,8 @@ void CityData::CalculateTradeRoutes(bool projectedOnly)
 		{
 			if(g_network.IsClient())
 			{
-				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE);
+				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE, "outgoing.invalid-route city=%08x route=%08x",
+					m_home_city.m_id, route.m_id);
 			}
 			continue;
 		}
@@ -4735,7 +4736,8 @@ void CityData::CalculateTradeRoutes(bool projectedOnly)
 		{
 			if(g_network.IsClient())
 			{
-				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE);
+				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE, "incoming.invalid-route city=%08x route=%08x",
+					m_home_city.m_id, route.m_id);
 			}
 			continue;
 		}

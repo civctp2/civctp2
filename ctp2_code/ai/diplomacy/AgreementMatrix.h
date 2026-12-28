@@ -86,7 +86,7 @@ public:
 								 const PLAYER_INDEX receiver_player,
 								 const PROPOSAL_TYPE type ) const;
 
-	void SetAgreement( const ai::Agreement & agreement );
+	void SetAgreement(const ai::Agreement &agreement, const char *cause = "accept");
 
 	bool HasAgreement(const PLAYER_INDEX & sender_player,
 					  const PLAYER_INDEX & receiver_player,
@@ -98,7 +98,7 @@ public:
 
 	void CancelAgreement(const PLAYER_INDEX & sender_player,
 						 const PLAYER_INDEX & receiver_player,
-						 const PROPOSAL_TYPE type );
+						 const PROPOSAL_TYPE type, const char *cause = "cancel");
 
 	void BreakAgreements(const PLAYER_INDEX & sender_player,  const PLAYER_INDEX & foreign_player);
 
@@ -135,6 +135,8 @@ public:
 	static void Cleanup();
 
 private:
+	void LogWithdrawal(size_t index, const ai::Agreement &next, const char *cause) const;
+
 	AgreementVector m_agreements;
 	sint16 m_maxPlayers;
 };

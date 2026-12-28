@@ -591,6 +591,25 @@ uint32 GameFile::Save(const MBCHAR *filepath, SaveInfo *info)
 	return GAMEFILE_ERR_STORE_OK;
 }
 
+// Use the full file so the same ID can be checked with a standard CRC32
+// tool. The caller has finished reading this stream and will close it.
+static void GetSaveId(FILE *file, MBCHAR (&id)[9])
+{
+	strcpy(id, "?");
+	if (c3files_fseek(file, 0, SEEK_SET) != 0)
+		return;
+
+	Bytef buffer[4096];
+	uLong crc = crc32(0L, Z_NULL, 0);
+	size_t count;
+	while ((count = c3files_fread(buffer, 1, sizeof(buffer), file)) != 0)
+	{
+		crc = crc32(crc, buffer, static_cast<uInt>(count));
+	}
+	if (!ferror(file) && c3files_feof(file))
+		snprintf(id, sizeof(id), "%08lX", static_cast<unsigned long>(crc));
+}
+
 uint32 GameFile::Restore(const MBCHAR *filepath)
 {
 #if defined(_DEBUG) || defined(USE_LOGGING)
@@ -709,6 +728,8 @@ uint32 GameFile::Restore(const MBCHAR *filepath)
 
 	g_theProgressWindow->StartCountingTo( 110 );
 
+	MBCHAR sourceSaveId[9];
+	GetSaveId(fpLoad, sourceSaveId);
 	c3files_fclose(fpLoad);
 
 	g_theProgressWindow->StartCountingTo( 120 );
@@ -920,7 +941,7 @@ uint32 GameFile::Restore(const MBCHAR *filepath)
 
 	g_theProgressWindow->StartCountingTo( 1080 );
 
-	g_civApp->InitializeGame(&archive);
+	g_civApp->StartSavedGame(archive, g_isScenario ? "new" : sourceSaveId);
 
 	// The game is now in memory in the current format. A stale file version would make
 	// later in-memory loads of a MapPoint, and later saves, follow the layout of the
@@ -1813,6 +1834,8 @@ bool GameFile::FetchExtendedSaveInfo(MBCHAR const * fullPath, SaveInfo *info)
 	}
 
 	bool success = LoadExtendedGameInfo(saveFile, info);
+	if (success)
+		GetSaveId(saveFile, info->fileId);
 
 	c3files_fclose(saveFile);
 
@@ -1971,6 +1994,7 @@ SaveInfo::SaveInfo()
 	gameName[0] = '\0';
 	fileName[0] = '\0';
 	pathName[0] = '\0';
+	fileId[0] = '\0';
 	leaderName[0] = '\0';
 	civName[0] = '\0';
 	note[0] = '\0';

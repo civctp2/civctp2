@@ -45,6 +45,7 @@ public:
 		bool bevel = true);
 	virtual ~OptionsWindow();
 
+	void UpdateGameIdentity(bool inGame);
 	sint32 EnableButtons( void );
 	sint32 DisableButtons( void );
 
@@ -84,6 +85,7 @@ private:
 
 	c3_Static		*m_configHeader;
 	c3_Static		*m_gameHeader;
+	c3_Static		*m_gameIdentity;
 
 };
 

@@ -449,7 +449,8 @@ bool CellUnitList::GetTopVisibleUnitOfMoveType
 		}
 		else if (!isResyncReported)
 		{
-			g_network.RequestResync(RESYNC_INVALID_UNIT);
+			g_network.RequestResync(RESYNC_INVALID_UNIT, "visible-type.invalid-unit unit=%08x viewer=%d types=%x",
+				u.m_id, looker, moveTypes);
 			isResyncReported = true;
 		}
     }
@@ -483,7 +484,8 @@ Unit CellUnitList::GetTopVisibleUnit(PLAYER_INDEX const looker) const
 
 			if (!stopResyncReport)
 			{
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "visible.invalid-unit unit=%08x viewer=%d",
+					m_array[i].m_id, looker);
 				stopResyncReport = false;
 			}
 		}
