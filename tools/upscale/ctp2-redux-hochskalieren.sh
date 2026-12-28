@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ctp2-redux: upscales the graphics of your own Call to Power II
 # installation for the HD display (sharp scaling 2x to 4x). Linux
-# counterpart of ctp2-redux-hochskalieren.ps1; same files, same format.
+# counterpart of ctp2-redux-upscale.ps1; same files, same format.
 #
 #   tools/upscale/ctp2-redux-hochskalieren.sh [--install DIR] [--scale N] [--force]
 #                                              [--no-images] [--no-videos] [--no-terrain]
