@@ -47,6 +47,7 @@
 
 #include "c3.h"
 #include "EditQueue.h"
+#include "keymap.h"
 
 #include "aui_ldl.h"
 #include "ctp2_Window.h"
@@ -92,6 +93,10 @@
 #include "wonderutil.h"
 #include "mapanalysis.h"
 #include "stringutils.h"
+
+#if defined(__AUI_USE_SDL__)
+#include <SDL2/SDL.h>
+#endif
 
 #include "prjfile.h"
 
@@ -1271,6 +1276,7 @@ void EditQueue::SetCity(const Unit & city)
 		return;
 	}
 
+	s_editQueue->m_queueList->ReleaseKeyboardFocus();
 	s_editQueue->m_city = city;
 	SetMode(EDIT_QUEUE_MODE_SINGLE);
 	s_editQueue->Update();
@@ -1900,6 +1906,90 @@ void EditQueue::RemoveItem(aui_Control * control, uint32 action, uint32 data, Co
 	}
 
 	s_editQueue->Remove();
+}
+
+// Use the same physical shortcut codes with or without a global binding.
+sint32 EditQueue::GetQueueMove(uint32 key)
+{
+	static const uint32 up = Shortcut::Parse("Ctrl+Up");
+	static const uint32 down = Shortcut::Parse("Ctrl+Down");
+	if ((key != up && key != down) || !IsShown())
+		return 0;
+	return key == up ? -1 : 1;
+}
+
+bool EditQueue::HandleQueueKey(const aui_Window *window, uint32 key, LPARAM keyData)
+{
+	EditQueue *editor = s_editQueue;
+	if (!editor || !window || window != editor->m_window || window->IsHidden() || window->IsDisabled()
+	    || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus()))
+		return false;
+
+	const sint32 move = GetQueueMove(key);
+	ctp2_ListBox *queue = editor->m_queueList;
+	// While loading a template the editor still owns its shortcuts.
+	if (editor->m_itemsBox->IsHidden() || editor->m_queueBox->IsHidden()
+	    || editor->m_updating || (g_network.IsClient() && g_network.GetSensitiveUIBlocked())
+	    || aui_Control::GetMouseOwnership() || queue->IsDisabled() || queue->IsHidden())
+		return move != 0;
+
+	if (move)
+	{
+		// Respect rush purchases and use the same production warning as the buttons.
+		if (!(keyData & (1L << 30)) && queue->GetSelectedItem())
+		{
+			editor->UpdateButtons();
+			queue->SetKeyboardFocus();
+			if (move < 0 && !editor->m_upButton->IsDisabled())
+				editor->Up();
+			if (move > 0 && !editor->m_downButton->IsDisabled())
+				editor->Down();
+		}
+		return true;
+	}
+
+#if defined(__AUI_USE_SDL__)
+	if (SDL_GetModState() & (KMOD_SHIFT | KMOD_CTRL | KMOD_ALT | KMOD_GUI | KMOD_MODE))
+		return false;
+	switch (key)
+	{
+		case SDLK_LEFT  + 256: key = VK_LEFT; break;
+		case SDLK_RIGHT + 256: key = VK_RIGHT; break;
+		case SDLK_UP    + 256: key = VK_UP; break;
+		case SDLK_DOWN  + 256: key = VK_DOWN; break;
+		default: return false;
+	}
+#else
+	// Only the extended arrow keys. Leave keypad movement alone.
+	if (!(keyData & (1L << 24)) || key < VK_LEFT + 256 || key > VK_DOWN + 256
+	    || (GetKeyState(VK_SHIFT) | GetKeyState(VK_CONTROL) | GetKeyState(VK_MENU)
+	        | GetKeyState(VK_LWIN) | GetKeyState(VK_RWIN)) < 0)
+		return false;
+	key -= 256;
+#endif
+
+	if (key == VK_LEFT || key == VK_RIGHT)
+	{
+		ctp2_ListBox *list = key == VK_LEFT ? editor->GetVisibleItemList() : queue;
+		if (!list || list->IsDisabled())
+			return true;
+		for (sint32 i = 0; !list->GetSelectedItem() && i < list->NumItems(); ++i)
+			list->SelectItem(i);
+		if (list->GetSelectedItem())
+		{
+			list->SetKeyboardFocus();
+			list->EnsureItemVisible(list->GetSelectedItemIndex());
+		}
+		return true;
+	}
+
+	// Opening a city preselects the head, but does not switch the arrow keys to the queue.
+	if (aui_Control::GetKeyboardFocus() != queue)
+		return false;
+	const sint32 next = queue->GetSelectedItemIndex() + (key == VK_UP ? -1 : 1);
+	if (next >= 0 && next < queue->NumItems() && queue->SelectItem(next) == AUI_ERRCODE_OK)
+		queue->EnsureItemVisible(next);
+	return true;
 }
 
 void EditQueue::ItemUp(aui_Control * control, uint32 action, uint32 data, Cookie cookie)
@@ -2689,6 +2779,7 @@ bool EditQueue::HandleKey(const aui_Window *window, uint32 key)
 
 void EditQueue::SelectChoiceList(ctp2_ListBox * list)
 {
+	m_queueList->ReleaseKeyboardFocus();
 	list->Show();
 
 	ToggleTab(m_unitList, m_unitsButton, list == m_unitList);

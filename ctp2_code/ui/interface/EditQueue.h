@@ -114,6 +114,9 @@ public:
 	void Up(bool confirmSwitch = false);
 	void Remove(bool confirmSwitch = false);
 
+	static sint32 GetQueueMove(uint32 key);
+	static bool HandleQueueKey(const aui_Window *window, uint32 key, LPARAM keyData);
+
 private:
 	static AUI_ERRCODE Initialize();
 	static AUI_ERRCODE Display();

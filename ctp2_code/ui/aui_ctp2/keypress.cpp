@@ -286,7 +286,8 @@ uint32 ui_GetShortcut(uint32 scan, uint32 modifiers)
 	// consumes the keystroke so zoom does not fire as a second action.
 	// Once rebound, an unused Ctrl+Enter must not fall through to a normal Enter.
 	static const uint32 ctrlEnter = Shortcut::Parse("Ctrl+Enter");
-	if (!code || (code != ctrlEnter && theKeyMap->get_function(code) == KEY_FUNCTION_NOOP)) return 0;
+	if (!code || (code != ctrlEnter && theKeyMap->get_function(code) == KEY_FUNCTION_NOOP
+	              && !EditQueue::GetQueueMove(code))) return 0;
 
 	// Leave editing shortcuts and text composition to the focused control.
 	if (commandMode || (g_chatBox && g_chatBox->IsActive())
@@ -340,6 +341,16 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	}
 #endif
 
+	// If a tooltip is shown, close it to prevent keyboard events being sent to it.
+	if (g_c3ui && g_c3ui->TopWindow() && g_c3ui->TopWindow()->Type() == AUI_WINDOW_TYPE_TIP) {
+		g_ui->RemoveWindow(g_c3ui->TopWindow()->Id());
+	}
+
+	// Give the active editor first refusal, including keys bound to fullscreen.
+	if (g_c3ui && !g_modalMessage && !g_utilityTextMessage && !(g_chatBox && g_chatBox->IsActive())
+	    && EditQueue::HandleQueueKey(g_c3ui->TopWindow(), static_cast<uint32>(wParam), lParam))
+		return 0;
+
 	// Fullscreen also works before a game is loaded. Defer resizing to the
 	// main loop just like Alt+Enter, outside SDL's keyboard event watch.
 	if (theKeyMap && theKeyMap->get_function(static_cast<uint32>(wParam)) == KEY_FUNCTION_TOGGLE_FULLSCREEN
@@ -356,11 +367,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		}
 #endif
 		return TRUE;
-	}
-
-	// If a tooltip is shown, close it to prevent keyboard events being sent to it.
-	if (g_c3ui->TopWindow() && g_c3ui->TopWindow()->Type() == AUI_WINDOW_TYPE_TIP) {
-		g_ui->RemoveWindow(g_c3ui->TopWindow()->Id());
 	}
 
 	if (wParam == VK_ESCAPE)
