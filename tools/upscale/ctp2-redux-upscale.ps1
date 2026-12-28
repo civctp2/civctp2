@@ -71,14 +71,16 @@ if (-not (Test-Path (Join-Path $data 'default\graphics\pictures\pic565.zfs'))) {
     Fail (L "Keine Spieldaten gefunden unter '$data'. Das Skript gehoert in den Spielordner (dort, wo ctp2_data liegt)." "No game data found in '$data'. The script belongs in the game folder (where ctp2_data is).")
 }
 
-# the program folder (GOG: ctp2_program\ctp, working copy: ctp2_code\ctp)
-$program = $null
-foreach ($p in @('ctp2_program\ctp', 'ctp2_code\ctp')) {
-    if (Test-Path (Join-Path $Install $p)) { $program = Join-Path $Install $p; break }
-}
+# the program folder (working copy: ctp2_code\ctp, GOG: ctp2_program\ctp; a
+# working copy with no built binary falls back to a GOG install next to it);
 # its files (profile, paths) count first where the game runs (x64 in a build)
+$program = $null
 $programFirst = ''
-if ($program -and (Test-Path (Join-Path $program 'x64\ctp2.exe'))) { $programFirst = 'x64\' }
+foreach ($p in @('ctp2_code\ctp', 'ctp2_program\ctp')) {
+    $dir = Join-Path $Install $p
+    if (Test-Path (Join-Path $dir 'x64\ctp2.exe')) { $program = $dir; $programFirst = 'x64\'; break }
+    elseif (Test-Path (Join-Path $dir 'ctp2.exe')) { $program = $dir; break }
+}
 function ProgramFile([string]$name) {
     if (-not $program) { return $null }
     foreach ($sub in @($programFirst, 'x64\', '')) {

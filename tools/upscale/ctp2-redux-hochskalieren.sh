@@ -92,22 +92,15 @@ data="$install/ctp2_data"
 [ -f "$data/default/graphics/pictures/pic565.zfs" ] || \
     fail "No game data found in '$data'. The script belongs in the game folder (where ctp2_data is)."
 
-# the program folder (GOG: ctp2_program/ctp, working copy: ctp2_code/ctp)
+# the program folder (working copy: ctp2_code/ctp, GOG: ctp2_program/ctp; a
+# working copy with no built binary falls back to a GOG install next to it)
 program=""
-for p in ctp2_program/ctp ctp2_code/ctp; do
-    if [ -d "$install/$p" ]; then program="$install/$p"; break; fi
+for p in ctp2_code/ctp ctp2_program/ctp; do
+    if [ -f "$install/$p/ctp2" ]; then program="$install/$p"; break; fi
 done
-
-# its files (profile, paths) count first where the game runs (x64 in a build)
-program_first=""
-[ -n "$program" ] && [ -f "$program/x64/ctp2" ] && program_first="x64/"
 program_file() {
     [ -n "$program" ] || return 1
-    local sub
-    for sub in "$program_first" "x64/" ""; do
-        if [ -f "$program/$sub$1" ]; then echo "$program/$sub$1"; return 0; fi
-    done
-    return 1
+    [ -f "$program/$1" ] && echo "$program/$1" || return 1
 }
 
 # --- the scaling --------------------------------------------------------------
