@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # ctp2-redux: the sprites of the map (units, cities, goods, effects) for
 # ctp2-redux-hochskalieren.sh - Linux counterpart of the Ctp2Sprites C#
-# class embedded in ctp2-redux-hochskalieren.ps1. The game exports every
+# class embedded in ctp2-redux-upscale.ps1. The game exports every
 # frame as a 32 bit Targa named after the hash of its data (ctp2
 # spriteexport:<folder>, alpha 255 copy, 1-254 feathered, 0 transparent,
 # shadow alpha 0 with magenta); this reads them back, prepares the color

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ctp2-redux: the pixel work for ctp2-redux-hochskalieren.sh (the Linux
-# counterpart of the C# class embedded in ctp2-redux-hochskalieren.ps1).
+# counterpart of the C# class embedded in ctp2-redux-upscale.ps1).
 # Reads the game's own .zfs/.rim/.tga assets, prepares them for Real-ESRGAN
 # and writes the upscaled result back as a 16 bit Targa (555), byte for byte
 # the same format the game (and the Windows script) produces. Standard

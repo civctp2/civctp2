@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # ctp2-redux: the terrain of the map (gtset565.til) for
 # ctp2-redux-hochskalieren.sh - Linux counterpart of the Ctp2Tiles C# class
-# embedded in ctp2-redux-hochskalieren.ps1. Reads base tiles, transition
+# embedded in ctp2-redux-upscale.ps1. Reads base tiles, transition
 # streams (laid into the diamond along their fixed marker layout), hats,
 # rivers and improvements, exports them for Real-ESRGAN and writes the
 # upscaled result back into one file in the in-memory format of the game
