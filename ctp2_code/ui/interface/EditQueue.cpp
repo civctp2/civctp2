@@ -1296,6 +1296,20 @@ void EditQueue::SetMultiCities(const UnitDynamicArray & cities)
 	s_editQueue->Update();
 }
 
+static void selectAfterRemoval(ctp2_ListBox *list, sint32 index, sint32 topIndex)
+{
+	if (list->NumItems() == 0)
+		return;
+
+	// The next row takes the old index. Only the last row has no successor.
+	if (index >= list->NumItems())
+		index = list->NumItems() - 1;
+
+	list->SelectItem(index);
+	list->GetVerticalRanger()->SetValue(0, topIndex);
+	list->EnsureItemVisible(index);
+}
+
 struct CapitolConfirmData {
 	EditItemInfo * info;
 	bool insert;
@@ -1483,6 +1497,13 @@ void EditQueue::InsertInQueue(EditItemInfo * info, bool insert, bool confirmed, 
 		checkRemoveList = m_wonderList;
 	}
 
+	// Suggest supplies its own item, independent of the selected build choice.
+	ctp2_ListBox *choices = GetVisibleItemList();
+	ctp2_ListItem *selected = choices ? static_cast<ctp2_ListItem *>(choices->GetSelectedItem()) : NULL;
+	const bool fromChoices = selected && selected->GetUserDataPtr() == info;
+	const sint32 choiceIndex = fromChoices ? choices->GetSelectedItemIndex() : -1;
+	const sint32 topIndex = fromChoices ? choices->GetVerticalRanger()->GetValueY() : 0;
+
 	bool removed = false;
 	if (checkRemoveList)
 	{
@@ -1503,7 +1524,19 @@ void EditQueue::InsertInQueue(EditItemInfo * info, bool insert, bool confirmed, 
 		}
 	}
 	UpdateQueueList();
-	if (removed) {
+	if (fromChoices)
+	{
+		if (aui_Control::GetKeyboardFocus() != choices)
+			choices->SetKeyboardFocus();
+
+		if (removed)
+		{
+			selectAfterRemoval(choices, choiceIndex, topIndex);
+			if (!choices->GetSelectedItem())
+				ShowSelectedInfo();
+		}
+	}
+	else if (removed) {
 		m_queueList->SelectItem(insert ? insertIndex : m_queueList->NumItems() - 1);
 	}
 	UpdateButtons();
@@ -1570,7 +1603,7 @@ void EditQueue::Remove(bool confirmedSwitch)
 		return;
 	}
 
-	sint32 buildIndex = m_queueList->GetSelectedItemIndex();
+	const sint32 buildIndex = m_queueList->GetSelectedItemIndex();
 	if (buildIndex >= 0)
 	{
 		sint32 const topIndex = m_queueList->GetVerticalRanger()->GetValueY();
@@ -1621,15 +1654,7 @@ void EditQueue::Remove(bool confirmedSwitch)
 		}
 		Update();
 
-		if (m_queueList->NumItems() > 0)
-		{
-			if (buildIndex >= m_queueList->NumItems()) {
-				buildIndex = m_queueList->NumItems() - 1;
-			}
-			m_queueList->SelectItem(buildIndex);
-			m_queueList->GetVerticalRanger()->SetValue(0, topIndex);
-			m_queueList->EnsureItemVisible(buildIndex);
-		}
+		selectAfterRemoval(m_queueList, buildIndex, topIndex);
 	}
 }
 
@@ -2609,6 +2634,57 @@ void EditQueue::ToggleTab(ctp2_ListBox * list, ctp2_Button * button, bool show)
 		list->DeselectItem(list->GetSelectedItem());
 		button->SetToggleState(false);
 	}
+}
+
+bool EditQueue::HandleKey(const aui_Window *window, uint32 key)
+{
+	if (!s_editQueue || window != s_editQueue->m_window || s_editQueue->m_itemsBox->IsHidden())
+		return false;
+
+#if defined(__AUI_USE_SDL__)
+	if (key == SDLK_UP + 256) key = VK_UP + 256;
+	if (key == SDLK_DOWN + 256) key = VK_DOWN + 256;
+#endif
+	if (key != ' ' && key != '\t' + 128 && key != VK_UP + 256 && key != VK_DOWN + 256)
+		return false;
+
+	ctp2_ListBox *list = s_editQueue->GetVisibleItemList();
+	if (!list || list == s_editQueue->m_queueContents)
+		return false;
+
+	if (key == ' ')
+	{
+		// Tab changes the visible list without moving AUI keyboard focus.
+		aui_Item *item = list->GetSelectedItem();
+		if (item && !item->IsDisabled() && !list->IsDisabled() && !s_editQueue->m_addButton->IsDisabled())
+			list->SendKeyboardAction();
+		return true;
+	}
+
+	if (key == '\t' + 128)
+	{
+		ctp2_ListBox *next = s_editQueue->m_unitList;
+		if (list == s_editQueue->m_unitList)
+			next = s_editQueue->m_buildingList;
+		else if (list == s_editQueue->m_buildingList)
+			next = s_editQueue->m_wonderList;
+		s_editQueue->SelectChoiceList(next);
+		return true;
+	}
+
+	const sint32 count = list->NumItems();
+	const sint32 current = list->GetSelectedItemIndex();
+	const sint32 step = key == VK_UP + 256 ? -1 : 1;
+	sint32 next = current >= 0 ? current + step : (step < 0 ? count - 1 : 0);
+	for (; next >= 0 && next < count; next += step)
+	{
+		if (list->SelectItem(next) == AUI_ERRCODE_OK)
+		{
+			list->EnsureItemVisible(next);
+			break;
+		}
+	}
+	return true;
 }
 
 void EditQueue::SelectChoiceList(ctp2_ListBox * list)

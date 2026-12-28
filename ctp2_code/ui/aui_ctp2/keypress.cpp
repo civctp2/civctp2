@@ -400,7 +400,8 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		topWindow = g_modalMessage;
 	if(topWindow && (!g_controlPanel || topWindow != g_controlPanel->GetWindow()) && topWindow != g_statusWindow)
 	{
-		if(topWindow->HandleKey(static_cast<uint32>(wParam)))
+		const uint32 key = static_cast<uint32>(wParam);
+		if (EditQueue::HandleKey(topWindow, key) || topWindow->HandleKey(key))
 			return 0;
 	}
 
