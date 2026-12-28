@@ -351,31 +351,26 @@ if [ "$no_images" -eq 0 ]; then
     say "Images found: ${#sources[@]}"
 
     todo=()
+    export_jobs="$work/export_jobs.txt"
+    : > "$export_jobs"
     for name in "${sources[@]}"; do
         if [ "$redo_images" -eq 0 ] && { grep -qxF "$name" "$skipped_list" 2>/dev/null || [ -f "$target/$name.tga" ]; }; then
             continue
         fi
-        blackflag=""
-        [ -n "${src_black[$name]+x}" ] && blackflag="--black"
-        if [ "${src_type[$name]}" = "rim" ]; then
-            zfs="${src_path[$name]%%|*}"; origname="${src_path[$name]#*|}"
-            tmp="$work/_extract.rim"
-            if python3 "$assets_py" zfs-extract "$zfs" "$origname" "$tmp" 2>"$work/export.log" \
-                && python3 "$assets_py" export-rim "$tmp" "$name" "$in_dir" "$orig_dir" $blackflag 2>>"$work/export.log"; then
-                todo+=("$name")
-            else
-                say "  skipped: $name"
-                grep -qxF "$name" "$skipped_list" 2>/dev/null || echo "$name" >> "$skipped_list"
-            fi
-        else
-            if python3 "$assets_py" export-tga "${src_path[$name]}" "$name" "$in_dir" "$orig_dir" $blackflag 2>"$work/export.log"; then
-                todo+=("$name")
-            else
-                say "  skipped: $name"
-                grep -qxF "$name" "$skipped_list" 2>/dev/null || echo "$name" >> "$skipped_list"
-            fi
-        fi
+        blackflag=0
+        [ -n "${src_black[$name]+x}" ] && blackflag=1
+        printf '%s\t%s\t%s\t%s\n' "${src_type[$name]}" "$name" "${src_path[$name]}" "$blackflag" >> "$export_jobs"
     done
+    if [ -s "$export_jobs" ]; then
+        while IFS=$'\t' read -r status name; do
+            if [ "$status" = "OK" ]; then
+                todo+=("$name")
+            else
+                say "  skipped: $name"
+                grep -qxF "$name" "$skipped_list" 2>/dev/null || echo "$name" >> "$skipped_list"
+            fi
+        done < <(python3 "$assets_py" export-batch "$export_jobs" "$in_dir" "$orig_dir" 2>"$work/export.log")
+    fi
 
     if [ "${#todo[@]}" -eq 0 ]; then
         say "Images: all upscaled already. (--force makes them again.)"
@@ -387,23 +382,24 @@ if [ "$no_images" -eq 0 ]; then
         # a picture that comes out as noise (exit 2, see ctp2_assets.py
         # is_noise) is left out here, for the retry below
         noisy=()
+        import_jobs="$work/import_jobs.txt"
+        : > "$import_jobs"
         for name in "${todo[@]}"; do
             up="$out_dir/$name.png"
             if [ ! -f "$up" ]; then say "  missing: $name"; continue; fi
-            blackflag=""
-            [ -n "${src_black[$name]+x}" ] && blackflag="--black"
-            set +e
-            python3 "$assets_py" import "$up" "$orig_dir/$name.png" "$scale" "$target/$name.tga" $blackflag 2>"$work/import.log"
-            rc=$?
-            set -e
-            if [ "$rc" -eq 0 ]; then
-                ok=$((ok + 1))
-            elif [ "$rc" -eq 2 ]; then
-                noisy+=("$name")
-            else
-                say "  failed: $name ($(tail -n1 "$work/import.log" 2>/dev/null))"
-            fi
+            blackflag=0
+            [ -n "${src_black[$name]+x}" ] && blackflag=1
+            printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$up" "$orig_dir/$name.png" "$scale" "$target/$name.tga" "$blackflag" >> "$import_jobs"
         done
+        if [ -s "$import_jobs" ]; then
+            while IFS=$'\t' read -r status name msg; do
+                case "$status" in
+                    OK) ok=$((ok + 1)) ;;
+                    NOISE) noisy+=("$name") ;;
+                    *) say "  failed: $name ($msg)" ;;
+                esac
+            done < <(python3 "$assets_py" import-batch "$import_jobs" 2>"$work/import.log")
+        fi
         if [ "${#noisy[@]}" -gt 0 ]; then
             say "Images: ${#noisy[@]} faulty (noise), upscaling them again ..."
             retry_in="$work/bilder_nochmal_ein"

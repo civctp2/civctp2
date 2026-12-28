@@ -507,12 +507,20 @@ def main():
     p.add_argument('orig_dir')
     p.add_argument('--black', action='store_true')
 
+    p = sub.add_parser('export-batch')
+    p.add_argument('jobs')
+    p.add_argument('in_dir')
+    p.add_argument('orig_dir')
+
     p = sub.add_parser('import')
     p.add_argument('upscaled_png')
     p.add_argument('original_png')
     p.add_argument('scale', type=int)
     p.add_argument('tga_path')
     p.add_argument('--black', action='store_true')
+
+    p = sub.add_parser('import-batch')
+    p.add_argument('jobs')
 
     args = parser.parse_args()
 
@@ -535,11 +543,45 @@ def main():
             rgb, w, h = decode_tga(f.read())
         if w >= 1 and h >= 1:
             export(rgb, w, h, args.name, args.in_dir, args.orig_dir, args.black)
+    elif args.cmd == 'export-batch':
+        # one process for every source instead of one per image: zfs archives
+        # (tens of MB) are read and indexed once per archive, not once per
+        # entry, and the interpreter itself only starts up once
+        zfs_cache = {}
+        with open(args.jobs, encoding='utf-8') as f:
+            jobs = [line.rstrip('\n').split('\t') for line in f if line.strip()]
+        for typ, name, path, black in jobs:
+            black = black == '1'
+            try:
+                if typ == 'rim':
+                    zfs_path, origname = path.split('|', 1)
+                    entries = zfs_cache.setdefault(zfs_path, read_zfs(zfs_path))
+                    rgb, w, h = decode_rim(entries[origname])
+                else:
+                    with open(path, 'rb') as f:
+                        rgb, w, h = decode_tga(f.read())
+                if w >= 1 and h >= 1:
+                    export(rgb, w, h, name, args.in_dir, args.orig_dir, black)
+                print(f"OK\t{name}")
+            except Exception:
+                print(f"SKIP\t{name}")
     elif args.cmd == 'import':
         # exit 2: the upscaled image is noise, nothing written (exit 1 stays
         # for an exception, e.g. an unexpected size)
         if not do_import(args.upscaled_png, args.original_png, args.scale, args.tga_path, args.black):
             sys.exit(2)
+    elif args.cmd == 'import-batch':
+        with open(args.jobs, encoding='utf-8') as f:
+            jobs = [line.rstrip('\n').split('\t') for line in f if line.strip()]
+        for name, up_png, orig_png, scale, tga_path, black in jobs:
+            black = black == '1'
+            try:
+                if do_import(up_png, orig_png, int(scale), tga_path, black):
+                    print(f"OK\t{name}")
+                else:
+                    print(f"NOISE\t{name}")
+            except Exception as e:
+                print(f"FAIL\t{name}\t{type(e).__name__}: {e}")
 
 
 if __name__ == '__main__':
