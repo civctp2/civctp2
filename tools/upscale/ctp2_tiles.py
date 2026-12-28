@@ -170,8 +170,7 @@ def _put(rgb, at, color):
 
 
 def _fill_magenta(rgb):
-    for i in range(0, len(rgb), 3):
-        rgb[i], rgb[i + 1], rgb[i + 2] = 255, 0, 255
+    rgb[:] = b'\xff\x00\xff' * (len(rgb) // 3)
 
 
 def _save_filled(rgb, w, h, path):
