@@ -16,3 +16,37 @@
 ## files essential for testing
 !ctp2CD/
 !deb/
+
+## local build output, not part of a fresh clone: gcc leaves .o/.lo/.a/.gch next
+## to the source, and ctp2_code/ctp/ additionally holds native and MSVC build
+## directories, savegames, and MSVC debug symbols
+**/*.o
+**/*.lo
+**/*.a
+**/*.gch
+**/.libs/
+ctp2_code/ctp/.vs/
+ctp2_code/ctp/x64/
+ctp2_code/ctp/ARM/
+ctp2_code/ctp/ARM64/
+ctp2_code/ctp/Release/
+ctp2_code/ctp/Debug/
+ctp2_code/ctp/Debug-SDL/
+ctp2_code/ctp/Final-SDL/
+ctp2_code/ctp/final/
+ctp2_code/ctp/Linux/
+ctp2_code/ctp/Logging/
+ctp2_code/ctp/Logging-SDL/
+ctp2_code/ctp/save/
+ctp2_code/ctp/*.ilk
+ctp2_code/ctp/*.pdb
+ctp2_code/msvc/
+
+## untracked libtoolize --copy output in anet's macro dir, pinned to whatever
+## libtool is installed locally; aclocal must regenerate it against the
+## container's own libtool instead of reusing this stale local copy
+ctp2_code/libs/anet/macros/libtool.m4
+ctp2_code/libs/anet/macros/ltoptions.m4
+ctp2_code/libs/anet/macros/ltsugar.m4
+ctp2_code/libs/anet/macros/ltversion.m4
+ctp2_code/libs/anet/macros/lt~obsolete.m4
