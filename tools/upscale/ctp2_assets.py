@@ -261,28 +261,40 @@ def _fill_transparent_np(rgb, width, height, black):
     if open_count == 0 or open_count == width * height:
         return rgb
 
+    # buffers reused across passes (same shape every time) instead of a
+    # fresh np.pad/zeros_like per pass - their __array_function__ dispatch
+    # overhead dominates when this runs on many small images (e.g. one
+    # 94x48 terrain tile at a time)
+    pad_imgv = _np.zeros((height + 2, width + 2, 3), dtype=_np.int32)
+    pad_valid = _np.zeros((height + 2, width + 2), dtype=_np.int32)
+    inner_imgv = pad_imgv[1:1 + height, 1:1 + width]
+    inner_valid = pad_valid[1:1 + height, 1:1 + width]
+    sum_rgb = _np.empty((height, width, 3), dtype=_np.int32)
+    cnt = _np.empty((height, width), dtype=_np.int32)
+
     for _ in range(64):
         if open_count == 0:
             break
-        valid = (~key).astype(_np.int32)
-        imgv = img * valid[..., None]
-        pad_imgv = _np.pad(imgv, ((1, 1), (1, 1), (0, 0)))
-        pad_valid = _np.pad(valid, ((1, 1), (1, 1)))
-        sum_rgb = _np.zeros_like(imgv)
-        cnt = _np.zeros_like(valid)
+        inner_valid[...] = ~key
+        inner_imgv[...] = img
+        inner_imgv[key] = 0
+        sum_rgb.fill(0)
+        cnt.fill(0)
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 sum_rgb += pad_imgv[1 + dy:1 + dy + height, 1 + dx:1 + dx + width]
                 cnt += pad_valid[1 + dy:1 + dy + height, 1 + dx:1 + dx + width]
         fill_mask = key & (cnt > 0)
-        if not fill_mask.any():
+        n = int(fill_mask.sum())
+        if n == 0:
             break
-        safe_cnt = _np.where(cnt > 0, cnt, 1)
-        for c in range(3):
-            avg = sum_rgb[..., c] // safe_cnt
-            img[..., c] = _np.where(fill_mask, avg, img[..., c])
-        key = key & ~fill_mask
-        open_count -= int(fill_mask.sum())
+        ys, xs = _np.nonzero(fill_mask)
+        cnt_f = cnt[ys, xs]
+        img[ys, xs, 0] = sum_rgb[ys, xs, 0] // cnt_f
+        img[ys, xs, 1] = sum_rgb[ys, xs, 1] // cnt_f
+        img[ys, xs, 2] = sum_rgb[ys, xs, 2] // cnt_f
+        key[ys, xs] = False
+        open_count -= n
     return img.astype(_np.uint8).tobytes()
 
 
