@@ -246,9 +246,51 @@ def decode_tga(tga):
 
 # --- before the upscaling -----------------------------------------------------
 
+def _fill_transparent_np(rgb, width, height, black):
+    # a pixel's key[] state only changes between passes (never inside the y/x
+    # loop below), so every pass reads a frozen snapshot and this is just a
+    # masked 3x3 box filter repeated until nothing is left to fill - exactly
+    # what the pure-Python version below computes, one pass at a time
+    img = _np.frombuffer(rgb, dtype=_np.uint8).reshape(height, width, 3).astype(_np.int32)
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]
+    if black:
+        key = (r == 0) & (g == 0) & (b == 0)
+    else:
+        key = (r >= 248) & (g <= 7) & (b >= 248)
+    open_count = int(key.sum())
+    if open_count == 0 or open_count == width * height:
+        return rgb
+
+    for _ in range(64):
+        if open_count == 0:
+            break
+        valid = (~key).astype(_np.int32)
+        imgv = img * valid[..., None]
+        pad_imgv = _np.pad(imgv, ((1, 1), (1, 1), (0, 0)))
+        pad_valid = _np.pad(valid, ((1, 1), (1, 1)))
+        sum_rgb = _np.zeros_like(imgv)
+        cnt = _np.zeros_like(valid)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                sum_rgb += pad_imgv[1 + dy:1 + dy + height, 1 + dx:1 + dx + width]
+                cnt += pad_valid[1 + dy:1 + dy + height, 1 + dx:1 + dx + width]
+        fill_mask = key & (cnt > 0)
+        if not fill_mask.any():
+            break
+        safe_cnt = _np.where(cnt > 0, cnt, 1)
+        for c in range(3):
+            avg = sum_rgb[..., c] // safe_cnt
+            img[..., c] = _np.where(fill_mask, avg, img[..., c])
+        key = key & ~fill_mask
+        open_count -= int(fill_mask.sum())
+    return img.astype(_np.uint8).tobytes()
+
+
 def fill_transparent(rgb, width, height, black):
     """The transparent areas filled with the neighbouring colors, so the
     upscaler does not blur the transparent color into the edges."""
+    if _np is not None:
+        return _fill_transparent_np(rgb, width, height, black)
     img = bytearray(rgb)
     size = width * height
     key = bytearray(size)
