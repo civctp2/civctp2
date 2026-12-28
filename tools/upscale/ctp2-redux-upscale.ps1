@@ -551,7 +551,7 @@ public static class Ctp2Assets
     {
         List<string> noisy = new List<string>();
         BlackKey = false;
-        foreach (string path in Directory.GetFiles(origDir, "*.bmp"))
+        foreach (string path in Directory.GetFiles(origDir, "*.png"))
         {
             string small = Path.Combine(smallDir, Path.GetFileName(path));
             if (!File.Exists(small)) continue;
@@ -1634,7 +1634,7 @@ if ($NoVideos) {
         $match = Select-String -Path (Join-Path $work 'ffmpeg.log') -Pattern '([\d.]+) fps' | Select-Object -First 1
         if ($match) { $rate = $match.Matches[0].Groups[1].Value }
 
-        if ((Invoke-Ffmpeg @('-i', $source, '-fps_mode', 'passthrough', (Join-Path $frames '%05d.bmp'))) -ne 0) {
+        if ((Invoke-Ffmpeg @('-i', $source, '-fps_mode', 'passthrough', (Join-Path $frames '%05d.png'))) -ne 0) {
             Say (L "    uebersprungen: Video nicht lesbar" "    skipped: video not readable"); continue
         }
         if (-not (Invoke-Esrgan $frames $upFrames 'webp' 'videobilder')) { Say (L "    uebersprungen: Hochskalieren fehlgeschlagen" "    skipped: upscaling failed"); continue }
@@ -1651,7 +1651,7 @@ if ($NoVideos) {
                 Remove-Item -Recurse -Force $d -ErrorAction SilentlyContinue
                 New-Item -ItemType Directory -Force $d | Out-Null
             }
-            foreach ($frame in $noisy) { Copy-Item (Join-Path $frames "$frame.bmp") $retryIn }
+            foreach ($frame in $noisy) { Copy-Item (Join-Path $frames "$frame.png") $retryIn }
             if (Invoke-Esrgan $retryIn $retryOut 'webp' 'videobilder' -batchSize 100) {
                 Copy-Item (Join-Path $retryOut '*.webp') $upFrames -Force
                 $noisy = @(Test-VideoFrames $frames $upFrames)
@@ -1664,7 +1664,7 @@ if ($NoVideos) {
                 New-Item -ItemType Directory -Force $bmpFrames | Out-Null
                 Invoke-Ffmpeg @('-i', $sequence, (Join-Path $bmpFrames '%05d.bmp')) | Out-Null
                 foreach ($frame in $noisy) {
-                    Invoke-Ffmpeg @('-i', (Join-Path $frames "$frame.bmp"), '-vf', "scale=iw*$($Scale):ih*$($Scale):flags=lanczos", (Join-Path $bmpFrames "$frame.bmp")) | Out-Null
+                    Invoke-Ffmpeg @('-i', (Join-Path $frames "$frame.png"), '-vf', "scale=iw*$($Scale):ih*$($Scale):flags=lanczos", (Join-Path $bmpFrames "$frame.bmp")) | Out-Null
                 }
                 $sequence = Join-Path $bmpFrames '%05d.bmp'
                 Say (L "    $($noisy.Count) Bilder bleiben im Original" "    $($noisy.Count) frames stay original")

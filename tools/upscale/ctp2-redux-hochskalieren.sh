@@ -566,7 +566,7 @@ if [ "$no_videos" -eq 0 ] && command -v ffmpeg >/dev/null 2>&1; then
             # the frame rate of the original (all of them have 15)
             rate=$(ffmpeg -hide_banner -i "$source" 2>&1 | grep -m1 -oP '[\d.]+(?= fps)' || echo 15)
 
-            if ! ffmpeg -hide_banner -y -i "$source" -fps_mode passthrough "$frames/%05d.bmp" \
+            if ! ffmpeg -hide_banner -y -i "$source" -fps_mode passthrough "$frames/%05d.png" \
                 > "$work/ffmpeg-out.log" 2> "$work/ffmpeg.log"; then
                 say "    skipped: video not readable"; continue
             fi
