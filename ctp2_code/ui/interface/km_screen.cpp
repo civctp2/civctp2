@@ -218,6 +218,9 @@ namespace
             KEY_FUNCTION_MUSIC_OPTIONS,
             KEY_FUNCTION_LANGUAGE_OPTIONS,
             KEY_FUNCTION_GRAPHICS_OPTIONS,
+#if defined(__AUI_USE_SDL__)
+            KEY_FUNCTION_TOGGLE_FULLSCREEN,
+#endif
             KEY_FUNCTION_GAMEPLAY_OPTIONS,
             KEY_FUNCTION_ADVANCED_OPTIONS,
             KEY_FUNCTION_RESTART,
@@ -604,6 +607,10 @@ AUI_ERRCODE KeyListItem::InitCommonLdl(sint32 index, uint32 keycode, const MBCHA
 		case KEY_FUNCTION_FORCE_END_TURN:
 			m_name = g_theStringDB->GetNameStr("str_tbl_ldl_SkipOrdersEndTurn");
 			if (!m_name) m_name = "End turn (skip orders)";
+			break;
+		case KEY_FUNCTION_TOGGLE_FULLSCREEN:
+			m_name = g_theStringDB->GetNameStr("str_tbl_ldl_ToggleFullscreen");
+			if (!m_name) m_name = "Toggle fullscreen";
 			break;
 		default:
 			m_name = s_strings->GetString(index == KEY_FUNCTION_TOGGLE_SPACE ? 94 : index);

@@ -181,6 +181,7 @@ enum KEY_FUNCTION
     KEY_FUNCTION_AUTO_EXPLORE,
     KEY_FUNCTION_FORCE_END_TURN,
 
+    KEY_FUNCTION_TOGGLE_FULLSCREEN,
     // Placeholder for counting, keep this one at the end
     KEY_FUNCTION_LAST_NOOP
 };

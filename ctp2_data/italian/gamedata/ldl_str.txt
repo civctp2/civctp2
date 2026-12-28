@@ -1354,6 +1354,7 @@ str_tbl_ldl_MP_Saves				"Partite MG salvate"
 str_tbl_ldl_Nano_Terror				"Nanoattacco"
 str_tbl_ldl_NEGATIVE_HAPPINESS			"Benessere negativo"
 str_tbl_ldl_Next_Turn				"Prossimo turno"
+str_tbl_ldl_ToggleFullscreen			"Schermo intero"
 str_tbl_ldl_SkipOrdersEndTurn			"Fine turno senza ordini"
 str_tbl_ldl_Next_UnitCity			"Unità/città seguente"
 

@@ -117,6 +117,9 @@
 
 #include "dipwizard.h"
 #include "keypress.h"
+#if defined(__AUI_USE_SDL__)
+#include "aui_sdl.h"
+#endif
 #include "sciencevictorydialog.h"
 #include "citywindow.h"
 #include "infowindow.h"
@@ -336,6 +339,24 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		return TRUE;
 	}
 #endif
+
+	// Fullscreen also works before a game is loaded. Defer resizing to the
+	// main loop just like Alt+Enter, outside SDL's keyboard event watch.
+	if (theKeyMap && theKeyMap->get_function(static_cast<uint32>(wParam)) == KEY_FUNCTION_TOGGLE_FULLSCREEN
+	    && !commandMode && !(g_chatBox && g_chatBox->IsActive())
+	    && !dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus()))
+	{
+#if defined(__AUI_USE_SDL__)
+		if (!(lParam & (1L << 30)))
+		{
+			SDL_Event request = {};
+			request.type = SDL_USEREVENT;
+			request.user.code = aui_SDL::k_ToggleFullscreen;
+			SDL_PeepEvents(&request, 1, SDL_ADDEVENT, 0, 0);
+		}
+#endif
+		return TRUE;
+	}
 
 	// If a tooltip is shown, close it to prevent keyboard events being sent to it.
 	if (g_c3ui->TopWindow() && g_c3ui->TopWindow()->Type() == AUI_WINDOW_TYPE_TIP) {

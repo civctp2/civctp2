@@ -168,7 +168,8 @@ static FUNC_TABLE func2key[] = {
 	{ 0, KEY_FUNCTION_CONTROL_NEXT, "CONTROL_NEXT"},
 	{ 0, KEY_FUNCTION_CONTROL_PREV, "CONTROL_PREV"},
 	{ 0, KEY_FUNCTION_AUTO_EXPLORE, "AUTO_EXPLORE"},
-	{ 0, KEY_FUNCTION_FORCE_END_TURN, "FORCE_END_TURN"}
+	{ 0, KEY_FUNCTION_FORCE_END_TURN, "FORCE_END_TURN"},
+	{ 0, KEY_FUNCTION_TOGGLE_FULLSCREEN, "TOGGLE_FULLSCREEN"}
 };
 
 namespace Shortcut
@@ -329,6 +330,9 @@ KEYMAP::KEYMAP(BOOL useDefault)
 
     set_default(KEY_FUNCTION_AUTO_EXPLORE, 'i');
     set_default(KEY_FUNCTION_TOGGLE_SPACE, 'v');
+#if defined(__AUI_USE_SDL__)
+    set_default(KEY_FUNCTION_TOGGLE_FULLSCREEN, Shortcut::Parse("Alt+Enter"));
+#endif
     set_default(KEY_FUNCTION_FORCE_END_TURN, Shortcut::Parse("Ctrl+Enter"));
 }
 

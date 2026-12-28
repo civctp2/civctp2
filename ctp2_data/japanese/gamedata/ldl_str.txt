@@ -1507,6 +1507,7 @@ str_tbl_ldl_MP_Saves	"マルチプレイヤーゲームのセーブ"
 str_tbl_ldl_Nano_Terror	"ナノ兵器テロ"
 str_tbl_ldl_NEGATIVE_HAPPINESS	"幸福度のマイナス要因"
 str_tbl_ldl_Next_Turn	"次のターン"
+str_tbl_ldl_ToggleFullscreen			"全画面表示切替"
 str_tbl_ldl_SkipOrdersEndTurn			"命令を実行せずターン終了"
 str_tbl_ldl_Next_UnitCity	"次のユニット/都市"
 

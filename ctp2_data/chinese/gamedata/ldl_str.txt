@@ -1354,6 +1354,7 @@ str_tbl_ldl_MP_Saves	"多人联机储存"
 str_tbl_ldl_Nano_Terror	"微生物攻击"
 str_tbl_ldl_NEGATIVE_HAPPINESS	"负面的快乐度"
 str_tbl_ldl_Next_Turn	"下一个回合"
+str_tbl_ldl_ToggleFullscreen			"切换全屏"
 str_tbl_ldl_SkipOrdersEndTurn			"结束回合并跳过命令"
 str_tbl_ldl_Next_UnitCity	"下一个部队/城市"
 
