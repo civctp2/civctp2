@@ -275,6 +275,21 @@ sint32 g_keypress_stop_player;
 
 BOOL	commandMode = FALSE;
 
+static bool EditingText()
+{
+	return commandMode || (g_chatBox && g_chatBox->IsActive())
+	    || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus());
+}
+
+void ui_HandleTextKey(uint32 ch, uint32 scan, bool shift, LPARAM flags)
+{
+	// A non-ASCII character cannot round-trip through the single-key file
+	// format. Use the same physical key for assignment and play.
+	if (ch >= 128 && !EditingText())
+		ch = Shortcut::SingleKey(scan, shift);
+	if (ch) ui_HandleKeypress(ch, flags);
+}
+
 uint32 ui_GetShortcut(uint32 scan, uint32 modifiers)
 {
 	if (!modifiers || !theKeyMap) return 0;
@@ -290,8 +305,7 @@ uint32 ui_GetShortcut(uint32 scan, uint32 modifiers)
 	              && !EditQueue::GetQueueMove(code))) return 0;
 
 	// Leave editing shortcuts and text composition to the focused control.
-	if (commandMode || (g_chatBox && g_chatBox->IsActive())
-	    || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus()))
+	if (EditingText())
 		return 0;
 
 	return code;
@@ -354,8 +368,7 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	// Fullscreen also works before a game is loaded. Defer resizing to the
 	// main loop just like Alt+Enter, outside SDL's keyboard event watch.
 	if (theKeyMap && theKeyMap->get_function(static_cast<uint32>(wParam)) == KEY_FUNCTION_TOGGLE_FULLSCREEN
-	    && !commandMode && !(g_chatBox && g_chatBox->IsActive())
-	    && !dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus()))
+	    && !EditingText())
 	{
 #if defined(__AUI_USE_SDL__)
 		if (!(lParam & (1L << 30)))

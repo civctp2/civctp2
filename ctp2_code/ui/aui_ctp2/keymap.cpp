@@ -225,6 +225,19 @@ static const Key keys[] = {
 };
 #undef KEY
 
+uint32 SingleKey(uint32 scan, bool shift)
+{
+    for (const Key &key : keys)
+    {
+        if (key.scan != scan) continue;
+        if (key.symbol) return key.symbol;
+        if (key.name[1]) return 0;
+        const char c = key.name[0];
+        return !shift && c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c;
+    }
+    return 0;
+}
+
 uint32 FromScan(uint32 scan, uint32 modifiers)
 {
     if (!modifiers) return 0;

@@ -2353,6 +2353,7 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 	static char pendingKpDigit = '\0';
 	// Letter bindings arrive in SDL_TEXTINPUT, which has no repeat flag.
 	static bool textRepeat = false;
+	static SDL_Keysym textKey = {};
 
 	switch(event->type)
 	{
@@ -2360,6 +2361,7 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 		{
 			SDL_Keycode key = event->key.keysym.sym;
 			Uint16 mod = event->key.keysym.mod;
+			textKey = event->key.keysym;
 			textRepeat = event->key.repeat != 0;
 			shortcutHandled = HandleShortcut(event->key.keysym.scancode, ShortcutModifiers(mod),
 			                                 event->key.repeat != 0);
@@ -2522,6 +2524,7 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 	case SDL_KEYUP:
 		shortcutHandled = false;
 		textRepeat = false;
+		textKey = {};
 		break;
 	case SDL_TEXTINPUT:
 	{
@@ -2548,7 +2551,9 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 		if (!SDL_IsTextInputActive() && !wide_str.empty() && wide_str[0] >= L'0' && wide_str[0] <= L'9') {
 			break;
 		}
-		ui_HandleKeypress(wide_str.c_str()[0], textRepeat ? 1L << 30 : 0);
+		ui_HandleTextKey(wide_str.c_str()[0], textKey.scancode,
+		                 (textKey.mod & KMOD_SHIFT) != 0, textRepeat ? 1L << 30 : 0);
+		textKey = {};
 
 		break;
 	}
@@ -2591,18 +2596,21 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 	}
 
 	static bool swallowNextChar = false;
+	static bool textShift = false;
 
 	switch (iMsg)
 	{
 	case WM_CHAR:
 		if (!swallowNextChar)
 		{
-			ui_HandleKeypress(wParam, lParam);
+			ui_HandleTextKey(wParam, (lParam >> 16) & 0x7f, textShift, lParam);
 		}
 		swallowNextChar = false;
 		break;
 
 	case WM_KEYDOWN:
+		// WM_CHAR can arrive after the player has already released Shift.
+		textShift = GetKeyState(VK_SHIFT) < 0;
 		switch (wParam)
 		{
 		case VK_F1:

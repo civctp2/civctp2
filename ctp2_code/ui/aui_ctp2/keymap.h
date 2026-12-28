@@ -192,6 +192,7 @@ namespace Shortcut
     enum Modifier : uint32 { Ctrl = 1u << 24, Shift = 1u << 25, Alt = 1u << 26 };
 
     inline bool IsShortcut(uint32 code) { return (code & (Ctrl | Shift | Alt)) != 0; }
+    uint32 SingleKey(uint32 scan, bool shift);
     uint32 FromScan(uint32 scan, uint32 modifiers);
     uint32 Parse(const char *text);
     std::string Name(uint32 code, const char *ctrl = "Ctrl");
