@@ -776,7 +776,7 @@ SPANISH_CITY_25 "Villaviciosa"
 SPANISH_CITY_26 "Malaga"
 SPANISH_CITY_27 "Cartagena"
 SPANISH_CITY_28 "Montefrio"
-SPANISH_CITY_29 "Àvila"
+SPANISH_CITY_29 "Ávila"
 SPANISH_CITY_30 "Segovia"
 
 
