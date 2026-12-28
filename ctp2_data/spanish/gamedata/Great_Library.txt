@@ -9603,17 +9603,17 @@ El ataque principal del <L:DATABASE_UNITS,UNIT_SLAVER>negrero<e> es la captura d
 Requiere:
 <L:DATABASE_UNITS,UNIT_ECO_TERRORIST>Ecoterrorista<e>
 
-Costes:
-100 <L:DATABASE_CONCEPTS,CONCEPT_GOLD>oro<e> para costearlo
+Coste:
+1000 de <L:DATABASE_CONCEPTS,CONCEPT_GOLD>oro<e>
 [END]
 
-[ORDER_CONDUCT_HIT_STATISTICS]
+[ORDER_ASSASSINATE_STATISTICS]
 Efecto:
-Lleva a la nación afectada a la  <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>
+La nación atacada cae en la <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>.
 [END]
 
 [ORDER_ASSASSINATE_GAMEPLAY]
-El <L:DATABASE_UNITS,UNIT_ECO_TERRORIST>ecoterroristas<e> puede asesinar a un gobernante de otra nación. Si se perpetra con éxito el asesinato, la nación atacada se verá inmersa en la <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>. 
+El <L:DATABASE_UNITS,UNIT_ECO_TERRORIST>ecoterrorista<e> puede asesinar a un gobernante de otra nación. Si se perpetra con éxito el asesinato, la nación atacada se verá inmersa en la <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>.
 [END]
 
 [ORDER_ASSASSINATE_HISTORICAL]
