@@ -929,6 +929,9 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 #endif
 	case KEY_FUNCTION_ENDTURN:
 #ifdef _PLAYTEST
+		if (g_loadsaveWindow && topWindow == g_loadsaveWindow)
+			break;
+
 		if (g_selected_item->GetCurPlayer() != g_selected_item->GetVisiblePlayer())
 			break;
 
@@ -976,7 +979,8 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			g_utilityTextMessage->m_callback(FALSE);
 			g_utilityTextMessage->RemoveWindow();
 		}
-		else
+		// An unused Enter in Load or Save must not end the turn behind the dialog.
+		else if (!g_loadsaveWindow || topWindow != g_loadsaveWindow)
 		{
 			if(g_selected_item->GetVisiblePlayer() == g_selected_item->GetCurPlayer())
 			{
