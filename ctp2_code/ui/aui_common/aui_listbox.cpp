@@ -1115,6 +1115,25 @@ AUI_ERRCODE aui_ListBox::CalculateScroll( sint32 x, sint32 y )
 	return AUI_ERRCODE_OK;
 }
 
+bool aui_ListBox::ScrollHorizontal(sint32 direction)
+{
+	// Some tables page through columns with buttons instead of a scrollbar.
+	aui_Control *button = direction < 0 ? m_scrollLeft : m_scrollRight;
+	if (button && !button->IsHidden())
+	{
+		if (!button->IsDisabled()) button->SendKeyboardAction();
+		return true;
+	}
+	if (!m_horizontalRanger || m_horizontalRanger->IsHidden() || !m_horizontalRanger->GetMaximumX())
+		return false;
+	if (!m_horizontalRanger->IsDisabled())
+	{
+		if (direction < 0) m_horizontalRanger->IncrementDownX();
+		else m_horizontalRanger->IncrementUpX();
+	}
+	return true;
+}
+
 AUI_ERRCODE aui_ListBox::ScrollList( void )
 {
 	if ( m_dragDropWindow ) return AUI_ERRCODE_OK;

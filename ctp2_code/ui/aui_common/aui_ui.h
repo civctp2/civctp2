@@ -358,7 +358,7 @@ public:
 	AUI_ERRCODE AddDirtyRect( sint32 left, sint32 top, sint32 right, sint32 bottom );
 
 	// Returns an unhandled window only when its own background was hit.
-	aui_Window *HandleMouseWheel(sint32 deltaY);
+	aui_Window *HandleMouseWheel(sint32 delta, bool horizontalOnly = false);
 
 	AUI_ERRCODE HandleMouseEvents(
 		sint32 numEvents = 0,
