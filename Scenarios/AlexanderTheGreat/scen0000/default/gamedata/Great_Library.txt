@@ -3027,6 +3027,26 @@ Cotton is planted in <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>Grassland<e> areas.  
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+In a standard game:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelves<e> and <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Beds<e> are prime habitat for jellyfish, which drift in great swarms where the water is rich in plankton.  Dried and salted, they are a valued delicacy in East Asian cooking.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Jellyfish have drifted through the oceans for more than 500 million years, making them among the oldest of all animals. Their bodies are more than 95 percent water, and they have no brain, heart or bones, catching their prey with stinging tentacles; the sting of the Australian box jellyfish can kill a human in minutes. In China jellyfish have been eaten for over 1,700 years, and they are still dried and salted, then sliced into a crunchy salad, a dish also popular in Japan and Korea. In recent decades overfishing and warming seas have caused huge jellyfish blooms that clog fishing nets and the cooling water intakes of power stations.
+[END]
+
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]
 <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Shallow Oceans<e> and <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beaches<e> are home to crabs, which are hunted as a high-priced food source.
 [END]

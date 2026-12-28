@@ -3014,6 +3014,26 @@ Baumwolle wird auf <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>Weideland<e> angebaut. 
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+Fundorte:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriff<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriff<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+In den Gewässern der <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriffe<e> und <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriffe<e> treiben Quallen oft in großen Schwärmen. In Ostasien gelten gesalzene und getrocknete Quallen als Delikatesse.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Quallen bevölkern die Meere seit mehr als 500 Millionen Jahren. Ihr Körper besteht fast nur aus Wasser. Sie haben weder Herz noch Gehirn oder Knochen. Mit den Nesselzellen ihrer Tentakel fangen sie Beute. In China werden Quallen seit über 1.700 Jahren gegessen. Auch in Japan und Korea sind die in feine Streifen geschnittenen Quallen als Salat beliebt. Große Schwärme können Fischernetze und die Kühlwasserleitungen von Kraftwerken verstopfen.
+[END]
+
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]
 Krebse sind in <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Flachwasser-<e> und <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Strandgebieten<e> beheimatet und dienen als teuer gehandeltes Nahrungsmittel.
 [END]
@@ -4804,6 +4824,8 @@ Verteidigung: +0%
 
 [TERRAIN_WATER_SHELF_GAMEPLAY]
 Felsenriffe sind die rasanten Übergänge zwischen <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Flachwasser-<e> und <L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>Tiefsee<e>-Geländefeldern. Sie bieten reichlich <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrungs-<e> und <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktions-<e> sowie geringe <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaftserträge<e>. Hier können <L:DATABASE_CONCEPTS,CONCEPT_SEA_COLONIES>Meereskolonien<e> sowie beliebige <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Feld-Modernisierungen<e> für Wasser-Geländefelder errichtet werden.
+
+Hier findet man die <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Handelsgüter<e> <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Quallen<e>, Tintenfische, Krebse und Schildkröten.
 [END]
 
 [TERRAIN_WATER_SHELF_HISTORICAL]
@@ -5271,7 +5293,7 @@ Algenriffe, in denen Fische in Sicherheit vor Raubtieren leben und gedeihen könn
 
 Auf Algenriffen können alle <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Feld-Modernisierungen<e> für Wasser-Geländefelder errichtet werden.
 
-In Algenriffen sind oftmals die <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Handelsgüter<e> <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Krebse<e> und <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Perlen<e> zu finden.
+Hier findet man die <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Handelsgüter<e> Hummer, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Quallen<e>, Tintenfische und Schildkröten.
 [END]
 
 [TERRAIN_WATER_KELP_HISTORICAL]

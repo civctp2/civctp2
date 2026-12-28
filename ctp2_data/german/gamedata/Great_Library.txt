@@ -5983,10 +5983,10 @@ Produktion: 10
 Wirtschaft: 5
 
 Güter:
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Krebse<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Perlen<e> 
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Lachs<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Hummer<e> 
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Quallen<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Tintenfische<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>Krebse<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>Schildkröten<e>
 [END]
 
 [TERRAIN_WATER_SHELF_STATISTICS]
@@ -5997,7 +5997,7 @@ Verteidigung: +0%
 [TERRAIN_WATER_SHELF_GAMEPLAY]
 Felsenriffe sind die rasanten Übergänge zwischen <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Flachwasser-<e> und <L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>Tiefsee<e>-Geländefeldern. Sie bieten reichlich <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrungs-<e> und <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Produktions-<e> sowie geringe <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaftserträge<e>. Hier können <L:DATABASE_CONCEPTS,CONCEPT_SEA_COLONIES>Meereskolonien<e> sowie beliebige <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Feld-Modernisierungen<e> für Wasser-Geländefelder errichtet werden.
 
-Als <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Handelsgüter<e> haben Flachwassergebiete <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Krebse<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Perlen<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Lachs<e> und <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Hummer<e> zu bieten.
+Hier findet man die <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Handelsgüter<e> <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Quallen<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Tintenfische<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>Krebse<e> und <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>Schildkröten<e>.
 [END]
 
 [TERRAIN_WATER_SHELF_HISTORICAL]
@@ -6576,10 +6576,10 @@ Produktion: 10
 Wirtschaft: 5
 
 Güter:
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Krebse<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Perlen<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Lachs<e> 
 <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Hummer<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Quallen<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Tintenfische<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>Schildkröten<e>
 [END]
 
 [TERRAIN_WATER_KELP_STATISTICS]
@@ -6592,7 +6592,7 @@ Algenriffe, in denen Fische in Sicherheit vor Raubtieren leben und gedeihen könn
 
 Auf Algenriffen können alle <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Feld-Modernisierungen<e> für Wasser-Geländefelder errichtet werden.
 
-In Algenriffen sind oftmals die <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Handelsgüter<e> <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Krebse<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Perlen<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Lachs<e> und <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Hummer<e> zu finden.
+Hier findet man die <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Handelsgüter<e> <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Hummer<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Quallen<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Tintenfische<e> und <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>Schildkröten<e>.
 [END]
 
 [TERRAIN_WATER_KELP_HISTORICAL]
@@ -11288,6 +11288,26 @@ In den tieferen Gewässern des <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriff
 
 [TERRAIN_WATER_SHELF_GOOD_THREE_HISTORICAL]
 Die größten Krebse werden auf den Felsenriffen kalter nördlicher Meere gefangen. Die Rote Königskrabbe des Nordpazifiks kann von Beinspitze zu Beinspitze 1,8 Meter messen, und die nach dem Zweiten Weltkrieg entstandene alaskische Königskrabbenfischerei wurde zu einer der wertvollsten und gefährlichsten Fischereien der Welt, bis die Bestände Anfang der 1980er Jahre zusammenbrachen. Schneekrabben werden von Alaska bis nach Neufundland und Japan gefischt. In den 1960er Jahren setzten sowjetische Wissenschaftler Königskrabben in der Barentssee aus, wo sie sich seither entlang der Küste Nordnorwegens ausgebreitet haben.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+Fundorte:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriff<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriff<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+In den Gewässern der <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriffe<e> und <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriffe<e> treiben Quallen oft in großen Schwärmen. In Ostasien gelten gesalzene und getrocknete Quallen als Delikatesse.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Quallen bevölkern die Meere seit mehr als 500 Millionen Jahren. Ihr Körper besteht fast nur aus Wasser. Sie haben weder Herz noch Gehirn oder Knochen. Mit den Nesselzellen ihrer Tentakel fangen sie Beute. In China werden Quallen seit über 1.700 Jahren gegessen. Auch in Japan und Korea sind die in feine Streifen geschnittenen Quallen als Salat beliebt. Große Schwärme können Fischernetze und die Kühlwasserleitungen von Kraftwerken verstopfen.
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_TWO_PREREQ]

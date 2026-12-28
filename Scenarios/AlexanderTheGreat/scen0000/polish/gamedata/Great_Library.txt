@@ -3027,6 +3027,26 @@ Cotton is planted in <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>Grassland<e> areas.  
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+W zwyk³ej grze:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Szelf kontynentalny<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>£awice wodorostów<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>¯ywnoœæ<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Handel<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+Na <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>szelfie kontynentalnym<e> i wœród <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>³awic wodorostów<e> meduzy tworz¹ du¿e skupiska tam, gdzie jest du¿o planktonu. W Azji Wschodniej solone i suszone meduzy s¹ przysmakiem.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Meduzy ¿yj¹ w morzach od ponad 500 milionów lat. Ich cia³a sk³adaj¹ siê niemal wy³¹cznie z wody. Nie maj¹ serca, mózgu ani koœci. Chwytaj¹ zdobycz za pomoc¹ komórek parzyde³kowych na czu³kach. W Chinach meduzy jada siê od ponad 1700 lat. Równie¿ w Japonii i Korei podaje siê je w postaci sa³atki z cienkich, chrupi¹cych pasków. Wielkie skupiska meduz mog¹ zatykaæ sieci rybackie i ujêcia wody ch³odz¹cej w elektrowniach.
+[END]
+
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]
 <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Shallow Oceans<e> and <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beaches<e> are home to crabs, which are hunted as a high-priced food source.
 [END]

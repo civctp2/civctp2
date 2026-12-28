@@ -3010,6 +3010,26 @@ El algodón se planta en las <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>planicies<e>. 
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+En una partida normal:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Plataforma continental<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Lecho de algas<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Alimentos<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Comercio<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+Las medusas forman grandes bancos en las aguas ricas en plancton de la <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>plataforma continental<e> y los <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>lechos de algas<e>. En Asia oriental se aprecian las medusas saladas y secas.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Las medusas habitan los océanos desde hace más de 500 millones de años. Su cuerpo se compone casi por completo de agua. Carecen de cerebro, corazón y huesos. Atrapan a sus presas con las células urticantes de los tentáculos. En China se comen desde hace más de 1700 años. También en Japón y Corea se sirven en ensalada, cortadas en finas tiras crujientes. Los grandes bancos de medusas pueden obstruir las redes de pesca y las tomas de agua de las centrales eléctricas.
+[END]
+
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]
 <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Océanos poco profundos<e> y <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>playas<e> dan cobijo a los cangrejos, que son cazados por ser un alimento muy caro.
 [END]

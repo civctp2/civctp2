@@ -3027,6 +3027,26 @@ Cotton is planted in <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>Grassland<e> areas.  
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+Výskyt:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Kontinentální šelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Chaluhový porost<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+Nad <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>kontinentálním šelfem<e> a v <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>chaluhových porostech<e> se medúzy shlukují tam, kde je dostatek planktonu. Ve východní Asii jsou solené a sušené medúzy vyhledávanou pochoutkou.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Medúzy obývají moøe už více než 500 milionù let. Jejich tìlo tvoøí témìø výhradnì voda. Nemají srdce, mozek ani kosti. Koøist loví pomocí žahavých bunìk na chapadlech. V Èínì se medúzy jedí už pøes 1 700 let. Také v Japonsku a Koreji se z nich pøipravuje salát nakrájený na tenké køupavé nudlièky. Velká hejna medúz mohou ucpat rybáøské sítì i pøívody chladicí vody do elektráren.
+[END]
+
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]
 <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Shallow Oceans<e> and <L:DATABASE_TERRAIN,TERRAIN_WATER_BEACH>Beaches<e> are home to crabs, which are hunted as a high-priced food source.
 [END]
@@ -4671,6 +4691,8 @@ Defense: +0%
 
 [TERRAIN_WATER_SHELF_GAMEPLAY]
 Continental Shelves are the dramatic slope between <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Shallow Water<e> and <L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>Deep Water<e> tiles.  They are rich in <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e> and <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Production<e>, and provide a small amount of <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>.  One can build Undersea Colonies on them, as well as any ocean-based <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Tile Improvements<e>.
+
+Vyskytují se zde tyto <L:DATABASE_CONCEPTS,CONCEPT_GOODS>suroviny<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>medúzy<e>, chobotnice, krabi a želvy.
 [END]
 
 [TERRAIN_WATER_SHELF_HISTORICAL]
@@ -5138,7 +5160,7 @@ Defense: +0%
 
 One can build any kind of ocean-based <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Tile Improvement<e> on Kelp Beds.
 
-Kelp beds often have Goods, such as <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e> and <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Pearls<e>.
+Vyskytují se zde tyto <L:DATABASE_CONCEPTS,CONCEPT_GOODS>suroviny<e>: humøi, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>medúzy<e>, chobotnice a želvy.
 [END]
 
 [TERRAIN_WATER_KELP_HISTORICAL]

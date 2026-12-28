@@ -3023,6 +3023,26 @@ Le coton est cultivé dans les <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>prairies<e>.
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+En partie standard :
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Plateau sous-marin<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Lit de varech<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nourriture<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+Les méduses se rassemblent en grand nombre au-dessus des <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>plateaux sous-marins<e> et dans les <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>lits de varech<e> riches en plancton. Salées et séchées, elles sont appréciées en Asie de l’Est.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Les méduses peuplent les océans depuis plus de 500 millions d’années. Leur corps est presque entièrement constitué d’eau. Elles n’ont ni cerveau, ni cœur, ni os. Elles capturent leurs proies grâce aux cellules urticantes de leurs tentacules. En Chine, on les consomme depuis plus de 1 700 ans. Au Japon et en Corée aussi, on les sert en salade, découpées en fines lanières croquantes. Les méduses peuvent obstruer les filets de pêche et les prises d’eau des centrales électriques.
+[END]
+
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]
 Les <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>eaux peu profondes<e> et les <L:DATABASE_TERRAIN,TERRAIN_BEACH>plages<e> regorgent de crabes, convoités pour leur valeur nutritive.
 [END]
