@@ -1354,6 +1354,7 @@ str_tbl_ldl_MP_Saves				"Parties Multi. sauv."
 str_tbl_ldl_Nano_Terror				"Lancer une nano-attaque."
 str_tbl_ldl_NEGATIVE_HAPPINESS			"Baisse du bonheur"
 str_tbl_ldl_Next_Turn				"Tour suivant"
+str_tbl_ldl_SkipOrdersEndTurn			"Fin de tour sans ordres"
 str_tbl_ldl_Next_UnitCity			"Unité/ville suivante"
 
 str_tbl_ldl_No_Available_Caravans		"Pas de caravanes disponibles !"

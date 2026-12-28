@@ -113,6 +113,7 @@ namespace
             KEY_FUNCTION_NEXT_ITEM,
             KEY_FUNCTION_KEYBOARD_SELECT_UNIT,
             KEY_FUNCTION_NEXT_ROUND,
+            KEY_FUNCTION_FORCE_END_TURN,
 //          KEY_FUNCTION_ENDTURN,           // CTP2: "--" placeholder in km_screen.ldl
         };
 
@@ -597,7 +598,17 @@ AUI_ERRCODE KeyListItem::InitCommonLdl(sint32 index, uint32 keycode, const MBCHA
 	MBCHAR			block[ k_AUI_LDL_MAXBLOCK + 1 ];
 	AUI_ERRCODE		retval;
 
-	m_name = s_strings->GetString(index == KEY_FUNCTION_TOGGLE_SPACE ? 94 : index);
+	// Keep the numbered strings in existing layouts and mods in place.
+	switch (index)
+	{
+		case KEY_FUNCTION_FORCE_END_TURN:
+			m_name = g_theStringDB->GetNameStr("str_tbl_ldl_SkipOrdersEndTurn");
+			if (!m_name) m_name = "End turn (skip orders)";
+			break;
+		default:
+			m_name = s_strings->GetString(index == KEY_FUNCTION_TOGGLE_SPACE ? 94 : index);
+	}
+
 	m_index = index;
 	m_keycode = keycode;
 

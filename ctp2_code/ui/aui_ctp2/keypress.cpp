@@ -281,7 +281,9 @@ uint32 ui_GetShortcut(uint32 scan, uint32 modifiers)
 
 	// Unbound Shift+= still produces '+' for zoom. An explicit binding
 	// consumes the keystroke so zoom does not fire as a second action.
-	if (!code || theKeyMap->get_function(code) == KEY_FUNCTION_NOOP) return 0;
+	// Once rebound, an unused Ctrl+Enter must not fall through to a normal Enter.
+	static const uint32 ctrlEnter = Shortcut::Parse("Ctrl+Enter");
+	if (!code || (code != ctrlEnter && theKeyMap->get_function(code) == KEY_FUNCTION_NOOP)) return 0;
 
 	// Leave editing shortcuts and text composition to the focused control.
 	if (commandMode || (g_chatBox && g_chatBox->IsActive())
@@ -929,7 +931,12 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 #endif
 
+	case KEY_FUNCTION_FORCE_END_TURN:
 	case KEY_FUNCTION_NEXT_ROUND:
+		if (kf == KEY_FUNCTION_FORCE_END_TURN
+		    && ((lParam & (1L << 30)) || !isMyTurn || g_modalMessage || g_utilityTextMessage))
+			break;
+
 		if(g_modalMessage)
 		{
 			Message *msg = g_modalMessage->GetMessage();
@@ -954,7 +961,7 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			{
 				DPRINTF(k_DBG_GAMESTATE, ("Keypress end turn, %d\n", g_selected_item->GetCurPlayer()));
 				g_selected_item->RegisterManualEndTurn();
-				g_gevManager->EndTurnRequest();
+				g_gevManager->EndTurnRequest(kf == KEY_FUNCTION_FORCE_END_TURN);
 			}
 			else
 			{
@@ -1684,6 +1691,7 @@ bool keypress_IsGameFunction(KEY_FUNCTION kf)
 		case KEY_FUNCTION_EXPEL:
 		case KEY_FUNCTION_SLEEP:
 		case KEY_FUNCTION_END_UNIT_TURN:
+		case KEY_FUNCTION_FORCE_END_TURN:
 		case KEY_FUNCTION_NEXT_ROUND:
 		case KEY_FUNCTION_ENDTURN:
 		case KEY_FUNCTION_PARADROP:

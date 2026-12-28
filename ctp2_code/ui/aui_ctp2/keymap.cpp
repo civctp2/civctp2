@@ -167,7 +167,8 @@ static FUNC_TABLE func2key[] = {
 	{ 0, KEY_FUNCTION_CONTROL_BUILD, "CONTROL_BUILD"},
 	{ 0, KEY_FUNCTION_CONTROL_NEXT, "CONTROL_NEXT"},
 	{ 0, KEY_FUNCTION_CONTROL_PREV, "CONTROL_PREV"},
-	{ 0, KEY_FUNCTION_AUTO_EXPLORE, "AUTO_EXPLORE"}
+	{ 0, KEY_FUNCTION_AUTO_EXPLORE, "AUTO_EXPLORE"},
+	{ 0, KEY_FUNCTION_FORCE_END_TURN, "FORCE_END_TURN"}
 };
 
 namespace Shortcut
@@ -328,6 +329,7 @@ KEYMAP::KEYMAP(BOOL useDefault)
 
     set_default(KEY_FUNCTION_AUTO_EXPLORE, 'i');
     set_default(KEY_FUNCTION_TOGGLE_SPACE, 'v');
+    set_default(KEY_FUNCTION_FORCE_END_TURN, Shortcut::Parse("Ctrl+Enter"));
 }
 
 // Defaults for commands added after a player or mod created its keymap.

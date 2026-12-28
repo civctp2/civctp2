@@ -1354,6 +1354,7 @@ str_tbl_ldl_MP_Saves	"MP Saves"
 str_tbl_ldl_Nano_Terror	"Nanoatak"
 str_tbl_ldl_NEGATIVE_HAPPINESS	"Negative Happiness"
 str_tbl_ldl_Next_Turn	"Next Turn"
+str_tbl_ldl_SkipOrdersEndTurn			"Koniec tury bez rozkazów"
 str_tbl_ldl_Next_UnitCity	"Nastepna jednostka/element miasta"
 
 str_tbl_ldl_No_Available_Caravans	"No Available Caravans!"
