@@ -174,12 +174,38 @@ def _expand(p, is565, rgb, i):
     rgb[i + 2] = ((b << 3) | (b >> 2)) & 0xFF
 
 
+def _expand_np(p, is565):
+    """r, g, b planes (uint8, same shape as p) of a 565 or 555 pixel array."""
+    p = p.astype(_np.uint32)
+    if is565:
+        r = (p >> 11) & 31
+        g = (p >> 5) & 63
+        b = p & 31
+        g = (g << 2) | (g >> 4)
+    else:
+        r = (p >> 10) & 31
+        g = (p >> 5) & 31
+        b = p & 31
+        g = (g << 3) | (g >> 2)
+    r = ((r << 3) | (r >> 2)) & 0xFF
+    g = g & 0xFF
+    b = ((b << 3) | (b >> 2)) & 0xFF
+    return r.astype(_np.uint8), g.astype(_np.uint8), b.astype(_np.uint8)
+
+
 def decode_rim(rim):
     """RGB pixels (r,g,b per pixel, top row first) of a RIM (16 bit 565 or 555)."""
     width = struct.unpack_from('<H', rim, 8)[0]
     height = struct.unpack_from('<H', rim, 10)[0]
     pitch = struct.unpack_from('<H', rim, 12)[0]
     is565 = (struct.unpack_from('<H', rim, 14)[0] & 1) != 0
+    if _np is not None:
+        rows = _np.frombuffer(rim, dtype=_np.uint8, count=height * pitch, offset=16)
+        rows = rows.reshape(height, pitch)[:, :width * 2].copy()
+        p = rows.view('<u2').reshape(height, width)
+        r, g, b = _expand_np(p, is565)
+        rgb = _np.stack([r, g, b], axis=-1)
+        return rgb.tobytes(), width, height
     rgb = bytearray(width * height * 3)
     for y in range(height):
         row = 16 + y * pitch
@@ -200,6 +226,14 @@ def decode_tga(tga):
     if tga_type != 2 or depth != 16:
         raise ValueError("only uncompressed 16-bit TGAs")
     start = 18 + id_length
+    if _np is not None:
+        p = _np.frombuffer(tga, dtype='<u2', count=width * height, offset=start)
+        p = p.reshape(height, width)
+        r, g, b = _expand_np(p, False)
+        rgb = _np.stack([r, g, b], axis=-1)
+        if not top_down:
+            rgb = rgb[::-1]
+        return _np.ascontiguousarray(rgb).tobytes(), width, height
     rgb = bytearray(width * height * 3)
     for row in range(height):
         y = row if top_down else height - 1 - row
