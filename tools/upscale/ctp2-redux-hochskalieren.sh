@@ -75,7 +75,11 @@ sprite_model="realesrgan-x4plus"    # sprites: photo model, same comparison
 while [ $# -gt 0 ]; do
     case "$1" in
         --install) install="$2"; shift 2 ;;
-        --scale) scale="$2"; shift 2 ;;
+        --scale)
+            case "$2" in
+                ''|*[!0-9]*) echo "ERROR: --scale needs a number (2, 3 or 4), not '$2'." >&2; exit 1 ;;
+            esac
+            scale="$2"; shift 2 ;;
         --force) force=1; shift ;;
         --no-images) no_images=1; shift ;;
         --no-videos) no_videos=1; shift ;;
