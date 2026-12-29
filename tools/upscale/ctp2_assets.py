@@ -507,8 +507,7 @@ def scale_mask(orig, ow, oh, scale, black):
                 w = wy[:, dyi][:, None] * wx[:, dxi][None, :]
                 sum_ += w * sample
                 weight += w
-        key = (sum_ / weight) < 0.5
-        return key.reshape(-1).tolist()
+        return (sum_ / weight) < 0.5
 
     sys.stderr.write("  (numpy not found, using a non-smooth mask; pip install numpy to avoid this)\n")
     key = [False] * (tw * th)
@@ -538,32 +537,51 @@ def do_import(upscaled_png, original_png, scale, tga_path, black):
     try:
         mask, mw, mh = load_png(mask_path)
         if mw == tw and mh == th:
-            key = [mask[i * 3 + 1] < 128 for i in range(tw * th)]
+            if _np is not None:
+                key = _np.frombuffer(mask, dtype=_np.uint8).reshape(th, tw, 3)[:, :, 1] < 128
+            else:
+                key = [mask[i * 3 + 1] < 128 for i in range(tw * th)]
     except OSError:
         pass
     if key is None:
         key = scale_mask(orig, ow, oh, scale, black)
 
-    tga = bytearray(18 + tw * th * 2)
-    tga[2] = 2
-    struct.pack_into('<H', tga, 12, tw)
-    struct.pack_into('<H', tga, 14, th)
-    tga[16] = 16
-    tga[17] = 0  # bottom row first, as the game reads them
-    for y in range(th):
-        for x in range(tw):
-            if key[y * tw + x]:
-                p = 0 if black else (31 << 10) | 31
-            else:
-                i = (y * tw + x) * 3
-                p = ((up[i] >> 3) << 10) | ((up[i + 1] >> 3) << 5) | (up[i + 2] >> 3)
-                if not black and p == ((31 << 10) | 31):
-                    p = (31 << 10) | 30
-                if black and p == 0:
-                    p = (1 << 10) | (1 << 5) | 1
-            struct.pack_into('<H', tga, 18 + ((th - 1 - y) * tw + x) * 2, p)
+    header = bytearray(18)
+    header[2] = 2
+    struct.pack_into('<H', header, 12, tw)
+    struct.pack_into('<H', header, 14, th)
+    header[16] = 16
+    header[17] = 0  # bottom row first, as the game reads them
+
+    if _np is not None and isinstance(key, _np.ndarray):
+        up_arr = _np.frombuffer(up, dtype=_np.uint8).reshape(th, tw, 3).astype(_np.uint16)
+        p = ((up_arr[:, :, 0] >> 3) << 10) | ((up_arr[:, :, 1] >> 3) << 5) | (up_arr[:, :, 2] >> 3)
+        if black:
+            p = _np.where(key, 0, p)
+            p = _np.where((~key) & (p == 0), (1 << 10) | (1 << 5) | 1, p)
+        else:
+            key_color = (31 << 10) | 31
+            p = _np.where(key, key_color, p)
+            p = _np.where((~key) & (p == key_color), (31 << 10) | 30, p)
+        pixels = p.astype('<u2')[::-1, :].tobytes()  # flipped: bottom row first
+    else:
+        pixels = bytearray(tw * th * 2)
+        for y in range(th):
+            for x in range(tw):
+                if key[y * tw + x]:
+                    p = 0 if black else (31 << 10) | 31
+                else:
+                    i = (y * tw + x) * 3
+                    p = ((up[i] >> 3) << 10) | ((up[i + 1] >> 3) << 5) | (up[i + 2] >> 3)
+                    if not black and p == ((31 << 10) | 31):
+                        p = (31 << 10) | 30
+                    if black and p == 0:
+                        p = (1 << 10) | (1 << 5) | 1
+                struct.pack_into('<H', pixels, ((th - 1 - y) * tw + x) * 2, p)
+
     with open(tga_path, 'wb') as f:
-        f.write(tga)
+        f.write(header)
+        f.write(pixels)
     return True
 
 
