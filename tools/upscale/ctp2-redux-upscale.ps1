@@ -5,7 +5,13 @@
 #                                               ctp2-redux-hd-setup.ps1)
 #   powershell -File ctp2-redux-upscale.ps1 [-Install <folder>] [-Scale 3] [-Force]
 #                                               [-NoImages] [-NoVideos] [-NoTerrain] [-NoSprites] [-Status]
-#                                               [-Language de|en]
+#                                               [-Language de|en] [-WorkDir <folder>]
+#
+# The scratch work (decode/upscale/encode of thousands of small pictures)
+# happens in -WorkDir (default: $env:TEMP), not under the game folder, so
+# it stays out of the way of the install (antivirus/OneDrive scanning it,
+# etc.) and off a slow or networked game folder; only the final HD files
+# are written under the game folder's redux_hires.
 #
 # -Status only counts what is done (lines "##STATUS bilder|videos <done> <total>")
 # for the setup window, which runs the work in steps.
@@ -45,7 +51,8 @@ param(
     [string]$TerrainModel = 'realesrgan-x4plus',   # terrain: photo model (2026-10-28 comparison)
     [switch]$Status,
     [string]$Language = '',
-    [string]$TestNoise = ''
+    [string]$TestNoise = '',
+    [string]$WorkDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -146,7 +153,10 @@ if ($path) {
 $hires   = Join-Path $data 'redux_hires'
 $target  = Join-Path $hires "$($Scale)x"
 $tools   = Join-Path $hires '_werkzeug'
-$work    = Join-Path $hires '_arbeit'
+# the scratch work, not under $Install (see the -WorkDir note above)
+if (-not $WorkDir) { $WorkDir = $env:TEMP }
+$workId  = ($Install -replace '[\\/:]', '_')
+$work    = Join-Path $WorkDir "ctp2-redux-arbeit$workId-$($Scale)x"
 $inDir   = Join-Path $work 'ein'
 $outDir  = Join-Path $work 'aus'
 $origDir = Join-Path $work 'original'

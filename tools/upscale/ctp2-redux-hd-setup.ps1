@@ -745,7 +745,11 @@ function Stop-Run {
     $timer.Stop()
     $script:process = $null
     Start-Sleep -Milliseconds 500
-    Remove-Item -Recurse -Force (Join-Path $script:info.Data 'redux_hires\_arbeit') -ErrorAction SilentlyContinue
+    # the scratch work is under $env:TEMP, not redux_hires (see -WorkDir in
+    # ctp2-redux-upscale.ps1); same name formula as there, default WorkDir
+    $s = Get-SelectedScale
+    $workId = ($script:info.Folder -replace '[\\/:]', '_')
+    Remove-Item -Recurse -Force (Join-Path $env:TEMP "ctp2-redux-arbeit$workId-$($s)x") -ErrorAction SilentlyContinue
 }
 
 function Complete-Run([bool]$ok) {

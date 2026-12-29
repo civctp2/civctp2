@@ -7,6 +7,14 @@
 #                                              [--no-images] [--no-videos] [--no-terrain]
 #                                              [--no-sprites] [--terrain-model NAME]
 #                                              [--sprite-model NAME] [--language en|de]
+#                                              [--work-dir DIR]
+#
+# The scratch work (decode/upscale/encode of thousands of small pictures)
+# happens in --work-dir (default: $TMPDIR or /tmp), not under the game
+# folder: the game folder is commonly on a FUSE filesystem (e.g. ntfs-3g
+# for a Windows partition seen from Linux), and that per-file overhead
+# dominates real upscaling time there. Only the final HD files are written
+# under the game folder's redux_hires.
 #
 # Reads the images of the game (packages pic565.zfs/pat565.zfs and loose
 # .tga files in graphics/pictures and graphics/patterns), enlarges them with
@@ -56,6 +64,7 @@ no_videos=0
 no_terrain=0
 no_sprites=0
 language=""
+work_dir=""
 
 esrgan_url="https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip"
 esrgan_exe="realesrgan-ncnn-vulkan"
@@ -75,7 +84,8 @@ while [ $# -gt 0 ]; do
         --terrain-model) terrain_model="$2"; shift 2 ;;
         --sprite-model) sprite_model="$2"; shift 2 ;;
         --language) language="$2"; shift 2 ;;
-        -h|--help) sed -n '2,41p' "$0"; exit 0 ;;
+        --work-dir) work_dir="$2"; shift 2 ;;
+        -h|--help) sed -n '2,49p' "$0"; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 1 ;;
     esac
 done
@@ -162,7 +172,11 @@ fi
 hires="$data/redux_hires"
 target="$hires/${scale}x"
 tools="$hires/_werkzeug"
-work="$hires/_arbeit"
+# the scratch work, not under $install: a FUSE filesystem there (e.g. the
+# game folder on an ntfs-3g mount) makes the many thousand small files of
+# this step the bottleneck, with the GPU sitting idle
+[ -n "$work_dir" ] || work_dir="${TMPDIR:-/tmp}"
+work="$work_dir/ctp2-redux-arbeit${install//\//_}-${scale}x"
 in_dir="$work/ein"
 out_dir="$work/aus"
 orig_dir="$work/original"
