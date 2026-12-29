@@ -574,8 +574,12 @@ if [ "$no_videos" -eq 0 ] && command -v ffmpeg >/dev/null 2>&1; then
             source="${video_path[$name]}"
             rm -rf "$frames" "$up_frames"; mkdir -p "$frames" "$up_frames"
 
-            # the frame rate of the original (all of them have 15)
-            rate=$(ffmpeg -hide_banner -i "$source" 2>&1 | grep -m1 -oP '[\d.]+(?= fps)' || echo 15)
+            # the frame rate of the original (all of them have 15); captured
+            # first and grepped from a variable, not piped straight into
+            # grep -m1, because grep's early exit then SIGPIPEs ffmpeg and
+            # pipefail (set above) turns that into a doubled match
+            rate_info=$(ffmpeg -hide_banner -i "$source" 2>&1 || true)
+            rate=$(grep -m1 -oP '[\d.]+(?= fps)' <<< "$rate_info" || echo 15)
 
             if ! ffmpeg -hide_banner -y -i "$source" -fps_mode passthrough "$frames/%05d.png" \
                 > "$work/ffmpeg-out.log" 2> "$work/ffmpeg.log"; then
