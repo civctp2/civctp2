@@ -43,9 +43,9 @@ The game now supports a sharp, integer display scale (2x to 4x), which you can
 pick from the graphics options. On its own this only scales the existing
 graphics up cleanly; if you also want sharper source images instead of just a
 bigger blocky picture, you can upscale your own installation with the redux
-upscaling tool in the .\tools\upscale\ folder (next to the .\ctp2_program\ folder). On Windows, run
-.\tools\upscale\ctp2-redux-hd-setup.bat from your CTP2 directory for a step by
-step wizard; on Linux, run ./tools/upscale/ctp2-redux-hochskalieren.sh from a
+upscaling tool that comes with it, right in your CTP2 directory (next to
+.\ctp2_program\). On Windows, run ctp2-redux-hd-setup.bat from there for a
+step by step wizard; on Linux, run ./ctp2-redux-hochskalieren.sh from a
 terminal. Either one enlarges the game's interface images, terrain, sprites,
 and videos using Real-ESRGAN, without touching your original files - delete
 .\ctp2_data\redux_hires afterwards to undo it entirely. See the comment at the
@@ -118,8 +118,8 @@ behavior of the game check out the Git history if you are really interested.
 
 2026-XX-XX
 Added:    A sharp, integer display scale (2x to 4x) in the graphics options.
-Added:    A redux upscaling tool (tools\upscale\) that enlarges your own
-          installation's interface images, terrain, sprites, and videos with
+Added:    A redux upscaling tool that enlarges your own installation's
+          interface images, terrain, sprites, and videos with
           Real-ESRGAN, for use with the new display scale. See the
           Installation instructions above for how to run it.
 Added:    32 and 64 bit Windows SDL builds
