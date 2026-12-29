@@ -1812,11 +1812,13 @@ SFN_ERROR Slic_GetDesireWarWith::Call(SlicArgList *args)
 // rounds off to a nice percentage
 SFN_ERROR Slic_RoundPercentReduction::Call(SlicArgList *args)
 {
+    if (args->Count() != 1)
+		return SFN_ERROR_NUM_ARGS;
     sint32 pc_int;
-    if(!args->GetInt(1, pc_int))
+    if(!args->GetInt(0, pc_int))
 		return SFN_ERROR_TYPE_ARGS;
 	Assert( pc_int >= 0 && pc_int <= 100);
-    double percent=pc_int/100;
+    double percent=pc_int/100.0;
 	m_result.m_int = (sint32)(ProposalAnalysis::RoundPercentReduction(percent)*100);
 	return SFN_ERROR_OK;
 }
@@ -1827,8 +1829,10 @@ SFN_ERROR Slic_RoundPercentReduction::Call(SlicArgList *args)
 
 SFN_ERROR Slic_RoundGold::Call(SlicArgList *args)
 {
+	if (args->Count() != 1)
+		return SFN_ERROR_NUM_ARGS;
 	sint32 gold;
-    if(!args->GetInt(1, gold))
+    if(!args->GetInt(0, gold))
 		return SFN_ERROR_TYPE_ARGS;
 	Assert( gold >= 0);
 
