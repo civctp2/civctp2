@@ -54,6 +54,13 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 assets_py="$script_dir/ctp2_assets.py"
 tiles_py="$script_dir/ctp2_tiles.py"
 sprites_py="$script_dir/ctp2_sprites.py"
+for py in "$assets_py" "$tiles_py" "$sprites_py"; do
+    if [ ! -f "$py" ]; then
+        echo "ERROR: $(basename "$py") not found next to this script in $script_dir." >&2
+        echo "       Run it from tools/upscale/ in the repo; don't copy just this .sh file elsewhere." >&2
+        exit 1
+    fi
+done
 mask_suffix=$(python3 -c "import sys; sys.path.insert(0, '$script_dir'); import ctp2_assets as ca; print(ca.MASK_SUFFIX)")
 
 install=""
