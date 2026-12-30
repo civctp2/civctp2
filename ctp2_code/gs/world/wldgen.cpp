@@ -924,7 +924,7 @@ void World::GenerateContinentsMap()
 			sint32 const t = m.terrain[y * m_size.x + x];
 			Cell * cell = m_map[to.x][to.y];
 			cell->m_env = 0;
-			cell->m_terrain_type = static_cast<sint16>(continentsgen_Terrain(t));
+			cell->m_terrain_type = static_cast<sint8>(continentsgen_Terrain(t));
 			if (t == ContinentsGen::T_DEEP)
 				SetMovementType(to.x, to.y, k_MOVEMENT_TYPE_WATER);
 			else if (ContinentsGen::IsWater(t))

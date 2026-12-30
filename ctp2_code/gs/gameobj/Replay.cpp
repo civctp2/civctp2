@@ -73,8 +73,9 @@ namespace
 			rle.push_back(data[i]);
 			i += run;
 		}
-		PutU16(out, rle.size() & 0xffff);
-		PutU16(out, rle.size() >> 16);
+		uint32 const rleSize = static_cast<uint32>(rle.size());
+		PutU16(out, rleSize & 0xffff);
+		PutU16(out, rleSize >> 16);
 		out.insert(out.end(), rle.begin(), rle.end());
 	}
 

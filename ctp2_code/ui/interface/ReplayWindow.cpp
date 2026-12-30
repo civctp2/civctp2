@@ -139,7 +139,7 @@ void ReplayMap::SetGame(ReplayGame &game)
 		}
 	}
 
-	m_stepTime = m_rounds.empty() ? k_MAX_STEP : k_PLAY_TIME / m_rounds.size();
+	m_stepTime = m_rounds.empty() ? k_MAX_STEP : k_PLAY_TIME / static_cast<uint32>(m_rounds.size());
 	if (m_stepTime < k_MIN_STEP) m_stepTime = k_MIN_STEP;
 	if (m_stepTime > k_MAX_STEP) m_stepTime = k_MAX_STEP;
 
