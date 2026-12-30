@@ -61,6 +61,7 @@
 #include "pointerlist.h"
 #include "c3textfield.h"
 #include "CivPaths.h"
+#include "civapp.h"
 #include "MessageBoxDialog.h"
 #ifndef WIN32
 #include <sys/stat.h>
@@ -78,6 +79,8 @@
 #include "TurnYearStatus.h"
 
 #include <memory>
+
+extern CivApp *g_civApp;
 
 extern C3UI							*g_c3ui;
 extern sint32						g_is565Format;
@@ -346,21 +349,71 @@ void LoadSaveWindow::FillCivList(SaveInfo *info)
 	}
 }
 
+// Match only a direct child of the configured games directory. Other save
+// roots may contain a folder with the same name.
+static bool GetLoadedGameFolder(MBCHAR *folder)
+{
+	const MBCHAR *file = g_civApp ? g_civApp->GetLoadedGamePath() : NULL;
+	MBCHAR root[_MAX_PATH];
+	if (!file || !*file || !g_civPaths->GetSavePath(C3SAVEDIR_GAME, root))
+		return false;
+
+	// GetSavePath includes the trailing separator. Some paths add a second one.
+	const size_t length = strlen(root);
+#ifdef WIN32
+	if (strnicmp(file, root, length) != 0)
+#else
+	if (strncmp(file, root, length) != 0)
+#endif
+		return false;
+
+	const MBCHAR *first = file + length;
+	while (*first == FILE_SEPC)
+		++first;
+	const MBCHAR *end = strchr(first, FILE_SEPC);
+	if (!end || end == first || strchr(end + 1, FILE_SEPC))
+		return false;
+
+	memcpy(folder, first, end - first);
+	folder[end - first] = '\0';
+	return true;
+}
+
 void LoadSaveWindow::SelectCurrentGame(void)
 {
 	if (!m_listOne) return;
 
-	MBCHAR currentGame[k_MAX_NAME_LEN] = {0};
-	if (GetGameName(currentGame))
+	MBCHAR currentGame[_MAX_PATH] = {0};
+	const bool fromFile = m_type == LSS_LOAD_GAME && GetLoadedGameFolder(currentGame);
+	if (fromFile || GetGameName(currentGame))
 	{
 		for (sint32 i = 0; i < m_listOne->NumItems(); i++)
 		{
 			LSGamesListItem	*   item = (LSGamesListItem *) m_listOne->GetItemByIndex(i);
 			GameInfo *          info = item ? item->GetGameInfo() : NULL;
 
-			if (info && (0 == strcmp(info->name, currentGame)))
+			if (!info)
+				continue;
+#ifdef WIN32
+			const bool match = fromFile ? stricmp(info->name, currentGame) == 0 : strcmp(info->name, currentGame) == 0;
+#else
+			const bool match = strcmp(info->name, currentGame) == 0;
+#endif
+			if (match)
 			{
 				m_listOne->SelectItem(i);
+				if (fromFile)
+				{
+					// The folder was picked by the game. Wait for an explicit selection
+					// before offering deletion, and let the first arrow pick a file.
+					GetDeleteButton()->Enable(FALSE);
+					if (m_listTwo->NumItems())
+						m_listTwo->SetKeyboardFocus();
+
+					aui_Ranger *ranger = m_listOne->GetVerticalRanger();
+					if (ranger && (i < ranger->GetValueY() || i >= ranger->GetValueY() + ranger->GetPageY()))
+						ranger->SetValue(ranger->GetValueX(), std::min(i, ranger->GetMaximumY()));
+				}
 				return;
 			}
 		}

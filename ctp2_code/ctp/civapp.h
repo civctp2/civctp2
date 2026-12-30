@@ -97,6 +97,11 @@ public:
 		return m_gameLoaded;
 	};
 
+	const MBCHAR *GetLoadedGamePath() const
+	{
+		return m_loadedGamePath;
+	}
+
 	bool		IsInBackground(void) const;
 
 	bool		IsKeyboardScrolling(void) const
@@ -155,6 +160,7 @@ private:
 	bool		m_dbLoaded;
 	bool		m_gameLoaded;
 	MBCHAR		m_sourceSaveId[9];
+	MBCHAR		m_loadedGamePath[_MAX_PATH] = {};
 	bool		m_aiFinishedThisTurn;
 	bool		m_inBackground;
 	bool		m_isKeyboardScrolling;
