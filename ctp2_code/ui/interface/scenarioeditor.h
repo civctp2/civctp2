@@ -121,6 +121,7 @@ class ScenarioEditor {
 	ctp2_Switch *m_eraseButton;
 
 	ctp2_Button *m_tabButton[k_NUM_TAB_BUTTONS];
+	SCEN_TAB m_currentTab;
 
 	ctp2_Switch *m_xWrapButton;
 	bool m_xWrap;
