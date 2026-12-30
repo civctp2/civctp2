@@ -55,6 +55,8 @@
 #include "c3.h"
 #include "NationalManagementDialog.h"
 
+#include <climits>
+
 #include "aui_ldl.h"
 #include "BuildingRecord.h"
 #include "BuildListSequenceRecord.h"
@@ -117,6 +119,7 @@ static const sint32 k_NMD_STAT_PRIORITY     = 2;
 static const sint32 k_NMD_STAT_BUILDING     = 3;
 static const sint32 k_NMD_STAT_TIME         = 4;
 static const sint32 k_NMD_STAT_RUSH_COST    = 5;
+static const sint32 k_NMD_STAT_DEPTH        = 6;
 static const sint32 k_NMD_SPEC_CITY_NAME    = 0;
 static const sint32 k_NMD_SPEC_POPULATION   = 1;
 static const sint32 k_NMD_SPEC_WORKER       = 2;
@@ -137,6 +140,16 @@ static CityData *GetOwnedCityData(const Unit &city)
 		return NULL;
 	}
 	return city.GetCityData();
+}
+
+static sint32 GetQueueDepth(CityData &city)
+{
+	sint32 const count = city.GetBuildQueue()->GetLen();
+	// These orders run indefinitely only while there is no order behind them.
+	if (count == 1 && (city.IsBuildingCapitalization() || city.IsBuildingInfrastructure()))
+		return INT_MAX;
+
+	return count;
 }
 
 static sint32 GetRushBuyCost(const Unit &city)
@@ -376,6 +389,33 @@ void NationalManagementDialog::UpdateCity(const Unit & city)
 		}
 		g_nationalManagementDialog->UpdateRushBuy();
 	}
+}
+
+void NationalManagementDialog::RefreshBuildQueues()
+{
+	if (!IsShown() || !g_selected_item)
+		return;
+
+	// The Build Manager can edit several cities before returning to this list.
+	// Keep the rows so the selected cities survive the refresh.
+	NationalManagementDialog *dialog = g_nationalManagementDialog;
+	ctp2_ListBox *list = dialog->m_statusList;
+	for (sint32 i = 0; i < list->NumItems(); ++i)
+	{
+		Unit const city = GetCityAtIndex(list, i);
+		if (!GetOwnedCityData(city))
+			return;
+
+		dialog->UpdateStatusItem(static_cast<ctp2_ListItem *>(list->GetItemByIndex(i)), city);
+	}
+
+	if (list->GetSortColumn() == k_NMD_STAT_DEPTH)
+	{
+		list->SortByColumn(k_NMD_STAT_DEPTH, list->GetSortAscending());
+		if (list->GetSelectedList()->L() == 1)
+			list->EnsureItemVisible(list->GetSelectedItemIndex());
+	}
+	dialog->UpdateRushBuy();
 }
 
 void NationalManagementDialog::Update()
@@ -824,6 +864,14 @@ void NationalManagementDialog::UpdateStatusItem(ctp2_ListItem *item, const Unit 
 
 	BuildQueue *queue = cityData->GetBuildQueue();
 
+	if (ctp2_Static *column = GetListItemColumn(item, k_NMD_STAT_DEPTH))
+	{
+		sint32 const depth = GetQueueDepth(*cityData);
+		column->SetImage(depth == INT_MAX ? "queueinf.tga" : NULL);
+		column->SetText(depth == INT_MAX ? "" : std::to_string(depth).c_str());
+		column->SetTextColor(g_colorSet->GetColorRef(depth ? COLOR_BLACK : COLOR_RED));
+	}
+
 	if(ctp2_Static *column = GetListItemColumn(item, k_NMD_STAT_BUILDING)) {
 		column->SetText(queue->GetLen() ?
 			CityControlPanel::GetBuildName(queue->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY"));
@@ -1155,6 +1203,8 @@ sint32 NationalManagementDialog::CompareStatus(ctp2_ListItem *item1,
 				CityControlPanel::GetBuildName(queue1->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY"),
 				queue2->GetLen() ?
 				CityControlPanel::GetBuildName(queue2->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY")));
+		case k_NMD_STAT_DEPTH:
+			return GetQueueDepth(*cityData1) - GetQueueDepth(*cityData2);
 		case k_NMD_STAT_RUSH_COST:
 		{
 			// Compare the displayed prices without recalculating production during sorting.

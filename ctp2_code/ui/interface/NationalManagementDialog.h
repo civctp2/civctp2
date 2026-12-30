@@ -55,6 +55,7 @@ public:
 	static void Cleanup();
 	static bool IsShown();
 	static void UpdateCity(const Unit & city);
+	static void RefreshBuildQueues();
 
 	NationalManagementDialog();
 

@@ -479,6 +479,9 @@ AUI_ERRCODE EditQueue::Hide()
 	AUI_ERRCODE err = AUI_ERRCODE_OK;
 	if (s_editQueue)
 	{
+		if (IsShown())
+			NationalManagementDialog::RefreshBuildQueues();
+
 		if (s_editQueue->m_multiCities.GetCount() > 0)
 		{
 			PointerList<EditQueueCityInfo>::Walker walk(&s_editQueue->m_multiCities);
