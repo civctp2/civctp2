@@ -565,7 +565,7 @@ public static class Ctp2Assets
         BlackKey = false;
         foreach (string path in Directory.GetFiles(origDir, "*.png"))
         {
-            string small = Path.Combine(smallDir, Path.GetFileName(path));
+            string small = Path.Combine(smallDir, Path.GetFileNameWithoutExtension(path) + ".bmp");
             if (!File.Exists(small)) continue;
             int w, h, sw, sh;
             byte[] orig = LoadPng(path, out w, out h);
@@ -1577,7 +1577,7 @@ foreach ($p in @($PSScriptRoot, $Install, $program, $(if ($program) { Join-Path 
 }
 
 function Invoke-Ffmpeg([string[]]$arguments) {
-    $quoted = @('-hide_banner', '-y') + ($arguments | ForEach-Object { if ($_ -match '[\s%]') { "`"$_`"" } else { $_ } })
+    $quoted = @('-hide_banner', '-y') + ($arguments | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } })
     $process = Start-Process -FilePath $ffmpeg -ArgumentList $quoted -NoNewWindow -Wait -PassThru `
         -RedirectStandardError (Join-Path $work 'ffmpeg.log') -RedirectStandardOutput (Join-Path $work 'ffmpeg-out.log')
     return $process.ExitCode
@@ -1627,8 +1627,9 @@ if ($NoVideos) {
 } else {
     New-Item -ItemType Directory -Force $videoDir | Out-Null
     Say (L "Videos: $($videoTodo.Count) hochzuskalieren, je etwa eine halbe Minute ..." "Videos: $($videoTodo.Count) to upscale ...")
-    $frames   = Join-Path $work 'video_ein'
-    $upFrames = Join-Path $work 'video_aus'
+    $frames    = Join-Path $work 'video_ein'
+    $framesPng = Join-Path $work 'video_ein_png'
+    $upFrames  = Join-Path $work 'video_aus'
     $bitrate  = "$([int]($Scale * $Scale * 500))k"
     $n = 0
     foreach ($name in $videoTodo) {
@@ -1636,7 +1637,7 @@ if ($NoVideos) {
         Say "  ($n/$($videoTodo.Count)) $name"
         Progress 'videos' ($n - 1) $videoTodo.Count
         $source = $videos[$name]
-        foreach ($d in @($frames, $upFrames)) {
+        foreach ($d in @($frames, $framesPng, $upFrames)) {
             Remove-Item -Recurse -Force $d -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force $d | Out-Null
         }
@@ -1646,15 +1647,22 @@ if ($NoVideos) {
         $match = Select-String -Path (Join-Path $work 'ffmpeg.log') -Pattern '([\d.]+) fps' | Select-Object -First 1
         if ($match) { $rate = $match.Matches[0].Groups[1].Value }
 
-        if ((Invoke-Ffmpeg @('-i', $source, '-fps_mode', 'passthrough', (Join-Path $frames '%05d.png'))) -ne 0) {
+        # the ffmpeg of the game writes no PNG either (no zlib): the frames
+        # come out as BMP and go to PNG for Real-ESRGAN via .NET instead
+        if ((Invoke-Ffmpeg @('-i', $source, '-fps_mode', 'passthrough', (Join-Path $frames '%05d.bmp'))) -ne 0) {
             Say (L "    uebersprungen: Video nicht lesbar" "    skipped: video not readable"); continue
         }
-        if (-not (Invoke-Esrgan $frames $upFrames 'webp' 'videobilder')) { Say (L "    uebersprungen: Hochskalieren fehlgeschlagen" "    skipped: upscaling failed"); continue }
+        foreach ($bmp in Get-ChildItem -Path $frames -Filter '*.bmp') {
+            $bitmap = New-Object System.Drawing.Bitmap($bmp.FullName)
+            $bitmap.Save((Join-Path $framesPng ($bmp.BaseName + '.png')), [System.Drawing.Imaging.ImageFormat]::Png)
+            $bitmap.Dispose()
+        }
+        if (-not (Invoke-Esrgan $framesPng $upFrames 'webp' 'videobilder')) { Say (L "    uebersprungen: Hochskalieren fehlgeschlagen" "    skipped: upscaling failed"); continue }
 
         # frames with noise once more on their own; still noise: the original
         # frame, enlarged smoothly, so the video keeps running
         $sequence = Join-Path $upFrames '%05d.webp'
-        $noisy = @(Test-VideoFrames $frames $upFrames)
+        $noisy = @(Test-VideoFrames $framesPng $upFrames)
         if ($noisy.Count -gt 0) {
             Say (L "    $($noisy.Count) Bilder fehlerhaft (Rauschen), rechne sie neu ..." "    $($noisy.Count) frames faulty (noise), upscaling them again ...")
             $retryIn  = Join-Path $work 'video_nochmal_ein'
@@ -1663,10 +1671,10 @@ if ($NoVideos) {
                 Remove-Item -Recurse -Force $d -ErrorAction SilentlyContinue
                 New-Item -ItemType Directory -Force $d | Out-Null
             }
-            foreach ($frame in $noisy) { Copy-Item (Join-Path $frames "$frame.png") $retryIn }
+            foreach ($frame in $noisy) { Copy-Item (Join-Path $framesPng "$frame.png") $retryIn }
             if (Invoke-Esrgan $retryIn $retryOut 'webp' 'videobilder' -batchSize 100) {
                 Copy-Item (Join-Path $retryOut '*.webp') $upFrames -Force
-                $noisy = @(Test-VideoFrames $frames $upFrames)
+                $noisy = @(Test-VideoFrames $framesPng $upFrames)
             }
             if ($noisy.Count -gt 0) {
                 # the ffmpeg of the game writes no WebP: the frames of this video
@@ -1676,7 +1684,7 @@ if ($NoVideos) {
                 New-Item -ItemType Directory -Force $bmpFrames | Out-Null
                 Invoke-Ffmpeg @('-i', $sequence, (Join-Path $bmpFrames '%05d.bmp')) | Out-Null
                 foreach ($frame in $noisy) {
-                    Invoke-Ffmpeg @('-i', (Join-Path $frames "$frame.png"), '-vf', "scale=iw*$($Scale):ih*$($Scale):flags=lanczos", (Join-Path $bmpFrames "$frame.bmp")) | Out-Null
+                    Invoke-Ffmpeg @('-i', (Join-Path $frames "$frame.bmp"), '-vf', "scale=iw*$($Scale):ih*$($Scale):flags=lanczos", (Join-Path $bmpFrames "$frame.bmp")) | Out-Null
                 }
                 $sequence = Join-Path $bmpFrames '%05d.bmp'
                 Say (L "    $($noisy.Count) Bilder bleiben im Original" "    $($noisy.Count) frames stay original")
