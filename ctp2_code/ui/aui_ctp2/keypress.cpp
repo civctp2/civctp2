@@ -126,6 +126,7 @@
 #include "cityespionage.h"
 #include "trademanager.h"
 #include "EditQueue.h"
+#include "NationalManagementDialog.h"
 #include "soundscreen.h"
 // music added by ahenobarb
 #include "musicscreen.h"
@@ -281,8 +282,24 @@ static bool EditingText()
 	    || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus());
 }
 
+static bool HandleCitySearch(uint32 key, bool textInput)
+{
+	if (!g_c3ui || g_isKMScreen || g_modalMessage || g_utilityTextMessage || EditingText()
+	    || !NationalManagementDialog::IsShown())
+		return false;
+
+	aui_Window *top = g_c3ui->TopWindow();
+	if (top && top->Type() == AUI_WINDOW_TYPE_TIP)
+		g_ui->RemoveWindow(top->Id());
+	return NationalManagementDialog::HandleSearchKey(g_c3ui->TopWindow(), key, textInput);
+}
+
 void ui_HandleTextKey(uint32 ch, uint32 scan, bool shift, LPARAM flags)
 {
+	// Search needs the typed character before shortcut translation.
+	if (HandleCitySearch(ch, true))
+		return;
+
 	// A non-ASCII character cannot round-trip through the single-key file
 	// format. Use the same physical key for assignment and play.
 	if (ch >= 128 && !EditingText())
@@ -365,6 +382,9 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	if (g_c3ui && g_c3ui->TopWindow() && g_c3ui->TopWindow()->Type() == AUI_WINDOW_TYPE_TIP) {
 		g_ui->RemoveWindow(g_c3ui->TopWindow()->Id());
 	}
+
+	if (HandleCitySearch(static_cast<uint32>(wParam), false))
+		return TRUE;
 
 	// Give the active editor first refusal, including keys bound to fullscreen.
 	if (g_c3ui && !g_modalMessage && !g_utilityTextMessage && !(g_chatBox && g_chatBox->IsActive())

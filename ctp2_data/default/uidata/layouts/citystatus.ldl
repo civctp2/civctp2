@@ -245,6 +245,10 @@ CityStatusWin:CTP2_3TAB_DIALOG_WINDOW {
 #		string	statustext	"STATUSBAR_CITYMAN_MAIN_SHOWSTATUSWIN_BUTTON"
 #	}
 
+	SearchButton:CTP2_NAV_BUTTON_80 {
+		string text "str_ldl_Search"
+	}
+
 	# Build queue button.
 	BuildQueueButton:CTP2_POSITION_13_BUTTON {
 		# Label
