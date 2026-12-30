@@ -1510,6 +1510,7 @@ str_tbl_ldl_Next_Turn	"次のターン"
 str_tbl_ldl_ToggleFullscreen			"全画面表示切替"
 str_tbl_ldl_SkipOrdersEndTurn			"命令を実行せずターン終了"
 str_tbl_ldl_Next_UnitCity	"次のユニット/都市"
+str_tbl_ldl_PreviousArmy			"前の部隊"
 
 str_tbl_ldl_No_Available_Caravans	"利用可能なキャラバンがありません！"
 str_tbl_ldl_no_required_Advance	"都市に必要な改善施設がありません！"

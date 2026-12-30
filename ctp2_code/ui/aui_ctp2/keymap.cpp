@@ -159,6 +159,7 @@ static FUNC_TABLE func2key[] = {
 	// For these there are no strings available in km_screen.ldl.
 	// Everything without strings in km_screen.ldl comes below.
 	{ 0, KEY_FUNCTION_TOGGLE_SPACE, "TOGGLE_SPACE"},
+	{ 0, KEY_FUNCTION_PREVIOUS_ARMY, "PREVIOUS_ARMY"},
 	{ 0, KEY_FUNCTION_ZOOM_OUT2, "ZOOM_OUT2"},
 	{ 0, KEY_FUNCTION_ZOOM_IN2, "ZOOM_IN2"},
 	{ 0, KEY_FUNCTION_HELP_MODE_TOGGLE, "HELP_MODE_TOGGLE"},

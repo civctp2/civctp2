@@ -1357,6 +1357,7 @@ str_tbl_ldl_Next_Turn				"Siguiente Turno"
 str_tbl_ldl_ToggleFullscreen			"Pantalla completa"
 str_tbl_ldl_SkipOrdersEndTurn			"Fin de turno sin órdenes"
 str_tbl_ldl_Next_UnitCity			"Siguiente Unidad/Ciudad"
+str_tbl_ldl_PreviousArmy			"Ejército anterior"
 
 str_tbl_ldl_No_Available_Caravans		"¡No hay caravanas disponibles!"
 str_tbl_ldl_no_required_Advance			"¡La ciudad no tiene la mejora necesaria!"

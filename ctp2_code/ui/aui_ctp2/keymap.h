@@ -174,6 +174,7 @@ enum KEY_FUNCTION
     // For these there are no strings available in km_screen.ldl.
     // Everything without strings in km_screen.ldl comes below.
     KEY_FUNCTION_TOGGLE_SPACE,
+    KEY_FUNCTION_PREVIOUS_ARMY,
     KEY_FUNCTION_ZOOM_OUT2,
     KEY_FUNCTION_ZOOM_IN2,
     KEY_FUNCTION_HELP_MODE_TOGGLE,

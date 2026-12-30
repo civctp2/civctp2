@@ -1357,6 +1357,7 @@ str_tbl_ldl_Next_Turn				"Next Turn"
 str_tbl_ldl_ToggleFullscreen			"Toggle fullscreen"
 str_tbl_ldl_SkipOrdersEndTurn			"End turn (skip orders)"
 str_tbl_ldl_Next_UnitCity			"Next Unit/City"
+str_tbl_ldl_PreviousArmy			"Previous army"
 
 str_tbl_ldl_No_Available_Caravans		"No Available Caravans!"
 str_tbl_ldl_no_required_Advance			"City does not have required Improvement!"

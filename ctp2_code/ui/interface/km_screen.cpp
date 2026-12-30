@@ -116,6 +116,7 @@ namespace
             { KEY_FUNCTION_MOVE_SOUTHEAST,          "str_tbl_ldl_Move_Southeast" },
             { KEY_FUNCTION_UNIT_CITY_TOGGLE,        "str_tbl_ldl_UnitCityToggle" },
             { KEY_FUNCTION_NEXT_ITEM,               "str_tbl_ldl_Next_UnitCity" },
+            { KEY_FUNCTION_PREVIOUS_ARMY,           "str_tbl_ldl_PreviousArmy" },
             { KEY_FUNCTION_KEYBOARD_SELECT_UNIT,    "str_tbl_ldl_Select_Unit" },
             { KEY_FUNCTION_NEXT_ROUND,              "str_tbl_ldl_Next_Round" },
             { KEY_FUNCTION_FORCE_END_TURN,          "str_tbl_ldl_SkipOrdersEndTurn" },

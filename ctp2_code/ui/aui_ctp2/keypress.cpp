@@ -655,6 +655,18 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			g_selected_item->Sleep();
 		}
 		break;
+	case KEY_FUNCTION_PREVIOUS_ARMY:
+		if (isMyTurn && g_controlPanel && g_tiledMap && g_radarMap
+		    && !g_modalWindow && !g_modalMessage && !g_utilityTextMessage
+		    && !(g_chatBox && g_chatBox->IsActive()) && !aui_Control::GetMouseOwnership()
+		    && g_controlPanel->GetTargetingMode() == CP_TARGETING_MODE_OFF
+		    && (topWindow == g_background || topWindow == g_controlPanel->GetWindow()
+		        || topWindow == g_radarWindow || topWindow == g_statusWindow))
+		{
+			g_selected_item->SelectPreviousArmy();
+		}
+		break;
+
 	case KEY_FUNCTION_NEXT_ITEM:
 		g_selected_item->NextItem();
 		move = FALSE;
