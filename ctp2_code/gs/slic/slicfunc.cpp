@@ -4217,6 +4217,30 @@ SFN_ERROR Slic_CityCollectingGood::Call(SlicArgList *args)
 	return SFN_ERROR_OK;
 }
 
+SFN_ERROR Slic_CityHasGood::Call(SlicArgList *args)
+{
+	if(args->Count() != 2)
+		return SFN_ERROR_NUM_ARGS;
+
+	Unit city;
+	sint32 good;
+	if(!args->GetCity(0, city))
+		return SFN_ERROR_TYPE_ARGS;
+
+	if(!args->GetInt(1, good))
+		return SFN_ERROR_TYPE_ARGS;
+
+	m_result.m_int = 0;
+	if(!city.IsValid() || !city.CD())
+		return SFN_ERROR_OK;
+
+	if(!g_theResourceDB || good < 0 || good >= g_theResourceDB->NumRecords())
+		return SFN_ERROR_OK;
+
+	m_result.m_int = city.CD()->HasNeededGood(good) ? 1 : 0;
+	return SFN_ERROR_OK;
+}
+
 SFN_ERROR Slic_GetNearestWater::Call(SlicArgList *args)
 {
 	m_result.m_int = 0;
