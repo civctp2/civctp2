@@ -68,8 +68,7 @@
 #define yyss ldlss
 #define yysslim ldlsslim
 #define yyvs ldlvs
-// Removed since redefined later
-//#define yystacksize ldlstacksize
+#define yystacksize ldlstacksize
 
 #define yygrowstack ldlgrowstack
 #define yyrule ldlrule
