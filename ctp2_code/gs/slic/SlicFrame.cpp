@@ -64,6 +64,7 @@
 #include "SlicConditional.h"
 #include "GameEventManager.h"
 #include "SlicArray.h"
+#include "Army.h"
 #include "profileDB.h"
 
 //Added by Martin Gühmann for database access
@@ -153,12 +154,139 @@ SlicFrame::SlicFrame(SlicSegment *segment, sint32 offset, SlicStack *stack)
 //----------------------------------------------------------------------------
 SlicFrame::~SlicFrame()
 {
+	for (sint32 i = 0; i < k_ARGLIST_STACK_SIZE; ++i)
+	{
+		ClearArgOwnedSymbols(i);
+	}
+
 	delete m_stack;
 	delete m_messageData;
 
 	if (m_resultObject)
 	{
 		m_resultObject->Release();
+	}
+}
+
+void SlicFrame::ClearArgOwnedSymbols(sint32 stackIndex)
+{
+	if (stackIndex < 0 || stackIndex >= k_ARGLIST_STACK_SIZE)
+		return;
+
+	std::vector<SlicSymbolData *> & owned = m_argOwnedSymbols[stackIndex];
+	for (size_t i = 0; i < owned.size(); ++i)
+	{
+		delete owned[i];
+	}
+	owned.clear();
+}
+
+void SlicFrame::AddSnapshotArg(SlicSymbolData *sym)
+{
+	Assert(m_argList);
+	if (!m_argList || !sym)
+		return;
+
+	SLIC_SYM const symType = sym->GetType();
+	if (symType == SLIC_SYM_IVAR)
+	{
+		sint32 ival = 0;
+		m_argList->AddArg(SA_TYPE_INT, sym->GetIntValue(ival) ? ival : 0);
+		return;
+	}
+
+	if (symType == SLIC_SYM_SVAR || symType == SLIC_SYM_STRING)
+	{
+		StringId sid = sym->GetStringId();
+		if (sid >= 0)
+		{
+			m_argList->AddArg(SA_TYPE_STRING, sint32(sid));
+			return;
+		}
+	}
+
+	SlicSymbolData *snap = NULL;
+	Unit obj;
+	Army army;
+	MapPoint pos;
+	sint32 ival = 0;
+	MBCHAR text[k_MAX_MSG_LEN];
+
+	if (symType == SLIC_SYM_CITY || (symType == SLIC_SYM_STRUCT_MEMBER && sym->GetCity(obj)))
+	{
+		if (symType != SLIC_SYM_STRUCT_MEMBER && !sym->GetCity(obj))
+			obj = Unit();
+		snap = new SlicSymbolData(SLIC_SYM_CITY);
+		snap->SetCity(obj);
+	}
+	else if (symType == SLIC_SYM_UNIT || (symType == SLIC_SYM_STRUCT_MEMBER && sym->GetUnit(obj)))
+	{
+		if (symType != SLIC_SYM_STRUCT_MEMBER && !sym->GetUnit(obj))
+			obj = Unit();
+		snap = new SlicSymbolData(SLIC_SYM_UNIT);
+		snap->SetUnit(obj);
+	}
+	else if (symType == SLIC_SYM_ARMY || (symType == SLIC_SYM_STRUCT_MEMBER && sym->GetArmy(army)))
+	{
+		if (symType != SLIC_SYM_STRUCT_MEMBER && !sym->GetArmy(army))
+			army = Army();
+		snap = new SlicSymbolData(SLIC_SYM_ARMY);
+		snap->SetArmy(army);
+	}
+	else if (symType == SLIC_SYM_LOCATION)
+	{
+		if (!sym->GetPos(pos))
+		{
+			m_argList->AddArg(SA_TYPE_INT, 0);
+			return;
+		}
+		snap = new SlicSymbolData(SLIC_SYM_LOCATION);
+		snap->SetPos(pos);
+	}
+	else if (symType == SLIC_SYM_STRING || symType == SLIC_SYM_SVAR)
+	{
+		text[0] = '\0';
+		if (!sym->GetText(text, k_MAX_MSG_LEN - 1))
+		{
+			m_argList->AddArg(SA_TYPE_INT, 0);
+			return;
+		}
+		text[k_MAX_MSG_LEN - 1] = '\0';
+		snap = new SlicSymbolData(SLIC_SYM_STRING);
+		snap->SetString(text);
+	}
+	else if (sym->GetIntValue(ival))
+	{
+		m_argList->AddArg(SA_TYPE_INT, ival);
+		return;
+	}
+	else if (sym->GetPos(pos))
+	{
+		snap = new SlicSymbolData(SLIC_SYM_LOCATION);
+		snap->SetPos(pos);
+	}
+	else
+	{
+		text[0] = '\0';
+		if (!sym->GetText(text, k_MAX_MSG_LEN - 1))
+		{
+			m_argList->AddArg(SA_TYPE_INT, 0);
+			return;
+		}
+		text[k_MAX_MSG_LEN - 1] = '\0';
+		snap = new SlicSymbolData(SLIC_SYM_STRING);
+		snap->SetString(text);
+	}
+
+	if (m_argStackPtr >= 0 && m_argStackPtr < k_ARGLIST_STACK_SIZE)
+	{
+		m_argOwnedSymbols[m_argStackPtr].push_back(snap);
+		m_argList->AddArg(SA_TYPE_INT_VAR, snap);
+	}
+	else
+	{
+		delete snap;
+		m_argList->AddArg(SA_TYPE_INT, 0);
 	}
 }
 
@@ -313,13 +441,50 @@ void SlicFrame::AddArg(SS_TYPE type, SlicStackValue value)
 	// f(int_t x) { g(x); }).
 	if (sym && sym->IsParameter())
 	{
-		SlicObject * context   = g_slicEngine->GetContext();
+		SlicObject * context   = g_slicEngine ? g_slicEngine->GetContext() : NULL;
 		SlicArgList * callerArgs = context ? context->GetArgList() : NULL;
 		sint32 const index     = static_cast<SlicParameterSymbol *>(sym)->GetParameterIndex();
 		if (callerArgs && callerArgs != m_argList &&
 		    index >= 0 && static_cast<size_t>(index) < callerArgs->Count())
 		{
 			m_argList->m_argValue.push_back(callerArgs->m_argValue[index]);
+			return;
+		}
+
+		// Never push an unresolved parameter symbol into a callee's arg list,
+		// where evaluating it would index the callee's own list and recurse.
+		m_argList->AddArg(SA_TYPE_INT, 0);
+		return;
+	}
+
+	// Struct members of a parameter or builtin array element bind dynamically
+	// to the active context or to transient SlicArray storage that can be
+	// pruned by nested calls (e.g. CallMod, message close events). Snapshot
+	// their value in the caller's context before entering the callee.
+	if (sym && sym->GetSerializeType() == SLIC_SYM_SERIAL_MEMBER)
+	{
+		SlicStructInstance * parent = static_cast<SlicStructMemberData *>(sym)->GetParent();
+		SlicSymbolData * parentData = parent ? parent->GetDataSymbol() : NULL;
+		if (parentData &&
+		    (parentData->IsParameter() ||
+		     parentData->GetSerializeType() == SLIC_SYM_SERIAL_GENERIC))
+		{
+			AddSnapshotArg(sym);
+			return;
+		}
+	}
+
+	// Builtin array elements (player[i], city[i], unit[i], etc.) are owned by
+	// global scratch SlicArrays that nested contexts prune and delete.
+	if (sym &&
+	    sym->GetSerializeType() == SLIC_SYM_SERIAL_GENERIC &&
+	    sym->GetType() == SLIC_SYM_STRUCT)
+	{
+		SlicStructInstance * inst = sym->GetStruct();
+		SlicSymbolData * dataSym = inst ? inst->GetDataSymbol() : NULL;
+		if (dataSym)
+		{
+			AddSnapshotArg(dataSym);
 			return;
 		}
 	}
@@ -1109,6 +1274,7 @@ BOOL SlicFrame::DoInstruction(SOP op)
 			Assert(m_argStackPtr < k_ARGLIST_STACK_SIZE);
 			if(m_argStackPtr < k_ARGLIST_STACK_SIZE) {
 				m_argList = &m_argListArray[m_argStackPtr];
+				ClearArgOwnedSymbols(m_argStackPtr);
 				m_argList->Clear();
 			}
 			break;
@@ -1521,7 +1687,8 @@ void SlicFrame::ReportSFError(SFN_ERROR err, SlicSymbolData *sym)
 	MBCHAR buf[1024];
 
 	sprintf(buf, "In object %s, function %s: ",
-			m_segment->GetName(), sym->GetFunction()->GetName());
+			m_segment ? m_segment->GetName() : "<none>",
+			(sym && sym->GetFunction()) ? sym->GetFunction()->GetName() : (sym ? sym->GetName() : "<none>"));
 	switch(err) {
 		case SFN_ERROR_NUM_ARGS:
 			strcat(buf, "Wrong number of arguments");

@@ -240,6 +240,8 @@ void SlicArgList::AddArg(SA_TYPE type, SlicSymbolData *symbol)
 bool SlicArgList::GetInt(sint32 arg, sint32 &value) const
 {
 	Assert((arg >= 0) && (static_cast<size_t>(arg) < m_argValue.size()));
+	if ((arg < 0) || (static_cast<size_t>(arg) >= m_argValue.size()))
+		return false;
 
     switch (m_argValue[arg].m_type)
     {
@@ -260,6 +262,8 @@ bool SlicArgList::GetInt(sint32 arg, sint32 &value) const
 bool SlicArgList::GetUnit(sint32 arg, Unit &u) const
 {
 	Assert((arg >= 0) && (static_cast<size_t>(arg) < m_argValue.size()));
+	if ((arg < 0) || (static_cast<size_t>(arg) >= m_argValue.size()))
+		return false;
 
     switch (m_argValue[arg].m_type)
     {
@@ -276,6 +280,8 @@ bool SlicArgList::GetUnit(sint32 arg, Unit &u) const
 bool SlicArgList::GetArmy(sint32 arg, Army &a) const
 {
 	Assert((arg >= 0) && (static_cast<size_t>(arg) < m_argValue.size()));
+	if ((arg < 0) || (static_cast<size_t>(arg) >= m_argValue.size()))
+		return false;
 
     switch (m_argValue[arg].m_type)
     {
@@ -292,6 +298,8 @@ bool SlicArgList::GetArmy(sint32 arg, Army &a) const
 bool SlicArgList::GetCity(sint32 arg, Unit &city) const
 {
 	Assert((arg >= 0) && (static_cast<size_t>(arg) < m_argValue.size()));
+	if ((arg < 0) || (static_cast<size_t>(arg) >= m_argValue.size()))
+		return false;
 
     switch (m_argValue[arg].m_type)
     {
@@ -308,6 +316,8 @@ bool SlicArgList::GetCity(sint32 arg, Unit &city) const
 bool SlicArgList::GetPos(sint32 arg, MapPoint &pos) const
 {
 	Assert((arg >= 0) && (static_cast<size_t>(arg) < m_argValue.size()));
+	if ((arg < 0) || (static_cast<size_t>(arg) >= m_argValue.size()))
+		return false;
 
     switch (m_argValue[arg].m_type)
     {
@@ -324,6 +334,8 @@ bool SlicArgList::GetPos(sint32 arg, MapPoint &pos) const
 bool SlicArgList::GetPlayer(sint32 arg, sint32 &value) const
 {
 	Assert((arg >= 0) && (static_cast<size_t>(arg) < m_argValue.size()));
+	if ((arg < 0) || (static_cast<size_t>(arg) >= m_argValue.size()))
+		return false;
 
     switch (m_argValue[arg].m_type)
     {
@@ -344,6 +356,8 @@ bool SlicArgList::GetPlayer(sint32 arg, sint32 &value) const
 bool SlicArgList::GetString(sint32 arg, char *&value) const
 {
 	Assert((arg >= 0) && (static_cast<size_t>(arg) < m_argValue.size()));
+	if ((arg < 0) || (static_cast<size_t>(arg) >= m_argValue.size()))
+		return false;
 
 	if ((m_argValue[arg].m_type == SA_TYPE_HARD_STRING) &&
 	     m_argValue[arg].m_symbol
@@ -359,6 +373,8 @@ bool SlicArgList::GetString(sint32 arg, char *&value) const
 bool SlicArgList::GetStringId(sint32 arg, StringId & value) const
 {
 	Assert((arg >= 0) && (static_cast<size_t>(arg) < m_argValue.size()));
+	if ((arg < 0) || (static_cast<size_t>(arg) >= m_argValue.size()))
+		return false;
 
 	switch (m_argValue[arg].m_type)
 	{

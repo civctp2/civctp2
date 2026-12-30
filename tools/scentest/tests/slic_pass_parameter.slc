@@ -16,6 +16,16 @@ void_f AddOuter(int_t r, int_t q)
 	AddInner(r, q);
 }
 
+void_f AddOuter3(int_t r, int_t q)
+{
+	AddOuter(r, q);
+}
+
+void_f NoteOwnerInt(int_t o)
+{
+	OWNER = o;
+}
+
 void_f NoteOwner(unit_t u)
 {
 	OWNER = u.owner;
@@ -24,6 +34,11 @@ void_f NoteOwner(unit_t u)
 void_f PassUnit(unit_t settler)
 {
 	NoteOwner(settler);
+}
+
+void_f PassUnitMember(unit_t settler)
+{
+	NoteOwnerInt(settler.owner);
 }
 
 void_f TestSetup()
@@ -38,13 +53,16 @@ void_f TestTurn(int_t round)
 	unit_t settler;
 
 	for (p = 1; p < 3; p = p + 1) {
-		AddOuter(round, p);
+		AddOuter3(round, p);
 	}
 	if (round == 2) {
-		TestCheck(TOTAL == 66, "an int parameter passed on twice: total %d (66 expected)", TOTAL);
+		TestCheck(TOTAL == 66, "an int parameter passed on three times: total %d (66 expected)", TOTAL);
 		GetUnitByIndex(1, 0, settler);
 		PassUnit(settler);
 		TestCheck(OWNER == 1, "a unit parameter passed on: owner %d (1 expected)", OWNER);
+		OWNER = -1;
+		PassUnitMember(settler);
+		TestCheck(OWNER == 1, "a unit parameter member passed on: owner %d (1 expected)", OWNER);
 		TestFinish();
 	}
 }
