@@ -270,8 +270,17 @@ function Get-GameInfo([string]$folder) {
     if (-not (Test-Path (Join-Path $data 'default\graphics\pictures\pic565.zfs'))) { return $null }
 
     $info = @{ Folder = $folder; Data = $data; Program = $null; Language = 'english'; Profile = $null; ProfileScale = $null; Exe = $null }
+    # prefer whichever of the two actually has a built ctp2.exe; a folder
+    # existing isn't enough - ctp2_program\ctp can be an old CTP1-era
+    # install (ctp2old.exe etc.) with no ctp2.exe at all
     foreach ($p in @('ctp2_program\ctp', 'ctp2_code\ctp')) {
-        if (Test-Path (Join-Path $folder $p)) { $info.Program = Join-Path $folder $p; break }
+        $dir = Join-Path $folder $p
+        if ((Test-Path (Join-Path $dir 'ctp2.exe')) -or (Test-Path (Join-Path $dir 'x64\ctp2.exe'))) { $info.Program = $dir; break }
+    }
+    if (-not $info.Program) {
+        foreach ($p in @('ctp2_program\ctp', 'ctp2_code\ctp')) {
+            if (Test-Path (Join-Path $folder $p)) { $info.Program = Join-Path $folder $p; break }
+        }
     }
     $civpathsRead = $false
     $profileLanguage = $null
