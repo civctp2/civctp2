@@ -162,6 +162,8 @@ namespace
             { KEY_FUNCTION_CITY_MANAGEMENT,         "str_tbl_ldl_Open_City_Management" },
             { KEY_FUNCTION_BUILD_QUEUE,             "str_tbl_ldl_Open_Build_Queue" },
             { KEY_FUNCTION_CLEAR_QUEUE,             "str_tbl_ldl_Clear_Queue" },
+            { KEY_FUNCTION_PREVIOUS_CITY,           "TOOLTIP_CITYMAN_MAIN_PREVCITY_BUTTON" },
+            { KEY_FUNCTION_NEXT_CITY,               "TOOLTIP_CITYMAN_MAIN_NEXTCITY_BUTTON" },
             { KEY_FUNCTION_OPEN_SCIENCE_STATUS,     "str_tbl_ldl_Open_Science_Status" },
             { KEY_FUNCTION_OPEN_UNIT_STATUS,        "str_tbl_ldl_Open_Unit_Status" },
             { KEY_FUNCTION_OPEN_TRADE_STATUS,       "str_tbl_ldl_Open_Trade_Status" },
@@ -648,6 +650,8 @@ const MBCHAR * km_GetKeyName(uint32 code)
 		case '\r' + 128: strcpy(str, g_theStringDB->GetNameStr("KEY_NAME_ENTER"));  break;
 		case ' ': strcpy(str, g_theStringDB->GetNameStr("KEY_NAME_SPACE"));   break;
 		case 8 + 128:   strcpy(str, g_theStringDB->GetNameStr("KEY_NAME_BACKSPACE")); break;
+		case k_KEYCODE_PAGE_UP:   return "Page Up";
+		case k_KEYCODE_PAGE_DOWN: return "Page Down";
 		case '0' + 128: strcpy(str, "F10"); break;
 		case '!' + 128: strcpy(str, "F11"); break;
 		case '@' + 128: strcpy(str, "F12"); break;

@@ -164,6 +164,8 @@ static FUNC_TABLE func2key[] = {
 	{ 0, KEY_FUNCTION_HELP_MODE_TOGGLE, "HELP_MODE_TOGGLE"},
 	{ 0, KEY_FUNCTION_MOVE_UP_OR_DOWN, "MOVE_UP_OR_DOWN"},
 	{ 0, KEY_FUNCTION_OPEN_CITY_VIEW, "OPEN_CITY_VIEW"},
+	{ 0, KEY_FUNCTION_PREVIOUS_CITY, "PREVIOUS_CITY"},
+	{ 0, KEY_FUNCTION_NEXT_CITY, "NEXT_CITY"},
 	{ 0, KEY_FUNCTION_CONTROL_BUILD, "CONTROL_BUILD"},
 	{ 0, KEY_FUNCTION_CONTROL_NEXT, "CONTROL_NEXT"},
 	{ 0, KEY_FUNCTION_CONTROL_PREV, "CONTROL_PREV"},
@@ -287,6 +289,8 @@ std::string Name(uint32 code, const char *ctrl)
 static uint32 ParseKey(const char *text)
 {
     if (!text[1]) return static_cast<unsigned char>(*text);
+    if (!stricmp(text, "PAGEUP"))   return k_KEYCODE_PAGE_UP;
+    if (!stricmp(text, "PAGEDOWN")) return k_KEYCODE_PAGE_DOWN;
     if (!stricmp(text, "SPACE"))     return ' ';
     if (!stricmp(text, "ENTER"))     return '\r' + 128;
     if (!stricmp(text, "TAB"))       return '\t' + 128;
@@ -314,6 +318,8 @@ static std::string KeyToken(uint32 code)
     }
     switch (code)
     {
+        case k_KEYCODE_PAGE_UP:   return "PAGEUP";
+        case k_KEYCODE_PAGE_DOWN: return "PAGEDOWN";
         case ' ':        return "SPACE";
         case '\r' + 128: return "ENTER";
         case '\t' + 128: return "TAB";

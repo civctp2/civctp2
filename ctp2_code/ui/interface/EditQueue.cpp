@@ -2211,6 +2211,17 @@ void EditQueue::CityDropDown(aui_Control * control, uint32 action, uint32 data, 
 	}
 }
 
+void EditQueue::PageCity(const aui_Window *window, bool next)
+{
+	// A template or a combined queue has no single city to navigate.
+	if (!s_editQueue || window != s_editQueue->m_window || s_editQueue->m_updating
+	    || s_editQueue->m_mode != EDIT_QUEUE_MODE_SINGLE || s_editQueue->m_itemsBox->IsHidden()
+	    || s_editQueue->m_singleCityChooser->IsHidden())
+		return;
+
+	(next ? NextCity : PreviousCity)(nullptr, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
+}
+
 void EditQueue::PreviousCity(aui_Control * control, uint32 action, uint32 data, Cookie cookie)
 {
 	if (action != AUI_BUTTON_ACTION_EXECUTE) {

@@ -340,6 +340,12 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		}
 	}
 
+	// A text field would insert the non-printing page key codes as characters.
+	if ((wParam == k_KEYCODE_PAGE_UP || wParam == k_KEYCODE_PAGE_DOWN)
+	    && (!g_c3ui || commandMode || (g_chatBox && g_chatBox->IsActive())
+	        || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus())))
+		return TRUE;
+
 #ifdef _PLAYTEST
 	if(commandMode)
 	{
@@ -502,6 +508,21 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	}
 
 	KEY_FUNCTION	kf = theKeyMap->get_function(static_cast<uint32>(wParam));
+	if (kf == KEY_FUNCTION_PREVIOUS_CITY || kf == KEY_FUNCTION_NEXT_CITY)
+	{
+		// Follow the active window's arrows once per press, even after rebinding.
+		if (!(lParam & (1L << 30)) && topWindow && !topWindow->IsHidden() && !topWindow->IsDisabled()
+		    && !g_modalMessage && !g_utilityTextMessage && !commandMode
+		    && !(g_chatBox && g_chatBox->IsActive()) && !aui_Control::GetMouseOwnership()
+		    && !dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus()))
+		{
+			const bool next = kf == KEY_FUNCTION_NEXT_CITY;
+			CityWindow::PageCity(topWindow, next);
+			EditQueue::PageCity(topWindow, next);
+		}
+		return TRUE;
+	}
+
 	if (kf != KEY_FUNCTION_NOOP)
 	{
 		g_selected_item->RegisterUIClick();

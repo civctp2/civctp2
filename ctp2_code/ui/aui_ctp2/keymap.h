@@ -37,6 +37,10 @@
 
 #include <string>
 
+// Like Tab and Enter, use distinct non-printing codes in the legacy keymap.
+static const uint32 k_KEYCODE_PAGE_UP   = 128 + 1;
+static const uint32 k_KEYCODE_PAGE_DOWN = 128 + 2;
+
 // Don't change the order of the following otherwise you have also to update
 // six km_screen.ldl files. For each language one file.
 // And next time check before you fix anything if it was really broken.
@@ -175,6 +179,8 @@ enum KEY_FUNCTION
     KEY_FUNCTION_HELP_MODE_TOGGLE,
     KEY_FUNCTION_MOVE_UP_OR_DOWN,
     KEY_FUNCTION_OPEN_CITY_VIEW,
+    KEY_FUNCTION_PREVIOUS_CITY,
+    KEY_FUNCTION_NEXT_CITY,
     KEY_FUNCTION_CONTROL_BUILD,
     KEY_FUNCTION_CONTROL_NEXT,
     KEY_FUNCTION_CONTROL_PREV,

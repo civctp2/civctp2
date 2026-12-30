@@ -2413,6 +2413,11 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 			SDLKCONVSHIFT(SDLK_8, '8', '\0');
 			SDLKCONVSHIFT(SDLK_9, '9', '\0');
 			SDLKCONV(SDLK_KP_0, '0');
+			case SDLK_PAGEUP:
+			case SDLK_PAGEDOWN:
+				if (!(mod & (KMOD_SHIFT | KMOD_CTRL | KMOD_ALT | KMOD_GUI | KMOD_MODE)))
+					wp = key == SDLK_PAGEUP ? k_KEYCODE_PAGE_UP : k_KEYCODE_PAGE_DOWN;
+				break;
 			SDLKCONVSHIFTANDCTRL(SDLK_UP, SDLK_UP + 256, SDLK_UP + 512, SDLK_UP + 768, SDLK_UP + 1024);
 			SDLKCONVSHIFTANDCTRL(SDLK_DOWN, SDLK_DOWN + 256, SDLK_DOWN + 512, SDLK_DOWN + 768, SDLK_DOWN + 1024);
 			SDLKCONVSHIFTANDCTRL(SDLK_LEFT, SDLK_LEFT + 256, SDLK_LEFT + 512, SDLK_LEFT + 768, SDLK_LEFT + 1024);
@@ -2653,6 +2658,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 			ui_HandleKeypress(8 + 128, lParam);
 			swallowNextChar = true;
 			return 0;
+		case VK_PRIOR:
+		case VK_NEXT:
+			// Only the dedicated keys are extended. Leave keypad movement alone.
+			if ((lParam & (1L << 24))
+			    && !((GetKeyState(VK_SHIFT) | GetKeyState(VK_CONTROL) | GetKeyState(VK_MENU)
+			          | GetKeyState(VK_LWIN) | GetKeyState(VK_RWIN)) & 0x8000))
+				ui_HandleKeypress(wParam == VK_PRIOR ? k_KEYCODE_PAGE_UP : k_KEYCODE_PAGE_DOWN, lParam);
+			break;
 		case VK_UP:
 		case VK_DOWN:
 		case VK_LEFT:

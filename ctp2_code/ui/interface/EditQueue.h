@@ -108,6 +108,7 @@ public:
 	static void SaveQueryCallback      (bool response, Cookie data);
 	static void SaveInformationCallBack(bool response, Cookie data);
 	static void SaveNameResponse       (bool response, const char * text, Cookie data);
+	static void PageCity(const aui_Window *window, bool next);
 
 	void InsertInQueue(EditItemInfo * info, bool insert, bool confirm = false, bool confirmSwitch = false);
 	void Down(bool confirmSwitch = false);
