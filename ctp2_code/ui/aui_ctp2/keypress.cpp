@@ -80,6 +80,7 @@
 
 #include "km_screen.h"
 #include "screenutils.h"
+#include "scenarioeditor.h"
 #include "optionswindow.h"
 #include "resourcemap.h"
 
@@ -888,11 +889,18 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 
 	case KEY_FUNCTION_OPEN_SCENARIO_EDITOR:
-		if(!g_modalWindow
-		&& !g_turn->IsEmail()
-		){
-			close_AllScreens();
-			optionsscreen_mapeditorPress(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
+		if (!g_modalWindow && !g_turn->IsEmail() && !g_network.IsActive())
+		{
+			if (ScenarioEditor::IsShown())
+			{
+				// Follow the editor's Exit button, including any player handover.
+				ScenarioEditor::Hide(true);
+			}
+			else
+			{
+				close_AllScreens();
+				optionsscreen_mapeditorPress(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
+			}
 		}
 		break;
 
