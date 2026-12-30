@@ -681,5 +681,9 @@ SLICFUNC(SFR_INT, GetPlayerRetortMask)
 SLICFUNC(SFR_INT, SetPlayerRetortMask)
 SLICFUNC(SFR_INT, HasPlayerSpell)
 SLICFUNC(SFR_INT, SetPlayerSpell)
+// City SLIC flat bonus setter builtins
+SLICFUNC(SFR_INT, SetCityProdBonus)
+SLICFUNC(SFR_INT, SetCityGoldBonus)
+SLICFUNC(SFR_INT, SetCityHappyBonus)
 
 #endif // __SLICFUNC_H__

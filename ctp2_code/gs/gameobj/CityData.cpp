@@ -513,6 +513,9 @@ CityData::CityData(PLAYER_INDEX owner, Unit hc, const MapPoint &center_point)
     m_tempGoodCount                     (0),
     m_culture                           (0),      //emod
     m_secthappy                         (0),      //emod
+    m_slicProdMod                       (0),
+    m_slicGoldMod                       (0),
+    m_slicHappyMod                      (0),
 
     m_lastCelebrationMsg                (-1),
 
@@ -1059,6 +1062,45 @@ void CityData::Serialize(CivArchive &archive)
 		memset(&m_max_processed_terrain_food, 0, (uint32)&m_science_lost_to_crime + sizeof(m_science_lost_to_crime) - (uint32)&m_max_processed_terrain_food);
 #endif
 	}
+
+	// Format 67 (USE_FORMAT_67): flat per-city SLIC modifiers.
+	// Matches Player::Serialize's USE_FORMAT_67 save/load contract.
+#if USE_FORMAT_67
+	if (archive.IsStoring())
+	{
+		archive.PutSINT32(m_slicProdMod);
+		archive.PutSINT32(m_slicGoldMod);
+		archive.PutSINT32(m_slicHappyMod);
+	}
+	else if (g_saveFileVersion < 0 || g_saveFileVersion >= 67)
+	{
+		m_slicProdMod  = archive.GetSINT32();
+		m_slicGoldMod  = archive.GetSINT32();
+		m_slicHappyMod = archive.GetSINT32();
+	}
+	else
+	{
+		m_slicProdMod  = 0;
+		m_slicGoldMod  = 0;
+		m_slicHappyMod = 0;
+	}
+#else
+	if (!archive.IsStoring())
+	{
+		if (g_saveFileVersion >= 67)
+		{
+			m_slicProdMod  = archive.GetSINT32();
+			m_slicGoldMod  = archive.GetSINT32();
+			m_slicHappyMod = archive.GetSINT32();
+		}
+		else
+		{
+			m_slicProdMod  = 0;
+			m_slicGoldMod  = 0;
+			m_slicHappyMod = 0;
+		}
+	}
+#endif
 }
 
 //----------------------------------------------------------------------------
@@ -1327,6 +1369,9 @@ void CityData::NetworkInitialize()
 CityData::CityData(CivArchive &archive)
 {
 	m_happy = new Happy;
+	m_slicProdMod  = 0;
+	m_slicGoldMod  = 0;
+	m_slicHappyMod = 0;
 
 	m_sentInefficientMessageAlready = false;
 	Serialize(archive);
@@ -1349,6 +1394,9 @@ CityData::CityData(CityData *copy)
 {
 	m_distanceToGood = new sint32[g_theResourceDB->NumRecords()](); // zero-init, see Initialize()'s allocation comment - memcpy() below overwrites it fully anyway
 	m_happy = new Happy;
+	m_slicProdMod  = 0;
+	m_slicGoldMod  = 0;
+	m_slicHappyMod = 0;
 
 	m_ringFood  = new sint32[g_theCitySizeDB->NumRecords()];
 	m_ringProd  = new sint32[g_theCitySizeDB->NumRecords()];
@@ -1557,6 +1605,9 @@ void CityData::Copy(CityData *copy)
 	m_bonusGold      = copy->m_bonusGold;
 	m_bonusScieCoeff = copy->m_bonusScieCoeff;
 	m_bonusScie      = copy->m_bonusScie;
+	m_slicProdMod    = copy->m_slicProdMod;
+	m_slicGoldMod    = copy->m_slicGoldMod;
+	m_slicHappyMod   = copy->m_slicHappyMod;
 }
 
 bool CityData::IsACopy()
@@ -2259,7 +2310,9 @@ sint32 CityData::ProcessProduction(bool projectedOnly)
 	                                        m_gross_production,
 	                                        m_collected_production_this_turn,
 	                                        m_production_lost_to_crime,
-	                                        m_productionLostToFranchise);
+	                                        m_productionLostToFranchise) + m_slicProdMod;
+	if (m_net_production < 0)
+		m_net_production = 0;
 	return m_net_production;
 }
 
@@ -10103,7 +10156,7 @@ void CityData::CollectOtherGold(const bool projectedOnly)
 	m_net_gold -= deficit;
 	ProcessGold(m_net_gold);
 	CalcGoldLoss(projectedOnly, m_net_gold, m_convertedGold, m_gold_lost_to_crime);
-	m_net_gold += deficit;
+	m_net_gold += deficit + m_slicGoldMod;
 
 	if(!projectedOnly)
 	{

@@ -267,6 +267,9 @@ private:
 	sint32            m_tempGoodCount;
 	sint32            m_culture;   //emod
 	sint32            m_secthappy; //emod
+	sint32            m_slicProdMod;
+	sint32            m_slicGoldMod;
+	sint32            m_slicHappyMod;
 
 	// 2 byte
 	sint16            m_lastCelebrationMsg;
@@ -355,6 +358,12 @@ public:
 	double GetGrossCityFood() const { return m_gross_food; }
 	double GetGrossCityFoodBeforeBonuses() const { return m_gross_food_before_bonuses; }
 	double GetGrossCityProdBeforeBonuses() const { return m_gross_prod_before_bonuses; }
+	void SetSlicProdMod(sint32 mod) { m_slicProdMod = mod; }
+	sint32 GetSlicProdMod() const { return m_slicProdMod; }
+	void SetSlicGoldMod(sint32 mod) { m_slicGoldMod = mod; }
+	sint32 GetSlicGoldMod() const { return m_slicGoldMod; }
+	void SetSlicHappyMod(sint32 mod) { m_slicHappyMod = mod; }
+	sint32 GetSlicHappyMod() const { return m_slicHappyMod; }
 
 	sint32 GetStarvationTurns() const {return m_starvation_turns;}
 

@@ -8591,3 +8591,55 @@ SFN_ERROR Slic_ClearEffectRules::Call(SlicArgList *args)
 	m_result.m_int = 1;
 	return SFN_ERROR_OK;
 }
+
+//----------------------------------------------------------------------------
+// City SLIC flat bonus setter builtins
+//----------------------------------------------------------------------------
+
+// SetCityProdBonus(city, bonus) -> 1 on valid city, 0 otherwise
+SFN_ERROR Slic_SetCityProdBonus::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	Unit city;
+	if(!args->GetCity(0, city)) return SFN_ERROR_TYPE_ARGS;
+	sint32 bonus = 0;
+	if(!args->GetInt(1, bonus)) return SFN_ERROR_TYPE_ARGS;
+	if(!city.IsValid() || !city.AccessData()) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	CityData *cd = city.AccessData()->GetCityData();
+	if(!cd) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	cd->SetSlicProdMod(bonus);
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+// SetCityGoldBonus(city, bonus) -> 1 on valid city, 0 otherwise
+SFN_ERROR Slic_SetCityGoldBonus::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	Unit city;
+	if(!args->GetCity(0, city)) return SFN_ERROR_TYPE_ARGS;
+	sint32 bonus = 0;
+	if(!args->GetInt(1, bonus)) return SFN_ERROR_TYPE_ARGS;
+	if(!city.IsValid() || !city.AccessData()) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	CityData *cd = city.AccessData()->GetCityData();
+	if(!cd) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	cd->SetSlicGoldMod(bonus);
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+// SetCityHappyBonus(city, bonus) -> 1 on valid city, 0 otherwise
+SFN_ERROR Slic_SetCityHappyBonus::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	Unit city;
+	if(!args->GetCity(0, city)) return SFN_ERROR_TYPE_ARGS;
+	sint32 bonus = 0;
+	if(!args->GetInt(1, bonus)) return SFN_ERROR_TYPE_ARGS;
+	if(!city.IsValid() || !city.AccessData()) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	CityData *cd = city.AccessData()->GetCityData();
+	if(!cd) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	cd->SetSlicHappyMod(bonus);
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
