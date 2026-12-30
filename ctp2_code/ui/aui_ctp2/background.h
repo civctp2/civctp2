@@ -37,6 +37,7 @@
 #define __BACKGROUND_H__
 
 #include "aui_window.h"
+#include "aui_surface.h"
 #include "MapPoint.h"
 
 extern sint32 g_tileScale;
