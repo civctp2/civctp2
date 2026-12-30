@@ -7,8 +7,13 @@ sint32 g_check_mem;
 #define USING_ASAN false
 #if defined(__has_feature)
 #  if __has_feature(address_sanitizer)
+#    undef USING_ASAN
 #    define USING_ASAN true
 #  endif
+#endif
+#if defined(__SANITIZE_ADDRESS__) // GCC/MSVC: __has_feature is clang-only
+#  undef USING_ASAN
+#  define USING_ASAN true
 #endif
 
 // Overriding new() and delete() breaks AddressSanitizer because
