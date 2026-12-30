@@ -822,6 +822,8 @@ sint32 aui_ListBox::HorizontalRangerPositionCount( void )
 
 AUI_ERRCODE aui_ListBox::CalculateDimensions( void )
 {
+	// Both clicks must land below the rows of the same list contents.
+	m_emptyClickPending = false;
 
 	m_maxItemWidth = 0;
 	m_maxItemHeight = 0;
@@ -1531,6 +1533,17 @@ void aui_ListBox::MouseMoveOver( aui_MouseEvent *mouseData )
 
 }
 
+sint32 aui_ListBox::VisibleRowsHeight() const
+{
+	return (m_numRows < m_itemsPerHeight ? m_numRows : m_itemsPerHeight) * m_maxItemHeight;
+}
+
+void aui_ListBox::PlayClickSound(const aui_MouseEvent *mouseData)
+{
+	if (!m_quietEmptyClicks || CalculateRelativeY(mouseData->position.y) < VisibleRowsHeight())
+		PlaySound( AUI_SOUNDBASE_SOUND_EXECUTE );
+}
+
 void aui_ListBox::MouseLGrabInside( aui_MouseEvent *mouseData )
 {
 	if (IsDisabled()) return;
@@ -1541,9 +1554,10 @@ void aui_ListBox::MouseLGrabInside( aui_MouseEvent *mouseData )
 
 		sint32 relativeY = CalculateRelativeY(mouseData->position.y);
 
-		sint32 maxY = m_itemsPerHeight;
-		if ( maxY > static_cast<sint32>(m_numRows) ) maxY = static_cast<sint32>(m_numRows);
-		maxY *= m_maxItemHeight;
+		const sint32 maxY = VisibleRowsHeight();
+
+		m_emptyClickPending = m_emptyDoubleClickCallback && m_numRows > 0
+		                   && m_numRows <= m_itemsPerHeight && relativeY >= maxY;
 
 		if (m_ignoreEmptyLeftClicks && relativeY >= maxY)
 		{
@@ -1702,9 +1716,7 @@ void aui_ListBox::MouseRGrabInside( aui_MouseEvent *mouseData )
 
 		sint32 relativeY = CalculateRelativeY(mouseData->position.y);
 
-		sint32 maxY = m_itemsPerHeight;
-		if ( maxY > static_cast<sint32>(m_numRows) ) maxY = static_cast<sint32>(m_numRows);
-		maxY *= m_maxItemHeight;
+		const sint32 maxY = VisibleRowsHeight();
 
 		if (relativeY < maxY )
 		{
@@ -1758,7 +1770,7 @@ void aui_ListBox::MouseLDropInside( aui_MouseEvent *mouseData )
 		{
 			ReleaseMouseOwnership();
 
-			PlaySound( AUI_SOUNDBASE_SOUND_EXECUTE );
+			PlayClickSound(mouseData);
 
 			SendSelectCallback();
 
@@ -1794,7 +1806,7 @@ void aui_ListBox::MouseRDropInside( aui_MouseEvent *mouseData )
 		{
 			ReleaseMouseOwnership();
 
-			PlaySound( AUI_SOUNDBASE_SOUND_EXECUTE );
+			PlayClickSound(mouseData);
 
 			if(!m_sendRightClicks) {
 
@@ -1932,13 +1944,13 @@ void aui_ListBox::MouseLDoubleClickInside( aui_MouseEvent *mouseData )
 		if ( !GetWhichSeesMouse() )
 			SetWhichSeesMouse( this );
 
-		PlaySound( AUI_SOUNDBASE_SOUND_EXECUTE );
+		PlayClickSound(mouseData);
+		const bool emptyClick = m_emptyClickPending;
+		m_emptyClickPending = false;
 
 		sint32 relativeY = CalculateRelativeY(mouseData->position.y);
 
-		sint32 maxY = m_itemsPerHeight;
-		if ( maxY > static_cast<sint32>(m_numRows) ) maxY = static_cast<sint32>(m_numRows);
-		maxY *= m_maxItemHeight;
+		const sint32 maxY = VisibleRowsHeight();
 
 		if (relativeY < maxY )
 		{
@@ -1947,6 +1959,10 @@ void aui_ListBox::MouseLDoubleClickInside( aui_MouseEvent *mouseData )
 			if (IsClickableItem(itemIndex)) {
 				SendSelectCallback(AUI_LISTBOX_ACTION_DOUBLECLICKSELECT, (uint32) itemIndex);
 			}
+		}
+		else if (emptyClick && m_emptyDoubleClickCallback)
+		{
+			m_emptyDoubleClickCallback(this, mouseData->IsSetLeftControl() || mouseData->IsSetRightControl());
 		}
 
 		m_selectStatus = AUI_LISTBOX_SELECTSTATUS_NONE;

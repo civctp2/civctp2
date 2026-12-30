@@ -36,6 +36,7 @@
 #include "pointerlist.h"
 #include "Unit.h"
 
+class aui_ListBox;
 class ctp2_ListBox;
 class ctp2_Window;
 class aui_Control;
@@ -169,6 +170,7 @@ private:
 	static void SaveButton         (aui_Control * control, uint32 action, uint32 data, Cookie cookie);
 	static void MultiActionButton  (aui_Control * control, uint32 action, uint32 data, Cookie cookie);
 	static void QueueFileList      (aui_Control * control, uint32 action, uint32 data, Cookie cookie);
+	static void EmptyQueueDoubleClick(aui_ListBox *list, bool ctrl);
 	static void QueueListCallback  (aui_Control * control, uint32 action, uint32 data, Cookie cookie);
 
 	static void LoadQueryCallback   (bool response, Cookie data);

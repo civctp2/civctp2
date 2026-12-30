@@ -252,6 +252,9 @@ EditQueue::EditQueue(AUI_ERRCODE * error)
 	m_queueList = (ctp2_ListBox *)aui_Ldl::GetObject(s_editQueueBlock, "QueueGroup.QueueList");
 	Assert(m_queueList);
 	m_queueList->SetActionFuncAndCookie(QueueListCallback, nullptr);
+	m_queueList->SetIgnoreEmptyLeftClicks(true);
+	m_queueList->SetEmptyDoubleClickCallback(EmptyQueueDoubleClick);
+	m_queueList->SetQuietEmptyClicks(true);
 
 	m_unitsButton = (ctp2_Button *)aui_Ldl::GetObject(s_editQueueBlock, "ItemsBox.UnitsButton");
 	Assert(m_unitsButton);
@@ -2847,6 +2850,21 @@ void EditQueue::RushBuyCallback(aui_Control * control, uint32 action, uint32 dat
 
 	s_editQueue->RushBuy();
 	NationalManagementDialog::UpdateCity(s_editQueue->m_city);
+}
+
+void EditQueue::EmptyQueueDoubleClick(aui_ListBox *list, bool ctrl)
+{
+	if (!s_editQueue || list != s_editQueue->m_queueList || s_editQueue->m_updating
+	    || list->NumItems() == 0 || (g_network.IsClient() && g_network.GetSensitiveUIBlocked()))
+		return;
+
+	list->SetKeyboardFocus();
+	const sint32 selected = list->GetSelectedItemIndex();
+	const sint32 index = ctrl ? 0 : (selected >= 0 ? selected : list->NumItems() - 1);
+
+	// Selecting the target updates the Remove button and keeps it selected for a production warning.
+	if (list->SelectItem(index) == AUI_ERRCODE_OK && !s_editQueue->m_removeButton->IsDisabled())
+		s_editQueue->Remove();
 }
 
 void EditQueue::QueueListCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie)
