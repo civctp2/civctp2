@@ -616,6 +616,19 @@ void spriteutils_ConvertPixelFormat(Pixel16 *frame, sint32 width, sint32 height,
 	Pixel16     *dataStart = table + height;
 	Pixel16     * const bufferEnd = frame + (bufferSize / sizeof(Pixel16));
 
+	// height is read straight from the sprite file like the row offsets
+	// below; a corrupt/truncated file can make the table itself (table[0]
+	// through table[height-1]) run past the buffer before any row is even
+	// looked at - checked here since that read happens before the
+	// per-row bufferEnd checks further down ever run.
+	if (dataStart > bufferEnd) {
+		DPRINTF(k_DBG_FIX,
+			("spriteutils_ConvertPixelFormat: table of %d rows runs past the frame buffer - file %s, %dx%d\n",
+			 height, filename ? filename : "?", width, height));
+		Assert(FALSE);
+		return;
+	}
+
 	for(sint32 j=0; j<height; j++) {
 		if (table[j] != k_EMPTY_TABLE_ENTRY) {
 			Pixel16     *rowData;
@@ -965,6 +978,13 @@ void spriteutils_ConvertPixelFormatForFile(Pixel16 *frame, sint32 width, sint32 
 	Pixel16     *table = frame+1;
 	Pixel16     *dataStart = table + height;
 	Pixel16     * const bufferEnd = frame + (bufferSize / sizeof(Pixel16));
+
+	// See spriteutils_ConvertPixelFormat: a corrupt/truncated file can make
+	// the table itself run past the buffer before any row is looked at.
+	if (dataStart > bufferEnd) {
+		Assert(FALSE);
+		return;
+	}
 
 	for(sint32 j=0; j<height; j++) {
 		if (table[j] != k_EMPTY_TABLE_ENTRY) {
