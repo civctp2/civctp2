@@ -207,7 +207,11 @@ static void graphicsscreen_showScale()
 	sint32 const wanted = g_theProfileDB->GetDisplayScale();
 	sint32 width  = g_theProfileDB->GetScreenResWidth();
 	sint32 height = g_theProfileDB->GetScreenResHeight();
+#if defined(__AUI_USE_DIRECTX__)
+	sint32 const scale = 1;
+#else
 	sint32 const scale = display_ScaleFor(wanted, g_theProfileDB->IsWindowedMode(), width, height);
+#endif
 	MBCHAR text[256];
 	if (scale <= 0)
 		strcpy(text, g_theStringDB->GetNameStr("str_ldl_Display_Scale_Off"));
