@@ -249,6 +249,7 @@ private:
 	ctp2_Static  * m_queueLabel;
 	ctp2_Button  * m_createCustomQueueButton;
 	ctp2_Button  * m_saveQueueButton;
+	ctp2_Button  * m_saveCurrentQueueButton;
 
 	ctp2_Button * m_deleteButton;
 	ctp2_Button * m_loadModeLoadButton;

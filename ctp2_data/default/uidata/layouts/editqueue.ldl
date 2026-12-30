@@ -653,6 +653,13 @@ BuildEditorWindow:CTP2_DIALOG_WINDOW {
 			string	statustext	"STATUSBAR_CITYMAN_NATL_ADV_ADDQUEUE_BUTTON"			
 		}
 
+		SaveCurrentButton:CTP2_BUTTON_SMALL {
+			int xpix 177
+			int widthpix 160
+			int focusindex 12
+			string text "str_ldl_EditQueueSave"
+		}
+
 		# Close button.
 		CloseButton:CTP2_STANDARD_CLOSE {
 			int xpix 457

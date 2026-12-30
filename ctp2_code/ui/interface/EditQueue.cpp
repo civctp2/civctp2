@@ -333,6 +333,11 @@ EditQueue::EditQueue(AUI_ERRCODE * error)
 	Assert(m_saveQueueButton);
 	m_saveQueueButton->SetActionFuncAndCookie(EditQueue::SaveButton, nullptr);
 
+	m_saveCurrentQueueButton = static_cast<ctp2_Button *>(
+		aui_Ldl::GetObject(s_editQueueBlock, "NormalModeButtons.SaveCurrentButton"));
+	if (m_saveCurrentQueueButton)
+		m_saveCurrentQueueButton->SetActionFuncAndCookie(EditQueue::SaveButton, nullptr);
+
 	m_multiButtonGroup = (ctp2_Static *)aui_Ldl::GetObject(s_editQueueBlock, "MultiGroup");
 	Assert(m_multiButtonGroup);
 
@@ -1175,6 +1180,9 @@ void EditQueue::UpdateButtons()
 	m_insertButton->Enable(visibleList && visibleList->GetSelectedItem());
 	m_clearButton->Enable(m_queueList->NumItems() > 0 && !(m_queueList->NumItems() == 1 && alreadyBoughtFront));
 	m_saveQueueButton->Enable(m_queueList->NumItems() > 0);
+	if (m_saveCurrentQueueButton)
+		m_saveCurrentQueueButton->Enable(m_mode == EDIT_QUEUE_MODE_SINGLE &&
+		                                 cityData && m_queueList->NumItems() > 0);
 }
 
 bool EditQueue::EditingCity(const Unit & city)
@@ -1220,6 +1228,8 @@ void EditQueue::SetMode(EDIT_QUEUE_MODE mode)
 			}
 			// Can use suggest editing single queue.
 			s_editQueue->m_suggestButton->Show();
+			if (s_editQueue->m_saveCurrentQueueButton)
+				s_editQueue->m_saveCurrentQueueButton->Show();
 			s_editQueue->m_customModeButtons->Hide();
 			s_editQueue->m_normalModeButtons->Show();
 			s_editQueue->m_modeLabel->SetText(g_theStringDB->GetNameStr("str_ldl_EditQueueBuildableItems"));
@@ -1237,6 +1247,8 @@ void EditQueue::SetMode(EDIT_QUEUE_MODE mode)
 			if (s_editQueue->m_itemsBox->IsHidden()) {
 				s_editQueue->ExitLoadMode();
 			}
+			if (s_editQueue->m_saveCurrentQueueButton)
+				s_editQueue->m_saveCurrentQueueButton->Hide();
 			// Can't use suggest editing multiple queues.
 			s_editQueue->m_suggestButton->Hide();
 			s_editQueue->m_customModeButtons->Hide();
@@ -2444,10 +2456,10 @@ void EditQueue::MultiActionButton(aui_Control * control, uint32 action, uint32 d
 
 void EditQueue::Save(const MBCHAR * saveFileName)
 {
-	if (s_editQueue->m_city.IsValid()) {
+	if (s_editQueue->m_mode == EDIT_QUEUE_MODE_SINGLE && s_editQueue->m_city.IsValid()) {
 		s_editQueue->m_city.GetCityData()->SaveQueue(saveFileName);
 	}
-	else
+	else if (s_editQueue->m_mode == EDIT_QUEUE_MODE_CUSTOM)
 	{
 		FILE * saveFile = c3files_fopen(C3DIR_DIRECT, saveFileName, "w");
 		Assert(saveFile);
