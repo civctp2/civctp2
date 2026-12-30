@@ -1432,6 +1432,10 @@ AUI_ERRCODE aui_UI::HandleMouseEvents(
 	{
 		SetWhichSeesMouse( NULL );
 
+		// Track presses at the root, even when a window opens or consumes the event.
+		PreChildrenCallback(curEvent);
+		m_mouseState = *curEvent;
+
 		ListPos position = m_childList->GetHeadPosition();
 		for ( size_t i = m_childList->L(); i; i-- )
 		{

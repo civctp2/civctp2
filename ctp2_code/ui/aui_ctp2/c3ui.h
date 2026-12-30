@@ -137,6 +137,8 @@ public:
 	bool        TopWindowIsNonBackground(void) const;
 
 private:
+	void PreChildrenCallback(aui_MouseEvent *event) override;
+
 	aui_Resource<Pattern> *         m_patternResource;
 	aui_Resource<Icon> *            m_iconResource;
 	aui_Resource<Picture> *         m_pictureResource;
