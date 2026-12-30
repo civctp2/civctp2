@@ -1289,6 +1289,9 @@ STDEHANDLER(AftermathEvent)
 			if(army[i].GetHP() < 0.5) {
 				continue;
 			}
+			if(army[i].GetAttack() > 0 || army[i].GetDefense() > 0) {
+				army[i].AccessData()->IncrementBattlesWon();
+			}
 			//TODO find out why its not running the leader & elite code
 			// apparently a '#' outcomented the value in constDB.txt
 			if( (army[i].GetAttack() > 0)
@@ -1324,6 +1327,11 @@ STDEHANDLER(AftermathEvent)
 
 	for(sint32 i = 0; i < defender.Num() ; i++)
 	{
+		if(!attackerWon && defender[i].GetHP() >= 0.5
+		&& (defender[i].GetAttack() > 0 || defender[i].GetDefense() > 0))
+		{
+			defender[i].AccessData()->IncrementBattlesWon();
+		}
 		if(defender[i].GetAttack() > 0 &&
 		   g_rand->Next(100) < sint32(g_theConstDB->Get(0)->GetCombatVeteranChance() * 100.0))
 		{

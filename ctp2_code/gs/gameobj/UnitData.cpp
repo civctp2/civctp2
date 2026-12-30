@@ -325,6 +325,7 @@ void UnitData::Create(const sint32 t,
 
 	// Must precede the totals below: they add the stat modifiers.
 	ClearStatModifiers();
+	m_battlesWon = 0;
 
 	m_hp              = CalculateTotalHP();
 	m_fuel            = CalculateTotalFuel();
@@ -383,6 +384,7 @@ UnitData::UnitData(CivArchive &archive) : GameObj(0)
 
 	// Stat modifiers are runtime-only and are not serialized, so they
 	// must be zeroed here: Serialize() will not assign them on load.
+	m_battlesWon = 0;
 	ClearStatModifiers();
 
 	Serialize(archive);
@@ -2418,6 +2420,33 @@ void UnitData::Serialize(CivArchive &archive)
 		delete m_greater;
 		m_greater = (hasOld) ? new UnitData(archive) : NULL;
 	}
+
+#if USE_FORMAT_67
+	if (archive.IsStoring())
+	{
+		archive << m_battlesWon;
+	}
+	else if (g_saveFileVersion < 0 || g_saveFileVersion >= 67)
+	{
+		archive >> m_battlesWon;
+	}
+	else
+	{
+		m_battlesWon = 0;
+	}
+#else
+	if (!archive.IsStoring())
+	{
+		if (g_saveFileVersion >= 67)
+		{
+			archive >> m_battlesWon;
+		}
+		else
+		{
+			m_battlesWon = 0;
+		}
+	}
+#endif
 }
 
 uint32 UnitData_UnitData_GetVersion(void)

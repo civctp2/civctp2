@@ -457,9 +457,19 @@ std::string Unit::GetDisplayName(void) const
 	else
 	{
 		std::string	unitName(g_theStringDB->GetNameStr(info->m_name));
-		return info->GetLeader()
-			   ? unitName + " " + g_player[GetOwner()]->GetLeaderName()
-			   : unitName;
+		if (info->GetLeader())
+		{
+			unitName += " ";
+			unitName += g_player[GetOwner()]->GetLeaderName();
+		}
+		const sint32 battlesWon = GetData() ? GetData()->GetBattlesWon() : 0;
+		if (battlesWon > 0)
+		{
+			unitName += " [";
+			unitName += std::to_string(battlesWon);
+			unitName += "W]";
+		}
+		return unitName;
 	}
 }
 
