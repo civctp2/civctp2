@@ -3055,7 +3055,7 @@ sint32 CivApp::LoadSavedGame(const SavePath &name)
 
 	// The folder on disk can differ from the name stored inside a copied save.
 	MBCHAR source[_MAX_PATH];
-	if (!_fullpath(source, name, _MAX_PATH))
+	if (!_fullpath(source, name.SystemPath().c_str(), _MAX_PATH))
 		source[0] = '\0';
 
 	GameFile::RestoreGame(name);
