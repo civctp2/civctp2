@@ -3060,6 +3060,7 @@ void ControlPanelWindow::BuildList (sint32 index)
 	if (m_contextMenu==NULL)
 		return;
 
+	m_contextMenuForMessages = false;
 	m_contextMenu->Clear();
 
 	if(index == SELECT_TYPE_NONE)
@@ -3100,12 +3101,23 @@ void ControlPanelWindow::ShowMessageLogContextMenu()
 	if (m_contextMenu==NULL)
 		return;
 
+	m_contextMenuForMessages = true;
 	m_contextMenu->Clear();
 	m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_MSG_CLEAR_ALL"), NULL, (void *)k_CONTEXT_MSG_CLEAR_ALL);
 	m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_MSG_MARK_READ"), NULL, (void *)k_CONTEXT_MSG_MARK_READ);
 	m_contextMenu->SetOpenAbove(true);
 	m_contextMenu->Open();
 	m_contextMenu->SetOpenAbove(false);
+}
+
+bool ControlPanelWindow::DismissMessageLogContextMenu()
+{
+	// City and army commands reuse the same menu window.
+	if (!m_contextMenuForMessages || !m_contextMenu || !m_contextMenu->IsOnTop())
+		return false;
+
+	m_contextMenu->Close();
+	return true;
 }
 
 void ControlPanelWindow::ClearAllMessages()

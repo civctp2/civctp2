@@ -4011,6 +4011,8 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">Disabled</Optimization>
     </ClCompile>
+    <ClCompile Include="..\gs\fileio\SavePath.cpp" />
+    <ClCompile Include="..\gs\fileio\TextEncoding.cpp" />
     <ClCompile Include="..\gs\fileio\CivPaths.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|Win32'">MaxSpeed</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|x64'">MaxSpeed</Optimization>
@@ -19812,6 +19814,8 @@
     <ClInclude Include="..\gs\events\GameEventHook.h" />
     <ClInclude Include="..\gs\events\GameEventManager.h" />
     <ClInclude Include="..\gs\events\GameEventTypes.h" />
+    <ClInclude Include="..\gs\fileio\SavePath.h" />
+    <ClInclude Include="..\gs\fileio\TextEncoding.h" />
     <ClInclude Include="..\gs\fileio\CivPaths.h" />
     <ClInclude Include="..\gs\fileio\CivScenarios.h" />
     <ClInclude Include="..\gs\fileio\GameFile.h" />

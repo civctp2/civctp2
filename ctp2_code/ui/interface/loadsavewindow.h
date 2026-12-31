@@ -31,7 +31,8 @@ void loadsavescreen_Cleanup(void);
 
 void loadsavescreen_SaveGame(const MBCHAR *usePath = NULL, const MBCHAR *useName = NULL);
 
-void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const MBCHAR *directoryPath);
+class SavePath;
+void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const SavePath &directoryPath);
 
 void loadsavescreen_LoadMPGame( void );
 void loadsavescreen_LoadSCENGame(void);
@@ -135,7 +136,7 @@ public:
 	c3_ListBox *GetListOne( void ) const { return m_listOne; }
 	c3_ListBox *GetListTwo( void ) const { return m_listTwo; }
 
-	SaveInfo *PrepareSave(bool &overwrite, const MBCHAR *usePath = NULL, const MBCHAR *useName = NULL);
+	SaveInfo *PrepareSave(const MBCHAR *usePath = NULL, const MBCHAR *useName = NULL);
 
 private:
 	void PostChildrenCallback(aui_MouseEvent *mouseData) override;

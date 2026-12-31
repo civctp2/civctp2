@@ -1,0 +1,99 @@
+#----------------------------------------------------------------------------
+#
+# Project      : Call To Power 2
+# File type    : String text file
+# Description  : Happy reasons and score catergory strings (Russian)
+# Id           : $Id:$
+#
+#----------------------------------------------------------------------------
+#
+# Disclaimer
+#
+# THIS FILE IS NOT GENERATED OR SUPPORTED BY ACTIVISION.
+#
+# This material has been developed at apolyton.net by the Apolyton CtP2 
+# Source Code Project. Contact the authors at ctp2source@apolyton.net.
+#
+#----------------------------------------------------------------------------
+#
+# Remarks
+#
+# - This file contains all the happiness and score category related strings.
+#   names, city names, emissary photos and diplomacy flags.
+#   It contains nothing else.
+# - The order of the strings has been synchronized in the English, French, 
+#   German, Italian and Spanish version. This has not been done for the 
+#   Japanese version, since that file is missing from the CTP2 source 
+#   code project.
+# - If you add new strings make sure that you add them at the same location
+#   in every language version you have.
+# - For easy comparison between the languages make sure that the number
+#   of lines in each language file version is the same and that also the
+#   comments are at the same place.
+# - Keep also the indentation the same.
+# - You may add comments after the last line of strings that are specific to 
+#   one language only.
+#
+#----------------------------------------------------------------------------
+#
+# Modifications from the original Activision code:
+#
+# - Moved HAPPY_REASON_FEATS from add_str.txt.
+#
+#----------------------------------------------------------------------------
+
+##Happiness Lines##
+HAPPY_REASON_CITY_SIZE			"Размер города"
+HAPPY_REASON_DISTANCE_FROM_CAPITOL	"Расстояние до столицы"
+
+HAPPY_REASON_ENEMY_ACTION		"Действия врага"
+HAPPY_REASON_POLLUTION			"Загрязнение"
+HAPPY_REASON_STARVATION			"Голод"
+HAPPY_REASON_PEACE_MOVEMENT		"Недовольство войной"
+HAPPY_REASON_WORKDAY			"Рабочий день"
+HAPPY_REASON_WAGES			"Зарплата"
+HAPPY_REASON_RATIONS			"Рацион"
+HAPPY_REASON_MARTIAL_LAW		"Военное положение"
+HAPPY_REASON_ENTERTAINERS		"Артисты"
+HAPPY_REASON_BUILDINGS			"Постройки"
+HAPPY_REASON_WONDERS			"Чудеса света"
+HAPPY_REASON_CRIME			"Преступность"
+HAPPY_REASON_HAPPINESS_ATTACK		"Вражеские диверсии"
+HAPPY_REASON_SLAVES_TAKEN		"Порабощение жителей"
+HAPPY_REASON_INDULGENCES		"Индульгенции"
+HAPPY_REASON_BIO_INFECTION		"Биозаражение"
+HAPPY_REASON_REFORMATION		"Реформация"
+HAPPY_REASON_POP_TYPE_REMOVED		"Убыль населения"
+HAPPY_REASON_POP_TYPE_ADDED		"Прирост населения"
+HAPPY_REASON_SOOTHSAY			"Прорицатели"
+HAPPY_REASON_POST_REVOULTION_BLISS	"Революционный подъём"
+HAPPY_REASON_EMANCIPATION		"Освобождение рабов"
+HAPPY_REASON_WONDER_TURNS_REMAINING	"Чудо (осталось ходов)"
+HAPPY_REASON_ATTACKED_CONVERTER		"Нападение на единоверцев"
+HAPPY_REASON_ASSASSINATION		"Гибель министров"
+HAPPY_REASON_NUM_CITIES			"Размер державы"
+HAPPY_REASON_CONQUEST_DISTRESS		"Захват города"
+HAPPY_REASON_SECTHAPPY			"Религиозные настроения"
+HAPPY_REASON_FEATS			"Великие свершения"
+
+SCORE_CAT_FEATS				"Свершения:"
+SCORE_CAT_ADVANCES			"Технологии:"
+SCORE_CAT_WONDERS			"Чудеса света:"
+SCORE_CAT_POPULATION			"Население:"
+SCORE_CAT_RANK				"Место в общем зачёте:"
+SCORE_CAT_OPPONENTS_CONQUERED		"Побеждено держав:"
+SCORE_CAT_CITIES0TO30			"Города до 30 000 жителей"
+SCORE_CAT_CITIES30TO100			"Города (30–99 тыс. жителей)"
+SCORE_CAT_CITIES100TO500		"Города (100–499 тыс. жителей)"
+SCORE_CAT_CITIES500PLUS			"Города от 500 000 жителей"
+SCORE_CAT_CITIES_RECAPTURED		"Отвоёвано городов:"
+SCORE_CAT_IN_PROGRESS			"Игра продолжается:"
+SCORE_CAT_DEFEAT			"Поражение!"
+SCORE_CAT_WONDER_VICTORY		"Победа благодаря чуду света!"
+SCORE_CAT_ALLIED_VICTORY		"Совместная победа!"
+SCORE_CAT_SOLO_VICTORY			"Единоличная победа!"
+SCORE_CAT_UNKNOWN			"***Неизвестно***"
+
+
+
+SET_PRICE				"Назначить цену"

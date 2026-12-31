@@ -2435,23 +2435,9 @@ void Network::AddChatText(MBCHAR *str, uint8 from, BOOL priv)
 		(g_player[from] && g_player[from]->m_civilisation && g_theCivilisationPool &&
 		 g_theCivilisationPool->IsValid(*g_player[from]->m_civilisation) ?
 		 g_player[from]->m_civilisation->GetLeaderName() : ".");
-	m_chatStr = priv ? "[P] (" : "[";
-	m_chatStr += sender;
-	m_chatStr += priv ? ") " : "] ";
-	m_chatStr += str;
-
-	if (g_chatBox) {
-		for (size_t i = 0; i < m_chatStr.size(); ++i) {
-			if(m_chatStr[i] == '<')
-				m_chatStr[i] = '(';
-			else if(m_chatStr[i] == '>')
-				m_chatStr[i] = ')';
-		}
-
-		g_chatBox->AddLine(from, m_chatStr.c_str());
-	}
-
-	m_chatList->AddLine((sint32)from, m_chatStr.c_str());
+	const ChatText &line = m_chatList->AddLine(from, sender ? sender : ".", str, priv != FALSE);
+	if (g_chatBox)
+		g_chatBox->AddLine(from, line.m_text.c_str(), line.m_prefix.c_str());
 }
 
 void Network::SendChatText(MBCHAR *str, size_t len)
@@ -2651,7 +2637,8 @@ void Network::DisplayChat(aui_Surface *surf)
 							buf, 0, 0);
 	}
 
-	primitives_DrawText(surf, k_LEFT_EDGE, k_TOP_EDGE, m_chatStr.c_str(), 0, 0);
+	if (g_tiledMap && m_chatList->m_list.GetHead())
+		g_tiledMap->DrawChatLine(surf, *m_chatList->m_list.GetHead(), k_LEFT_EDGE, k_TOP_EDGE, 0);
 }
 #endif
 

@@ -869,6 +869,12 @@
     <ClCompile Include="..\gs\world\WrlUnit.cpp">
       <Filter>gs\world</Filter>
     </ClCompile>
+    <ClCompile Include="..\gs\fileio\SavePath.cpp">
+      <Filter>gs\fileio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gs\fileio\TextEncoding.cpp">
+      <Filter>gs\fileio</Filter>
+    </ClCompile>
     <ClCompile Include="..\gs\fileio\CivPaths.cpp">
       <Filter>gs\fileio</Filter>
     </ClCompile>
@@ -3150,6 +3156,12 @@
     </ClInclude>
     <ClInclude Include="..\gs\world\worldutils.h">
       <Filter>gs\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\SavePath.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\TextEncoding.h">
+      <Filter>gs\fileio</Filter>
     </ClInclude>
     <ClInclude Include="..\gs\fileio\CivPaths.h">
       <Filter>gs\fileio</Filter>
