@@ -148,21 +148,24 @@ void GaiaController::InitializeStatics()
 				{
 					terr_rec = g_theEndGameObjectDB->Get(i)->GetTerrainImprovementPtr();
 					type = terr_rec->GetIndex();
-					sm_endgameImprovements |= uint64((uint64)1 << (uint64)type);
+					if (type >= 0 && type < 64)
+						sm_endgameImprovements |= uint64((uint64)1 << (uint64)type);
 				}
 
 			if (g_theEndGameObjectDB->Get(i)->HasBuilding())
 				{
 					building_rec = g_theEndGameObjectDB->Get(i)->GetBuildingPtr();
 					type = building_rec->GetIndex();
-					sm_endgameBuildings |= uint64((uint64)1 << (uint64)type);
+					if (type >= 0 && type < 64)
+						sm_endgameBuildings |= uint64((uint64)1 << (uint64)type);
 				}
 
 			if (g_theEndGameObjectDB->Get(i)->HasWonder())
 				{
 					wonder_rec = g_theEndGameObjectDB->Get(i)->GetWonderPtr();
 					type = wonder_rec->GetIndex();
-					sm_endgameWonders |= uint64((uint64)1 << (uint64)type);
+					if (type >= 0 && type < 64)
+						sm_endgameWonders |= uint64((uint64)1 << (uint64)type);
 				}
 		}
 }
