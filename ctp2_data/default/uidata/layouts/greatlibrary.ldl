@@ -65,9 +65,9 @@ template GREAT_WALLPAPER : CTP2_STATIC_BASE {
 }
 
 TechTree {
-	int	xpix	5
+	int	xpix	1
 	int	ypix	5
-	int	widthpix	440
+	int	widthpix	448
 	int	heightpix	200
 
 	int	beveltype	0
@@ -76,10 +76,26 @@ TechTree {
 	bool	atomic		true
 
 	button:CTP2_HEADER_FONT:CTP2_GENERIC_SIZABLE_TEXT_BUTTON {
+		int widthpix00 4
+		string imageblttype00 "stretch"
+		int widthpix02 4
+		string imageblttype02 "stretch"
+		int widthpix10 4
+		string imageblttype10 "stretch"
+		int widthpix12 4
+		string imageblttype12 "stretch"
+		int widthpix20 4
+		string imageblttype20 "stretch"
+		int widthpix22 4
+		string imageblttype22 "stretch"
+		int widthpix30 4
+		string imageblttype30 "stretch"
+		int widthpix32 4
+		string imageblttype32 "stretch"
 		string	text	"str_ldl_"
 		int	xpix	0
 		int	ypix	0
-		int	widthpix	124
+		int	widthpix	144
 		int	heightpix	20
 
 		string	image0	"UPBT01XU.tga"
@@ -445,9 +461,9 @@ GreatLibrary:CTP2_WINDOW {
 
 	# All the items in database are displayed here
 	IndexSheet:CTP2_LISTBOX {
-		int xpix      103
+		int xpix      93
 		int ypix      113
-		int widthpix  149
+		int widthpix  166
 		int heightpix 388
 
 		bool alwaysranger true
@@ -500,13 +516,13 @@ LibraryStrings {
 }
 
 GreatLibraryTopicItem:CTP2_LIST_ITEM {
-	int widthpix 160
+	int widthpix 166
 	int heightpix 20
 
 	box:CTP2_STANDARD_FONT {
 		string objecttype "ctp2_static"
 
-		int    widthpix   160
+		int    widthpix   166
 		int    heightpix  20
 	}
 }

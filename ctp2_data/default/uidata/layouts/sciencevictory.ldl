@@ -81,15 +81,29 @@ template CTP2_SV_LABELED_INFORMATION:CTP2_STATIC_GROUP {
 
 template CTP2_SV_REQ_COM_BAR:CTP2_STATIC_GROUP {
 	# Location.
-	int		widthpix		420
+	int		widthpix		468
 	int		heightpix		20
 
 	Required:CTP2_SV_LABELED_INFORMATION {
+		Label {
+			int widthpix 202
+		}
+		Value {
+			int xpix 205
+			int widthpix 36
+		}
 	}
 
 	Complete:CTP2_SV_LABELED_INFORMATION {
+		Label {
+			int widthpix 181
+		}
+		Value {
+			int xpix 183
+			int widthpix 36
+		}
 		# Location.
-		int		xpix			230
+		int		xpix			249
 	}
 }
 
@@ -275,9 +289,9 @@ ScienceVictoryDialog:CTP2_DIALOG_WINDOW {
 			# UI tweaking.
 			ReqComGroup:CTP2_STATIC_GROUP {
 				# Location.
-				int		xpix			20
+				int		xpix			18
 				int		ypix			220
-				int		widthpix		420
+				int		widthpix		468
 				int		heightpix		66
 
 				Mainframe:CTP2_SV_REQ_COM_BAR {
