@@ -759,7 +759,7 @@ CITY_STYLE_CASTLE				"Castle Style"
 CITY_STYLE_EGYPTAIN				"Egyptian Style"
 CITY_STYLE_PALACE				"Palace Style"
 CITY_STYLE_AFRICAN				"African Style"
-CITY_STYLE_BALKAN				"Balkan Style"
+CITY_STYLE_SLAVIC				"Slavic Style"
 
 ### Build Sequences from ldl_str.txt ###
 
