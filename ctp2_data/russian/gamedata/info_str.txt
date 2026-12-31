@@ -629,6 +629,10 @@ BUTTON_LET_THEM_STAY	"Оставить в игре"
 BUTTON_CONTINUE				"Продолжить"
 BUTTON_END_GAME				"Завершить игру"
 BUTTON_QUIT_GAME			"Выйти из игры"
+BUTTON_SEND_EMAIL		"Отправить по почте"
+BUTTON_SHOW_FILE		"Показать файл"
+EMAIL_TURN_SUBJECT		"Call to Power 2: ваш ход (раунд %d)"
+EMAIL_TURN_BODY		"Ваш ход в Call to Power 2. Сохраните прикреплённый файл и откройте его через «Загрузить игру»."
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"Разрушить"
