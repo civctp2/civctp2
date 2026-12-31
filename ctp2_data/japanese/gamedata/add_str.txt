@@ -452,3 +452,5 @@ str_ldl_MusicHotKey "ctl+m"
 str_ldl_LanguageHotKey "Ctrl+j"
 # ctp2-redux: diplomatic advisor (diplomacy window)
 STATUSBAR_DIPMAN_ADVICE_DISPLAY	"外交顧問からのアドバイス。全体、または選択した国家についてのもの。"
+STATUSBAR_DOMADV_PROD_FRANCHISES		"外国の都市にある自国のフランチャイズから得られる生産力です。まずユニットの維持に使われ、残りは公共事業に回されます。"
+STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON		"クリックすると、全技術の一覧と、研究目標の達成に必要な未取得の技術を研究順に並べた一覧が切り替わります。"

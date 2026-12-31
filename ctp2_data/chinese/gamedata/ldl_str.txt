@@ -3518,3 +3518,5 @@ str_ldl_BV_RETREAT_LOSS_TIP			"³·ÍË»á½áÊøÕ½¶·£º·ÀÊØ·½»áÏÈ»ñµÃÒ»´ÎÃâ·ÑÉä»÷£¨Ô¶³Ìµ
 str_ldl_BV_COUNTER			"·´»÷"
 str_ldl_BV_COUNTER_TIP			"·´»÷Öµ£¨ÐÂÕ½¶·£©£ºµ¥Î»µÄ·ÀÓùÖµ¼ÓÉÏ·´»÷¼Ó³É£¬ÓÃÓÚ·ÀÓùÊ±¶Ô¿¹¹¥»÷·½µÄ¹¥»÷¡£"
 str_ldl_InvalidCharsFixed	"ÎÄ¼þ¼ÐÃû»ò´æµµÃûÖÐµÄ·Ç·¨×Ö·ûÒÑÌæ»»Îª #¡£"
+str_profile_KeyboardScrollSteps		"·½Ïò¼ü¹ö¶¯ËÙ¶È£¨1-8£©"
+str_profilehelp_KeyboardScrollSteps		"°´×¡·½Ïò¼üÊ±£¬µØÍ¼Ã¿¹ö¶¯¼¸²½¾ÍÖØ»æÒ»´Î¡£¿ÉÉèÖÃÎª 1 µ½ 8 ²½¡£ÊýÖµÔ½´ó£¬µØÍ¼¹ö¶¯µÃÔ½¿ì¡£"
