@@ -3350,22 +3350,23 @@ Pearls have been treasured by most Civilizations since the dawn of time. The Shu
 
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
-Location:
+Vıskyt:
 
-<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
-<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Kontinentální šelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Chaluhovı porost<e>
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
-+10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
-+5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
-<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelfs<e> are prime habitat for jellyfish.
+Nad <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>kontinentálním šelfem<e> a v <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>chaluhovıch porostech<e> se medúzy shlukují tam, kde je dostatek planktonu. Ve vıchodní Asii jsou solené a sušené medúzy vyhledávanou pochoutkou.
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Medúzy obıvají moøe u více ne 500 milionù let. Jejich tìlo tvoøí témìø vıhradnì voda. Nemají srdce, mozek ani kosti. Koøist loví pomocí ahavıch bunìk na chapadlech. V Èínì se medúzy jedí u pøes 1 700 let. Také v Japonsku a Koreji se z nich pøipravuje salát nakrájenı na tenké køupavé nudlièky. Velká hejna medúz mohou ucpat rybáøské sítì i pøívody chladicí vody do elektráren.
 [END]
 
 [TERRAIN_ARCTIC_MOUNTAIN_GOOD_ONE_PREREQ]
@@ -3713,22 +3714,22 @@ Olives grow on <L:DATABASE_TERRAIN,TERRAIN_HILL>Hill<e>.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_PREREQ]
-Location:
+Vıskyt:
 
-<L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e>
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Les<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_STATISTICS]
-+15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
-+10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
-Mushrooms of various types can be found on <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> tiles. They can grow rapidly and -if not poisonous- serve as food. They can be traded fresh, pickled or dried and precious types can be very expensive.
+V <L:DATABASE_TERRAIN,TERRAIN_FOREST>lesích<e> roste mnoho druhù hub. Jedlé houby se prodávají èerstvé, nakládané i sušené. Za vzácné druhy jsou kupci ochotni zaplatit vysokou cenu.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
-A mushroom, or toadstool, is the fleshy, spore-bearing fruiting body of a fungus, typically produced above ground on soil or on its food source. The standard for the name "mushroom" is the cultivated white button mushroom, Agaricus bisporus; hence the word "mushroom" is most often applied to those fungi (Basidiomycota, Agaricomycetes) that have a stem (stipe), a cap (pileus), and gills (lamellae, sing. lamella) on the underside of the cap. "Mushroom" also describes a variety of other gilled fungi, with or without stems, therefore the term is used to describe the fleshy fruiting bodies of some Ascomycota. These gills produce microscopic spores that help the fungus spread across the ground or its occupant surface. Forms deviating from the standard morphology usually have more specific names, such as "bolete", "puffball", "stinkhorn", and "morel", and gilled mushrooms themselves are often called "agarics" in reference to their similarity to Agaricus or their order Agaricales. By extension, the term "mushroom" can also designate the entire fungus when in culture; the thallus (called a mycelium) of species forming the fruiting bodies called mushrooms; or the species itself. 
+Houby, které sbíráme v lese, jsou zpravidla jen plodnice. V pùdì nebo ve døevì se rozrùstá podhoubí, sí jemnıch vláken. Plodnice mnoha druhù mají tøeò a klobouk. Na lupenech nebo v rourkách na spodní stranì klobouku vznikají drobné vıtrusy, jimi se houba šíøí. U pıchavek vıtrusy dozrávají uvnitø plodnice.
 [END]
 
 [TERRAIN_JUNGLE_GOOD_THREE_PREREQ]
@@ -5816,11 +5817,11 @@ Food: 5
 Production: 10
 Commerce: 5
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e> 
+Suroviny:
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Medúzy<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Chobotnice<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>Krabi<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>elvy<e>
 [END]
 
 [TERRAIN_WATER_SHELF_STATISTICS]
@@ -5831,7 +5832,7 @@ Defense: +0%
 [TERRAIN_WATER_SHELF_GAMEPLAY]
 Continental Shelves are the dramatic slope between <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Shallow Water<e> and <L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>Deep Water<e> tiles.  They are rich in <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Production<e>, and provide a small amount of <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e> and <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>.  One can build <L:DATABASE_CONCEPTS,CONCEPT_SEA_COLONIES>Underwater Cities<e> on them, as well as any ocean-based <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Tile Improvements<e>.
 
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e> and <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e> are <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Goods<e> native to shelf tiles.
+Vyskytují se zde tyto <L:DATABASE_CONCEPTS,CONCEPT_GOODS>suroviny<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>medúzy<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>chobotnice<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>krabi<e> a <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>elvy<e>.
 [END]
 
 [TERRAIN_WATER_SHELF_HISTORICAL]
@@ -5944,11 +5945,11 @@ Food: 10
 Production: 5
 Commerce: 10
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bear<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Apples<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Beavers<e>
+Suroviny:
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Tvrdé døevo<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Medvìd<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Houby<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Bobøi<e>
 [END]
 
 [TERRAIN_FOREST_STATISTICS]
@@ -5961,7 +5962,7 @@ Forests provide a substantial bonus to the <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTI
 
 After the discovery of the <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>Agricultural Revolution<e> Advance, players can <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>Terraform<e> Forest tiles.
 
-Exotic <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bears<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Apples<e> and <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Beavers<e> are the trade <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Goods<e> native to Forest tiles.
+V lesích se vyskytují tyto <L:DATABASE_CONCEPTS,CONCEPT_GOODS>suroviny<e>: <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>tvrdé døevo<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>medvìdi<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>houby<e> a <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>bobøi<e>.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]
@@ -6410,11 +6411,11 @@ Food: 15
 Production: 10
 Commerce: 5
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crab<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e> 
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e>
+Suroviny:
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Humøi<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Medúzy<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Chobotnice<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>elvy<e>
 [END]
 
 [TERRAIN_WATER_KELP_STATISTICS]
@@ -6427,7 +6428,7 @@ Defense: +0%
 
 One can build any ocean-based <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Tile Improvements<e> on Kelp Beds, except for <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_UNDERSEA_MINES>Undersea Mines<e> and <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_PORT>Ports<e>.
 
-Kelp beds often have Goods, such as <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e> and <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e> and <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e>.
+Vyskytují se zde tyto <L:DATABASE_CONCEPTS,CONCEPT_GOODS>suroviny<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>humøi<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>medúzy<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>chobotnice<e> a <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>elvy<e>.
 [END]
 
 [TERRAIN_WATER_KELP_HISTORICAL]

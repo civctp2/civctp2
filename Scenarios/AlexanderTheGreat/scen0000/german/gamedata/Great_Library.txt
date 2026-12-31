@@ -2986,6 +2986,25 @@ Alligatoren leben in <L:DATABASE_TERRAIN,TERRAIN_SWAMP>Sumpfgebieten<e>. Hierbei
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+Im Standardspiel:
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Wald<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+Im <L:DATABASE_TERRAIN,TERRAIN_FOREST>Wald<e> wachsen viele verschiedene Pilze. Essbare Arten werden frisch, eingelegt oder getrocknet gehandelt. Seltene Sorten erzielen hohe Preise.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+Was wir als Pilz sammeln, ist meist nur der Fruchtkörper. Der eigentliche Pilz durchzieht als feines Geflecht von Fäden, dem Myzel, den Boden oder das Holz. Bei vielen Arten trägt der Stiel einen Hut. An dessen Unterseite bilden sich auf Lamellen oder in Röhren winzige Sporen, durch die sich der Pilz verbreitet. Bei anderen Arten, etwa den Stäublingen, reifen die Sporen im Inneren des Fruchtkörpers.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Bären leben ausschließlich in <L:DATABASE_TERRAIN,TERRAIN_FOREST>Wäldern<e> und werden wegen ihres Fells, ihrer Klauen und auch wegen ihrer Organe gejagt, die zur Herstellung von Medikamenten verwendet werden.
 [END]
@@ -3012,6 +3031,26 @@ Baumwolle wird auf <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>Weideland<e> angebaut. 
 [END]
 
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+Im Standardspiel:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriff<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriff<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nahrung<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Wirtschaft<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+In den Gewässern der <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Felsenriffe<e> und <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Algenriffe<e> treiben Quallen oft in großen Schwärmen. In Ostasien gelten gesalzene und getrocknete Quallen als Delikatesse.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Quallen bevölkern die Meere seit mehr als 500 Millionen Jahren. Ihr Körper besteht fast nur aus Wasser. Sie haben weder Herz noch Gehirn oder Knochen. Mit den Nesselzellen ihrer Tentakel fangen sie Beute. In China werden Quallen seit über 1.700 Jahren gegessen. Auch in Japan und Korea sind die in feine Streifen geschnittenen Quallen als Salat beliebt. Große Schwärme können Fischernetze und die Kühlwasserleitungen von Kraftwerken verstopfen.
 [END]
 
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]

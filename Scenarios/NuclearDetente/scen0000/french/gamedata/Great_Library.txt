@@ -2995,6 +2995,25 @@ Les alligators sont présents dans les <L:DATABASE_TERRAIN,TERRAIN_SWAMP>marécage
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+Milieu :
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Forêt<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nourriture<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+De nombreuses espèces de champignons poussent en <L:DATABASE_TERRAIN,TERRAIN_FOREST>forêt<e>. Les champignons comestibles se vendent frais, séchés ou en conserve. Les espèces rares peuvent atteindre des prix élevés.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+Ce que l’on cueille en forêt est la partie du champignon qui produit les spores. Le mycélium, réseau de fins filaments, se développe dans le sol ou le bois. Chez de nombreuses espèces, un pied porte un chapeau. De minuscules spores se forment sur les lamelles ou dans les tubes situés sous ce chapeau. Elles assurent la dispersion du champignon. Chez les vesses-de-loup, les spores mûrissent à l’intérieur du champignon.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Présents exclusivement dans les zones de <L:DATABASE_TERRAIN,TERRAIN_FOREST>forêt<e>, les ours sont chassés pour leur fourrure, leurs griffes, voire leurs organes, très prisés pour leur valeur curative.
 [END]
@@ -3021,6 +3040,26 @@ Le coton est cultivé dans les <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>prairies<e>.
 [END]
 
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+Milieux :
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Plateau sous-marin<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Lit de varech<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Nourriture<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+Les méduses se rassemblent en grand nombre au-dessus des <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>plateaux sous-marins<e> et dans les <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>lits de varech<e> riches en plancton. Salées et séchées, elles sont appréciées en Asie de l’Est.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Les méduses peuplent les océans depuis plus de 500 millions d’années. Leur corps est presque entièrement constitué d’eau. Elles n’ont ni cerveau, ni cœur, ni os. Elles capturent leurs proies grâce aux cellules urticantes de leurs tentacules. En Chine, on les consomme depuis plus de 1 700 ans. Au Japon et en Corée aussi, on les sert en salade, découpées en fines lanières croquantes. Les méduses peuvent obstruer les filets de pêche et les prises d’eau des centrales électriques.
 [END]
 
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]
@@ -4709,7 +4748,9 @@ Défense : + 0 %
 [END]
 
 [TERRAIN_WATER_SHELF_GAMEPLAY]
-Les plateaux sous-marins sont l'intermédiaire entre les cases d'<L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>eau peu profonde<e> et celles d'<L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>eau profonde<e>. Riches en <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e> et en <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e>, ils offrent de faibles opportunités de <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e>. Il est possible d'y construire des colonies sous-marines<e> ou n'importe quel <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>aménagement de case<e> maritime. 
+Les plateaux sous-marins sont l'intermédiaire entre les cases d'<L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>eau peu profonde<e> et celles d'<L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>eau profonde<e>. Riches en <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e> et en <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e>, ils offrent de faibles opportunités de <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>commerce<e>. Il est possible d'y construire des <L:DATABASE_CONCEPTS,CONCEPT_SEA_COLONIES>colonies sous-marines<e> ou n'importe quel <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>aménagement de case<e> maritime.
+
+On y trouve les <L:DATABASE_CONCEPTS,CONCEPT_GOODS>marchandises<e> suivantes : <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>méduses<e>, poulpes, crabes et tortues.
 [END]
 
 [TERRAIN_WATER_SHELF_HISTORICAL]
@@ -4815,7 +4856,7 @@ Les forêts fournissent un bonus de <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>produ
 
 Une fois la <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>révolution agricole<e> découverte, il est possible de <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>terraformer<e> des cases de forêt.
 
-Le <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>bois dur<e> exotique et les <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>ours<e> sont les <L:DATABASE_CONCEPTS,CONCEPT_GOODS>marchandises<e> spécifiques aux cases de forêt.
+Le <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>bois dur<e>, les <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>ours<e>, les <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>champignons<e> et les castors sont les <L:DATABASE_CONCEPTS,CONCEPT_GOODS>marchandises<e> propres aux cases de forêt.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]
@@ -5174,7 +5215,7 @@ Défense : + 0 %
 Les lits de varech fournissent une <L:DATABASE_CONCEPTS,CONCEPT_FOOD>nourriture<e> abondante. Ils offrent un habitat aux poissons qui peuvent s'y nourrir à l'abri des prédateurs. La <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>production<e> y est réduite et le commerce faible.
 
 Les lits de varech peuvent accueillir n'importe quel <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>aménagement de case<e> maritime.
-Les marchandises qui y sont présentes sont les <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>crabes<e> ou des <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>perles<e>.
+On y trouve les <L:DATABASE_CONCEPTS,CONCEPT_GOODS>marchandises<e> suivantes : homards, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>méduses<e>, poulpes et tortues.
 [END]
 
 [TERRAIN_WATER_KELP_HISTORICAL]

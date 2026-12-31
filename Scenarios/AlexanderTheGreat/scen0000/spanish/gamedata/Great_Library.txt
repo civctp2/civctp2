@@ -2982,6 +2982,25 @@ Los caimanes se encuentran en las <L:DATABASE_TERRAIN,TERRAIN_SWAMP>ciénagas<e>.
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+En una partida normal:
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Bosque<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Alimentos<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Comercio<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+En los <L:DATABASE_TERRAIN,TERRAIN_FOREST>bosques<e> crecen muchas especies de setas. Las comestibles se venden frescas, en conserva o secas. Las variedades más raras pueden alcanzar precios elevados.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+La seta que se recoge en el bosque es el cuerpo fructífero del hongo. El micelio, una red de filamentos muy finos, crece en el suelo o en la madera. En muchas especies el pie sostiene un sombrero. En las láminas o los tubos de su cara inferior se forman pequeñas esporas que permiten al hongo dispersarse. En los pedos de lobo, las esporas maduran dentro del cuerpo fructífero.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Los osos a los que sólo se encuentra en zonas de <L:DATABASE_TERRAIN,TERRAIN_FOREST>bosques<e>, se les da caza por su piel, sus garras, e incluso por sus órganos internos que se utilizan en medicina.
 [END]
@@ -3008,6 +3027,26 @@ El algodón se planta en las <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>planicies<e>. 
 [END]
 
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+En una partida normal:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Plataforma continental<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Lecho de algas<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Alimentos<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Comercio<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+Las medusas forman grandes bancos en las aguas ricas en plancton de la <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>plataforma continental<e> y los <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>lechos de algas<e>. En Asia oriental se aprecian las medusas saladas y secas.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Las medusas habitan los océanos desde hace más de 500 millones de años. Su cuerpo se compone casi por completo de agua. Carecen de cerebro, corazón y huesos. Atrapan a sus presas con las células urticantes de los tentáculos. En China se comen desde hace más de 1700 años. También en Japón y Corea se sirven en ensalada, cortadas en finas tiras crujientes. Los grandes bancos de medusas pueden obstruir las redes de pesca y las tomas de agua de las centrales eléctricas.
 [END]
 
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]
@@ -7943,17 +7982,17 @@ El ataque principal del <L:DATABASE_UNITS,UNIT_SLAVER>negrero<e> es la captura d
 Requiere:
 <L:DATABASE_UNITS,UNIT_ECO_TERRORIST>Ecoterrorista<e>
 
-Costes:
-100 <L:DATABASE_CONCEPTS,CONCEPT_GOLD>oro<e> para costearlo
+Coste:
+1000 de <L:DATABASE_CONCEPTS,CONCEPT_GOLD>oro<e>
 [END]
 
-[ORDER_CONDUCT_HIT_STATISTICS]
+[ORDER_ASSASSINATE_STATISTICS]
 Efecto:
-Lleva a la nación afectada a la  <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>
+La nación atacada cae en la <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>.
 [END]
 
 [ORDER_ASSASSINATE_GAMEPLAY]
-El <L:DATABASE_UNITS,UNIT_ECO_TERRORIST>ecoterroristas<e> puede asesinar a un gobernante de otra nación. Si se perpetra con éxito el asesinato, la nación atacada se verá inmersa en la <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>. 
+El <L:DATABASE_UNITS,UNIT_ECO_TERRORIST>ecoterrorista<e> puede asesinar a un gobernante de otra nación. Si se perpetra con éxito el asesinato, la nación atacada se verá inmersa en la <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>.
 [END]
 
 [ORDER_ASSASSINATE_HISTORICAL]
