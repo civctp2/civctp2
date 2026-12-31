@@ -80,6 +80,7 @@
 #include "loadsavewindow.h"
 #include "MessageBoxDialog.h"
 #include "netshell.h"                   // g_gamesetup
+#include "network.h"
 #include "ns_gamesetup.h"
 #include "optionswindow.h"
 #include "player.h"                     // g_player
@@ -779,6 +780,38 @@ static void SaveMPGame(SaveInfo *saveInfo)
 		saveInfo->gameSetup.GetTribeSlots(),
 		0,
 		k_NS_MAX_PLAYERS * sizeof( TribeSlot ) );
+
+	// Dynamic Join can replace an AI after the lobby has closed. Only
+	// change the save copy, and leave open seats available for reconnect.
+	if (g_network.IsHost())
+	{
+		for (sint32 i = 0; i < k_NS_MAX_PLAYERS; ++i)
+		{
+			TribeSlot &slot = saveInfo->gameSetup.GetSavedTribeSlots()[i];
+			if (!slot.isAI || slot.tribe <= 1)
+				continue;
+
+			// Lobby order need not match player order. Match by civilisation.
+			const Player *owner = NULL;
+			for (sint32 p = 1; p < k_MAX_PLAYERS; ++p)
+			{
+				const Player *player = g_player[p];
+				if (!player || player->IsDead() || !player->GetCivilisation() ||
+				    player->GetCivilisation()->GetCivilisation() + 1 != slot.tribe)
+					continue;
+
+				if (owner)
+				{
+					owner = NULL; // Ambiguous civilisation.
+					break;
+				}
+				owner = player;
+			}
+
+			if (owner && !owner->m_openForNetwork && (owner->IsHuman() || owner->IsNetwork()))
+				slot.isAI = 0;
+		}
+	}
 
 	// Build a power graph from the UI
 	g_loadsaveWindow->GetPowerGraph(saveInfo);
