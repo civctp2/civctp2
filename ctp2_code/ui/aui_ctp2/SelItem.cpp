@@ -327,6 +327,7 @@ void SelectedItem::Init()
 	m_groupSelection.Clear();
 	m_groupPlayer               = PLAYER_INDEX_INVALID;
 	m_groupVersion              = 0;
+	m_moveStopFor               = MOVE_STOP_FOR_DEFAULT;
 
 	SetupClickFunctions();
 
@@ -1727,7 +1728,7 @@ bool SelectedItem::GetTopUnit(const MapPoint &pos, Unit &top)
 	return unitIsThere;
 }
 
-void SelectedItem::EnterArmyMove(PLAYER_INDEX player, const MapPoint &pos)
+void SelectedItem::EnterArmyMove(PLAYER_INDEX player, const MapPoint &pos, sint32 stopFor)
 {
 	MapPoint		army_pos;
 	m_selected_army[player].GetPos(army_pos);
@@ -1796,7 +1797,8 @@ void SelectedItem::EnterArmyMove(PLAYER_INDEX player, const MapPoint &pos)
 			}
 			else
 			{
-				SendMoveOrder(player, m_selected_army[player], goodPath);
+				SendMoveOrder(player, m_selected_army[player], goodPath, stopFor);
+
 			}
 
 			moved = true;
@@ -1818,7 +1820,7 @@ void SelectedItem::EnterArmyMove(PLAYER_INDEX player, const MapPoint &pos)
 	}
 }
 
-void SelectedItem::SendMoveOrder(PLAYER_INDEX player, Army &army, Path *goodPath)
+void SelectedItem::SendMoveOrder(PLAYER_INDEX player, Army &army, Path *goodPath, sint32 stopFor)
 {
 	MapPoint start, curPos;
 	army.GetPos(start);
@@ -1849,7 +1851,7 @@ void SelectedItem::SendMoveOrder(PLAYER_INDEX player, Army &army, Path *goodPath
 	                       GEA_Army,        army,
 	                       GEA_Path,        goodPath,
 	                       GEA_MapPoint,    curPos,
-	                       GEA_Int,         includesAttack,
+	                       GEA_Int,         includesAttack | (stopFor << k_MOVE_ORDER_STOP_FOR_SHIFT),
 	                       GEA_End
 	                      );
 }

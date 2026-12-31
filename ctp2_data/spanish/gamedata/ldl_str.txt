@@ -3230,6 +3230,7 @@ str_profile_WASDScroll                          "Teclas W/A/S/D desplazan el map
 str_profile_DragScroll                          "Arrastrar con botón central desplaza el mapa"
 str_profile_WheelZoom                           "Rueda del ratón hace zoom en el mapa"
 str_profile_RightClickMove                      "Clic derecho mueve el ejército seleccionado"
+str_profile_MoveStopForMenu                      "Left Drag: Choose What A Move Stops For"
 str_profile_ContinentsMap                      "Genera un mapa con continentes"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields                     "Mostrar el rendimiento de las casillas en el mapa"
 str_profile_SpreadStarts                        "No iniciar una civilización justo al lado de la tuya"
@@ -3527,3 +3528,8 @@ str_ldl_BV_RETREAT_LOSS			"Retirada: %d disparos gratis, ~%.1f HP, ~%.1f unidade
 str_ldl_BV_RETREAT_LOSS_TIP			"Retirarse termina la batalla: el defensor hace un disparo gratis (sus unidades a distancia y su primera línea) antes de que te escapes. Tus unidades se quedan donde están y no avanzan."
 str_ldl_BV_COUNTER			"Contraataque"
 str_ldl_BV_COUNTER_TIP			"Valor de contraataque (nuevo combate): valor de defensa de la unidad con las bonificaciones de contraataque, usado cuando se defiende del ataque de un atacante."
+str_ldl_MoveStopForNothing	"Mover y no detenerse por nada"
+str_ldl_MoveStopForMilitary	"Mover y detenerse solo por unidades militares"
+str_ldl_MoveStopForCivilian	"Mover y detenerse solo por unidades civiles"
+str_ldl_MoveStopForNormal	"Movimiento normal"
+str_profilehelp_MoveStopForMenu	"Left-dragging a selected army to a destination opens this menu when the button is released: normal move, or move and stop only for nothing / military units / civilian units. The three \"stop for\" choices change what the move stops for when it reveals a new unit; \"Normal move\" stops as the game always does. Off: the left drag gives the move order at once."

@@ -3229,6 +3229,7 @@ str_profile_WASDScroll 			"W/A/S/D¼ü¹ö¶¯µØÍ¼"  # Replaces their keymap functions
 str_profile_DragScroll 			"ÖĞ¼üÍÏ¶¯¹ö¶¯µØÍ¼"
 str_profile_WheelZoom 			"Êó±ê¹öÂÖËõ·ÅµØÍ¼"
 str_profile_RightClickMove 			"ÓÒ¼üÒÆ¶¯ÒÑÑ¡ÖĞµÄ¾ü¶Ó"
+str_profile_MoveStopForMenu 			"Left Drag: Choose What A Move Stops For"
 str_profile_ContinentsMap 			"Éú³Éº¬ÓĞ´óÂ½µÄµØÍ¼"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields 			"ÔÚµØÍ¼ÉÏÏÔÊ¾µØ¿é²ú³ö"
 str_profile_SpreadStarts 			"²»ÒªÈÃÎÄÃ÷½ô°¤×ÅÄãµÄÎÄÃ÷¿ª¾Ö"
@@ -3518,3 +3519,8 @@ str_ldl_BV_RETREAT_LOSS_TIP			"³·ÍË»á½áÊøÕ½¶·£º·ÀÊØ·½»áÏÈ»ñµÃÒ»´ÎÃâ·ÑÉä»÷£¨Ô¶³Ìµ
 str_ldl_BV_COUNTER			"·´»÷"
 str_ldl_BV_COUNTER_TIP			"·´»÷Öµ£¨ĞÂÕ½¶·£©£ºµ¥Î»µÄ·ÀÓùÖµ¼ÓÉÏ·´»÷¼Ó³É£¬ÓÃÓÚ·ÀÓùÊ±¶Ô¿¹¹¥»÷·½µÄ¹¥»÷¡£"
 str_ldl_InvalidCharsFixed	"ÎÄ¼ş¼ĞÃû»ò´æµµÃûÖĞµÄ·Ç·¨×Ö·ûÒÑÌæ»»Îª #¡£"
+str_ldl_MoveStopForNothing	"ÒÆ¶¯ÇÒ²»ÒòÈÎºÎµ¥Î»Í£Ö¹"
+str_ldl_MoveStopForMilitary	"ÒÆ¶¯ÇÒ½ö¶Ô¾üÊÂµ¥Î»Í£Ö¹"
+str_ldl_MoveStopForCivilian	"ÒÆ¶¯ÇÒ½ö¶ÔÃñÓÃµ¥Î»Í£Ö¹"
+str_ldl_MoveStopForNormal	"Õı³£ÒÆ¶¯"
+str_profilehelp_MoveStopForMenu	"Left-dragging a selected army to a destination opens this menu when the button is released: normal move, or move and stop only for nothing / military units / civilian units. The three \"stop for\" choices change what the move stops for when it reveals a new unit; \"Normal move\" stops as the game always does. Off: the left drag gives the move order at once."

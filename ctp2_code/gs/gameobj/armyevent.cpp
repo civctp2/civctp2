@@ -861,7 +861,7 @@ STDEHANDLER(ArmyMoveEvent)
 										   GEA_Army, army,
 										   GEA_End);
 
-					if(!extra)
+					if(!(extra & k_MOVE_ORDER_ARG_INCLUDES_ATTACK))
 						return GEV_HD_Continue;
 
 					if (newPos != extraOrderPos)

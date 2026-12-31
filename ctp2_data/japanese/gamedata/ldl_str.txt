@@ -3438,6 +3438,7 @@ str_profile_WASDScroll                          "W/A/S/DƒL[‚Åƒ}ƒbƒv‚ğƒXƒNƒ[ƒ‹
 str_profile_DragScroll                          "’†ƒ{ƒ^ƒ“ƒhƒ‰ƒbƒO‚Åƒ}ƒbƒv‚ğƒXƒNƒ[ƒ‹"
 str_profile_WheelZoom                           "ƒ}ƒEƒXƒzƒC[ƒ‹‚Åƒ}ƒbƒv‚ğƒY[ƒ€"
 str_profile_RightClickMove                      "‰EƒNƒŠƒbƒN‚Å‘I‘ğ’†‚ÌŒR’c‚ğˆÚ“®"
+str_profile_MoveStopForMenu                      "Left Drag: Choose What A Move Stops For"
 str_profile_ContinentsMap                      "‘å—¤‚Ì‚ ‚é’n}‚ğ¶¬"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields                     "ƒ}ƒbƒvã‚Éƒ}ƒX‚ÌûŠn—Ê‚ğ•\¦"
 str_profile_SpreadStarts                        "©•ª‚Ì•¶–¾‚Ì‚·‚®—×‚É‘¼‚Ì•¶–¾‚ğ”z’u‚µ‚È‚¢"
@@ -3712,3 +3713,8 @@ str_ldl_BV_RETREAT_LOSS_TIP			"“P‘Ş‚·‚é‚Æí“¬‚ªI—¹‚µ‚Ü‚·F–hŒä‘¤‚ÍiËŒ‚ƒ†ƒjƒbƒ
 str_ldl_BV_COUNTER			"”½Œ‚"
 str_ldl_BV_COUNTER_TIP			"”½Œ‚’liVí“¬jF–hŒä‚ÉUŒ‚‘¤‚ÌUŒ‚‚É‘ÎR‚·‚é‚½‚ß‚ÌA”½Œ‚ƒ{[ƒiƒX‚ğŠÜ‚Ş–hŒä’lB"
 str_ldl_InvalidCharsFixed	"ƒtƒHƒ‹ƒ_–¼‚Ü‚½‚Í•Û‘¶–¼‚Ì•s³‚È•¶š‚Í # ‚É’u‚«Š·‚¦‚ç‚ê‚Ü‚µ‚½B"
+str_ldl_MoveStopForNothing	"ˆÚ“®‚µ‚Ä‰½‚à~‚Ü‚ç‚È‚¢"
+str_ldl_MoveStopForMilitary	"ˆÚ“®‚µ‚ÄŒR–ƒ†ƒjƒbƒg‚Ì‚İ‚Å’â~"
+str_ldl_MoveStopForCivilian	"ˆÚ“®‚µ‚Ä–¯ŠÔƒ†ƒjƒbƒg‚Ì‚İ‚Å’â~"
+str_ldl_MoveStopForNormal	"’ÊíˆÚ“®"
+str_profilehelp_MoveStopForMenu	"Left-dragging a selected army to a destination opens this menu when the button is released: normal move, or move and stop only for nothing / military units / civilian units. The three \"stop for\" choices change what the move stops for when it reveals a new unit; \"Normal move\" stops as the game always does. Off: the left drag gives the move order at once."

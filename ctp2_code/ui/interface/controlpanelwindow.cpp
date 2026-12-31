@@ -96,6 +96,7 @@
 #include "network.h"
 #include "netshell.h"
 #include "OrderRecord.h"
+#include "Order.h"
 
 #include "newturncount.h"
 
@@ -118,6 +119,8 @@
 #include "MessageData.h"        // MessageData::GetTimeStamp
 #include "TurnYearStatus.h"     // TurnYearStatus::GetPastYearString
 #include "aui_bitmapfont.h"     // aui_BitmapFont
+#include "aui_action.h"
+#include "aui_mouse.h"
 
 #include "cursormanager.h"
 #include "ScriptTargetMode.h"
@@ -242,6 +245,7 @@ extern ProgressWindow *g_theProgressWindow;
 
 extern sint32               g_ScreenWidth;
 extern sint32               g_ScreenHeight;
+extern sint32               g_is565Format;
 extern C3UI                 *g_c3ui;
 extern InfoBar              *g_infoBar;
 extern CursorManager        *g_cursorManager;
@@ -3108,6 +3112,9 @@ void ControlPanelWindow::BuildList (sint32 index)
 		return;
 
 	m_contextMenuForMessages = false;
+	// The menu is shared with the right-drag move menu, which changes the
+	// callback while it is up (see ShowMoveStopForMenu).
+	m_contextMenu->SetCallback(ContextMenuCallback);
 	m_contextMenu->Clear();
 
 	if(index == SELECT_TYPE_NONE)
@@ -3143,12 +3150,423 @@ void ControlPanelWindow::DeActivateSelectedInfo()
 		m_contextMenu->Close();
 }
 
+// Chosen MOVE_STOP_FOR_* option of the move stop-for menu (a left drag
+// ended on the destination, see SelectedItem::MoveDrop): give the army the
+// move order. Cancelling the menu drops the pending order delivery.
+// ---------------------------------------------------------------------------
+// Radial move menu: the left-drag move menu drawn as a wheel around the
+// pointer. The centre is the normal move, the upper half (180 degrees) stops
+// for nothing, the lower left (90 degrees) stops for military units and the
+// lower right (90 degrees) stops for civilian units.
+// ---------------------------------------------------------------------------
+
+namespace
+{
+	sint32 const kRadialOuterRadius  = 130;	// the outer rim of the wheel
+	sint32 const kRadialCentreRadius = 42;	// the disc in the middle
+	sint32 const kRadialSize         = 2 * kRadialOuterRadius + 8;
+
+	// The choices of the wheel, the index of kRadialStopFor.
+	sint32 const kRadialChoiceNone     = -1;
+	sint32 const kRadialChoiceNormal   = 0;
+	sint32 const kRadialChoiceNothing  = 1;
+	sint32 const kRadialChoiceMilitary = 2;
+	sint32 const kRadialChoiceCivilian = 3;
+
+	sint32 const kRadialStopFor[] =
+	{
+		MOVE_STOP_FOR_DEFAULT,
+		MOVE_STOP_FOR_NOTHING,
+		MOVE_STOP_FOR_MILITARY,
+		MOVE_STOP_FOR_CIVILIAN
+	};
+
+	// 24 bit RGB to the 16 bit surface format (565 or 555).
+	Pixel16 MoveStopRadialPixel(sint32 r, sint32 g, sint32 b)
+	{
+		if (g_is565Format)
+			return (Pixel16)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | ((b & 0xF8) >> 3));
+
+		return (Pixel16)(((r & 0xF8) << 7) | ((g & 0xF8) << 2) | ((b & 0xF8) >> 3));
+	}
+
+	// Linear blend of two colours, t = 0..255.
+	Pixel16 MoveStopRadialShade(sint32 r0, sint32 g0, sint32 b0,
+	                            sint32 r1, sint32 g1, sint32 b1, sint32 t)
+	{
+		return MoveStopRadialPixel(r0 + ((r1 - r0) * t) / 255,
+		                           g0 + ((g1 - g0) * t) / 255,
+		                           b0 + ((b1 - b0) * t) / 255);
+	}
+
+	// The choice at the wheel-local position (x, y), kRadialChoiceNone
+	// outside the wheel.
+	sint32 MoveStopRadialHitTest(sint32 x, sint32 y)
+	{
+		sint32 const dx = x - kRadialSize / 2;
+		sint32 const dy = y - kRadialSize / 2;
+		sint32 const d2 = dx * dx + dy * dy;
+
+		if (d2 > kRadialOuterRadius * kRadialOuterRadius)
+			return kRadialChoiceNone;
+
+		if (d2 <= kRadialCentreRadius * kRadialCentreRadius)
+			return kRadialChoiceNormal;
+
+		if (dy < 0)
+			return kRadialChoiceNothing;
+
+		return dx < 0 ? kRadialChoiceMilitary : kRadialChoiceCivilian;
+	}
+
+	class MoveStopRadialWindow : public ctp2_Window
+	{
+	public:
+		MoveStopRadialWindow(AUI_ERRCODE *retval, sint32 x, sint32 y);
+
+		virtual AUI_ERRCODE DrawThis(aui_Surface *surface, sint32 x, sint32 y);
+		virtual void MouseMoveInside(aui_MouseEvent *mouseData);
+		virtual void MouseLDropInside(aui_MouseEvent *mouseData);
+
+		void SetHover(sint32 hover);
+
+	private:
+		sint32 m_hover;
+	};
+
+	MoveStopRadialWindow *s_moveStopRadial = NULL;
+
+	MoveStopRadialWindow::MoveStopRadialWindow(AUI_ERRCODE *retval, sint32 x, sint32 y)
+	:	ctp2_Window(retval, aui_UniqueId(), x, y, kRadialSize, kRadialSize,
+	                16, NULL, AUI_WINDOW_TYPE_STANDARD, false),
+		m_hover(kRadialChoiceNone)
+	{
+		if (AUI_SUCCESS(*retval))
+		{
+			m_hover = MoveStopRadialHitTest(g_c3ui->TheMouse()->X() - x,
+			                                g_c3ui->TheMouse()->Y() - y);
+		}
+	}
+
+	// The window is removed at once and deleted after the event that chose
+	// or cancelled it has finished.
+	class MoveStopRadialCloseAction : public aui_Action
+	{
+	public:
+		MoveStopRadialCloseAction(ctp2_Window *window) : m_window(window) { }
+
+		virtual void Execute(aui_Control *, uint32, uint32)
+		{
+			delete m_window;
+		}
+
+	private:
+		ctp2_Window *m_window;
+	};
+
+	void MoveStopRadialClose()
+	{
+		if (s_moveStopRadial == NULL)
+			return;
+
+		g_c3ui->RemoveWindow(s_moveStopRadial->Id());
+		g_ui->AddAction(new MoveStopRadialCloseAction(s_moveStopRadial));
+		s_moveStopRadial = NULL;
+	}
+
+	// A click outside the wheel cancels it.
+	void MoveStopRadialCancel(aui_MouseEvent *event, ctp2_Window *window,
+	                          Cookie cookie, bool &passEventOn)
+	{
+		if (s_moveStopRadial == NULL)
+			return;
+
+		MoveStopRadialClose();
+
+		if (g_controlPanel != NULL)
+			g_controlPanel->ClearTargetingMode();
+	}
+
+	void MoveStopRadialWindow::SetHover(sint32 hover)
+	{
+		if (hover == m_hover)
+			return;
+
+		m_hover = hover;
+		ShouldDraw();
+	}
+
+	void MoveStopRadialWindow::MouseMoveInside(aui_MouseEvent *mouseData)
+	{
+		SetHover(MoveStopRadialHitTest(mouseData->position.x - m_x,
+		                               mouseData->position.y - m_y));
+	}
+
+	void MoveStopRadialWindow::MouseLDropInside(aui_MouseEvent *mouseData)
+	{
+		SetHover(MoveStopRadialHitTest(mouseData->position.x - m_x,
+		                               mouseData->position.y - m_y));
+
+		sint32 const hover = m_hover;
+		MoveStopRadialClose();
+
+		if (hover == kRadialChoiceNone)
+			g_controlPanel->ClearTargetingMode();
+		else
+			g_controlPanel->MoveStopForSelected(kRadialStopFor[hover]);
+	}
+
+	// Text centred in the box, wrapped to the box width. The labels come
+	// from the string database and can be wider than the wheel.
+	void MoveStopRadialDrawText(aui_Surface *surface, RECT box,
+	                            const MBCHAR *text, COLORREF color,
+	                            bool shadow)
+	{
+		if (text == NULL)
+			return;
+
+		aui_BitmapFont *font = getBitmapFont();
+		if (font == NULL)
+			return;
+
+		sint32 const width = box.right - box.left;
+
+		MBCHAR lines[4][128];
+		sint32 numLines = 0;
+
+		const MBCHAR *p = text;
+		while (*p != '\0' && numLines < 4)
+		{
+			while (*p == ' ')
+				++p;
+			if (*p == '\0')
+				break;
+
+			MBCHAR *line = lines[numLines];
+			line[0] = '\0';
+
+			while (*p != '\0')
+			{
+				const MBCHAR *word = p;
+				while (*p != '\0' && *p != ' ')
+					++p;
+				const MBCHAR *wordEnd = p;
+				if (*p == ' ')
+					++p;
+
+				MBCHAR candidate[128];
+				if (line[0] == '\0')
+					snprintf(candidate, sizeof(candidate), "%.*s",
+					         (int)(wordEnd - word), word);
+				else
+					snprintf(candidate, sizeof(candidate), "%s %.*s",
+					         line, (int)(wordEnd - word), word);
+
+				if (line[0] != '\0' && font->GetStringWidth(candidate) > width)
+				{
+					p = word;
+					break;
+				}
+
+				strcpy(line, candidate);
+			}
+
+			if (line[0] == '\0')
+				break;
+			++numLines;
+		}
+
+		sint32 const lineHeight = font->GetLineSkip();
+		freeBitmapFont(font);
+
+		sint32 y = box.top + (box.bottom - box.top - numLines * lineHeight) / 2;
+
+		for (sint32 i = 0; i < numLines; ++i)
+		{
+			RECT line = { box.left, y, box.right, y + lineHeight };
+
+			if (shadow)
+			{
+				RECT drop = { box.left + 1, y + 1, box.right + 1, y + lineHeight + 1 };
+				primitives_DropTextCentered(surface, &drop, lines[i], 0x000000, TRUE);
+			}
+
+			primitives_DropTextCentered(surface, &line, lines[i], color, TRUE);
+			y += lineHeight;
+		}
+	}
+
+	AUI_ERRCODE MoveStopRadialWindow::DrawThis(aui_Surface *surface, sint32 x, sint32 y)
+	{
+		if (IsHidden())
+			return AUI_ERRCODE_OK;
+
+		if (surface == NULL)
+			surface = m_surface;
+
+		uint8 *base = surface->Buffer();
+		bool unlocked = true;
+		if (base == NULL)
+		{
+			if (surface->Lock(NULL, (LPVOID *)&base, 0) != AUI_ERRCODE_OK || base == NULL)
+				return AUI_ERRCODE_OK;
+			unlocked = false;
+		}
+
+		sint32 const pitch = surface->Pitch();
+		sint32 const cx = m_width / 2;
+		sint32 const cy = m_height / 2;
+		sint32 const rOuter = kRadialOuterRadius;
+		sint32 const rCentre = kRadialCentreRadius;
+		sint32 const outer2 = rOuter * rOuter;
+
+		Pixel16 const colourEdge = MoveStopRadialPixel(12, 10, 8);
+		Pixel16 const colourTrim = MoveStopRadialPixel(186, 146, 72);
+		Pixel16 const colourSep  = MoveStopRadialPixel(22, 18, 13);
+
+		for (sint32 row = 0; row < m_height; ++row)
+		{
+			Pixel16 *pixels = (Pixel16 *)(base + row * pitch);
+
+			for (sint32 col = 0; col < m_width; ++col)
+			{
+				sint32 const dx = col - cx;
+				sint32 const dy = row - cy;
+				sint32 const d2 = dx * dx + dy * dy;
+
+				if (d2 > outer2)
+				{
+					pixels[col] = colourEdge;
+					continue;
+				}
+
+				sint32 const d = (sint32)sqrt((double)d2);
+				bool const hot = (MoveStopRadialHitTest(col, row) == m_hover);
+
+				Pixel16 colour;
+				if (d <= rCentre)
+				{
+					sint32 const t = (d * 255) / rCentre;
+					colour = hot ? MoveStopRadialShade(150, 112, 34, 224, 176, 66, t)
+					             : MoveStopRadialShade(58, 45, 31, 84, 63, 41, t);
+				}
+				else
+				{
+					sint32 const t = ((d - rCentre) * 255) / (rOuter - rCentre);
+					colour = hot ? MoveStopRadialShade(154, 114, 34, 226, 176, 66, t)
+					             : MoveStopRadialShade(64, 50, 34, 98, 74, 47, t);
+				}
+
+				// outer outline and gold trim, the centre divider, the sector lines
+				if (d > rOuter - 3)
+					colour = colourEdge;
+				else if (d > rOuter - 5)
+					colour = colourTrim;
+				else if (d >= rCentre - 2 && d <= rCentre + 2)
+					colour = colourEdge;
+				else if ((row == cy && d > rCentre) || (col == cx && dy > rCentre))
+					colour = colourSep;
+
+				pixels[col] = colour;
+			}
+		}
+
+		if (!unlocked)
+			surface->Unlock((LPVOID)base);
+
+		COLORREF const textColour    = g_colorSet->GetColorRef(COLOR_WHITE);
+		COLORREF const textHotColour = RGB(26, 18, 8);	// dark on the gold highlight
+
+		RECT const boxNormal   = { cx - 52, cy - 12, cx + 52, cy + 12 };
+		RECT const boxNothing  = { cx - 95, cy - 114, cx + 95, cy - 56 };
+		RECT const boxMilitary = { cx - 96, cy + 32, cx - 22, cy + 92 };
+		RECT const boxCivilian = { cx + 22, cy + 32, cx + 96, cy + 92 };
+
+		MoveStopRadialDrawText(surface, boxNormal,
+		                       g_theStringDB->GetNameStr("str_ldl_MoveStopForNormal"),
+		                       m_hover == kRadialChoiceNormal ? textHotColour : textColour,
+		                       m_hover != kRadialChoiceNormal);
+		MoveStopRadialDrawText(surface, boxNothing,
+		                       g_theStringDB->GetNameStr("str_ldl_MoveStopForNothing"),
+		                       m_hover == kRadialChoiceNothing ? textHotColour : textColour,
+		                       m_hover != kRadialChoiceNothing);
+		MoveStopRadialDrawText(surface, boxMilitary,
+		                       g_theStringDB->GetNameStr("str_ldl_MoveStopForMilitary"),
+		                       m_hover == kRadialChoiceMilitary ? textHotColour : textColour,
+		                       m_hover != kRadialChoiceMilitary);
+		MoveStopRadialDrawText(surface, boxCivilian,
+		                       g_theStringDB->GetNameStr("str_ldl_MoveStopForCivilian"),
+		                       m_hover == kRadialChoiceCivilian ? textHotColour : textColour,
+		                       m_hover != kRadialChoiceCivilian);
+
+		RECT bounds = { 0, 0, m_width, m_height };
+		m_dirtyList->AddRect(&bounds);
+
+		return AUI_ERRCODE_OK;
+	}
+}
+
+void ControlPanelWindow::ShowMoveStopForMenu(const MapPoint &pos)
+{
+	if (s_moveStopRadial != NULL)
+		return;
+
+	m_moveStopForPos = pos;
+
+	sint32 x = g_c3ui->TheMouse()->X() - kRadialSize / 2;
+	sint32 y = g_c3ui->TheMouse()->Y() - kRadialSize / 2;
+
+	if (x < 0)
+		x = 0;
+	if (y < 0)
+		y = 0;
+	if (x + kRadialSize > g_ScreenWidth)
+		x = g_ScreenWidth - kRadialSize;
+	if (y + kRadialSize > g_ScreenHeight)
+		y = g_ScreenHeight - kRadialSize;
+
+	AUI_ERRCODE errcode = AUI_ERRCODE_OK;
+	s_moveStopRadial = new MoveStopRadialWindow(&errcode, x, y);
+	Assert(AUI_NEWOK(s_moveStopRadial, errcode));
+	if (!AUI_NEWOK(s_moveStopRadial, errcode))
+	{
+		s_moveStopRadial = NULL;
+		return;
+	}
+
+	// The wheel is round: the stencil (white = the wheel) makes the rest of the
+	// window show the map below it. SetTransparent first: it also creates the
+	// window surface the stencil is built from.
+	s_moveStopRadial->SetTransparent(TRUE);
+	s_moveStopRadial->SetStencilFromImage("radial_stop_mask.tga");
+	if (s_moveStopRadial->GetStencil() == NULL)
+		s_moveStopRadial->SetTransparent(FALSE);
+
+	s_moveStopRadial->SetWeaklyModal(TRUE);
+	s_moveStopRadial->SetWeaklyModalCancelCallback(MoveStopRadialCancel, (void *)NULL);
+
+	g_c3ui->AddWindow(s_moveStopRadial);
+	s_moveStopRadial->ResetCurrentMouseState();
+}
+
+void ControlPanelWindow::MoveStopForSelected(sint32 stopFor)
+{
+	if (g_selected_item == NULL)
+		return;
+
+	// The left drag put the order delivery on hold; the move below replaces it.
+	ClearTargetingMode();
+
+	g_selected_item->RightMoveClick(m_moveStopForPos, NULL, false, stopFor);
+}
+
 void ControlPanelWindow::ShowMessageLogContextMenu()
 {
 	if (m_contextMenu==NULL)
 		return;
 
 	m_contextMenuForMessages = true;
+	m_contextMenu->SetCallback(ContextMenuCallback);
 	m_contextMenu->Clear();
 	m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_MSG_CLEAR_ALL"), NULL, (void *)k_CONTEXT_MSG_CLEAR_ALL);
 	m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_MSG_MARK_READ"), NULL, (void *)k_CONTEXT_MSG_MARK_READ);
