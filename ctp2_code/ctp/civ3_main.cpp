@@ -80,7 +80,6 @@
 #include "aui.h"
 #include "aui_Factory.h"
 #include "aui_ldl.h"
-#include "aui_bitmapfont.h"
 #include "background.h"
 #include "backgroundwin.h"
 #include "bevellesswindow.h"
@@ -163,7 +162,7 @@
 #include "World.h"                      // g_theWorld
 
 #if defined(__AUI_USE_SDL__)
-#include <codecvt>
+#include "TextEncoding.h"
 #endif
 
 #if !defined(__GNUC__) // TODO: replacement needed (wine doesnt have these headers...)
@@ -405,11 +404,6 @@ std::basic_string<TCHAR> main_GetExeName()
 int ui_Initialize(void)
 {
 	AUI_ERRCODE auiErr = AUI_ERRCODE_OK;
-
-	// The text files are single-byte encoded in the language directory's
-	// code page; tell the font layer which one before loading the UI.
-	aui_BitmapFont::SetDefaultCodePageForLanguage(
-		g_theProfileDB ? g_theProfileDB->GetLanguageDirectory() : NULL);
 
 	pixelutils_Initialize();
 
@@ -2214,8 +2208,13 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 #elif defined(__AUI_USE_DIRECTX__)
 
 		// Language switching also uses service windows owned by this UI thread.
-		while(PeekMessage(&msg, NULL, 0, 0, PM_REMOVE) && !g_letUIProcess)
+		while (!g_letUIProcess)
 		{
+			// PeekMessageA can already lose a letter before it reaches a Unicode EDIT.
+			const bool unicode = IsWindowUnicode(GetFocus()) != FALSE;
+			if (!(unicode ? PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)
+			              : PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)))
+				break;
 			if(WM_QUIT == msg.message)
 			{
 				gDone = TRUE;
@@ -2223,7 +2222,8 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 			else
 			{
 				TranslateMessage(&msg);
-				DispatchMessage(&msg);
+				if (unicode) DispatchMessageW(&msg);
+				else DispatchMessageA(&msg);
 			}
 #else
 #error "Implementation missing for non-SDL and non-DirectX builds"
@@ -2464,14 +2464,14 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 		}
 		pendingKpDigit = '\0';
 
-		std::string source(event->text.text);
-		std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
-		std::wstring wide_str = converter.from_bytes(source);
+		std::wstring wide_str;
+		if (!TextEncoding::DecodeUtf8(event->text.text, wide_str) || wide_str.empty())
+			break;
 
 		// Unmodified digits 0-9 are already dispatched on SDL_KEYDOWN above,
 		// unless text input is active, in which case SDL_KEYDOWN deferred to
 		// this event instead; discarding here too would drop the digit entirely.
-		if (!SDL_IsTextInputActive() && !wide_str.empty() && wide_str[0] >= L'0' && wide_str[0] <= L'9') {
+		if (!SDL_IsTextInputActive() && wide_str[0] >= L'0' && wide_str[0] <= L'9') {
 			break;
 		}
 		ui_HandleKeypress(wide_str.c_str()[0], 0);

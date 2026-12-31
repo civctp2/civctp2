@@ -163,10 +163,6 @@ void loadsavemapscreen_LoadGameMap(void)
 	Assert(saveMapInfo);
 	if (!saveMapInfo) return;
 
-	MBCHAR		path[_MAX_PATH];
-
-	sprintf(path, "%s\\%s", gameMapInfo->path, saveMapInfo->fileName);
-
 
 }
 
@@ -184,22 +180,10 @@ void loadsavemapscreen_SaveGameMap(void)
 	if (!g_loadSaveMapWindow->GetNote(saveMapInfo->note)) return;
 
 	MBCHAR	path[_MAX_PATH];
-	MBCHAR	fullPath[_MAX_PATH];
-
 	if (!g_civPaths->GetSavePath(C3SAVEDIR_MAP, path)) return;
-
-	sprintf(fullPath, "%s\\%s", path, saveMapInfo->gameMapName);
-
-	if (!c3files_PathIsValid(fullPath)) {
-		if (!c3files_CreateDirectory(fullPath)) {
-			Assert(FALSE);
-
-
-			return;
-		}
-	}
-
-	sprintf(saveMapInfo->pathName, "%s\\%s", fullPath, saveMapInfo->fileName);
+	const SavePath folder = SavePath(path).Child(saveMapInfo->gameMapName);
+	if (!folder.EnsureDirectory()) return;
+	saveMapInfo->pathName = folder.Child(saveMapInfo->fileName);
 
 	g_loadSaveMapWindow->GetRadarMap(saveMapInfo);
 
@@ -258,14 +242,7 @@ void loadsavemapscreen_deletePress(aui_Control *control, uint32 action, uint32 d
 	Assert(saveMapInfo);
 	if (!saveMapInfo) return;
 
-	MBCHAR		path[_MAX_PATH];
-
-	sprintf(path, "%s\\%s", gameMapInfo->path, saveMapInfo->fileName);
-#ifdef WIN32
-	if ( DeleteFile( path ) )
-#else // WIN32
-	if (!unlink(path))
-#endif // WIN32
+	if (saveMapInfo->pathName.Remove())
 	{
 
 

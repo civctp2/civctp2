@@ -18,6 +18,10 @@ CTP2_ANET_INC=-I$(ctp2_code)/libs/anet/h
 
 libgsfileio_la_SOURCES = \
 	CivPaths.cpp \
+	SavePath.cpp \
+	TextEncoding.cpp \
+	SavePath.h \
+	TextEncoding.h \
 	civscenarios.cpp \
 	GameFile.cpp \
 	prjfile.cpp \
