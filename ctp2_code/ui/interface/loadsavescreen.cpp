@@ -70,6 +70,9 @@
 #endif // WIN32
 #include "gamefile.h"                   // SAVE_LEADER_NAME_SIZE
 #include "gameinit.h"
+#include "GameSettings.h"
+#include "network.h"
+#include "TurnCnt.h"
 #include "Globals.h"                    // allocated::reassign
 #include "hotseatlist.h"
 #include "initialplaywindow.h"
@@ -128,8 +131,44 @@ void loadsavescreen_deleteDialog( bool response, Cookie data )
 
 
 
-sint32	loadsavescreen_displayMyWindow(uint32 type)
+static bool CanExportHotseat()
 {
+	if (g_turn && g_network.IsActive() && g_network.IsHost() && g_network.IsMyTurn()
+	    && !g_turn->SimultaneousMode())
+	{
+		sint32 humans = 0;
+		for (PLAYER_INDEX p = 1; p < k_MAX_PLAYERS; ++p)
+		{
+			Player *player = g_player[p];
+			if (player && !player->m_isDead && (player->IsHuman() || player->IsNetwork()))
+				++humans;
+		}
+		if (humans >= 2) return true;
+	}
+	MessageBoxDialog::Information("str_ldl_lan_hotseat_requirements", "HotseatCopyRequirements");
+	return false;
+}
+
+sint32	loadsavescreen_displayMyWindow(uint32 type, bool exportAsHotseat)
+{
+	if (exportAsHotseat && (type != LSS_SAVE_GAME || !CanExportHotseat()))
+		return AUI_ERRCODE_INVALIDPARAM;
+	if (type == LSS_SAVE_MP && g_turn && g_turn->IsHotSeat() && !g_network.IsActive())
+	{
+		sint32 civilizations = 0;
+		sint32 humans = 0;
+		for (PLAYER_INDEX p = 1; p < k_MAX_PLAYERS; ++p)
+		{
+			if (!g_player[p] || g_player[p]->m_isDead) continue;
+			++civilizations;
+			if (g_player[p]->IsHuman()) ++humans;
+		}
+		if (humans < 2 || humans > k_NS_MAX_HUMANS || civilizations > k_NS_MAX_PLAYERS)
+		{
+			MessageBoxDialog::Information("str_ldl_HotseatNetworkSize", "HotseatNetworkSize");
+			return AUI_ERRCODE_INVALIDPARAM;
+		}
+	}
     AUI_ERRCODE retval = g_loadsaveWindow ? AUI_ERRCODE_OK : loadsavescreen_Initialize();
 
 	g_loadsaveWindow->CleanUpSaveInfo();
@@ -137,6 +176,8 @@ sint32	loadsavescreen_displayMyWindow(uint32 type)
 	if (retval == AUI_ERRCODE_OK)
     {
 		g_loadsaveWindow->SetType(type);
+		if (exportAsHotseat)
+			g_loadsaveWindow->GetSaveInfoToSave()->exportMode = SaveInfo::ExportMode::Hotseat;
 		g_c3ui->AddWindow(g_loadsaveWindow);
 		keypress_RegisterHandler(g_loadsaveWindow);
 	}
@@ -671,6 +712,9 @@ void loadsavescreen_LoadGame(void)
 
 static void SaveGame(SaveInfo *saveInfo)
 {
+	// The host may have lost a player while the save dialog was open.
+	if (saveInfo->exportMode == SaveInfo::ExportMode::Hotseat && !CanExportHotseat()) return;
+
 	saveInfo->isScenario = g_isScenario;
 
 	nf_GameSetup gs;
@@ -770,7 +814,47 @@ static void SaveMPGame(SaveInfo *saveInfo)
 {
 	saveInfo->isScenario = g_isScenario;
 
-	saveInfo->gameSetup = g_gamesetup;
+	if (strlen(saveInfo->gameName) == 0) {
+		// Empty game name in the save info, copy it over from the game info
+		if (g_loadsaveWindow->GetGameInfo() != NULL) {
+			strcpy(saveInfo->gameName, g_loadsaveWindow->GetGameInfo()->name);
+		} else {
+			g_loadsaveWindow->BuildDefaultSaveName(NULL, saveInfo->gameName);
+			saveInfo->gameName[SAVE_LEADER_NAME_SIZE] = '\0';
+		}
+	}
+
+	if (g_turn && g_turn->IsHotSeat() && !g_network.IsActive())
+	{
+		saveInfo->exportMode = SaveInfo::ExportMode::Network;
+		nf_GameSetup setup;
+		setup.Init();
+		setup.SetName(saveInfo->gameName);
+		setup.SetSavedId(nf_GameSetup::k_HotseatCopySavedId);
+		setup.SetPollution(g_theGameSettings->IsPollution());
+		setup.SetBloodlust(g_theGameSettings->IsGenocide());
+		setup.SetStartAge(static_cast<sint8>(g_theGameSettings->GetStartingAge()));
+		setup.SetEndAge(static_cast<sint8>(g_theGameSettings->GetEndingAge()));
+		setup.SetMapSize(static_cast<sint8>(g_theProfileDB->GetMapSize()));
+		setup.SetWorldShape(static_cast<sint8>(g_theProfileDB->GetWorldShape()));
+		setup.SetDifficulty1(static_cast<sint8>(g_theGameSettings->GetDifficulty()));
+		setup.SetDifficulty2(static_cast<sint8>(g_theGameSettings->GetRisk()));
+
+		sint32 slot = 0;
+		for (PLAYER_INDEX p = 1; p < k_MAX_PLAYERS; ++p)
+		{
+			Player *player = g_player[p];
+			if (!player || player->m_isDead) continue;
+			if (slot >= k_NS_MAX_PLAYERS) return;
+			setup.SetTribeSlot(slot++, player->m_civilisation->GetGender() == GENDER_FEMALE,
+			                   player->IsRobot(), 0, player->m_civilisation->GetCivilisation() + 1);
+		}
+		saveInfo->gameSetup = setup;
+	}
+	else
+	{
+		saveInfo->gameSetup = g_gamesetup;
+	}
 
 	memcpy(
 		saveInfo->gameSetup.GetSavedTribeSlots(),

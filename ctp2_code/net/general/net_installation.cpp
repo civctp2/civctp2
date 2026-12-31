@@ -5,6 +5,7 @@
 #include "installationpool.h"
 #include "player.h"
 #include "World.h"
+#include "TerrainImprovementRecord.h"   // g_theTerrainImprovementDB
 
 extern Player **g_player;
 extern World *g_theWorld;
@@ -36,6 +37,17 @@ void NetInstallation::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	Installation inst;
 	PULLLONGTYPE(inst, Installation);
 
+	// ctp2-redux: owner, type and position are checked before the object
+	// changes
+	{
+		sint32 p = pos;
+		net_Need(p, 1 + 1 + 2 + 2, size);
+		NET_PLAYER(buf[p]);
+		NET_INDEX(buf[p + 1], g_theTerrainImprovementDB->NumRecords());
+		MapPoint at(static_cast<sint16>(getshort(&buf[p + 2])), static_cast<sint16>(getshort(&buf[p + 4])));
+		NET_POS(at);
+	}
+
 	g_network.CheckReceivedObject((uint32)inst);
 
 	if(!g_theInstallationPool->IsValid(inst)) {
@@ -54,7 +66,7 @@ void NetInstallation::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	if(!g_theInstallationPool->IsValid(inst)) {
 		g_theInstallationPool->HackSetKey(((uint32)inst & k_ID_KEY_MASK) + 1);
 		g_theInstallationPool->Insert(m_data);
-		g_player[m_data->m_owner]->AddInstallation(inst);
+		g_player[NET_PLAYER(m_data->m_owner)]->AddInstallation(inst);
 		g_theWorld->InsertInstallation(inst, m_data->m_point);
 		m_data->DoVision();
 	}

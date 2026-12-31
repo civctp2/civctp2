@@ -69,6 +69,30 @@ ScienceAdvanceListItem:CTP2_LIST_ITEM {
 	}
 }
 
+# Item for the research goal path list of the science manager.
+ScienceGoalListItem:CTP2_LIST_ITEM {
+	box:ADVANCE_LIST_COLUMN {
+		int widthpix 330
+		label:CTP2_STATIC_BACKGROUND {
+			int xpix      3
+			int widthpix  324
+			int heightPix 14
+
+			string just "left"
+		}
+	}
+	turns:ADVANCE_LIST_COLUMN {
+		int widthpix 94
+		label:CTP2_STATIC_BACKGROUND {
+			int xpix      0
+			int widthpix  88
+			int heightPix 14
+
+			string just "right"
+		}
+	}
+}
+
 ################################################################################
 # Templates
 ################################################################################
@@ -163,6 +187,20 @@ ScienceManagementDialog:CTP2_DIALOG_WINDOW {
 
 		# Tooltip
 		string	statustext	"STATUSBAR_SCIADV_MAIN_CHGRESEARCH_BUTTON"
+	}
+
+	# Switches the lower list between all advances and the advances still
+	# needed for the research goal.
+	GoalButton:CTP2_GENERIC_SIZABLE_TEXT_BUTTON {
+		# Location
+		int		xpix		41
+		int		ypix		354
+		int		widthpix	160
+		# Label
+		string	text	"str_ldl_SD_SHOW_GOAL_PATH"
+
+		# Tooltip
+		string	statustext	"STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON"
 	}
 
 	# Close button.
@@ -400,6 +438,29 @@ ScienceManagementDialog:CTP2_DIALOG_WINDOW {
 		int widthpix 33
 		bool nodatabase true
 		string text ">"
+	}
+
+	# Advances still needed for the research goal, in research order.
+	# Shares its place with AdvanceList, only one of them is shown.
+	GoalList:CTP2_LISTBOX {
+		# Location
+		int xpix      63
+		int ypix      200
+		int widthpix  439
+		int heightpix 126
+
+		bool		alwaysranger	FALSE
+
+		header {
+			switch0:SCIENCE_ADVANCE_HEADER {
+				int		widthpix	330
+				string	text		"str_ldl_SD_GOAL_PATH_HEADER"
+			}
+			switch1:SCIENCE_ADVANCE_HEADER {
+				int		widthpix	94
+				string	text		"str_ldl_SD_GOAL_TURNS"
+			}
+		}
 	}
 
 	# Background image.

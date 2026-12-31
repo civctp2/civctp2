@@ -90,6 +90,7 @@
 #include "c3blitter.h"
 #include "c3cmdline.h"
 #include "c3debug.h"                    // c3debug_ExceptionStackTrace
+#include "autotest.h"                   // ctp2-redux test mode
 #include "c3errors.h"
 #include "c3memmap.h"
 #include "c3ui.h"
@@ -185,6 +186,7 @@
 #include <SDL2/SDL_mixer.h>
 #if defined(__AUI_USE_SDL__)
 #include "aui_sdlkeyboard.h"
+#include "aui_sdlui.h"       // aui_SDLUI::RequestScreenshot
 #endif
 #endif
 
@@ -324,6 +326,9 @@ static int ctp2redux_CrtReportHookW(int reportType, wchar_t *message, int *retur
 #endif
 BOOL g_noAssertDialogs = FALSE;
 BOOL g_runInBackground = FALSE;
+// ctp2-redux: ctp2 spriteexport:<folder> exports the sprite frames and quits
+// (for the upscaling script; no "-", that would read as a scenario)
+MBCHAR g_spriteExportArg[_MAX_PATH] = { 0 };
 BOOL g_runSpriteEditor = FALSE;
 BOOL g_eventLog = FALSE;
 
@@ -460,6 +465,11 @@ int ui_Initialize(void)
 		g_exclusiveMode );
 	Assert( AUI_NEWOK(g_c3ui,auiErr) );
 	if ( !AUI_NEWOK(g_c3ui,auiErr) ) return 10;
+
+	// ctp2-redux: the map in the pixels of the frame up to 3x (larger factors
+	// would overflow the 16 bit offsets of the tile and sprite data); at 4x
+	// it stays in game pixels and is enlarged
+	g_tileScale = (g_c3ui->Scale() >= 2 && g_c3ui->Scale() <= k_TILE_SCALE_MAX) ? g_c3ui->Scale() : 1;
 
 	if (g_exclusiveMode)
 		g_c3ui->MinimizeOnAltTabOut(TRUE);
@@ -861,7 +871,9 @@ bool ui_CheckForScroll(void)
 
 	s_scrollcurtick	 = GetTickCount();
 
-	if (!g_c3ui->TheMouse())
+	// ctp2-redux: a hidden test window has the mouse somewhere outside, which
+	// would scroll the map forever (CivApp::ProcessUI loops while scrolling).
+	if (!g_c3ui->TheMouse() || (autotest_Active() && autotest_Hidden()))
 		return false;
 
 	sint32 x = g_c3ui->TheMouse()->X();
@@ -1387,6 +1399,63 @@ void ParseCommandLine(PSTR szCmdLine)
 		g_useIntroMovie = !(NULL != strstr(szCmdLine, "nointromovie"));
 	g_noAssertDialogs = (NULL != strstr(szCmdLine, "noassertdialogs"));
 	g_runInBackground = (NULL != strstr(szCmdLine, "runinbackground"));
+	if (char const * exportArg = strstr(szCmdLine, "spriteexport:"))
+	{
+		// the folder is the rest of the line (it may contain blanks)
+		strncpy(g_spriteExportArg, exportArg + strlen("spriteexport:"), _MAX_PATH - 1);
+		g_spriteExportArg[_MAX_PATH - 1] = '\0';
+		size_t length = strlen(g_spriteExportArg);
+		while (length > 0 && (g_spriteExportArg[length - 1] == ' ' || g_spriteExportArg[length - 1] == '"'))
+			g_spriteExportArg[--length] = '\0';
+		if (g_spriteExportArg[0] == '"')
+			memmove(g_spriteExportArg, g_spriteExportArg + 1, length);
+	}
+	autotest_ParseCommandLine(szCmdLine);
+	if (autotest_Active())
+	{
+		g_runInBackground = TRUE;
+		g_useIntroMovie   = FALSE;
+		g_noAssertDialogs = TRUE;
+	}
+
+	// Parse a complete option, rather than matching a substring in another argument.
+	// The override stays outside ProfileDB's persisted variables.
+	const char *argument = szCmdLine;
+	while (*argument)
+	{
+		while (*argument && isspace(static_cast<unsigned char>(*argument))) ++argument;
+		const char *end = argument;
+		bool quoted = false;
+		while (*end && (quoted || !isspace(static_cast<unsigned char>(*end))))
+		{
+			if (*end == '"') quoted = !quoted;
+			++end;
+		}
+		if (end - argument >= 8 && strncmp(argument, "-netport", 8) == 0 &&
+			(end - argument == 8 || argument[8] == '='))
+		{
+			const char *value = argument + 8;
+			if (*value == '=') ++value;
+			else while (*value && isspace(static_cast<unsigned char>(*value))) ++value;
+			sint32 port = 0;
+			const char *digit = value;
+			while (*digit >= '0' && *digit <= '9' && port <= 65535)
+				port = port * 10 + (*digit++ - '0');
+			if (digit == value || port < 1 || port > 65535 ||
+				(*digit && !isspace(static_cast<unsigned char>(*digit))))
+			{
+#ifdef WIN32
+				MessageBox(NULL, "Invalid -netport. Use -netport 1..65535.", "CTP II", MB_OK | MB_ICONERROR);
+#else
+				fprintf(stderr, "Invalid -netport. Use -netport 1..65535.\n");
+#endif
+				exit(EXIT_FAILURE);
+			}
+			ProfileDB::SetNetworkPortOverride(port);
+			end = digit;
+		}
+		argument = end;
+	}
 	g_runSpriteEditor = (NULL != strstr(szCmdLine, "runspriteeditor"));
 
 #if defined(__AUI_USE_SDL__)
@@ -2373,6 +2442,11 @@ int SDLMessageHandler(void* userdata, SDL_Event* event)
 
 			char kpDigit = '\0';
 			WPARAM wp = '\0';
+			if (key == SDLK_PRINTSCREEN)
+			{
+				// Print Screen saves the current frame next to the exe
+				aui_SDLUI::RequestScreenshot("screenshot.bmp");
+			}
 			switch (key) {
 #define SDLKCONV(sdl_name, char) \
 			case (sdl_name): \

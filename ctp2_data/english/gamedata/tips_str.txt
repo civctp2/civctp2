@@ -310,6 +310,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Click to show or hide relationships."
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Show/Hide Relationships"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Click to reset radar map centering."
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Reset Radar Map Centering"
+STATUSBAR_MINIMAP_ZOOM_OUT			"Click to zoom the map out."
+STATUSBAR_MINIMAP_ZOOM_IN			"Click to zoom the map in."
 
 # Empire Manager Screen
 #
@@ -330,6 +332,7 @@ STATUSBAR_DOMADV_FOOD_COLLECTED_BUTTON			""
 
 #	Production Window
 STATUSBAR_DOMADV_PROD_MILUPKEEP_BUTTON			"This is the total cost of maintaining your military forces."
+STATUSBAR_DOMADV_PROD_FRANCHISES			"Production your franchises in foreign cities send you. It pays your unit upkeep first; any surplus goes to public works."
 TOOLTIP_DOMADV_PROD_MILUPKEEP_BUTTON			"Military Upkeep"
 STATUSBAR_DOMADV_PROD_PW_BUTTON				"This is the total gold contributed to the Public Works."
 TOOLTIP_DOMADV_PROD_PW_BUTTON				"Public Works"
@@ -404,6 +407,7 @@ TOOLTIP_SCIADV_MAIN_GOLDTOSCI_DISPLAY			"Gold spent on Science"
 STATUSBAR_SCIADV_MAIN_SCIFROMCITIES_DISPLAY		"This is the amount of scientific production coming from scientists in your cities."
 TOOLTIP_SCIADV_MAIN_SCIFROMCITIES_DISPLAY		"Science from cities"
 STATUSBAR_SCIADV_MAIN_CHGRESEARCH_BUTTON		"Click here to select a new advance to research."
+STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON		"Click here to switch between the list of all advances and the advances still needed for your research goal, in research order."
 TOOLTIP_SCIADV_MAIN_CHGRESEARCH_BUTTON			"Change Current Research"
 STATUSBAR_SCIADV_MAIN_NOWRESEARCHING_BUTTON		"This is the advance you are currently researching."
 TOOLTIP_SCIADV_MAIN_NOWRESEARCHING_BUTTON		"Current Research"

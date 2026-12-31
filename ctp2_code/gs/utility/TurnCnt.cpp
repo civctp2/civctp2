@@ -35,6 +35,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "emailsend.h"                  // ctp2-redux, e-mail games
 #include "TurnCnt.h"
 
 #include "AgreementPool.h"          // g_theAgreementPool
@@ -148,7 +149,7 @@ void TurnCount::SkipToRound(sint32 round)
 	m_year = diffutil_GetYearFromTurn(g_theGameSettings->GetDifficulty(), m_round);
 }
 
-void TurnCount::Serialize(CivArchive &archive)
+void TurnCount::Serialize(CivArchive &archive, bool saveAsHotseat)
 {
 	CHECKSERIALIZE
 
@@ -160,7 +161,7 @@ void TurnCount::Serialize(CivArchive &archive)
 		archive << m_activePlayers;
 		archive << m_lastBeginTurn;
 		archive.PutUINT8(static_cast<uint8>(m_isEmail));
-		archive.PutUINT8(static_cast<uint8>(m_isHotSeat));
+		archive.PutUINT8(static_cast<uint8>(saveAsHotseat));
 		archive << m_happinessPlayer;
 
 		uint8 tmp = NewTurnCount::m_sentGameOverMessage;
@@ -1209,6 +1210,8 @@ void TurnCount::SendNextPlayerMessageEvent()
 		strcat(fullPath, turnString);
 		strcat(fullPath, ".c2g");
 		GameFile::SaveGame(fullPath, NULL);
+		// ctp2-redux: offered for sending in the message below
+		emailsend_Remember(fullPath, g_player[player]->m_email, GetRound());
 	}
 
 	SlicObject * so =

@@ -49,6 +49,8 @@
 #include "SpriteState.h"
 #include "UnitRecord.h"
 #include "ResourceRecord.h"
+#include "TerrainRecord.h"          // g_theTerrainDB
+#include "TerrainImprovementRecord.h"   // g_theTerrainImprovementDB
 
 //----------------------------------------------------------------------------
 //
@@ -164,10 +166,13 @@ void NetVision::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	uint8 *         ptr     = &buf[pos];
 	uint8           bitPos  = 0;
 	// Plane 0 only: network games have one plane (ADR-004, DM-ENG-REQ-018).
-	Vision *        vision  = g_player[m_owner]->m_vision;
+	Vision *        vision  = g_player[NET_PLAYER(m_owner)]->m_vision;
 	sint32          w       = vision->m_width;
 	sint32 const    bottom  =
 	    std::min<sint32>(m_row + m_numRows, vision->m_height);
+	// ctp2-redux: the rows come from the packet and are read directly
+	NET_CHECK(m_row >= 0);
+	net_Need(pos, std::max<sint32>(0, bottom - m_row) * ((w + 7) / 8), size);
 
 	for (sint32 y = m_row; y < bottom; ++y)
 	{
@@ -361,18 +366,17 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		return;
 
 	m_ucell = new UnseenCell;
+	// ctp2-redux: the numbers in the cell are checked; a broken cell is
+	// deleted before the packet is thrown away
+	try {
 
 	PULLLONG(m_ucell->m_env);
 	PULLBYTETYPE(m_ucell->m_terrain_type, TERRAIN_TYPES);
+	NET_INDEX(m_ucell->m_terrain_type, g_theTerrainDB->NumRecords());
 
 	PULLSHORT(m_ucell->m_point.x);
 	PULLSHORT(m_ucell->m_point.y);
-	if (!g_theWorld || m_ucell->m_point.x < 0 || m_ucell->m_point.x >= g_theWorld->GetXWidth() ||
-	    m_ucell->m_point.y < 0 || m_ucell->m_point.y >= g_theWorld->GetYHeight())
-	{
-		delete m_ucell;
-		return;
-	}
+	NET_POS(m_ucell->m_point);
 	PULLSHORT(m_ucell->m_move_cost);
 
 
@@ -412,9 +416,12 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 
 		PULLSHORT(m_ucell->m_cityOwner);
+		NET_PLAYER(m_ucell->m_cityOwner);
 		PULLSHORT(m_ucell->m_citySpriteIndex);
 
 		PULLNEWSTRING(m_ucell->m_cityName);
+		if(m_ucell->m_cityName)
+			net_Cut(m_ucell->m_cityName, k_NET_MAX_NAME);
 
 
 
@@ -424,16 +431,15 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 		uint16 dbIndex;
 		PULLSHORT(dbIndex);
-		if (dbIndex < g_theUnitDB->NumRecords())
-		{
-			SpriteState *ss = new SpriteState(0);
-			Unit unitID;
-			double visionRange = g_theUnitDB->Get(dbIndex, g_player[m_owner]->GetGovernmentType())->GetVisionRange();
-			m_ucell->m_actor = new UnitActor(ss, unitID, dbIndex, m_ucell->m_point,
-			                                m_ucell->m_cityOwner, visionRange, m_ucell->m_citySpriteIndex, citySize);
-			m_ucell->m_actor->SetUnitVisibility(1u << m_owner);
-			m_ucell->m_actor->ChangeImage(ss, dbIndex, unitID);
-		}
+		NET_INDEX(dbIndex, g_theUnitDB->NumRecords());
+
+		SpriteState *ss = new SpriteState(0);
+		Unit unitID;
+		double visionRange = g_theUnitDB->Get(dbIndex, g_player[NET_PLAYER(m_owner)]->GetGovernmentType())->GetVisionRange();
+		m_ucell->m_actor = new UnitActor(ss, unitID, dbIndex, m_ucell->m_point,
+		                                m_ucell->m_cityOwner, visionRange, m_ucell->m_citySpriteIndex, citySize);
+		m_ucell->m_actor->SetUnitVisibility(1u << m_owner);
+		m_ucell->m_actor->ChangeImage(ss, dbIndex, unitID);
 	}
 	m_ucell->m_citySize = citySize;
 
@@ -447,6 +453,7 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		uint8 percent;
 		PULLBYTE(type);
 		PULLBYTE(percent);
+		NET_INDEX(type, g_theTerrainImprovementDB->NumRecords());
 		m_ucell->m_improvements->AddTail(
 			new UnseenImprovementInfo((TERRAIN_IMPROVEMENT)type,
 									  (sint32)percent));
@@ -458,6 +465,7 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		uint32 vis;
 		PULLBYTE(type);
 		PULLLONG(vis);
+		NET_INDEX(type, g_theTerrainImprovementDB->NumRecords());
 		m_ucell->m_installations->AddTail(new UnseenInstallationInfo((sint32)type, vis));
 	}
 
@@ -471,6 +479,11 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLSHORT(m_ucell->m_tileInfo->m_tileNum);
 	for(c = 0; c < k_NUM_TRANSITIONS; c++) {
 		PULLBYTE(m_ucell->m_tileInfo->m_transitions[c]);
+	}
+	} catch(NetPacketError const &) {
+		delete m_ucell;
+		m_ucell = NULL;
+		throw;
 	}
 
 	if (size - pos == 11)
@@ -492,7 +505,7 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		m_ucell->m_tileInfo->SetGoodActor(g_theResourceDB->Get(good)->GetSpriteID(), m_ucell->m_point);
 
 	if (m_refresh)
-		g_player[m_owner]->m_vision->UpdateUnseen(m_ucell->m_point, m_ucell);
+		g_player[NET_PLAYER(m_owner)]->m_vision->UpdateUnseen(m_ucell->m_point, m_ucell);
 	else
-		g_player[m_owner]->m_vision->AddUnseen(m_ucell);
+		g_player[NET_PLAYER(m_owner)]->m_vision->AddUnseen(m_ucell);
 }

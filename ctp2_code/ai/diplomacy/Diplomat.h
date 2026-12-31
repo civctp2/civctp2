@@ -475,8 +475,8 @@ public:
 
 	void ComputeIncursionPermission();
 
-	bool IsBestHotwarEnemy(const PLAYER_INDEX foreignerId) const;
 	sint32 GetWeakestEnemy() const;
+	bool IsBestHotwarEnemy(const PLAYER_INDEX foreignerId) const;
 
 	bool CanFormAlliance(const PLAYER_INDEX foreignerId);
 

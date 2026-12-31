@@ -129,9 +129,9 @@ LANGUAGE_SPANISH {
 	CodePage 1252
 }
 
-RUSSIAN_SINGULAR {
+LANGUAGE_RUSSIAN {
 	IsoCode "ru"
-	Description RUSSIAN_SINGULAR
+	Description INFO_RUSSIAN
 	Directory "russian"
 	CodePage 1251
 }

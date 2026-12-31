@@ -80,6 +80,15 @@ private:
 
 	void UpdateAdvanceList();
 
+	// Fills m_goalList with the advances still needed for the research goal.
+	void UpdateGoalList();
+
+	// Shows either m_advanceList or m_goalList, as m_showGoalPath says.
+	void ShowSelectedList();
+
+	static void GoalButtonActionCallback(aui_Control *control,
+		uint32 action, uint32 data, Cookie cookie);
+
 	ctp2_ListItem *CreateAdvanceItem(const AdvanceRecord *advance);
 
 	void RefreshCivilizationColumns();
@@ -146,6 +155,10 @@ private:
 	sint32 m_columnPlayers[k_CivilizationColumns] = {};
 	sint32 m_civilizationOffset = 0;
 	sint32 m_comparisonViewer = -1;
+
+	ctp2_Button			*m_goalButton;
+	ctp2_ListBox		*m_goalList;
+	bool				m_showGoalPath;
 };
 
 extern ScienceManagementDialog *g_scienceManagementDialog;

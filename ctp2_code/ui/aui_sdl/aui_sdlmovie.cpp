@@ -11,6 +11,8 @@
 #if defined(__AUI_USE_SDL__)
 
 #include "c3files.h"
+#include "CivPaths.h"
+#include "autotest.h"
 
 #if defined(USE_SDL_FFMPEG)
 
@@ -27,6 +29,7 @@ extern "C" {
 #include <SDL2/SDL.h>
 #include "profileDB.h"
 #include "aui_sdlsurface.h"
+#include "aui_ui.h"                 // g_ui
 #include "aui_ui.h"
 
 #define MAX_QUEUE_SIZE (15 * 1024 * 1024)
@@ -214,6 +217,10 @@ typedef struct VideoState {
 	struct SwsContext *img_convert_ctx;
 	struct SwsContext *sub_convert_ctx;
 	int eof;
+	// ctp2-redux: everything read is also shown and heard; eof alone
+	// came 1-2 seconds early (frames and sound still queued)
+	int played;
+	double eof_time;
 
 	char *filename;
 	int width, height, xleft, ytop;
@@ -1832,7 +1839,9 @@ static int read_thread(void *arg)
 		if (!is->paused &&
 			(!is->audio_st || (is->auddec.finished == is->audioq.serial && frame_queue_nb_remaining(&is->sampq) == 0)) &&
 			(!is->video_st || (is->viddec.finished == is->videoq.serial && frame_queue_nb_remaining(&is->pictq) == 0))) {
-			ret = AVERROR_EOF;
+			// a regular end: no SDL_QUIT below (it would also end the game)
+			is->played = 1;
+			ret = 0;
 			goto fail;
 		}
 		ret = av_read_frame(ic, pkt);
@@ -1925,6 +1934,23 @@ fail:
 	return NULL;
 }
 
+// ctp2-redux: the movie is over when all of it was shown and heard, or a
+// while after the end of the file (should a decoder never report its end)
+static bool movie_played(VideoState *is)
+{
+	if (is->played)
+		return true;
+	if (!is->eof)
+	{
+		is->eof_time = 0.0;
+		return false;
+	}
+	double const now = av_gettime_relative() / 1000000.0;
+	if (is->eof_time == 0.0)
+		is->eof_time = now;
+	return now - is->eof_time > 5.0;
+}
+
 static void refresh_loop_wait_event(VideoState *is, SDL_Event *event) {
 	double remaining_time = 0.0;
 	SDL_PumpEvents();
@@ -1943,7 +1969,7 @@ static void refresh_loop_wait_event(VideoState *is, SDL_Event *event) {
 		if (!is->paused || is->force_refresh)
 			video_refresh(is, &remaining_time);
 
-		if(is->eof == 1)
+		if (movie_played(is))
 			break;
 
 		SDL_PumpEvents();
@@ -1999,6 +2025,44 @@ AUI_ERRCODE aui_SDLMovie::Unload()
 	return Close();
 }
 
+#if defined(USE_SDL_FFMPEG)
+//----------------------------------------------------------------------------
+//
+// Name       : HDMovie
+//
+// Description: ctp2-redux: the HD version of a movie, made from the own
+//              installation by the upscaling script: <name>.mkv in
+//              ctp2_data/redux_hires/<scale>x/videos.
+//
+// Returns    : the file to play, filename when there is no HD version
+//
+//----------------------------------------------------------------------------
+static MBCHAR const * HDMovie(MBCHAR const * filename, MBCHAR * path, size_t size)
+{
+	sint32 const scale = g_ui ? g_ui->Scale() : 1;
+	if (scale <= 1 || !g_civPaths) return filename;
+
+	char const * lastSep = strrchr(filename, '\\');
+	if (!lastSep) lastSep = strrchr(filename, '/');
+	char const * basename = lastSep ? lastSep + 1 : filename;
+	char const * dot      = strrchr(basename, '.');
+	size_t const length   = dot ? (size_t)(dot - basename) : strlen(basename);
+	if (length == 0 || length > 200) return filename;
+
+	MBCHAR name[256];
+	for (size_t i = 0; i < length; ++i)
+		name[i] = (MBCHAR)tolower((unsigned char)basename[i]);
+	name[length] = '\0';
+
+	MBCHAR relPath[_MAX_PATH];
+	snprintf(relPath, sizeof(relPath), "videos%s%s.mkv", FILE_SEP, name);
+	bool const exists = g_civPaths->FindHiResFile(relPath, scale, path, size);
+	if (autotest_Active())
+		autotest_Log("movie %s: %s", name, exists ? "HD" : "-");
+	return exists ? path : filename;
+}
+#endif // USE_SDL_FFMPEG
+
 AUI_ERRCODE aui_SDLMovie::Open(uint32 flags, aui_Surface *surface, RECT *rect)
 {
 	if(!c3files_PathIsValid(m_filename))
@@ -2007,6 +2071,9 @@ AUI_ERRCODE aui_SDLMovie::Open(uint32 flags, aui_Surface *surface, RECT *rect)
 	}
 
 #if defined(USE_SDL_FFMPEG)
+	MBCHAR hdPath[MAX_PATH + 1];
+	MBCHAR const * file = HDMovie(m_filename, hdPath, sizeof(hdPath));
+
 	if (!m_renderer || (!(flags & k_AUI_MOVIE_PLAYFLAG_ONSCREEN) && !m_background))
 	{
 		return AUI_ERRCODE_MOVIEFAILED;
@@ -2037,17 +2104,19 @@ AUI_ERRCODE aui_SDLMovie::Open(uint32 flags, aui_Surface *surface, RECT *rect)
 	}
 	else
 	{
-		screen_width = rect->right - rect->left;
-		screen_height = rect->bottom - rect->top;
+		// ctp2-redux: the rectangle in game pixels, the renderer in pixels
+		// of the frame (see aui_Surface::Scale)
+		screen_width = (rect->right - rect->left) * g_ui->Scale();
+		screen_height = (rect->bottom - rect->top) * g_ui->Scale();
 		background = m_background;
 	}
 
 	// Adjust volume range ctp2 [0..10] -> ffmpeg [0..100]
-	m_videoState = stream_open(m_filename, g_theProfileDB->GetSFXVolume() * 10);
+	m_videoState = stream_open(file, g_theProfileDB->GetSFXVolume() * 10);
 	if (m_videoState && !(m_flags & k_AUI_MOVIE_PLAYFLAG_ONSCREEN))
 	{
-		m_videoState->xleft = rect->left;
-		m_videoState->ytop = rect->top;
+		m_videoState->xleft = rect->left * g_ui->Scale();
+		m_videoState->ytop = rect->top * g_ui->Scale();
 	}
 	return m_videoState ? AUI_ERRCODE_OK : AUI_ERRCODE_MOVIEFAILED;
 #else // USE_SDL_FFMPEG
@@ -2140,7 +2209,7 @@ AUI_ERRCODE aui_SDLMovie::Process()
 			refresh_loop_wait_event(m_videoState, &event);
 			movieFinished = HandleMovieEvent(event);
 
-			if(m_videoState->eof == 1)
+			if (movie_played(m_videoState))
 				break;
 		}
 		Close();
@@ -2253,10 +2322,14 @@ void aui_SDLMovie::GrabLastFrame()
 			SDL_Rect surfaceRect = { 0, 0, surface->w, surface->h };
 			SDL_RenderCopy(m_renderer, backgroundTexture, NULL, &surfaceRect);
 
+			// ctp2-redux: the rectangle in game pixels, the surface and the
+			// movie (HD version) may be larger (see aui_Surface::Scale)
 			RECT *destRect = GetDestRect();
-			SDL_Rect sdlSrcRect = {0, 0, destRect->right - destRect->left, destRect->bottom - destRect->top };
-			SDL_Rect sdlDestRect = { destRect->left, destRect->top, sdlSrcRect.w, sdlSrcRect.h };
-			SDL_RenderCopy(m_renderer, m_videoState->vid_texture, &sdlSrcRect, &sdlDestRect);
+			sint32 const scale = sdlSurface->Scale();
+			SDL_Rect sdlDestRect = { destRect->left * scale, destRect->top * scale,
+			                         (destRect->right - destRect->left) * scale,
+			                         (destRect->bottom - destRect->top) * scale };
+			SDL_RenderCopy(m_renderer, m_videoState->vid_texture, NULL, &sdlDestRect);
 			SDL_RenderReadPixels(m_renderer, &surfaceRect, surface->format->format, surface->pixels, surface->pitch);
 
 			SDL_RenderClear(m_renderer);

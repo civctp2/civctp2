@@ -15,6 +15,8 @@ sint32	radarwindow_Cleanup();
 void    radarwindow_Hide();
 void    radarwindow_Show();
 void    radarwindow_Toggle();
+// The minimap laid out again at its size (MinimapPercent).
+void    radarwindow_Layout();
 
 extern ctp2_Window *g_radarWindow;
 

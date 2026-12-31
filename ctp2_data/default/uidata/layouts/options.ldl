@@ -195,18 +195,24 @@ OptionsWindow {
 	}
 
 	QuitToShellButton:OPTIONS_BUTTON  {
-		int		xpix		206
+		string 	xanchor	"center"
 
-		int		ypix		245
+		int		ypix		340
 
 		string	text	"str_ldl_QUITTOSHELL"
 	}
 
+	ExportNetworkButton:OPTIONS_BUTTON {
+		int xpix 206
+		int ypix 290
+		string text "str_ldl_EXPORT_NETWORK_GAME"
+	}
+
 	MapEditorButton:OPTIONS_BUTTON  {
 
-		string 	xanchor	"center"
+		int		xpix		206
 
-		int		ypix		340
+		int		ypix		245
 
 		string	text	"str_ldl_CHEAT_MODE"
 	}

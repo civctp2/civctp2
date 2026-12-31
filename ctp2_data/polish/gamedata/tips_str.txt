@@ -310,6 +310,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"Kliknij tu aby pokazaæ lub ukryæ stos
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"Poka¿/Ukryj Stosunki"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"Kliknij tu aby zresetowaæ wyœrodkowanie mapy."
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"Zresetuj wyœrodkowanie mapy"
+STATUSBAR_MINIMAP_ZOOM_OUT			"Kliknij tu aby oddaliæ mapê."
+STATUSBAR_MINIMAP_ZOOM_IN			"Kliknij tu aby przybli¿yæ mapê."
 
 # Empire Manager Screen
 #
@@ -330,6 +332,7 @@ STATUSBAR_DOMADV_FOOD_COLLECTED_BUTTON		""
 
 #	Production Window
 STATUSBAR_DOMADV_PROD_MILUPKEEP_BUTTON	"To jest ca³kowity koszt utrzymania Twoich wojsk."
+STATUSBAR_DOMADV_PROD_FRANCHISES			"Produkcja, któr¹ wysy³aj¹ Ci Twoje koncesje w obcych miastach. Najpierw pokrywa utrzymanie Twoich jednostek, nadwy¿ka trafia do robót publicznych."
 TOOLTIP_DOMADV_PROD_MILUPKEEP_BUTTON	"Utrzymanie wojska"
 STATUSBAR_DOMADV_PROD_PW_BUTTON		"To jest ca³kowita iloœæ z³ota przeznaczona na Roboty Publiczne."
 TOOLTIP_DOMADV_PROD_PW_BUTTON			"Roboty Publiczne"
@@ -404,6 +407,7 @@ TOOLTIP_SCIADV_MAIN_GOLDTOSCI_DISPLAY	"Z³oto wydane na naukê"
 STATUSBAR_SCIADV_MAIN_SCIFROMCITIES_DISPLAY	"To jest produkcja naukowa pochodz¹ca od naukowców w twoich miastach."
 TOOLTIP_SCIADV_MAIN_SCIFROMCITIES_DISPLAY	"Nauka z miast"
 STATUSBAR_SCIADV_MAIN_CHGRESEARCH_BUTTON	"Kliknij tu aby wybraæ nowy temat badañ."
+STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON		"Kliknij tu aby prze³¹czyæ miêdzy list¹ wszystkich wynalazków a wynalazkami wci¹¿ potrzebnymi do osi¹gniêcia celu badañ, w kolejnoœci badañ."
 TOOLTIP_SCIADV_MAIN_CHGRESEARCH_BUTTON	"Zmieñ aktualne badania"
 STATUSBAR_SCIADV_MAIN_NOWRESEARCHING_BUTTON	"To jest wynalazek, który aktualnie badasz."
 TOOLTIP_SCIADV_MAIN_NOWRESEARCHING_BUTTON	"Aktualne badania"

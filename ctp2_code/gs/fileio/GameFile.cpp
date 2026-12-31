@@ -351,7 +351,12 @@ uint32 GameFile::Save(const SavePath &filepath, SaveInfo *info)
 	PROGRESS( 130 );
 
 	if(saveEverything)
-		g_turn->Serialize(archive);
+	{
+		// Network players already become local humans when a save is loaded offline.
+		const SaveInfo::ExportMode mode = info ? info->exportMode : SaveInfo::ExportMode::Current;
+		g_turn->Serialize(archive, mode == SaveInfo::ExportMode::Current
+			? g_turn->IsHotSeat() != FALSE : mode == SaveInfo::ExportMode::Hotseat);
+	}
 
 	PROGRESS( 140 );
 

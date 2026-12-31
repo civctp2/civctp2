@@ -23,7 +23,7 @@ class TextTab;
 class c3_ListBox;
 class aui_TabGroup;
 
-sint32 loadsavescreen_displayMyWindow(uint32 type);
+sint32 loadsavescreen_displayMyWindow(uint32 type, bool exportAsHotseat = false);
 sint32 loadsavescreen_removeMyWindow(uint32 action);
 AUI_ERRCODE loadsavescreen_Initialize( aui_Control::ControlActionCallback
 									   *callback = NULL );

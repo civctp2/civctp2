@@ -5,7 +5,7 @@ HelpTileWindow {
 	string	xanchor		"center"
 	string	yanchor		"center"
 	int	widthpix	546
-	int	heightpix	340
+	int	heightpix	450
 	ExitButton:CTP2_STANDARD_CLOSE {
 		#string	image0	"error.tga"
 		int xpix		508
@@ -126,10 +126,31 @@ HelpTileWindow {
 		string textblttype "fill"
 	}
 	
-	RoutN:CTP2_STANDARD_FONT{
+	# The player's city working the tile and the share of the tile's
+	# food, production and gold it collects; hidden for other tiles.
+	WorkN:CTP2_STANDARD_FONT{
 		string pattern "uptg20e.tga"
 		int 	xpix		 25
 		int 	ypix		 40
+		int widthpix	70
+		int heightpix	15
+		string textblttype "fill"
+		string text	"str_ldl_Worked_COLON"
+	}
+	WorkV:CTP2_STANDARD_FONT{
+		string pattern "uptg20e.tga"
+		int 	xpix		100
+		int 	ypix		 40
+		int widthpix	260
+		int heightpix	15
+		string textblttype "fill"
+	}
+	# Trade routes passing the tile: their number, then one row per route
+	# (good: source city -> destination city (owner)).
+	RoutN:CTP2_STANDARD_FONT{
+		string pattern "uptg20e.tga"
+		int 	xpix		 25
+		int 	ypix		150
 		int widthpix	70
 		int heightpix	15
 		string textblttype "fill"
@@ -138,10 +159,38 @@ HelpTileWindow {
 	RoutV:CTP2_STANDARD_FONT{
 		string pattern "uptg20e.tga"
 		int 	xpix		100
-		int 	ypix		 40
-		int widthpix	500
+		int 	ypix		150
+		int widthpix	70
 		int heightpix	15
 		string textblttype "fill"
+	}
+	RoutList:CTP2_LISTBOX {
+		int	xpix	25
+		int	ypix	168
+		int	widthpix	496
+		int	heightpix	84
+		int	columns	1
+		int	bevelwidth	1
+		int	beveltype	2
+		string	pattern	"uptg06e.tga"
+		header {
+			switch0 {
+				int	heightpix	0
+				int	widthpix	478
+				string	pattern	"uptg04e.tga"
+			}
+		}
+	}
+	RoutListItem {
+		int	widthpix	478
+		int	heightpix	20
+		Name:CTP2_STANDARD_FONT {
+			int	xpix	4
+			int	widthpix	474
+			int	heightpix	20
+			string	just	"left"
+			bool	vertcenter	true
+		}
 	}
 	
 	TileImage {
@@ -159,7 +208,7 @@ HelpTileWindow {
 	ImpN:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		25
-		int 	ypix		150
+		int 	ypix		260
 		int widthpix	100
 		int heightpix	15
 		string textblttype "fill"
@@ -168,7 +217,7 @@ HelpTileWindow {
 	ImpV:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		130
-		int 	ypix		150
+		int 	ypix		260
 		int widthpix	400
 		int heightpix	15
 		string textblttype "fill"
@@ -176,7 +225,7 @@ HelpTileWindow {
 	CstN:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		25
-		int 	ypix		168
+		int 	ypix		278
 		int widthpix	100
 		int heightpix	15
 		string textblttype "fill"
@@ -185,7 +234,7 @@ HelpTileWindow {
 	CstV:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		130
-		int 	ypix		168
+		int 	ypix		278
 		int widthpix	400
 		int heightpix	15
 		string textblttype "fill"
@@ -193,7 +242,7 @@ HelpTileWindow {
 	OwnN:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		25
-		int 	ypix		186
+		int 	ypix		296
 		int widthpix	100
 		int heightpix	15
 		string textblttype "fill"
@@ -202,7 +251,7 @@ HelpTileWindow {
 	OwnV:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		130
-		int 	ypix		186
+		int 	ypix		296
 		int widthpix	400
 		int heightpix	15
 		string textblttype "fill"
@@ -210,7 +259,7 @@ HelpTileWindow {
 	InfN:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		25
-		int 	ypix		204
+		int 	ypix		314
 		int widthpix	100
 		int heightpix	15
 		string textblttype "fill"
@@ -219,7 +268,7 @@ HelpTileWindow {
 	InfV:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		130
-		int 	ypix		204
+		int 	ypix		314
 		int widthpix	400
 		int heightpix	15
 		string textblttype "fill"
@@ -227,7 +276,7 @@ HelpTileWindow {
 	YldFN:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		25
-		int 	ypix		222
+		int 	ypix		332
 		int widthpix	100
 		int heightpix	15
 		string textblttype "fill"
@@ -236,7 +285,7 @@ HelpTileWindow {
 	YldFV:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		130
-		int 	ypix		222
+		int 	ypix		332
 		int widthpix	400
 		int heightpix	15
 		string textblttype "fill"
@@ -244,7 +293,7 @@ HelpTileWindow {
 	YldPN:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		25
-		int 	ypix		240
+		int 	ypix		350
 		int widthpix	100
 		int heightpix	15
 		string textblttype "fill"
@@ -253,7 +302,7 @@ HelpTileWindow {
 	YldPV:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		130
-		int 	ypix		240
+		int 	ypix		350
 		int widthpix	400
 		int heightpix	15
 		string textblttype "fill"
@@ -261,7 +310,7 @@ HelpTileWindow {
 	YldCN:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		25
-		int 	ypix		258
+		int 	ypix		368
 		int widthpix	100
 		int heightpix	15
 		string textblttype "fill"
@@ -270,7 +319,7 @@ HelpTileWindow {
 	YldCV:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		130
-		int 	ypix		258
+		int 	ypix		368
 		int widthpix	400
 		int heightpix	15
 		string textblttype "fill"
@@ -278,7 +327,7 @@ HelpTileWindow {
 	UntN:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		25
-		int 	ypix		276
+		int 	ypix		386
 		int widthpix	100
 		int heightpix	15
 		string textblttype "fill"
@@ -287,7 +336,7 @@ HelpTileWindow {
 	UntV:CTP2_STANDARD_FONT {
 		string pattern "uptg20e.tga"
 		int 	xpix		130
-		int 	ypix		276
+		int 	ypix		386
 		int widthpix	400
 		int heightpix	15
 		string textblttype "fill"
@@ -362,14 +411,14 @@ FancyTR {
 FancyBL {
 	string	pattern	"uptg20e.tga"
 	int 	xpix		-16
-	int 	ypix		303
+	int 	ypix		413
 	int	widthpix	54
 	int	heightpix	54
 }
 FancyBR {
 	string	pattern	"uptg20e.tga"
 	int 	xpix		508
-	int 	ypix		303
+	int 	ypix		413
 	int	widthpix	54
 	int	heightpix	54
 }
@@ -390,7 +439,7 @@ FancyTopR {
 FancyBottom {
 	string	pattern	"uptg20e.tga"
 	int 	xpix		38
-	int 	ypix		340
+	int 	ypix		450
 	int	widthpix	470
 	int	heightpix	10
 }
@@ -399,14 +448,14 @@ FancyLeft {
 	int 	xpix		-10
 	int 	ypix		38
 	int	widthpix	10
-	int	heightpix	265
+	int	heightpix	375
 }
 FancyRight {
 	string	pattern	"uptg20e.tga"
 	int 	xpix		546
 	int 	ypix		38
 	int	widthpix	10
-	int	heightpix	265
+	int	heightpix	375
 }
 FancyHeader {
 	string	pattern	"uptg20e.tga"

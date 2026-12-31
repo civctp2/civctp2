@@ -3093,11 +3093,11 @@ void ChatMaskCommand::Execute(sint32 argc, char **argv)
 
 void ChatCommand::Execute(sint32 argc, char **argv)
 {
-	MBCHAR str[k_MAX_CHAT_LEN];
+	MBCHAR str[k_MAX_CHAT_LEN + 1];
 	size_t pos = 0;
 
 	for(sint32 i = 1; i < argc; i++) {
-		if(pos + strlen(argv[i]) >= k_MAX_CHAT_LEN)
+		if(pos + strlen(argv[i]) >= static_cast<size_t>(g_theProfileDB->GetChatMaxLength()))
 			break;
 		memcpy(&str[pos], argv[i], strlen(argv[i]));
 		pos += strlen(argv[i]);

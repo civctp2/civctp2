@@ -872,6 +872,26 @@ void SelectedItem::NewRegisterClick(const MapPoint &pos, const aui_MouseEvent *d
 	PLAYER_INDEX      vPlayer = GetVisiblePlayer();
 	bool			     left = data->lbutton != 0;
 	bool		        right = data->rbutton != 0;
+
+	// Box selection (several armies, see SelectArmies): a right click orders
+	// them all to the tile, a left click ends it and is then handled as
+	// usual. Without one everything below is unchanged.
+	if (HasGroupSelection() && !leftDrag && !leftDrop)
+	{
+		if (right && !left)
+		{
+			if (!doubleClick)   // the first click of it gave the order
+			{
+				GroupMoveTo(pos);
+			}
+			return;
+		}
+
+		if (left)
+		{
+			ClearGroupSelection();
+		}
+	}
 	SELECT_BUTTON button = SELECT_BUTTON_MAX;
 	SELECT_MODE mode = g_theProfileDB->IsUseLeftClick() ? SELECT_MODE_LEFT : SELECT_MODE_RIGHT;
 

@@ -30,8 +30,7 @@
 #define __NETSHELL_GAME_H__
 
 // Should match the value in anet.inf
-// Full feat bitmaps must not be decoded as the old guessed snapshot.
-#define GAMEID 1508
+#define GAMEID 1504
 
 #include "aui_action.h"
 

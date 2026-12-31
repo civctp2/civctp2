@@ -32,6 +32,9 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+
+#include <vector>
+
 #include "SpriteFile.h"
 
 #include "pixelutils.h"
@@ -51,6 +54,7 @@
 #include "EffectSpriteGroup.h"
 #include "Anim.h"
 #include "CivPaths.h"               // g_civPaths
+#include "tileset.h"                // g_tileScale
 #include "profileDB.h"              // g_theProfileDB
 
 #ifdef __MAKESPR__
@@ -88,8 +92,8 @@ void SpriteFile::WriteSpriteData(Sprite *s)
 
 	long      frame_offset_pos = GetFilePos();
 
-	uint32		normal_ssizes[800];
-	uint32		normal_msizes[800];
+	std::vector<uint32>	normal_ssizes(s->GetNumFrames());
+	std::vector<uint32>	normal_msizes(s->GetNumFrames());
 	uint16		i;
 	for (i=0; i<s->GetNumFrames(); i++)
 	{
@@ -97,10 +101,10 @@ void SpriteFile::WriteSpriteData(Sprite *s)
 		normal_msizes[i] = static_cast<sint32>(s->GetMiniFrameDataSize(i));
 	}
 
-	WriteData((uint8 *)normal_ssizes,s->GetNumFrames()*sizeof(uint32));
-	WriteData((uint8 *)normal_msizes,s->GetNumFrames()*sizeof(uint32));
+	WriteData((uint8 *)&normal_ssizes[0],s->GetNumFrames()*sizeof(uint32));
+	WriteData((uint8 *)&normal_msizes[0],s->GetNumFrames()*sizeof(uint32));
 
-	uint32		compressed_ssizes[800];
+	std::vector<uint32>	compressed_ssizes(s->GetNumFrames());
 	for (i=0; i<s->GetNumFrames(); i++)
 	{
 		spriteutils_ConvertPixelFormatForFile(s->GetFrameData(i), s->GetWidth(), s->GetHeight(), s->GetFrameDataSize(i));
@@ -125,7 +129,7 @@ void SpriteFile::WriteSpriteData(Sprite *s)
 	{
 		long const    current_pos = GetFilePos();
 		SetFilePos(frame_offset_pos);
-		WriteData((uint8 *)compressed_ssizes,s->GetNumFrames()*sizeof(uint32));
+		WriteData((uint8 *)&compressed_ssizes[0],s->GetNumFrames()*sizeof(uint32));
 		SetFilePos(current_pos);
 	}
 
@@ -149,27 +153,30 @@ void SpriteFile::WriteFacedSpriteData(FacedSprite *s)
 	WriteData(static_cast<uint16>(num_frames));
 
 	long  		frame_offsets[k_MAX_FACINGS];
-	uint32		normal_ssizes[k_MAX_FACINGS][128];
-	uint32		normal_msizes[k_MAX_FACINGS][128];
+	std::vector<uint32>	normal_ssizes[k_MAX_FACINGS];
+	std::vector<uint32>	normal_msizes[k_MAX_FACINGS];
 	uint16	i, j;
 
 	for (j=0; j<k_NUM_FACINGS; j++)
 	{
 		frame_offsets[j] = GetFilePos();
 
+		normal_ssizes[j].resize(num_frames);
+		normal_msizes[j].resize(num_frames);
 		for (i=0; i<num_frames; i++)
 		{
 			normal_ssizes[j][i] = static_cast<uint32>(s->GetFrameDataSize(j, i));
 			normal_msizes[j][i] = static_cast<uint32>(s->GetMiniFrameDataSize(j, i));
 		}
 
-		WriteData((uint8 *)normal_ssizes[j],sizeof(uint32) * s->GetNumFrames());
-		WriteData((uint8 *)normal_msizes[j],sizeof(uint32) * s->GetNumFrames());
+		WriteData((uint8 *)&normal_ssizes[j][0],sizeof(uint32) * s->GetNumFrames());
+		WriteData((uint8 *)&normal_msizes[j][0],sizeof(uint32) * s->GetNumFrames());
 	}
 
-	uint32		compressed_ssizes[k_MAX_FACINGS][128];
+	std::vector<uint32>	compressed_ssizes[k_MAX_FACINGS];
 	for (j=0; j<k_NUM_FACINGS; j++)
 	{
+		compressed_ssizes[j].resize(num_frames);
 		for (i=0; i<num_frames; i++)
 		{
 			spriteutils_ConvertPixelFormatForFile(s->GetFrameData(j,i),
@@ -204,7 +211,7 @@ void SpriteFile::WriteFacedSpriteData(FacedSprite *s)
         for (j=0; j<k_NUM_FACINGS; j++)
         {
             SetFilePos(frame_offsets[j]);
-            WriteData((uint8 *)compressed_ssizes[j],num_frames*sizeof(uint32));
+            WriteData((uint8 *)&compressed_ssizes[j][0],num_frames*sizeof(uint32));
         }
 
         SetFilePos(current_pos);
@@ -346,6 +353,38 @@ void SpriteFile::WriteAnimData(Anim *a)
 	WriteData((uint8 *)a->m_transparencies, sizeof(uint16) * a->GetNumFrames());
 }
 
+namespace
+{
+	// ctp2-redux: sprites are loaded g_tileScale times as large, for the map
+	// in the pixels of the frame
+	void ExportFrame(Pixel16 *& frame, size_t & size, void * dir)
+	{
+		spriteutils_ExportFrame(frame, size, static_cast<MBCHAR const *>(dir));
+	}
+
+	void ScaleLoaded(Sprite * s)
+	{
+		if (g_spriteExportDir)
+			s->ForEachFrame(ExportFrame, const_cast<MBCHAR *>(g_spriteExportDir));
+		if (g_tileScale > 1)
+			s->ScaleUp(g_tileScale);
+	}
+
+	void ScaleShieldPoints(UnitSpriteGroup * s)
+	{
+		if (g_tileScale <= 1) return;
+		for (sint32 action = 0; action < UNITACTION_MAX; ++action)
+		{
+			POINT * points = s->GetShieldPoints((UNITACTION) action);
+			for (sint32 facing = 0; facing < k_NUM_FACINGS; ++facing)
+			{
+				points[facing].x *= g_tileScale;
+				points[facing].y *= g_tileScale;
+			}
+		}
+	}
+}
+
 void SpriteFile::ReadSpriteDataBasic(Sprite *s)
 {
 	uint16		data16;
@@ -370,11 +409,11 @@ void SpriteFile::ReadSpriteDataBasic(Sprite *s)
 	s->AllocateFrameArrays(data16);
 
 
-	uint32		ssizes[800];
-	ReadData((uint8 *)ssizes, sizeof(uint32) * s->GetNumFrames());
+	std::vector<uint32>	ssizes(s->GetNumFrames());
+	ReadData((uint8 *)&ssizes[0], sizeof(uint32) * s->GetNumFrames());
 
-	uint32		msizes[800];
-	ReadData((uint8 *)msizes, sizeof(uint32) * s->GetNumFrames());
+	std::vector<uint32>	msizes(s->GetNumFrames());
+	ReadData((uint8 *)&msizes[0], sizeof(uint32) * s->GetNumFrames());
 
 	uint32  size            = ssizes[0];
 	uint8 * CompressedData  = new uint8[size];
@@ -421,6 +460,8 @@ void SpriteFile::ReadSpriteDataBasic(Sprite *s)
 	}
 
 	s->SetNumFrames(1);
+
+	ScaleLoaded(s);
 }
 
 void SpriteFile::ReadSpriteDataFull(Sprite *s)
@@ -446,11 +487,11 @@ void SpriteFile::ReadSpriteDataFull(Sprite *s)
 	ReadData((void *)&data16, sizeof(data16));
 	s->AllocateFrameArrays(data16);
 
-    uint32		ssizes[800];
-	ReadData((uint8 *)ssizes, sizeof(uint32) * s->GetNumFrames());
+    std::vector<uint32>	ssizes(s->GetNumFrames());
+	ReadData((uint8 *)&ssizes[0], sizeof(uint32) * s->GetNumFrames());
 
-	uint32		msizes[800];
-	ReadData((uint8 *)msizes, sizeof(uint32) * s->GetNumFrames());
+	std::vector<uint32>	msizes(s->GetNumFrames());
+	ReadData((uint8 *)&msizes[0], sizeof(uint32) * s->GetNumFrames());
 
 	uint32		actual_size;
 	uint16		i;
@@ -482,6 +523,8 @@ void SpriteFile::ReadSpriteDataFull(Sprite *s)
 		spriteutils_ConvertPixelFormat(ActualData, s->GetWidth()/2, s->GetHeight()/2, size, m_filename);
 		s->SetMiniFrameData(i, ActualData, size);
 	}
+
+	ScaleLoaded(s);
 }
 
 void SpriteFile::SkipSpriteData(void)
@@ -501,11 +544,11 @@ void SpriteFile::SkipSpriteData(void)
 	uint16		numFrames;
 	ReadData((void *)&numFrames, sizeof(numFrames));
 
-	uint32		ssizes[800];
-	ReadData((uint8 *)ssizes, sizeof(uint32) * numFrames);
+	std::vector<uint32>	ssizes(numFrames);
+	ReadData((uint8 *)&ssizes[0], sizeof(uint32) * numFrames);
 
-	uint32		msizes[800];
-	ReadData((uint8 *)msizes, sizeof(uint32) * numFrames);
+	std::vector<uint32>	msizes(numFrames);
+	ReadData((uint8 *)&msizes[0], sizeof(uint32) * numFrames);
 
 	uint16		i;
 	for (i=0; i<numFrames; i++)
@@ -539,13 +582,15 @@ void SpriteFile::ReadFacedSpriteDataBasic(FacedSprite *s)
 	s->AllocateFrameArrays(data16);
 
 	uint16		j;
-	uint32		ssizes[k_MAX_FACINGS][512];
-	uint32		msizes[k_MAX_FACINGS][512];
+	std::vector<uint32>	ssizes[k_MAX_FACINGS];
+	std::vector<uint32>	msizes[k_MAX_FACINGS];
 
 	for (j=0; j<k_NUM_FACINGS; j++)
 	{
-		ReadData((uint8 *)ssizes[j], sizeof(uint32) * s->GetNumFrames());
-		ReadData((uint8 *)msizes[j], sizeof(uint32) * s->GetNumFrames());
+		ssizes[j].resize(s->GetNumFrames());
+		msizes[j].resize(s->GetNumFrames());
+		ReadData((uint8 *)&ssizes[j][0], sizeof(uint32) * s->GetNumFrames());
+		ReadData((uint8 *)&msizes[j][0], sizeof(uint32) * s->GetNumFrames());
 	}
 
 	uint16		i;
@@ -597,6 +642,8 @@ void SpriteFile::ReadFacedSpriteDataBasic(FacedSprite *s)
 	}
 
 	s->SetNumFrames(1);
+
+	ScaleLoaded(s);
 }
 
 void SpriteFile::ReadFacedSpriteDataFull(FacedSprite *s)
@@ -619,13 +666,15 @@ void SpriteFile::ReadFacedSpriteDataFull(FacedSprite *s)
 	s->AllocateFrameArrays(data16);
 
 	uint16		j;
-	uint32		ssizes[k_MAX_FACINGS][800];
-	uint32		msizes[k_MAX_FACINGS][800];
+	std::vector<uint32>	ssizes[k_MAX_FACINGS];
+	std::vector<uint32>	msizes[k_MAX_FACINGS];
 
 	for (j=0; j<k_NUM_FACINGS; j++)
 	{
-		ReadData((uint8 *)ssizes[j], sizeof(uint32) * s->GetNumFrames());
-		ReadData((uint8 *)msizes[j], sizeof(uint32) * s->GetNumFrames());
+		ssizes[j].resize(s->GetNumFrames());
+		msizes[j].resize(s->GetNumFrames());
+		ReadData((uint8 *)&ssizes[j][0], sizeof(uint32) * s->GetNumFrames());
+		ReadData((uint8 *)&msizes[j][0], sizeof(uint32) * s->GetNumFrames());
 	}
 
 	uint16		i;
@@ -662,6 +711,8 @@ void SpriteFile::ReadFacedSpriteDataFull(FacedSprite *s)
 			s->SetMiniFrameData(j, i, ActualData, size);
 		}
 	}
+
+	ScaleLoaded(s);
 }
 
 void SpriteFile::SkipFacedSpriteData(void)
@@ -680,13 +731,15 @@ void SpriteFile::SkipFacedSpriteData(void)
 	ReadData((void *)&numFrames, sizeof(numFrames));
 
 	uint16		j;
-	uint32		ssizes[k_NUM_FACINGS][800];
-	uint32		msizes[k_NUM_FACINGS][800];
+	std::vector<uint32>	ssizes[k_NUM_FACINGS];
+	std::vector<uint32>	msizes[k_NUM_FACINGS];
 
 	for (j=0; j<k_NUM_FACINGS; j++)
 	{
-		ReadData((uint8 *)ssizes[j], sizeof(uint32) * numFrames);
-		ReadData((uint8 *)msizes[j], sizeof(uint32) * numFrames);
+		ssizes[j].resize(numFrames);
+		msizes[j].resize(numFrames);
+		ReadData((uint8 *)&ssizes[j][0], sizeof(uint32) * numFrames);
+		ReadData((uint8 *)&msizes[j][0], sizeof(uint32) * numFrames);
 	}
 
 	uint16		i;
@@ -727,20 +780,24 @@ void SpriteFile::ReadFacedSpriteWshadowData(FacedSpriteWshadow *s)
 	s->SetHasShadow(data16);
 
 	uint16		j;
-	uint32		ssizes[k_NUM_FACINGS][800];
-	uint32		msizes[k_NUM_FACINGS][800];
-	uint32		sh_ssizes[k_NUM_FACINGS][800];
-	uint32		sh_msizes[k_NUM_FACINGS][800];
+	std::vector<uint32>	ssizes[k_NUM_FACINGS];
+	std::vector<uint32>	msizes[k_NUM_FACINGS];
+	std::vector<uint32>	sh_ssizes[k_NUM_FACINGS];
+	std::vector<uint32>	sh_msizes[k_NUM_FACINGS];
 
 	for (j=0; j<k_NUM_FACINGS; j++)
 	{
-		ReadData((uint8 *)ssizes[j], sizeof(uint32) * s->GetNumFrames());
-		ReadData((uint8 *)msizes[j], sizeof(uint32) * s->GetNumFrames());
+		ssizes[j].resize(s->GetNumFrames());
+		msizes[j].resize(s->GetNumFrames());
+		ReadData((uint8 *)&ssizes[j][0], sizeof(uint32) * s->GetNumFrames());
+		ReadData((uint8 *)&msizes[j][0], sizeof(uint32) * s->GetNumFrames());
 
 		if(s->GetHasShadow())
 		{
-			ReadData((uint8 *)sh_ssizes[j], sizeof(uint32) * s->GetNumFrames());
-			ReadData((uint8 *)sh_msizes[j], sizeof(uint32) * s->GetNumFrames());
+			sh_ssizes[j].resize(s->GetNumFrames());
+			sh_msizes[j].resize(s->GetNumFrames());
+			ReadData((uint8 *)&sh_ssizes[j][0], sizeof(uint32) * s->GetNumFrames());
+			ReadData((uint8 *)&sh_msizes[j][0], sizeof(uint32) * s->GetNumFrames());
 		}
 	}
 
@@ -815,6 +872,8 @@ void SpriteFile::ReadFacedSpriteWshadowData(FacedSpriteWshadow *s)
 			}
 		}
 	}
+
+	ScaleLoaded(s);
 }
 
 void SpriteFile::ReadSpriteDataGeneralBasic(Sprite **sprite)
@@ -1565,6 +1624,7 @@ SpriteFile::ReadBasic_v13(UnitSpriteGroup *s)
 		ReadData((void *)pointBuffer, sizeof(POINT) * k_NUM_FACINGS);
 		memcpy(s->GetShieldPoints((UNITACTION)i), pointBuffer, sizeof(POINT) * k_NUM_FACINGS);
 	}
+	ScaleShieldPoints(s);
 
 	ReadData((void *)&data16, sizeof(uint16));
 	s->SetHasDeath(0 != data16);
@@ -1644,6 +1704,7 @@ SpriteFile::ReadBasic_v20(UnitSpriteGroup *s)
 
 	for (i=0; i<UNITACTION_MAX; i++)
 		ReadData((void *)s->GetShieldPoints((UNITACTION)i), sizeof(POINT) * k_NUM_FACINGS);
+	ScaleShieldPoints(s);
 
 	uint16	data16;
 	ReadData((void *)&data16, sizeof(uint16));
@@ -1728,6 +1789,7 @@ SPRITEFILEERR SpriteFile::ReadFull_v13(UnitSpriteGroup *s)
 		ReadData((void *)pointBuffer, sizeof(POINT) * k_NUM_FACINGS);
 		memcpy(s->GetShieldPoints((UNITACTION)i), pointBuffer, sizeof(POINT) * k_NUM_FACINGS);
 	}
+	ScaleShieldPoints(s);
 
 	ReadData((void *)&data16, sizeof(uint16));
 	s->SetHasDeath(0 != data16);
@@ -1766,6 +1828,7 @@ SPRITEFILEERR SpriteFile::ReadFull_v20(UnitSpriteGroup *s)
 
 	for (i=0; i<UNITACTION_MAX; i++)
 		ReadData((void *)s->GetShieldPoints((UNITACTION)i), sizeof(POINT) * k_NUM_FACINGS);
+	ScaleShieldPoints(s);
 
 	uint16 data16;
 	ReadData((void *)&data16, sizeof(uint16));
@@ -1851,6 +1914,7 @@ SpriteFile::ReadIndexed_v13(UnitSpriteGroup *s,GAME_ACTION action)
 		POINT *	thePoints = s->GetShieldPoints((UNITACTION)i);
 		memcpy(thePoints, pointBuffer, sizeof(POINT) * k_NUM_FACINGS);
 	}
+	ScaleShieldPoints(s);
 
 	ReadData((void *)&data16, sizeof(uint16));
 	s->SetHasDeath(0 != data16);
@@ -1890,6 +1954,7 @@ SpriteFile::ReadIndexed_v20(UnitSpriteGroup *s,GAME_ACTION action)
 	for (size_t i = 0; i < UNITACTION_MAX; ++i)
 	{
 		ReadData((void *)s->GetShieldPoints((UNITACTION)i), sizeof(POINT) * k_NUM_FACINGS);
+	ScaleShieldPoints(s);
 	}
 
 	uint16	data16;

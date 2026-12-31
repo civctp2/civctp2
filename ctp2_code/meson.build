@@ -118,6 +118,8 @@ incdir += include_directories(
 
 main_sources = [
 	'ctp/ctp2_utils/appstrings.cpp',
+	'ctp/ctp2_utils/autotest.cpp',
+	'ctp/ctp2_utils/emailsend.cpp',
 	'ctp/ctp2_utils/c3cmdline.cpp',
 	'ctp/ctp2_utils/c3debug.cpp',
 	'ctp/ctp2_utils/c3errors.cpp',
@@ -316,6 +318,7 @@ main_sources = [
 	'gs/events/GameEventHook.cpp',
 	'gs/events/GameEventManager.cpp',
 	'gs/outcom/c3rand.cpp',
+	'net/general/LobbyData.h',
 	'net/general/net_achievement.cpp',
 	'net/general/net_action.cpp',
 	'net/general/net_agreement.cpp',

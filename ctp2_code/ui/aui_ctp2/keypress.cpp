@@ -277,6 +277,48 @@ sint32 g_keypress_stop_player;
 
 BOOL	commandMode = FALSE;
 
+// G: the units on the army's tile join it (a network client asks the host).
+static void keypress_GroupArmy(Army & a)
+{
+	if(g_network.IsClient())
+	{
+		CellUnitList units;
+		Cell *cell = g_theWorld->GetCell(a->RetPos());
+		for (sint32 i = 0; i < cell->GetNumUnits(); i++)
+		{
+			if(cell->AccessUnit(i).GetArmy().m_id != a.m_id)
+			{
+				units.Insert(cell->AccessUnit(i));
+			}
+		}
+		if(units.Num() > 0)
+		{
+			g_network.SendGroupRequest(units, a);
+		}
+	}
+	else
+	{
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_GroupOrder,
+							   GEA_Army, a.m_id,
+							   GEA_End);
+	}
+}
+
+// U: the army splits into its units (a network client asks the host).
+static void keypress_UngroupArmy(Army & a)
+{
+	if(g_network.IsClient())
+	{
+		g_network.SendUngroupRequest(a, *a.AccessData());
+	}
+	else
+	{
+		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_UngroupOrder,
+							   GEA_Army, a.m_id,
+							   GEA_End);
+	}
+}
+
 static bool EditingText()
 {
 	return commandMode || (g_chatBox && g_chatBox->IsActive())
@@ -475,6 +517,14 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			else if (g_battleViewWindow)
 			{
 				battleview_ExitButtonActionCallback(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
+			}
+			else if (g_tiledMap && g_tiledMap->IsBoxSelecting())
+			{
+				g_tiledMap->CancelBoxSelect();
+			}
+			else if (g_selected_item && g_selected_item->ClearGroupSelection())
+			{
+				// Ended a box selection of several armies.
 			}
 			else
 			{
@@ -892,8 +942,11 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 
 	case KEY_FUNCTION_OPEN_SCENARIO_EDITOR:
-		if (!g_modalWindow && !g_turn->IsEmail() && !g_network.IsActive())
-		{
+		if(!g_modalWindow
+		&& optionsscreen_allowGameChanges()
+		&& !g_turn->IsEmail()
+		&& !g_network.IsActive()
+		){
 			if (ScenarioEditor::IsShown())
 			{
 				// Follow the editor's Exit button, including any player handover.
@@ -956,22 +1009,10 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	break;
 
 	case KEY_FUNCTION_SAVE_GAME:
-		if(g_network.IsActive())
-		{
-			if(g_network.IsHost())
-			{
-				g_isScenario = FALSE;
-				loadsavescreen_displayMyWindow(LSS_SAVE_MP);
-			}
-		}
-		else
-		{
-			g_isScenario = FALSE;
-			loadsavescreen_displayMyWindow(LSS_SAVE_GAME);
-		}
+		optionsscreen_savegamePress(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 		break;
 	case KEY_FUNCTION_LOAD_GAME:
-		if(!g_network.IsActive())
+		if (optionsscreen_allowGameChanges())
 		{
 			loadsavescreen_displayMyWindow(LSS_LOAD_GAME);
 		}
@@ -1114,30 +1155,27 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	case KEY_FUNCTION_GROUP_ARMY:
 	{
 		Army a;
+		DynamicArray<Army> group;
 		if(g_selected_item->GetSelectedArmy(a))
 		{
-			if(g_network.IsClient())
+			keypress_GroupArmy(a);
+		}
+		else if (g_selected_item->GetGroupSelection(group))
+		{
+			// Box selection: one group order per tile, as the first army
+			// of a tile takes in all the units there.
+			DynamicArray<MapPoint> tiles;
+			for (sint32 i = 0; i < group.Num(); ++i)
 			{
-				CellUnitList units;
-				Cell *cell = g_theWorld->GetCell(a->RetPos());
-				for (sint32 i = 0; i < cell->GetNumUnits(); i++)
+				MapPoint pos;
+				group[i].GetPos(pos);
+				if (!tiles.IsPresent(pos))
 				{
-					if(cell->AccessUnit(i).GetArmy().m_id != a.m_id)
-					{
-						units.Insert(cell->AccessUnit(i));
-					}
-				}
-				if(units.Num() > 0)
-				{
-					g_network.SendGroupRequest(units, a);
+					tiles.Insert(pos);
+					keypress_GroupArmy(group[i]);
 				}
 			}
-			else
-			{
-				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_GroupOrder,
-									   GEA_Army, a.m_id,
-									   GEA_End);
-			}
+			g_selected_item->ClearGroupSelection();
 		}
 
 		return TRUE;
@@ -1146,18 +1184,18 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	case KEY_FUNCTION_UNGROUP_ARMY:
 	{
 		Army a;
+		DynamicArray<Army> group;
 		if(g_selected_item->GetSelectedArmy(a))
 		{
-			if(g_network.IsClient())
+			keypress_UngroupArmy(a);
+		}
+		else if (g_selected_item->GetGroupSelection(group))
+		{
+			for (sint32 i = 0; i < group.Num(); ++i)
 			{
-				g_network.SendUngroupRequest(a, *a.AccessData());
+				keypress_UngroupArmy(group[i]);
 			}
-			else
-			{
-				g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_UngroupOrder,
-									   GEA_Army, a.m_id,
-									   GEA_End);
-			}
+			g_selected_item->ClearGroupSelection();
 		}
 
 		return TRUE;
@@ -1664,12 +1702,10 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 
 	case KEY_FUNCTION_RESTART:
-		//Added by Martin Gühmann to disable also the restart key in network
-		//games, hot seat games and email games.
 		if(!g_modalWindow
 		&& !g_theProfileDB->IsScenario()
 		&& !g_isScenario
-		&& !g_network.IsActive()
+		&& optionsscreen_allowGameChanges()
 		&& !g_turn->IsHotSeat()
 		&& !g_turn->IsEmail()
 		) {
@@ -1678,7 +1714,7 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 
 	case KEY_FUNCTION_NEW_GAME:
-		if(!g_modalWindow)
+		if (!g_modalWindow && optionsscreen_allowGameChanges())
 		{
 			optionwarningscreen_displayMyWindow(OWS_QUITTOSHELL);
 		}
@@ -1729,7 +1765,12 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		Assert(FALSE);
 	}
 
-	if (move && isMyTurn)
+	if (move && isMyTurn && g_selected_item->HasGroupSelection())
+	{
+		// Box selection: every army of it one step that way.
+		g_selected_item->GroupKeyboardMove(d);
+	}
+	else if (move && isMyTurn)
 	{
 		PLAYER_INDEX s_player;
 		ID s_item;

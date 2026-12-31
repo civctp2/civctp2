@@ -10,6 +10,7 @@ class c3_Static;
 class c3_Button;
 class ctp2_Button;
 
+bool optionsscreen_allowGameChanges();
 sint32 optionsscreen_displayMyWindow(sint32 from);
 sint32 optionsscreen_removeMyWindow(uint32 action);
 AUI_ERRCODE optionsscreen_Initialize( void );
@@ -20,6 +21,7 @@ void optionsscreen_soundPress(aui_Control *control, uint32 action, uint32 data, 
 void optionsscreen_musicPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
 void optionsscreen_newgamePress(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
 void optionsscreen_savegamePress(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
+void optionsscreen_exportNetworkPress(aui_Control *, uint32, uint32, Cookie);
 void optionsscreen_savescenarioPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
 void optionsscreen_loadgamePress(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
 void optionsscreen_restartPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
@@ -50,6 +52,7 @@ public:
 	void RemoveQuitToWindowsButton( void );
 	void AddQuitToWindowsButton( void );
 
+	ctp2_Button *ExportNetworkButton() const { return m_exportNetwork; }
 	ctp2_Button *SaveGameButton() const { return m_savegame; }
 	ctp2_Button *LoadGameButton() const { return m_loadgame; }
 	ctp2_Button *QuitToShellButton() const { return m_quittoshell; }
@@ -71,6 +74,7 @@ private:
 					*m_music,
 					*m_newgame,
 					*m_savegame,
+					*m_exportNetwork,
 					*m_loadgame,
 					*m_restart,
 					*m_gameplay,

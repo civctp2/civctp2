@@ -138,6 +138,7 @@ extern StringDB			*g_theStringDB;
 #include "AgeRecord.h"
 #include "CivilisationRecord.h"
 #include "GameEventManager.h"
+#include "autotest.h"                   // ctp2-redux test mode
 #include "ctpai.h"
 #include "chatlist.h"
 #include "soundmanager.h"
@@ -1044,6 +1045,13 @@ void Network::PacketReady(sint32 from,
 {
 	if(m_deleting)
 		return;
+	// ctp2-redux: a packet has at least its two id bytes and fits the
+	// 16 bit sizes of the handlers; anything else is thrown away
+	if(!buf || size < 2 || size > 0xffff) {
+		DPRINTF(k_DBG_NET, ("ctp2-redux: packet of size %d from %d thrown away\n", (int)size, (int)from));
+		autotest_Log("net: packet of size %d from %d thrown away", (int)size, (int)from);
+		return;
+	}
 	if(buf[0] == k_CHUNK_HEAD &&
 	   buf[1] == k_CHUNK_BODY) {
 
@@ -1078,7 +1086,14 @@ void Network::PacketReady(sint32 from,
 			// ctp2-redux: pin heap damage to the packet that causes it
 			bool heapOkBefore = _CrtCheckMemory() != 0;
 #endif
-			handler->Unpacketize((uint16)from, buf, static_cast<sint16>(size));
+			// ctp2-redux: the reads of the handlers check the packet (net_util.h);
+			// a broken or forged one stops its handler and is thrown away
+			try {
+				handler->Unpacketize((uint16)from, buf, static_cast<uint16>(size));
+			} catch(NetPacketError const &) {
+				DPRINTF(k_DBG_NET, ("ctp2-redux: broken packet %c%c (size %d) from %d thrown away\n", buf[0], buf[1], (int)size, (int)from));
+				autotest_Log("net: broken packet %c%c (size %d) from %d thrown away", buf[0], buf[1], (int)size, (int)from);
+			}
 #if defined(_DEBUG) && defined(WIN32)
 			if(heapOkBefore && !_CrtCheckMemory()) {
 				c3debug_dprintf("ctp2-redux: HEAP DAMAGED while handling packet %02x %02x ('%c%c'), size %d, from %d", buf[0], buf[1], buf[0], buf[1], (int)size, (int)from);
@@ -2442,7 +2457,7 @@ void Network::AddChatText(MBCHAR *str, uint8 from, BOOL priv)
 
 void Network::SendChatText(MBCHAR *str, size_t len)
 {
-	if (!str || len > k_MAX_CHAT_LEN || strlen(str) != len) return;
+	if (!str || len > static_cast<size_t>(g_theProfileDB->GetChatMaxLength()) || strlen(str) != len) return;
 	if(str[0] == '/') {
 		if(stricmp(str, "/rules") == 0) {
 			char buf[1024];
@@ -3679,7 +3694,7 @@ void Network::SendJoinedMessage(MBCHAR *name, sint32 player)
 		so->AddRecipient(m_playerIndex);
 
 		MBCHAR interp[k_MAX_NAME_LEN];
-		stringutils_Interpret(g_theStringDB->GetNameStr("NETWORK_PLAYER_JOINED"), *so, interp);
+		stringutils_Interpret(g_theStringDB->GetNameStr("NETWORK_PLAYER_JOINED"), *so, interp, sizeof(interp));   // ctp2-redux: the name comes from a packet
 		AddChatText(interp, 0, FALSE);
 
 		g_slicEngine->Execute(so);
@@ -3713,7 +3728,7 @@ void Network::SendLeftMessage(const MBCHAR *name, sint32 player)
 		so->AddRecipient(m_playerIndex);
 
 		MBCHAR interp[k_MAX_NAME_LEN];
-		stringutils_Interpret(g_theStringDB->GetNameStr("NETWORK_PLAYER_LEFT"), *so, interp);
+		stringutils_Interpret(g_theStringDB->GetNameStr("NETWORK_PLAYER_LEFT"), *so, interp, sizeof(interp));   // ctp2-redux: the name comes from a packet
 		AddChatText(interp, 0, FALSE);
 
 		g_slicEngine->Execute(so);
@@ -3738,7 +3753,7 @@ void Network::SendNewHostMessage(MBCHAR *name, sint32 player)
 		so->AddRecipient(m_playerIndex);
 
 		MBCHAR interp[k_MAX_NAME_LEN];
-		stringutils_Interpret(g_theStringDB->GetNameStr("NETWORK_YOU_ARE_NOW_HOST"), *so, interp);
+		stringutils_Interpret(g_theStringDB->GetNameStr("NETWORK_YOU_ARE_NOW_HOST"), *so, interp, sizeof(interp));   // ctp2-redux: the name comes from a packet
 		AddChatText(interp, 0, FALSE);
 
 		g_slicEngine->Execute(so);
@@ -3789,6 +3804,7 @@ void Network::LogEvent(const char *event, sint32 player, const char *format, ...
 
 void Network::Resync(sint32 playerIndex, const char *format, ...)
 {
+	autotest_NoteResyncSent(playerIndex);
 	if(!m_playerData[playerIndex]) {
 		return;
 	}
@@ -3920,6 +3936,7 @@ void Network::RequestResync(RESYNC_REASON reason, const char *format, ...)
 
 void Network::RequestResync(RESYNC_REASON reason)
 {
+	autotest_NoteResyncRequest((int)reason);
 	Assert(m_iAmClient);
 	if(!m_iAmClient)
 		return;
@@ -4079,7 +4096,13 @@ void Network::DechunkList(sint32 from, uint8 *buf, sint32 len)
 	pos = 0;
 	while(pos < len) {
 		sint32 packLen;
-		packLen = getshort(&buf[pos]); pos += 2;
+		// ctp2-redux: the length and the packet must lie in the chunk
+		if(pos > len - 2) break;
+		packLen = static_cast<uint16>(getshort(&buf[pos])); pos += 2;
+		if(packLen > len - pos) {
+			autotest_Log("net: broken chunk (size %d) from %d thrown away", (int)len, (int)from);
+			return;
+		}
 		PacketReady(from, &buf[pos], packLen);
 		if(!m_initialized)
 			return;

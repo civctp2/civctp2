@@ -24,9 +24,7 @@ unchanged copy for playing mods, etc.
 
 If you want to use the 32 bit SDL version you have to do nothing. If you want to
 use the 64 bit Windows version update your shortcuts pointing to 
-.\ctp2_program\ctp\x64\ctp2.exe. If you love your settings then copy 
-usercritmsgs.txt, userkeymap.txt, and userprofile.txt from .\ctp2_program\ctp\
-to .\ctp2_program\ctp\x64\. If you insist on using the 32 bit DirectX version
+.\ctp2_program\ctp\x64\ctp2.exe. If you insist on using the 32 bit DirectX version
 then update your shortcuts to .\ctp2_program\ctp\ctp2-dx.exe. Of course, you
 can start the executables from their folders directly.
 
@@ -40,6 +38,18 @@ options. Make sure if you go for windowed mode that the selected resolution is
 below your current screen resolution. Otherwise the frame and title bar will be
 outside of the field of view and the mouse range on Windows and on Linux the
 bottom and the right part will not be on screen. The window is not resizable.
+
+The game now supports a sharp, integer display scale (2x to 4x), which you can
+pick from the graphics options. On its own this only scales the existing
+graphics up cleanly; if you also want sharper source images instead of just a
+bigger blocky picture, you can upscale your own installation with the redux
+upscaling tool that comes with it, right in your CTP2 directory (next to
+.\ctp2_program\). On Windows, run ctp2-redux-hd-setup.bat from there for a
+step by step wizard; on Linux, run ./ctp2-redux-hochskalieren.sh from a
+terminal. Either one enlarges the game's interface images, terrain, sprites,
+and videos using Real-ESRGAN, without touching your original files - delete
+.\ctp2_data\redux_hires afterwards to undo it entirely. See the comment at the
+top of either script for all its options.
 
 
 After installation, you can start a new game or continue a game from
@@ -78,16 +88,10 @@ This version comes with new tech posters, which are in the same directory as thi
 
 Known bugs:
 
-- The map on the Gaia Controller does not show the coverage over sea.
-
 On Windows DirectX build only:
 - The new shield that indicates in the control panel that more than one unit is on a tile does
   not display the number of units.
 - The chat window has some problems selecting text with the mouse.
-
-On Windows 64 bit build only:
-- The generated crash.txt does only contain the top most frames only, sometimes
-  even only the top frame. That means a bug is harder to find.
 
 On Linux:
 - When selecting words in a text fields via double click, language specific characters are treated
@@ -113,6 +117,11 @@ For behind the scenes changes that are not supposed to change anything in the
 behavior of the game check out the Git history if you are really interested.
 
 2026-XX-XX
+Added:    A sharp, integer display scale (2x to 4x) in the graphics options.
+Added:    A redux upscaling tool that enlarges your own installation's
+          interface images, terrain, sprites, and videos with
+          Real-ESRGAN, for use with the new display scale. See the
+          Installation instructions above for how to run it.
 Added:    32 and 64 bit Windows SDL builds
 
 ::Start SDL specific changes::

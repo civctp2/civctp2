@@ -5695,8 +5695,8 @@ bool Diplomat::DesireWarWith(const PLAYER_INDEX foreignerId) const
 	// weren't refreshing it in time. Rather than keep chasing new callers
 	// (some of them, like pathfinding's per-tile checks, too hot to afford
 	// a refresh call anyway), always compute directly - ComputeDesireWarWith
-	// is O(num_players) (IsBestHotwarEnemy's own war-enemy scan), not a map
-	// or army scan, so this is cheap enough to not need caching at all.
+	// is O(1), not a map or army scan, so this is cheap enough to not need
+	// caching at all.
 	Assert(static_cast<size_t>(foreignerId) < m_foreigners.size());
 
 	return (foreignerId >= 0) &&
@@ -5716,11 +5716,6 @@ bool Diplomat::ComputeDesireWarWith(const PLAYER_INDEX foreignerId) const
 		g_player[m_playerId]->GetRelativeStrength(foreignerId);
 
 	sint32 last_hotwar_attack = GetLastHotwarAttack(foreignerId);
-
-	bool best_hotwar_enemy = IsBestHotwarEnemy(foreignerId);
-
-	if (!best_hotwar_enemy)
-		return false;
 
 	sint32 my_cities_at_risk =
 		MapAnalysis::GetMapAnalysis().AtRiskCitiesValue(m_playerId, foreignerId);
@@ -5806,12 +5801,6 @@ sint32 Diplomat::GetWeakestEnemy() const
 
 bool Diplomat::IsBestHotwarEnemy(const PLAYER_INDEX foreignerId) const
 {
-	// You can't be your own hotwar enemy. Without this, foreignerId ==
-	// m_playerId seeds the scan below with your own relative-strength-vs-
-	// yourself as the baseline and weakest_enemy == m_playerId - if you
-	// have no active wars at all (the common case), nothing in the loop
-	// ever has a chance to replace that placeholder, and the function
-	// returns true: "yes, I am my own best hotwar enemy."
 	if (foreignerId == m_playerId)
 		return false;
 
@@ -5820,6 +5809,15 @@ bool Diplomat::IsBestHotwarEnemy(const PLAYER_INDEX foreignerId) const
 		return false;
 
 	if (!foreigner_ptr->HasContactWith(m_playerId))
+		return false;
+
+	// Only an actual war enemy can be the weakest one. Without this,
+	// foreignerId seeded the scan below as its own candidate regardless
+	// of HasWarWith(), so any contacted player this player had never
+	// fought could win the title just by being weaker than every real
+	// war enemy - or, with no war at all, win it by default, since the
+	// loop below only ever looks at other players who HasWarWith().
+	if (!foreigner_ptr->HasWarWith(m_playerId))
 		return false;
 
 	DIPLOMATIC_STRENGTH lowest_relative_strength    = foreigner_ptr->GetRelativeStrength(m_playerId);

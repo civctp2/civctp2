@@ -397,8 +397,8 @@ aui_Image *aui_UI::SetBackgroundImage( aui_Image *image, sint32 x, sint32 y )
 
 	if (m_image)
 	{
-		m_imageRect.right += m_image->TheSurface()->Width();
-		m_imageRect.bottom += m_image->TheSurface()->Height();
+		m_imageRect.right += m_image->TheSurface()->LogicalWidth();
+		m_imageRect.bottom += m_image->TheSurface()->LogicalHeight();
 
 		if ( !m_imageAreas )
 		{
@@ -838,20 +838,30 @@ AUI_ERRCODE aui_UI::ClipAndConsolidate(void)
 							top + remainWindow->Height()
 						};
 
-						if (Rectangle_Clip( &rect, &windowRect ))
+						// ctp2-redux: the mixing works on the pixels of both
+						// surfaces (and the stencil), so it needs the same
+						// scale; the rectangles are in game pixels
+						aui_Surface * remainSurface = remainWindow->TheSurface();
+						sint32 const  scale         = windowSurface->Scale();
+						if (remainSurface && remainSurface->Scale() == scale &&
+						    Rectangle_Clip( &rect, &windowRect ))
 						{
 							RECT srcRect = rect;
 							OffsetRect( &srcRect, -left, -top );
 
+							RECT pixels    = { rect.left * scale, rect.top * scale,
+							                   rect.right * scale, rect.bottom * scale };
+							RECT srcPixels = { srcRect.left * scale, srcRect.top * scale,
+							                   srcRect.right * scale, srcRect.bottom * scale };
 							g_ui->TheBlitter()->StencilMixBlt16(
 								windowSurface,
-								&rect,
+								&pixels,
 								NULL,
-								&rect,
-								remainWindow->TheSurface(),
-								&srcRect,
+								&pixels,
+								remainSurface,
+								&srcPixels,
 								windowStencil,
-								&rect);
+								&pixels);
 						}
 					}
 				}

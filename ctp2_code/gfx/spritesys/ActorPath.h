@@ -21,6 +21,8 @@ public:
 	void    SetPos(uint16 pointNum, sint32 x, sint32 y);
 
 	void    CalcPosition(sint32 start, sint32 end, sint32 current, POINT *pos);
+	// The same at a part of the way, 0 to 1 (a smooth move between steps).
+	void    CalcPositionAt(double part, POINT *pos);
 	sint32  CalcFacing(sint32 start, sint32 end, sint32 current) const;
 
 	BOOL	Finished(void) const        { return m_finished; };

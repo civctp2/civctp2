@@ -310,6 +310,8 @@ STATUSBAR_MINIMAP_SHOW_RELATIONS_BUTTON			"按此钮以决定显示或隐藏关系。"
 TOOLTIP_MINIMAP_SHOW_RELATIONS_BUTTON			"显示/隐藏关系"
 STATUSBAR_MINIMAP_RESET_CENTER_BUTTON			"点击以重置雷达地图的居中位置。"
 TOOLTIP_MINIMAP_RESET_CENTER_BUTTON			"重置雷达地图居中"
+STATUSBAR_MINIMAP_ZOOM_OUT			"点击以缩小雷达地图。"
+STATUSBAR_MINIMAP_ZOOM_IN			"点击以放大雷达地图。"
 
 # Empire Manager Screen
 #
@@ -330,6 +332,7 @@ STATUSBAR_DOMADV_FOOD_COLLECTED_BUTTON		""
 
 #	Production Window
 STATUSBAR_DOMADV_PROD_MILUPKEEP_BUTTON	"维持现有军队的经费成本。"
+STATUSBAR_DOMADV_PROD_FRANCHISES			"Production your franchises in foreign cities send you. It pays your unit upkeep first; any surplus goes to public works."
 TOOLTIP_DOMADV_PROD_MILUPKEEP_BUTTON	"军队维持费用"
 STATUSBAR_DOMADV_PROD_PW_BUTTON		"显示公共建设的黄金耗费总额。"
 TOOLTIP_DOMADV_PROD_PW_BUTTON			"公共建设费用"
@@ -404,6 +407,7 @@ TOOLTIP_SCIADV_MAIN_GOLDTOSCI_DISPLAY	"科技支出"
 STATUSBAR_SCIADV_MAIN_SCIFROMCITIES_DISPLAY	"显示城市科学家对科技研究贡献的数值。"
 TOOLTIP_SCIADV_MAIN_SCIFROMCITIES_DISPLAY	"城市科学贡献"
 STATUSBAR_SCIADV_MAIN_CHGRESEARCH_BUTTON	"按此钮以选择新的研究项目。"
+STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON		"Click here to switch between the list of all advances and the advances still needed for your research goal, in research order."
 TOOLTIP_SCIADV_MAIN_CHGRESEARCH_BUTTON	"改变研究项目"
 STATUSBAR_SCIADV_MAIN_NOWRESEARCHING_BUTTON	"显示进行中的研究项目。"
 TOOLTIP_SCIADV_MAIN_NOWRESEARCHING_BUTTON	"当前研究项目"
