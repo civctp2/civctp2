@@ -47,6 +47,7 @@
 
 #include "c3.h"
 #include "EditQueue.h"
+#include "keymap.h"
 
 #include "aui_ldl.h"
 #include "ctp2_Window.h"
@@ -92,6 +93,10 @@
 #include "wonderutil.h"
 #include "mapanalysis.h"
 #include "stringutils.h"
+
+#if defined(__AUI_USE_SDL__)
+#include <SDL2/SDL.h>
+#endif
 
 #include "prjfile.h"
 
@@ -247,6 +252,9 @@ EditQueue::EditQueue(AUI_ERRCODE * error)
 	m_queueList = (ctp2_ListBox *)aui_Ldl::GetObject(s_editQueueBlock, "QueueGroup.QueueList");
 	Assert(m_queueList);
 	m_queueList->SetActionFuncAndCookie(QueueListCallback, nullptr);
+	m_queueList->SetIgnoreEmptyLeftClicks(true);
+	m_queueList->SetEmptyDoubleClickCallback(EmptyQueueDoubleClick);
+	m_queueList->SetQuietEmptyClicks(true);
 
 	m_unitsButton = (ctp2_Button *)aui_Ldl::GetObject(s_editQueueBlock, "ItemsBox.UnitsButton");
 	Assert(m_unitsButton);
@@ -327,6 +335,11 @@ EditQueue::EditQueue(AUI_ERRCODE * error)
 	m_saveQueueButton = (ctp2_Button *)aui_Ldl::GetObject(s_editQueueBlock, "CustomModeButtons.SaveButton");
 	Assert(m_saveQueueButton);
 	m_saveQueueButton->SetActionFuncAndCookie(EditQueue::SaveButton, nullptr);
+
+	m_saveCurrentQueueButton = static_cast<ctp2_Button *>(
+		aui_Ldl::GetObject(s_editQueueBlock, "NormalModeButtons.SaveCurrentButton"));
+	if (m_saveCurrentQueueButton)
+		m_saveCurrentQueueButton->SetActionFuncAndCookie(EditQueue::SaveButton, nullptr);
 
 	m_multiButtonGroup = (ctp2_Static *)aui_Ldl::GetObject(s_editQueueBlock, "MultiGroup");
 	Assert(m_multiButtonGroup);
@@ -474,6 +487,9 @@ AUI_ERRCODE EditQueue::Hide()
 	AUI_ERRCODE err = AUI_ERRCODE_OK;
 	if (s_editQueue)
 	{
+		if (IsShown())
+			NationalManagementDialog::RefreshBuildQueues();
+
 		if (s_editQueue->m_multiCities.GetCount() > 0)
 		{
 			PointerList<EditQueueCityInfo>::Walker walk(&s_editQueue->m_multiCities);
@@ -1167,6 +1183,9 @@ void EditQueue::UpdateButtons()
 	m_insertButton->Enable(visibleList && visibleList->GetSelectedItem());
 	m_clearButton->Enable(m_queueList->NumItems() > 0 && !(m_queueList->NumItems() == 1 && alreadyBoughtFront));
 	m_saveQueueButton->Enable(m_queueList->NumItems() > 0);
+	if (m_saveCurrentQueueButton)
+		m_saveCurrentQueueButton->Enable(m_mode == EDIT_QUEUE_MODE_SINGLE &&
+		                                 cityData && m_queueList->NumItems() > 0);
 }
 
 bool EditQueue::EditingCity(const Unit & city)
@@ -1212,6 +1231,8 @@ void EditQueue::SetMode(EDIT_QUEUE_MODE mode)
 			}
 			// Can use suggest editing single queue.
 			s_editQueue->m_suggestButton->Show();
+			if (s_editQueue->m_saveCurrentQueueButton)
+				s_editQueue->m_saveCurrentQueueButton->Show();
 			s_editQueue->m_customModeButtons->Hide();
 			s_editQueue->m_normalModeButtons->Show();
 			s_editQueue->m_modeLabel->SetText(g_theStringDB->GetNameStr("str_ldl_EditQueueBuildableItems"));
@@ -1229,6 +1250,8 @@ void EditQueue::SetMode(EDIT_QUEUE_MODE mode)
 			if (s_editQueue->m_itemsBox->IsHidden()) {
 				s_editQueue->ExitLoadMode();
 			}
+			if (s_editQueue->m_saveCurrentQueueButton)
+				s_editQueue->m_saveCurrentQueueButton->Hide();
 			// Can't use suggest editing multiple queues.
 			s_editQueue->m_suggestButton->Hide();
 			s_editQueue->m_customModeButtons->Hide();
@@ -1271,6 +1294,7 @@ void EditQueue::SetCity(const Unit & city)
 		return;
 	}
 
+	s_editQueue->m_queueList->ReleaseKeyboardFocus();
 	s_editQueue->m_city = city;
 	SetMode(EDIT_QUEUE_MODE_SINGLE);
 	s_editQueue->Update();
@@ -1294,6 +1318,20 @@ void EditQueue::SetMultiCities(const UnitDynamicArray & cities)
 		s_editQueue->m_multiCities.AddTail(new EditQueueCityInfo(cities[cityIndex]));
 	}
 	s_editQueue->Update();
+}
+
+static void selectAfterRemoval(ctp2_ListBox *list, sint32 index, sint32 topIndex)
+{
+	if (list->NumItems() == 0)
+		return;
+
+	// The next row takes the old index. Only the last row has no successor.
+	if (index >= list->NumItems())
+		index = list->NumItems() - 1;
+
+	list->SelectItem(index);
+	list->GetVerticalRanger()->SetValue(0, topIndex);
+	list->EnsureItemVisible(index);
 }
 
 struct CapitolConfirmData {
@@ -1483,6 +1521,13 @@ void EditQueue::InsertInQueue(EditItemInfo * info, bool insert, bool confirmed, 
 		checkRemoveList = m_wonderList;
 	}
 
+	// Suggest supplies its own item, independent of the selected build choice.
+	ctp2_ListBox *choices = GetVisibleItemList();
+	ctp2_ListItem *selected = choices ? static_cast<ctp2_ListItem *>(choices->GetSelectedItem()) : NULL;
+	const bool fromChoices = selected && selected->GetUserDataPtr() == info;
+	const sint32 choiceIndex = fromChoices ? choices->GetSelectedItemIndex() : -1;
+	const sint32 topIndex = fromChoices ? choices->GetVerticalRanger()->GetValueY() : 0;
+
 	bool removed = false;
 	if (checkRemoveList)
 	{
@@ -1503,7 +1548,19 @@ void EditQueue::InsertInQueue(EditItemInfo * info, bool insert, bool confirmed, 
 		}
 	}
 	UpdateQueueList();
-	if (removed) {
+	if (fromChoices)
+	{
+		if (aui_Control::GetKeyboardFocus() != choices)
+			choices->SetKeyboardFocus();
+
+		if (removed)
+		{
+			selectAfterRemoval(choices, choiceIndex, topIndex);
+			if (!choices->GetSelectedItem())
+				ShowSelectedInfo();
+		}
+	}
+	else if (removed) {
 		m_queueList->SelectItem(insert ? insertIndex : m_queueList->NumItems() - 1);
 	}
 	UpdateButtons();
@@ -1570,7 +1627,7 @@ void EditQueue::Remove(bool confirmedSwitch)
 		return;
 	}
 
-	sint32 buildIndex = m_queueList->GetSelectedItemIndex();
+	const sint32 buildIndex = m_queueList->GetSelectedItemIndex();
 	if (buildIndex >= 0)
 	{
 		sint32 const topIndex = m_queueList->GetVerticalRanger()->GetValueY();
@@ -1621,15 +1678,7 @@ void EditQueue::Remove(bool confirmedSwitch)
 		}
 		Update();
 
-		if (m_queueList->NumItems() > 0)
-		{
-			if (buildIndex >= m_queueList->NumItems()) {
-				buildIndex = m_queueList->NumItems() - 1;
-			}
-			m_queueList->SelectItem(buildIndex);
-			m_queueList->GetVerticalRanger()->SetValue(0, topIndex);
-			m_queueList->EnsureItemVisible(buildIndex);
-		}
+		selectAfterRemoval(m_queueList, buildIndex, topIndex);
 	}
 }
 
@@ -1877,6 +1926,90 @@ void EditQueue::RemoveItem(aui_Control * control, uint32 action, uint32 data, Co
 	s_editQueue->Remove();
 }
 
+// Use the same physical shortcut codes with or without a global binding.
+sint32 EditQueue::GetQueueMove(uint32 key)
+{
+	static const uint32 up = Shortcut::Parse("Ctrl+Up");
+	static const uint32 down = Shortcut::Parse("Ctrl+Down");
+	if ((key != up && key != down) || !IsShown())
+		return 0;
+	return key == up ? -1 : 1;
+}
+
+bool EditQueue::HandleQueueKey(const aui_Window *window, uint32 key, LPARAM keyData)
+{
+	EditQueue *editor = s_editQueue;
+	if (!editor || !window || window != editor->m_window || window->IsHidden() || window->IsDisabled()
+	    || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus()))
+		return false;
+
+	const sint32 move = GetQueueMove(key);
+	ctp2_ListBox *queue = editor->m_queueList;
+	// While loading a template the editor still owns its shortcuts.
+	if (editor->m_itemsBox->IsHidden() || editor->m_queueBox->IsHidden()
+	    || editor->m_updating || (g_network.IsClient() && g_network.GetSensitiveUIBlocked())
+	    || aui_Control::GetMouseOwnership() || queue->IsDisabled() || queue->IsHidden())
+		return move != 0;
+
+	if (move)
+	{
+		// Respect rush purchases and use the same production warning as the buttons.
+		if (!(keyData & (1L << 30)) && queue->GetSelectedItem())
+		{
+			editor->UpdateButtons();
+			queue->SetKeyboardFocus();
+			if (move < 0 && !editor->m_upButton->IsDisabled())
+				editor->Up();
+			if (move > 0 && !editor->m_downButton->IsDisabled())
+				editor->Down();
+		}
+		return true;
+	}
+
+#if defined(__AUI_USE_SDL__)
+	if (SDL_GetModState() & (KMOD_SHIFT | KMOD_CTRL | KMOD_ALT | KMOD_GUI | KMOD_MODE))
+		return false;
+	switch (key)
+	{
+		case SDLK_LEFT  + 256: key = VK_LEFT; break;
+		case SDLK_RIGHT + 256: key = VK_RIGHT; break;
+		case SDLK_UP    + 256: key = VK_UP; break;
+		case SDLK_DOWN  + 256: key = VK_DOWN; break;
+		default: return false;
+	}
+#else
+	// Only the extended arrow keys. Leave keypad movement alone.
+	if (!(keyData & (1L << 24)) || key < VK_LEFT + 256 || key > VK_DOWN + 256
+	    || (GetKeyState(VK_SHIFT) | GetKeyState(VK_CONTROL) | GetKeyState(VK_MENU)
+	        | GetKeyState(VK_LWIN) | GetKeyState(VK_RWIN)) < 0)
+		return false;
+	key -= 256;
+#endif
+
+	if (key == VK_LEFT || key == VK_RIGHT)
+	{
+		ctp2_ListBox *list = key == VK_LEFT ? editor->GetVisibleItemList() : queue;
+		if (!list || list->IsDisabled())
+			return true;
+		for (sint32 i = 0; !list->GetSelectedItem() && i < list->NumItems(); ++i)
+			list->SelectItem(i);
+		if (list->GetSelectedItem())
+		{
+			list->SetKeyboardFocus();
+			list->EnsureItemVisible(list->GetSelectedItemIndex());
+		}
+		return true;
+	}
+
+	// Opening a city preselects the head, but does not switch the arrow keys to the queue.
+	if (aui_Control::GetKeyboardFocus() != queue)
+		return false;
+	const sint32 next = queue->GetSelectedItemIndex() + (key == VK_UP ? -1 : 1);
+	if (next >= 0 && next < queue->NumItems() && queue->SelectItem(next) == AUI_ERRCODE_OK)
+		queue->EnsureItemVisible(next);
+	return true;
+}
+
 void EditQueue::ItemUp(aui_Control * control, uint32 action, uint32 data, Cookie cookie)
 {
 	if (action != AUI_BUTTON_ACTION_EXECUTE) {
@@ -2091,6 +2224,17 @@ void EditQueue::CityDropDown(aui_Control * control, uint32 action, uint32 data, 
 			}
 		}
 	}
+}
+
+void EditQueue::PageCity(const aui_Window *window, bool next)
+{
+	// A template or a combined queue has no single city to navigate.
+	if (!s_editQueue || window != s_editQueue->m_window || s_editQueue->m_updating
+	    || s_editQueue->m_mode != EDIT_QUEUE_MODE_SINGLE || s_editQueue->m_itemsBox->IsHidden()
+	    || s_editQueue->m_singleCityChooser->IsHidden())
+		return;
+
+	(next ? NextCity : PreviousCity)(nullptr, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 }
 
 void EditQueue::PreviousCity(aui_Control * control, uint32 action, uint32 data, Cookie cookie)
@@ -2315,10 +2459,10 @@ void EditQueue::MultiActionButton(aui_Control * control, uint32 action, uint32 d
 
 void EditQueue::Save(const MBCHAR * saveFileName)
 {
-	if (s_editQueue->m_city.IsValid()) {
+	if (s_editQueue->m_mode == EDIT_QUEUE_MODE_SINGLE && s_editQueue->m_city.IsValid()) {
 		s_editQueue->m_city.GetCityData()->SaveQueue(saveFileName);
 	}
-	else
+	else if (s_editQueue->m_mode == EDIT_QUEUE_MODE_CUSTOM)
 	{
 		FILE * saveFile = c3files_fopen(C3DIR_DIRECT, saveFileName, "w");
 		Assert(saveFile);
@@ -2611,8 +2755,60 @@ void EditQueue::ToggleTab(ctp2_ListBox * list, ctp2_Button * button, bool show)
 	}
 }
 
+bool EditQueue::HandleKey(const aui_Window *window, uint32 key)
+{
+	if (!s_editQueue || window != s_editQueue->m_window || s_editQueue->m_itemsBox->IsHidden())
+		return false;
+
+#if defined(__AUI_USE_SDL__)
+	if (key == SDLK_UP + 256) key = VK_UP + 256;
+	if (key == SDLK_DOWN + 256) key = VK_DOWN + 256;
+#endif
+	if (key != ' ' && key != '\t' + 128 && key != VK_UP + 256 && key != VK_DOWN + 256)
+		return false;
+
+	ctp2_ListBox *list = s_editQueue->GetVisibleItemList();
+	if (!list || list == s_editQueue->m_queueContents)
+		return false;
+
+	if (key == ' ')
+	{
+		// Tab changes the visible list without moving AUI keyboard focus.
+		aui_Item *item = list->GetSelectedItem();
+		if (item && !item->IsDisabled() && !list->IsDisabled() && !s_editQueue->m_addButton->IsDisabled())
+			list->SendKeyboardAction();
+		return true;
+	}
+
+	if (key == '\t' + 128)
+	{
+		ctp2_ListBox *next = s_editQueue->m_unitList;
+		if (list == s_editQueue->m_unitList)
+			next = s_editQueue->m_buildingList;
+		else if (list == s_editQueue->m_buildingList)
+			next = s_editQueue->m_wonderList;
+		s_editQueue->SelectChoiceList(next);
+		return true;
+	}
+
+	const sint32 count = list->NumItems();
+	const sint32 current = list->GetSelectedItemIndex();
+	const sint32 step = key == VK_UP + 256 ? -1 : 1;
+	sint32 next = current >= 0 ? current + step : (step < 0 ? count - 1 : 0);
+	for (; next >= 0 && next < count; next += step)
+	{
+		if (list->SelectItem(next) == AUI_ERRCODE_OK)
+		{
+			list->EnsureItemVisible(next);
+			break;
+		}
+	}
+	return true;
+}
+
 void EditQueue::SelectChoiceList(ctp2_ListBox * list)
 {
+	m_queueList->ReleaseKeyboardFocus();
 	list->Show();
 
 	ToggleTab(m_unitList, m_unitsButton, list == m_unitList);
@@ -2654,6 +2850,21 @@ void EditQueue::RushBuyCallback(aui_Control * control, uint32 action, uint32 dat
 
 	s_editQueue->RushBuy();
 	NationalManagementDialog::UpdateCity(s_editQueue->m_city);
+}
+
+void EditQueue::EmptyQueueDoubleClick(aui_ListBox *list, bool ctrl)
+{
+	if (!s_editQueue || list != s_editQueue->m_queueList || s_editQueue->m_updating
+	    || list->NumItems() == 0 || (g_network.IsClient() && g_network.GetSensitiveUIBlocked()))
+		return;
+
+	list->SetKeyboardFocus();
+	const sint32 selected = list->GetSelectedItemIndex();
+	const sint32 index = ctrl ? 0 : (selected >= 0 ? selected : list->NumItems() - 1);
+
+	// Selecting the target updates the Remove button and keeps it selected for a production warning.
+	if (list->SelectItem(index) == AUI_ERRCODE_OK && !s_editQueue->m_removeButton->IsDisabled())
+		s_editQueue->Remove();
 }
 
 void EditQueue::QueueListCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie)

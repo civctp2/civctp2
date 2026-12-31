@@ -37,8 +37,11 @@
 #define ___BMH_NATIONAL_MANAGEMENT_DIALOG_HEADER
 
 #include "Unit.h"
+#include <string>
+#include <vector>
 
 class aui_Control;
+class aui_Window;
 class ctp2_Button;
 class ctp2_DropDown;
 class ctp2_ListBox;
@@ -54,7 +57,9 @@ public:
 	static void Close();
 	static void Cleanup();
 	static bool IsShown();
+	static bool HandleSearchKey(const aui_Window *window, uint32 key, bool textInput);
 	static void UpdateCity(const Unit & city);
+	static void RefreshBuildQueues();
 
 	NationalManagementDialog();
 
@@ -135,6 +140,14 @@ private:
 	                                               uint32 action, uint32 data, Cookie cookie);
 
 	void UpdateMainButtons(ctp2_ListBox *box);
+	static void SearchCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+	ctp2_ListBox *VisibleCityList() const;
+	std::vector<uint32> SelectedCities() const;
+	bool MatchesSearch(const Unit &city) const;
+	void ToggleSearch();
+	void UpdateSearch();
+	void UpdateSearchTitle();
+	void SelectResult(sint32 index);
 
 	static void TabActionCallback(aui_Control *control,
 	                              uint32 action, uint32 data, Cookie cookie);
@@ -168,6 +181,11 @@ private:
 	ctp2_Tab        *m_specialistTab;
 
 	bool m_mirroring;
+	ctp2_Button *m_searchButton;
+	ctp2_Static *m_titleBar;
+	bool m_searching;
+	std::string m_search;
+	std::vector<uint32> m_originalSelection;
 };
 
 extern NationalManagementDialog *g_nationalManagementDialog;

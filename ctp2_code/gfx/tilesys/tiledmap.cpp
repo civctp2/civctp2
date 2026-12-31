@@ -265,17 +265,17 @@ TiledMap::TiledMap(MapPoint &size)
 		const MBCHAR *    fontNameString  = stringTable->GetString(0);
 		const MBCHAR *    fontSizeString  = stringTable->GetString(1);
 
-		m_font = g_c3ui->LoadBitmapFont(fontNameString);
+		// Keep city labels and chat in distinct font cache entries when
+		// the language pack and the player's input use different encodings.
+		const uint32 languagePage = TextEncoding::Language().CodePage();
+		const uint32 chatPage = TextEncoding::Chat().CodePage();
+		const sint32 pointSize = atoi(fontSizeString);
+		m_font = g_c3ui->LoadBitmapFont(fontNameString, pointSize, languagePage);
 		Assert(m_font);
-		m_font->SetPointSize(atoi(fontSizeString));
 
-		uint32 codePage = aui_BitmapFont::GetSingleByteAnsiCodePage();
-		if (codePage)
+		if (chatPage != languagePage)
 		{
-			MBCHAR descriptor[k_AUI_BITMAPFONT_MAXDESCLEN + 1];
-			aui_BitmapFont::AttributesToDescriptor(descriptor, m_font->GetTTFFile(),
-				m_font->GetPointSize(), m_font->GetBold(), m_font->GetItalic(), codePage);
-			m_chatFont = g_c3ui->LoadBitmapFont(descriptor);
+			m_chatFont = g_c3ui->LoadBitmapFont(fontNameString, pointSize, chatPage);
 			Assert(m_chatFont);
 		}
 
@@ -3818,7 +3818,12 @@ void TiledMap::ScrollPixels(sint32 deltaX, sint32 deltaY, aui_Surface *surf)
 
 	sint32		slop;
 
-	if (deltaX)
+	if (dx >= w || dy >= h)
+	{
+		// No overlap remains when the scroll spans the entire surface.
+		memset(buffer, 0, static_cast<size_t>(pitch) * h);
+	}
+	else if (deltaX)
 	{
 
 		if (deltaX<0)

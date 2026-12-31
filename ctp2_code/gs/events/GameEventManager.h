@@ -246,7 +246,7 @@ public:
 	GAME_EVENT GetProcessingEvent() const { return m_processingEvent; };
 
 	GameEvent* GetHeadEvent(){ return m_eventList->GetHead(); };
-	void EndTurnRequest();
+	void EndTurnRequest(bool skipArmyOrders = false);
 	void EndTurnOnTimeout();
 	void InterruptEndTurn();
 	bool EndTurnInterrupted() const;

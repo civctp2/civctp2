@@ -35,6 +35,8 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include <algorithm>
+#include <string>
 
 #include "aui_surface.h"
 #include "aui_bitmapfont.h"
@@ -152,16 +154,38 @@ void ChatBox::SetActive(bool active)
 	m_active = active;
 }
 
-void ChatBox::AddLine(sint32 playerNum, const MBCHAR *text)
+void ChatBox::AddLine(sint32 playerNum, const MBCHAR *text, const MBCHAR *prefix)
 {
-	COLOR		color = g_colorSet->ComputePlayerColor(playerNum);
-	COLORREF	colorRef = g_colorSet->GetColorRef(color);
+	const COLORREF color = g_colorSet->GetColorRef(g_colorSet->ComputePlayerColor(playerNum));
+	char tag[20];
+	sprintf(tag, "<c:%u,%u,%u>", unsigned(GetRValue(color)), unsigned(GetGValue(color)),
+		unsigned(GetBValue(color)));
 
-	std::string coloredText = m_chatWindow->ColorizeString(text, colorRef) + "\n";
-	m_chatWindow->GetTextBox()->AppendHyperText(coloredText.c_str());
+	// Escape network text before adding our own formatting commands.
+	auto plainText = [](std::string value) {
+		std::replace(value.begin(), value.end(), '<', '(');
+		std::replace(value.begin(), value.end(), '>', ')');
+		return value;
+	};
 
-	aui_Ranger *ranger = m_chatWindow->GetTextBox()->GetRanger();
-	ranger->SetValue(ranger->GetValueX(), ranger->GetMaximumY());
+	c3_HyperTextBox *box = m_chatWindow->GetTextBox();
+	const uint32 language = TextEncoding::Language().CodePage();
+	const uint32 chat = TextEncoding::Chat().CodePage();
+	std::string line = tag;
+	if (prefix)
+	{
+		line += plainText(prefix);
+		if (playerNum != 0 && language != chat)
+		{
+			box->SetHyperTextCodePage(language);
+			box->AppendHyperText(line.c_str());
+			line.clear();
+		}
+	}
+	box->SetHyperTextCodePage(playerNum == 0 ? language : chat);
+	line += prefix ? plainText(text) : text;
+	line += "<e>\n";
+	AddText(line.c_str());
 
 	if (g_c3ui->GetWindow(m_chatWindow->Id()) == NULL)
 	{
@@ -208,11 +232,11 @@ AUI_ERRCODE ChatWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	Assert( AUI_NEWOK(m_textBox, errcode) );
 	if ( !AUI_NEWOK(m_textBox, errcode) ) return AUI_ERRCODE_MEMALLOCFAILED;
 	AddControl(m_textBox);
-	m_textBox->SetHyperTextCodePage(aui_BitmapFont::GetSingleByteAnsiCodePage());
+	m_textBox->SetHyperTextCodePage(TextEncoding::Chat().CodePage());
 
 	sprintf(controlBlock, "%s.%s", ldlBlock, "ChatTextField");
 	m_textField = new C3TextField(&errcode, aui_UniqueId(), controlBlock,
-									ChatWindow::ChatCallback, (void *)this);
+									ChatWindow::ChatCallback, (void *)this, TextEncoding::Chat());
 	Assert( AUI_NEWOK(m_textField, errcode) );
 	if ( !AUI_NEWOK(m_textField, errcode) ) return AUI_ERRCODE_MEMALLOCFAILED;
 
@@ -228,19 +252,6 @@ AUI_ERRCODE ChatWindow::InitCommonLdl(const MBCHAR *ldlBlock)
 	Move(0, g_radarWindow->Y() - m_height);
 
 	return AUI_ERRCODE_OK;
-}
-
-std::string ChatWindow::ColorizeString(const MBCHAR *srcString, COLORREF colorRef)
-{
-	if (!srcString) return std::string();
-
-	uint32 r = (colorRef & 0x000000FF);
-	uint32 g = (colorRef & 0x0000FF00) >> 8;
-	uint32 b = (colorRef & 0x00FF0000) >> 16;
-
-	MBCHAR		colorString[20];
-	sprintf(colorString, "<c:%u,%u,%u>", r, g, b);
-	return std::string(colorString) + srcString + "<e>";
 }
 
 void ChatWindow::ChatCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)

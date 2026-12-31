@@ -568,7 +568,6 @@ private:
 
 	bool m_sensitiveUIBlocked;
 
-	std::string m_chatStr;
 	uint32 m_chatMask;
 
 	ChatList *m_chatList;

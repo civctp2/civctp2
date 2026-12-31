@@ -390,6 +390,11 @@ bool ctp2_Menu::IsOpen() const
 	return m_window && g_c3ui && g_c3ui->GetWindow(m_window->Id()) != NULL;
 }
 
+bool ctp2_Menu::IsOnTop() const
+{
+	return m_window && g_c3ui && g_c3ui->TopWindow() == m_window;
+}
+
 void ctp2_Menu::Close()
 {
 	if(!m_window) {

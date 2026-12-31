@@ -1116,6 +1116,16 @@ void CityWindow::Close(aui_Control * control, uint32 action, uint32 data, Cookie
 	Hide();
 }
 
+void CityWindow::PageCity(const aui_Window *window, bool next)
+{
+	if (!s_cityWindow || (window != s_cityWindow->m_window && window != s_cityWindow->m_statsWindow)
+	    || !g_selected_item || !s_cityWindow->m_city.IsValid()
+	    || s_cityWindow->m_city.GetOwner() != g_selected_item->GetVisiblePlayer())
+		return;
+
+	(next ? NextCity : PreviousCity)(nullptr, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
+}
+
 void CityWindow::NextCity(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
 	if(action != AUI_BUTTON_ACTION_EXECUTE)

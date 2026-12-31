@@ -36,6 +36,9 @@
 #include "aui.h"
 #include "aui_keyboard.h"
 #include "aui_surface.h"
+#include "aui_control.h"
+#include "ctp2_Window.h"
+#include "greatlibrary.h"
 
 //----------------------------------------------------------------------------
 //
@@ -149,4 +152,36 @@ bool C3UI::TopWindowIsNonBackground(void) const
 	return TopWindow()                                          &&
            (TopWindow()->Type() != AUI_WINDOW_TYPE_BACKGROUND)  &&
 		   (TopWindow()->Type() != AUI_WINDOW_TYPE_SINKING);
+}
+
+void C3UI::PreChildrenCallback(aui_MouseEvent *event)
+{
+	// X1 and X2 navigate once per press, never during a drag or a chord.
+	if ((!event->tbutton && !event->ubutton) || (event->tbutton && event->ubutton)
+	    || m_mouseState.tbutton || m_mouseState.ubutton
+	    || event->lbutton || event->mbutton || event->rbutton
+	    || aui_Control::GetMouseOwnership() || !g_greatLibrary)
+		return;
+
+	ctp2_Window *library = g_greatLibrary->GetWindow();
+	if (!library || library->IsDisabled() || library->IgnoringEvents() || !library->IsInside(&event->position))
+		return;
+
+	// Tooltips may cover an article. A dialog above it owns the input.
+	ListPos pos = ChildList()->GetHeadPosition();
+	while (pos)
+	{
+		aui_Window *window = static_cast<aui_Window *>(ChildList()->GetNext(pos));
+		if (window->IsHidden() || window->Type() == AUI_WINDOW_TYPE_TIP)
+			continue;
+
+		if (window == library)
+		{
+			if (event->tbutton)
+				g_greatLibrary->Back();
+			else
+				g_greatLibrary->Forward();
+		}
+		break;
+	}
 }
