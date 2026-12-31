@@ -97,7 +97,7 @@ public:
 						   sint32 type,
 						   sint32 extraData);
 	TerrainImprovementData(CivArchive &archive);
-	TerrainImprovementData(ID id) : GameObj(id.m_id) {}
+	TerrainImprovementData(ID id) : GameObj(id.m_id), m_isComplete(false), m_isBuilding(false) {}
 
 	sint32 GetType() const { return m_type; }
 

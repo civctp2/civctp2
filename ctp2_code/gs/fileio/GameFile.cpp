@@ -182,17 +182,17 @@ sint32 g_startingPlayer = -1;
 
 MBCHAR g_scenarioName[k_SCENARIO_NAME_MAX];
 
-void GameFile::RestoreGame(MBCHAR const * name)
+void GameFile::RestoreGame(const SavePath &name)
 {
 	GameFile().Restore(name);
 }
 
-void GameFile::RestoreScenarioGame(MBCHAR const * name)
+void GameFile::RestoreScenarioGame(const SavePath &name)
 {
 	GameFile().Restore(name);
 }
 
-void GameFile::SaveGame(const MBCHAR *filename, SaveInfo *info)
+void GameFile::SaveGame(const SavePath &filename, SaveInfo *info)
 {
 	GameFile().Save(filename, info);
 }
@@ -279,7 +279,7 @@ void GameFile::LoadSlaveOrigins(CivArchive &archive)
 	}
 }
 
-uint32 GameFile::Save(const MBCHAR *filepath, SaveInfo *info)
+uint32 GameFile::Save(const SavePath &filepath, SaveInfo *info)
 {
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	clock_t start = clock();
@@ -294,7 +294,7 @@ uint32 GameFile::Save(const MBCHAR *filepath, SaveInfo *info)
 		return GAMEFILE_ERR_STORE_FAILED;
 	}
 
-	bool showProgress = !strstr(filepath, "AUTOSAVE");
+	bool showProgress = filepath.DisplayName().find("AUTOSAVE") == std::string::npos;
 
 #define PROGRESS(i) if(showProgress) { g_theProgressWindow->StartCountingTo(i); }
 
@@ -485,7 +485,7 @@ uint32 GameFile::Save(const MBCHAR *filepath, SaveInfo *info)
 
 	PROGRESS( 360 );
 
-	FILE *  fpSave = c3files_fopen(C3DIR_DIRECT, filepath, "wb");
+	FILE *  fpSave = filepath.OpenForWriting();
 	if (!fpSave)
 	{
 		c3errors_ErrorDialogFromDB("SAVE_ERROR", "SAVE_FAILED_TO_SAVE");
@@ -610,7 +610,7 @@ static void GetSaveId(FILE *file, MBCHAR (&id)[9])
 		snprintf(id, sizeof(id), "%08lX", static_cast<unsigned long>(crc));
 }
 
-uint32 GameFile::Restore(const MBCHAR *filepath)
+uint32 GameFile::Restore(const SavePath &filepath)
 {
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	clock_t start = clock();
@@ -623,7 +623,7 @@ uint32 GameFile::Restore(const MBCHAR *filepath)
 
 	g_theProgressWindow->StartCountingTo(10, g_theStringDB->GetNameStr("LOADING"));
 
-	FILE *  fpLoad = c3files_fopen(C3DIR_DIRECT, filepath, "rb");
+	FILE *  fpLoad = filepath.Open();
 	if (!fpLoad)
 	{
 		c3errors_ErrorDialog("LOAD_ERROR", "LOAD_FAILED_TO_LOAD_GAME");
@@ -1759,12 +1759,9 @@ void GameFile::GetExtendedInfoFromProfile(SaveInfo *info)
 	info->startingPlayer = g_startingPlayer;
 }
 
-bool GameFile::ValidateGameFile(MBCHAR const * path, SaveInfo *info)
+bool GameFile::ValidateGameFile(SaveInfo *info)
 {
-	MBCHAR		filepath[_MAX_PATH];
-	sprintf(filepath, "%s%s%s", path, FILE_SEP, info->fileName);
-
-	FILE *  saveFile = c3files_fopen(C3DIR_DIRECT, filepath, "rb");
+	FILE *saveFile = info->pathName.Open();
 	if (saveFile == NULL)
 		return false;
 
@@ -1801,9 +1798,9 @@ bool GameFile::ValidateGameFile(MBCHAR const * path, SaveInfo *info)
 	return success;
 }
 
-bool GameFile::FetchExtendedSaveInfo(MBCHAR const * fullPath, SaveInfo *info)
+bool GameFile::FetchExtendedSaveInfo(const SavePath &fullPath, SaveInfo *info)
 {
-	FILE * saveFile = c3files_fopen(C3DIR_DIRECT, fullPath, "rb");
+	FILE * saveFile = fullPath.Open();
 	if(saveFile == NULL)
 		return false;
 
@@ -1842,119 +1839,41 @@ bool GameFile::FetchExtendedSaveInfo(MBCHAR const * fullPath, SaveInfo *info)
 	return success;
 }
 
+namespace
+{
+	template <class Group, class Entry>
+	PointerList<Group> *BuildList(C3SAVEDIR dir, bool (*validate)(Entry *))
+	{
+		PointerList<Group> *list = new PointerList<Group>;
+		MBCHAR root[_MAX_PATH];
+		if (!g_civPaths->GetSavePath(dir, root)) return list;
+
+		for (const SavePath &folder : SavePath(root).List(SavePath::Kind::FOLDERS))
+		{
+			Group *group = new Group;
+			group->path = folder;
+			snprintf(group->name, sizeof(group->name), "%s", folder.DisplayName().c_str());
+			group->files = new PointerList<Entry>;
+			list->AddTail(group);
+
+			for (const SavePath &file : folder.List(SavePath::Kind::FILES))
+			{
+				Entry *entry = new Entry;
+				entry->pathName = file;
+				snprintf(entry->fileName, sizeof(entry->fileName), "%s", file.DisplayName().c_str());
+				if (validate(entry))
+					group->files->AddTail(entry);
+				else
+					delete entry;
+			}
+		}
+		return list;
+	}
+}
+
 PointerList<GameInfo> *GameFile::BuildSaveList(C3SAVEDIR dir)
 {
-	PointerList<GameInfo> * list = new PointerList<GameInfo>;
-
-	MBCHAR  dirPath[_MAX_PATH];
-	MBCHAR  path[_MAX_PATH];
-	if (!g_civPaths->GetSavePath(dir, dirPath)) return list;
-
-#ifdef WIN32
-	sprintf(path, "%s%s*.*", dirPath, FILE_SEP);
-
-	WIN32_FIND_DATA fileData;
-	HANDLE lpDirList = FindFirstFile(path, &fileData);
-	if (lpDirList == INVALID_HANDLE_VALUE) return list;
-#else
-	DIR * d = opendir(dirPath);
-	if (!d) return list;
-
-	struct stat     tmpstat;
-	struct dirent * dent = 0;
-#endif
-
-	GameInfo			*gameInfo;
-
-	do
-	{
-#ifndef WIN32
-		dent = readdir(d);
-		if (!dent) continue;
-
-		snprintf(path, sizeof(path), "%s%s%s", dirPath, FILE_SEP, dent->d_name);
-		if (stat(path, &tmpstat) == -1) continue;
-
-		if (S_ISDIR(tmpstat.st_mode))
-		{
-			MBCHAR *name = dent->d_name;
-#else
-		if (fileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-		{
-			MBCHAR *name = fileData.cFileName;
-#endif
-			if (!strcmp(name, ".")) continue;
-			if (!strcmp(name, "..")) continue;
-
-			gameInfo = new GameInfo();
-
-			strcpy(gameInfo->name, name);
-
-			sprintf(gameInfo->path, "%s%s%s", dirPath, FILE_SEP, name);
-
-			gameInfo->files = new PointerList<SaveInfo>;
-
-			list->AddTail(gameInfo);
-
-#ifdef WIN32
-			WIN32_FIND_DATA		fileData2;
-			HANDLE				lpFileList;
-
-			sprintf(path, "%s%s*.*", gameInfo->path, FILE_SEP);
-
-			lpFileList = FindFirstFile(path, &fileData2);
-			if (lpFileList == INVALID_HANDLE_VALUE) continue;
-#else
-			DIR *dir2 = opendir(path);
-			struct dirent *dent2 = 0;
-
-			if (!dir2) continue;
- #endif
-			do
-			{
-#ifndef WIN32
-				dent2 = readdir(dir2);
-				if (!dent2) continue;
-
-				snprintf(path, sizeof(path), "%s%s%s", gameInfo->path, FILE_SEP, dent2->d_name);
-				if (stat(path, &tmpstat) == -1) continue;
-
-				if (!S_ISDIR(tmpstat.st_mode)) {
-					name = dent2->d_name;
-#else
-				if (!(fileData2.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
-				{
-					name = fileData2.cFileName;
-#endif
-					SaveInfo		*saveInfo = new SaveInfo();
-
-					strcpy(saveInfo->fileName, name);
-
-					sprintf(saveInfo->pathName, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-
-					if (!ValidateGameFile(gameInfo->path, saveInfo))
-					{
-						delete saveInfo;
-						continue;
-					}
-
-					gameInfo->files->AddTail(saveInfo);
-				}
-			
-#ifdef WIN32
-			} while (FindNextFile(lpFileList, &fileData2));
-			FindClose(lpFileList);
-		}
-	} while(FindNextFile(lpDirList,&fileData));
-	FindClose(lpDirList);
-#else
-			} while (dent2);
-			closedir(dir2);
-		}
-	} while(dent);
-	closedir(d);
-#endif
-	return list;
+	return BuildList<GameInfo, SaveInfo>(dir, ValidateGameFile);
 }
 
 //----------------------------------------------------------------------------
@@ -1993,7 +1912,6 @@ SaveInfo::SaveInfo()
 {
 	gameName[0] = '\0';
 	fileName[0] = '\0';
-	pathName[0] = '\0';
 	fileId[0] = '\0';
 	leaderName[0] = '\0';
 	civName[0] = '\0';
@@ -2025,8 +1943,8 @@ SaveInfo::SaveInfo()
 //
 //----------------------------------------------------------------------------
 SaveInfo::SaveInfo(SaveInfo *copyMe)
+: SaveInfo(*copyMe)
 {
-	memcpy(this, copyMe, sizeof(SaveInfo));
 
 	sint32 numPixels, numBytes;
 
@@ -2092,7 +2010,6 @@ GameInfo::GameInfo()
 	files   (NULL)
 {
 	name[0] = '\0';
-	path[0] = '\0';
 }
 
 GameInfo::~GameInfo()
@@ -2112,7 +2029,6 @@ SaveMapInfo::SaveMapInfo()
 {
 	gameMapName[0] = '\0';
 	fileName[0] = '\0';
-	pathName[0] = '\0';
 	note[0] = '\0';
 }
 
@@ -2121,7 +2037,6 @@ GameMapInfo::GameMapInfo()
     files   (NULL)
 {
 	name[0] = '\0';
-	path[0] = '\0';
 }
 
 // Map files written with one cell grid per plane carry CTPMAP69; files with the plane
@@ -2136,12 +2051,12 @@ GameMapInfo::GameMapInfo()
 #define k_GAMEMAP_MAGIC_VALUE_F67	"CTPMAP67"
 #define k_GAMEMAP_MAGIC_VALUE_LEGACY	"CTPMAP__"
 
-void GameMapFile::RestoreGameMap(const MBCHAR *filename)
+void GameMapFile::RestoreGameMap(const SavePath &filename)
 {
 	GameMapFile().Restore(filename);
 }
 
-void GameMapFile::SaveGameMap(const MBCHAR *filename, SaveMapInfo *info)
+void GameMapFile::SaveGameMap(const SavePath &filename, SaveMapInfo *info)
 {
 	GameMapFile().Save(filename, info);
 }
@@ -2150,7 +2065,7 @@ GameMapFile::GameMapFile(void)
 {
 }
 
-uint32 GameMapFile::Save(const MBCHAR *filepath, SaveMapInfo *info)
+uint32 GameMapFile::Save(const SavePath &filepath, SaveMapInfo *info)
 {
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	clock_t start = clock();
@@ -2163,7 +2078,7 @@ uint32 GameMapFile::Save(const MBCHAR *filepath, SaveMapInfo *info)
 
 	g_theWorld->SerializeJustMap(archive);
 
-	FILE * fpSave = c3files_fopen(C3DIR_DIRECT, filepath, "wb");
+	FILE * fpSave = filepath.OpenForWriting();
 	if (fpSave == NULL)
 	{
 		c3errors_ErrorDialogFromDB("SAVE_ERROR", "SAVE_FAILED_TO_SAVE");
@@ -2223,12 +2138,12 @@ uint32 GameMapFile::Save(const MBCHAR *filepath, SaveMapInfo *info)
 	return GAMEFILE_ERR_STORE_OK;
 }
 
-uint32 GameMapFile::Restore(const MBCHAR *filepath)
+uint32 GameMapFile::Restore(const SavePath &filepath)
 {
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	clock_t start   = clock();
 #endif
-	FILE *  fpLoad  = c3files_fopen(C3DIR_DIRECT, filepath, "rb");
+	FILE *  fpLoad  = filepath.Open();
 	if (fpLoad == NULL) {
 		c3errors_ErrorDialog("LOAD_ERROR", "LOAD_FAILED_TO_LOAD_GAME");
 		return GAMEFILE_ERR_LOAD_FAILED;
@@ -2414,12 +2329,9 @@ void GameMapFile::GetExtendedInfoFromProfile(SaveMapInfo *info)
 	Assert(info && g_theProfileDB);
 }
 
-bool GameMapFile::ValidateGameMapFile(MBCHAR const * path, SaveMapInfo *info)
+bool GameMapFile::ValidateGameMapFile(SaveMapInfo *info)
 {
-	MBCHAR		filepath[_MAX_PATH];
-	sprintf(filepath, "%s%s%s", path, FILE_SEP, info->fileName);
-
-	FILE *  saveFile = c3files_fopen(C3DIR_DIRECT, filepath, "rb");
+	FILE *saveFile = info->pathName.Open();
 	if (saveFile == NULL)
 		return false;
 
@@ -2445,109 +2357,5 @@ bool GameMapFile::ValidateGameMapFile(MBCHAR const * path, SaveMapInfo *info)
 
 PointerList<GameMapInfo> *GameMapFile::BuildSaveMapList(C3SAVEDIR dir)
 {
-	PointerList<GameMapInfo> * list = new PointerList<GameMapInfo>;
-	MBCHAR dirPath[_MAX_PATH];
-	MBCHAR path[_MAX_PATH];
-	if (!g_civPaths->GetSavePath(dir, dirPath)) return list;
-
-#ifdef WIN32
-	sprintf(path, "%s%s*.*", dirPath, FILE_SEP);
-
-	WIN32_FIND_DATA fileData;
-	HANDLE          lpDirList = FindFirstFile(path, &fileData);
-	if (lpDirList == INVALID_HANDLE_VALUE) return list;
-#else
-	DIR * d = opendir(dirPath);
-	if (!dir) return list;
-
-	struct stat     tmpstat;
-	struct dirent * dent = 0;
-#endif
-
-	GameMapInfo			*gameInfo;
-
-	do {
-#ifndef WIN32
-		dent = readdir(d);
-		if (!dent) continue;
-
-		snprintf(path, sizeof(path), "%s%s%s", dirPath, FILE_SEP, dent->d_name);
-		if (stat(path, &tmpstat) == -1) continue;
-
-		if (S_ISDIR(tmpstat.st_mode)) {
-			MBCHAR *name = dent->d_name;
-#else
-		if (fileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-			MBCHAR *name = fileData.cFileName;
-#endif
-			if (!strcmp(name, ".")) continue;
-			if (!strcmp(name, "..")) continue;
-
-			gameInfo = new GameMapInfo();
-			strcpy(gameInfo->name, name);
-			sprintf(gameInfo->path, "%s%s%s", dirPath, FILE_SEP, name);
-			gameInfo->files = new PointerList<SaveMapInfo>;
-
-			list->AddTail(gameInfo);
-
-#ifdef WIN32
-			WIN32_FIND_DATA		fileData2;
-			HANDLE				lpFileList;
-
-			sprintf(path, "%s%s*.*", gameInfo->path, FILE_SEP);
-
-			lpFileList = FindFirstFile(path, &fileData2);
-			if (lpFileList == INVALID_HANDLE_VALUE) continue;
-#else
-			DIR *dir2 = opendir(path);
-			struct dirent *dent2 = 0;
-
-			if (!dir2) continue;
-#endif
-			do
-			{
-#ifndef WIN32
-				dent2 = readdir(dir2);
-				if (!dent2) continue;
-
-				snprintf(path, sizeof(path), "%s%s%s", gameInfo->path, FILE_SEP, dent2->d_name);
-				if (stat(path, &tmpstat) == -1) continue;
-
-				if (!S_ISDIR(tmpstat.st_mode))
-				{
-					name = dent2->d_name;
-#else
-				if (!(fileData2.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
-				{
-					name = fileData2.cFileName;
-#endif
-					SaveMapInfo		*saveInfo = new SaveMapInfo();
-
-					strcpy(saveInfo->fileName, name);
-
-					sprintf(saveInfo->pathName, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-
-					if (!ValidateGameMapFile(gameInfo->path, saveInfo))
-					{
-						delete saveInfo;
-						continue;
-					}
-
-					gameInfo->files->AddTail(saveInfo);
-				}
-#ifdef WIN32
-			} while (FindNextFile(lpFileList, &fileData2));
-			FindClose(lpFileList);
-		}
-	} while(FindNextFile(lpDirList,&fileData));
-	FindClose(lpDirList);
-#else
-			} while (dent2);
-			closedir(dir2);
-		}
-	} while(dent);
-	closedir(d);
-#endif
-
-	return list;
+	return BuildList<GameMapInfo, SaveMapInfo>(dir, ValidateGameMapFile);
 }

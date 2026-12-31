@@ -2,7 +2,7 @@
 #
 # Project      : Call To Power 2
 # File type    : String text file
-# Description  : Main string file (English)
+# Description  : Main string file (Japanese)
 # Id           : $Id:$
 #
 #----------------------------------------------------------------------------
@@ -37,11 +37,11 @@
 # Modifications from the original Activision code:
 #
 # - Moved build list sequence strings to gl_str.txt.
-#   - April 7th 2005 Martin G�hmann
-# - Added str_ldl_OptimizeSpecialists string - April 7th 2005 Martin G�hmann
+#   - April 7th 2005 Martin Guehmann
+# - Added str_ldl_OptimizeSpecialists string - April 7th 2005 Martin Guehmann
 # - Added str_ldl_DD_OPTIMIZE_SLIDERS for sliders optimization button. 
-#   - April 9th 2005 Martin G�hmann
-# - Moved Great Libary title string from add_str.txt. - April 9th 2005 Martin G�hmann
+#   - April 9th 2005 Martin Guehmann
+# - Moved Great Libary title string from add_str.txt. - April 9th 2005 Martin Guehmann
 # - Added battleview window strings for attack building bonuses, and modified
 #   new combat names. - 07-Mar-2009 Maq
 # - Added new strings for redesigned City Window. - 28-Mar-2009 Maq
@@ -1512,7 +1512,10 @@ str_tbl_ldl_MP_Saves	"マルチプレイヤーゲームのセーブ"
 str_tbl_ldl_Nano_Terror	"ナノ兵器テロ"
 str_tbl_ldl_NEGATIVE_HAPPINESS	"幸福度のマイナス要因"
 str_tbl_ldl_Next_Turn	"次のターン"
+str_tbl_ldl_ToggleFullscreen			"全画面表示切替"
+str_tbl_ldl_SkipOrdersEndTurn			"命令を実行せずターン終了"
 str_tbl_ldl_Next_UnitCity	"次のユニット/都市"
+str_tbl_ldl_PreviousArmy			"前の部隊"
 
 str_tbl_ldl_No_Available_Caravans	"利用可能なキャラバンがありません！"
 str_tbl_ldl_no_required_Advance	"都市に必要な改善施設がありません！"
@@ -2854,6 +2857,8 @@ str_ldl_ND_STL_MAYOR				"市長"
 str_ldl_ND_STL_PRIORITY				"最優先"
 str_ldl_ND_STL_BUILDING				"生産"
 str_ldl_ND_STL_TIME                 "ターン"
+str_ldl_QueueCount		"#"
+str_ldl_QueueCountTip		"生産待ちの件数"
 str_ldl_ND_ST_GOVERNOR				"市長:"
 str_ldl_ND_ST_RUSH_BUY				"緊急購入"
 str_ldl_ND_ON						"ON"
@@ -3655,3 +3660,54 @@ str_profilehelp_WindowedMode	"全画面ではなくウィンドウでゲームを実行します。ゲー
 str_profilehelp_SleepingUnitsBoard	"輸送ユニットを含むあなたの軍が都市や飛行場を出発しようとすると、そこにいる眠っている自分のユニットは先にその輸送ユニットへ自動的に積み込まれます。AIは自分に対して常にこれを行いますが、この設定はそれがあなたにも起こるかどうかを決めます。"
 str_profilehelp_PlayIntroMovie	"ゲーム起動時にオープニング映像を再生します。オフではメインメニューへ直行します。"
 str_profilehelp_RecordReplay	"1ラウンドごとに、マップの領土所有権、都市、各文明のスコアをオートセーブの横にあるファイルに記録します。後でタイムラプス再生や大きなグラフ（Ctrl+P）として確認できます。マルチプレイヤーゲームでは記録されません。"
+# New Game settings help (hover descriptions)
+str_ldl_DiffHelp_0	"入門（最もやさしい） - 進歩の費用が40%安くなります。あなたは最大6つの進歩と100ゴールドで開始し、AI文明は最大2つの進歩、300ゴールド、公共労働力なしで開始します。AIの生産費用は、あなたより遅れているときは通常の70%、進んでいるときは200%まで変化し、研究費用は通常の70%から130%まで変化します。この難易度では他のAIボーナスはありません。"
+str_ldl_DiffHelp_1	"初級（やさしい） - 進歩の費用が20%安くなります。あなたは最大6つの進歩と100ゴールドで開始し、AI文明は最大3つの進歩、200ゴールド、公共労働力なしで開始します。AIの生産費用は、あなたより遅れているときは通常の60%、進んでいるときは175%まで変化し、研究費用は通常の70%から130%まで変化します。この難易度では他のAIボーナスはありません。"
+str_ldl_DiffHelp_2	"中級（標準） - どちらの側にも研究ボーナスやペナルティはありません。あなたは最大4つの進歩と100ゴールドで開始し、AI文明は最大4つの進歩、500ゴールド、公共労働力なしで開始します。AIの生産費用は、あなたより遅れているときは通常の50%、進んでいるときは150%まで変化し、研究費用は通常の50%から130%まで変化します。この難易度では他のAIボーナスはありません。"
+str_ldl_DiffHelp_3	"上級（むずかしい） - 進歩の費用が20%高くなります。あなたは最大3つの進歩と100ゴールドで開始し、AI文明は最大4つの進歩、1000ゴールド、200の公共労働力で開始します。AIの生産費用は、あなたより遅れているときは通常の50%、進んでいるときは140%まで変化し、研究費用は通常の40%から130%まで変化します。この難易度では他のAIボーナスはありません。"
+str_ldl_DiffHelp_4	"達人（とてもむずかしい） - 進歩の費用が40%高くなります。あなたは最大3つの進歩と100ゴールドで開始し、AI文明は最大6つの進歩、2000ゴールド、200の公共労働力で開始します。AIの生産費用は、あなたより遅れているときは通常の40%、進んでいるときは130%まで変化し、研究費用は通常の30%から130%まで変化します。この難易度では他のAIボーナスはありません。"
+str_ldl_DiffHelp_5	"不可能（最もむずかしい） - 進歩の費用が80%高くなります。あなたは最大3つの進歩と100ゴールドで開始し、AI文明は最大8つの進歩、8000ゴールド、500の公共労働力、2人の開拓者で開始します。AIの生産費用は、あなたより遅れているときは通常の20%、進んでいるときは120%まで変化し、研究費用は通常の25%から130%まで変化します。この難易度では他のAIボーナスはありません。"
+str_ldl_RiskHelp_0	"廃墟のみ - バーバリアンなし：マップにバーバリアンは出現せず、廃墟から出てくることもありません。廃墟はゴールド、ユニット、進歩を提供します。"
+str_ldl_RiskHelp_1	"盗賊 - 軽度のバーバリアンの脅威：最大3体のバーバリアンが同時にマップを徘徊し、廃墟には最大3体まで潜んでいることがあります。"
+str_ldl_RiskHelp_2	"侵略者 - 中程度のバーバリアンの脅威：最大4体のバーバリアンが同時に徘徊し、出現頻度が高くなり、廃墟には最大4体まで潜んでいることがあります。"
+str_ldl_RiskHelp_3	"略奪者 - 重度のバーバリアンの脅威：最大6体のバーバリアンが同時に徘徊し、最も頻繁に出現し、より強力なユニットが含まれることがあります。"
+str_ldl_MapSizeHelp_0	"小（26 x 52 = 1,352 タイル） - コンパクトな世界：文明は早く出会い、空き地は少なく、廃墟と交易品も最も少なくなります。短いゲームに最適です。"
+str_ldl_MapSizeHelp_1	"標準（48 x 96 = 4,608 タイル） - 標準的な世界で、面積は「小」の約3.4倍です。拡張と接触のバランスが取れており、普通の長さのゲームに向いています。"
+str_ldl_MapSizeHelp_2	"巨大（64 x 128 = 8,192 タイル） - 面積は「標準」の約1.8倍（「小」の6倍）で、多くの大国を収容できる余地があり、廃墟と交易品が増え、最初の接触も遅くなります。"
+str_ldl_MapSizeHelp_3	"特大（70 x 140 = 9,800 タイル） - 面積は「巨大」の約1.2倍（「小」の7.2倍）で、拡張できる余地と廃墟・交易品が最も多く、探索と入植に最も時間がかかる長いゲームになります。"
+str_ldl_WorldShapeHelp_0	"地球型世界 - マップの東端と西端がつながっており、ユニットが片側から反対側へ抜けられます。北端と南端は閉じています。"
+str_ldl_WorldShapeHelp_1	"ドーナッツ型世界 - 東/西端と北/南端の両方がつながっており、マップはどの方向にも境界なしでループします。"
+str_ldl_WorldShapeHelp_2	"平らな世界 - どの端もつながっておらず、マップは四辺すべてが境界で終わります。"
+str_ldl_WorldShapeHelp_3	"天王星型世界 - 北端と南端がつながっており、ユニットは極を越えてループします。東端と西端は閉じています。"
+str_ldl_CustomMapHelp_0	"湿潤 / 乾燥 - 世界の湿り具合を設定します。湿潤にすると森林と沼が増え、乾燥にすると平原と砂漠が増えます。最も湿潤な端では森林40%、沼10%、砂漠なし。最も乾燥した端では平原50%、砂漠5%、森林15%（草地は30%のまま）になります。"
+str_ldl_CustomMapHelp_1	"温暖 / 寒冷 - 地球全体の温度を設定します。温暖にすると寒冷な地形がジャングルや砂漠に変わり、寒冷にするとツンドラや氷河に変わります。温暖な端ではマップの約30%が暑く5%が寒く、寒冷な端では30%が寒く5%が暑くなります。"
+str_ldl_CustomMapHelp_2	"海洋 / 土地 - マップのうち陸地の割合を設定します。海洋端で10%、中央で55%、土地端で100%です（1段階ごとに陸地が9%増えます）。"
+str_ldl_CustomMapHelp_3	"島 / 大陸 - 陸地のまとまり方を設定します。島は多くの小さな大陸に分散させ、大陸はより少なく大きな陸塊にまとめます。島は海岸線が多くなり、大陸は内陸が多くなります。"
+str_ldl_CustomMapHelp_4	"一様 / 多様 - 地形の変化の度合いを設定します。一様では同じ地形が広く続き、多様では地形がより交互に現れます。"
+str_ldl_CustomMapHelp_5	"希少交易品 / 多くの交易品 - マップに配置される交易品の数を設定します。希少ではまばらになり、多くの場合は約2-3倍の交易品が配置されます。"
+str_ldl_CustomMapHelp_6	"カスタム設定 / ランダム設定 - ランダム設定がオンのとき、6つのスライダーは無効になり、このウィンドウを開閉するたびにゲームがランダムな値を選び直します。オフにすると、スライダーを自分で設定できます。"
+str_ldl_TribeHelp	"あなたが率いる文明、その指導者の名前、指導者が男性か女性かを選択します。標準ゲームでは、これはあなたの帝国の名前、旗、都市名、指導者名だけを変更します。"
+str_ldl_BV_UNITS			"ユニット"
+str_ldl_BV_HP			"HP"
+str_ldl_BV_ATTACK			"攻撃"
+str_ldl_BV_DEFENSE			"防御"
+str_ldl_BV_RANGED			"射撃"
+str_ldl_BV_FIREPOWER			"火力"
+str_ldl_BV_ARMOR			"装甲"
+str_ldl_BV_HIT			"命中率"
+str_ldl_BV_DAMAGE			"ダメージ"
+str_ldl_BV_LEGEND			"ユニット：A=攻撃 D=防御 R=射撃 HP=耐久 F=火力 Arm=装甲"
+str_ldl_BV_UNITS_TIP			"この軍のユニット数。1回の戦闘には最大12ユニットが参加できます。"
+str_ldl_BV_HP_TIP			"合計耐久値：残り / 最大。ユニットのHPが0になると破壊されます。"
+str_ldl_BV_ATTACK_TIP			"ユニットの攻撃値の合計。基本攻撃にボーナス（ベテラン、指導者、目標タイプ）を加えたもの。"
+str_ldl_BV_DEFENSE_TIP			"ユニットの防御値の合計。基本防御にボーナス（ベテラン、指導者、地形、都市、要塞、塹壕）を加えたもの。"
+str_ldl_BV_RANGED_TIP			"ユニットの遠距離攻撃値の合計。主力攻撃の前の射撃フェーズで使用されます。"
+str_ldl_BV_FIREPOWER_TIP			"ユニットの火力の合計。1ヒットのダメージ = 火力 / 装甲。"
+str_ldl_BV_ARMOR_TIP			"ユニットの装甲の合計。1ヒットのダメージ = 火力 / 装甲。"
+str_ldl_BV_HIT_TIP			"このサイドのユニットの平均命中率：攻撃 /（攻撃 + 敵の防御）。新戦闘では防御側が反撃値で攻撃側の攻撃に対抗します。"
+str_ldl_BV_DAMAGE_TIP			"1ヒットの平均ダメージ：この側の火力 / 相手側の装甲。"
+str_ldl_BV_UNIT_TIP			"%s：攻撃 %d、防御 %d、射撃 %d、反撃 %d、HP %d/%d、火力 %d、装甲 %d、命中 %d%%、ダメージ %.1f"
+str_ldl_BV_RETREAT_LOSS			"撤退：%d 回の無料射撃、~%.1f HP、~%.1f ユニット"
+str_ldl_BV_RETREAT_LOSS_TIP			"撤退すると戦闘が終了します：防御側は（射撃ユニットと前線ユニットが）1回の無料射撃を行ってから、あなたの軍は離脱します。自軍のユニットはその場に留まり、前進しません。"
+str_ldl_BV_COUNTER			"反撃"
+str_ldl_BV_COUNTER_TIP			"反撃値（新戦闘）：防御時に攻撃側の攻撃に対抗するための、反撃ボーナスを含む防御値。"

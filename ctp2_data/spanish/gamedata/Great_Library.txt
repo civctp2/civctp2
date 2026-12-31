@@ -3332,22 +3332,23 @@ Pearls have been treasured by most Civilizations since the dawn of time. The Shu
 
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
-Location:
+Hábitat:
 
-<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
-<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Plataforma continental<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Lecho de algas<e>
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
-+10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
-+5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Alimentos<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Comercio<e>
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
-<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelfs<e> are prime habitat for jellyfish.
+Las medusas forman grandes bancos en las aguas ricas en plancton de la <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>plataforma continental<e> y los <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>lechos de algas<e>. En Asia oriental se aprecian las medusas saladas y secas.
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Las medusas habitan los océanos desde hace más de 500 millones de años. Su cuerpo se compone casi por completo de agua. Carecen de cerebro, corazón y huesos. Atrapan a sus presas con las células urticantes de los tentáculos. En China se comen desde hace más de 1700 años. También en Japón y Corea se sirven en ensalada, cortadas en finas tiras crujientes. Los grandes bancos de medusas pueden obstruir las redes de pesca y las tomas de agua de las centrales eléctricas.
 [END]
 
 [TERRAIN_ARCTIC_MOUNTAIN_GOOD_ONE_PREREQ]
@@ -3695,22 +3696,22 @@ Olives grow on <L:DATABASE_TERRAIN,TERRAIN_HILL>Hill<e>.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_PREREQ]
-Location:
+Hábitat:
 
-<L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e>
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Bosque<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_STATISTICS]
-+15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
-+10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Alimentos<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Comercio<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
-Mushrooms of various types can be found on <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> tiles. They can grow rapidly and -if not poisonous- serve as food. They can be traded fresh, pickled or dried and precious types can be very expensive.
+En los <L:DATABASE_TERRAIN,TERRAIN_FOREST>bosques<e> crecen muchas especies de setas. Las comestibles se venden frescas, en conserva o secas. Las variedades más raras pueden alcanzar precios elevados.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
-A mushroom, or toadstool, is the fleshy, spore-bearing fruiting body of a fungus, typically produced above ground on soil or on its food source. The standard for the name "mushroom" is the cultivated white button mushroom, Agaricus bisporus; hence the word "mushroom" is most often applied to those fungi (Basidiomycota, Agaricomycetes) that have a stem (stipe), a cap (pileus), and gills (lamellae, sing. lamella) on the underside of the cap. "Mushroom" also describes a variety of other gilled fungi, with or without stems, therefore the term is used to describe the fleshy fruiting bodies of some Ascomycota. These gills produce microscopic spores that help the fungus spread across the ground or its occupant surface. Forms deviating from the standard morphology usually have more specific names, such as "bolete", "puffball", "stinkhorn", and "morel", and gilled mushrooms themselves are often called "agarics" in reference to their similarity to Agaricus or their order Agaricales. By extension, the term "mushroom" can also designate the entire fungus when in culture; the thallus (called a mycelium) of species forming the fruiting bodies called mushrooms; or the species itself. 
+La seta que se recoge en el bosque es el cuerpo fructífero del hongo. El micelio, una red de filamentos muy finos, crece en el suelo o en la madera. En muchas especies el pie sostiene un sombrero. En las láminas o los tubos de su cara inferior se forman pequeñas esporas que permiten al hongo dispersarse. En los pedos de lobo, las esporas maduran dentro del cuerpo fructífero.
 [END]
 
 [TERRAIN_JUNGLE_GOOD_THREE_PREREQ]
@@ -5829,11 +5830,11 @@ Alimentos: 5
 Producción: 10
 Comercio: 5
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e> 
+Mercancías:
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Medusas<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Pulpos<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>Cangrejos<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>Tortugas<e>
 [END]
 
 [TERRAIN_WATER_SHELF_STATISTICS]
@@ -5842,9 +5843,9 @@ Defensa: +0%
 [END]
 
 [TERRAIN_WATER_SHELF_GAMEPLAY]
-Las plataformas continentales constituyen una gran pendiente entre las casillas de <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>agua poco profunda<e> y las de <L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>agua profunda<e>. Son ricas en <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e> y <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e>, y proporcionan pequeñas cantidades de <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>. Se pueden construir colonias submarinas<e> en ellas, así como cualquier mejora de casilla marítima <e>.
+Las plataformas continentales constituyen una gran pendiente entre las casillas de <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>agua poco profunda<e> y las de <L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>agua profunda<e>. Son ricas en <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e> y <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e>, y proporcionan pequeñas cantidades de <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>. Se pueden construir <L:DATABASE_CONCEPTS,CONCEPT_SEA_COLONIES>colonias submarinas<e> en ellas, así como cualquier <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>mejora de casilla marítima<e>.
 
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e> and <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e> are <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Goods<e> native to shelf tiles.
+Aquí se encuentran las siguientes <L:DATABASE_CONCEPTS,CONCEPT_GOODS>mercancías<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>medusas<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>pulpos<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>cangrejos<e> y <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>tortugas<e>.
 [END]
 
 [TERRAIN_WATER_SHELF_HISTORICAL]
@@ -5957,11 +5958,11 @@ Alimentos: 10
 Producción: 5
 Comercio: 10
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bear<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Apples<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Beavers<e>
+Mercancías:
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Madera dura<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Oso<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Setas<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Castores<e>
 [END]
 
 [TERRAIN_FOREST_STATISTICS]
@@ -5970,11 +5971,11 @@ Defensa: +25%
 [END]
 
 [TERRAIN_FOREST_GAMEPLAY]
-Los bosques proporcionan una bonificación sustancial en la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> total de las <L:DATABASE_CONCEPTS,CONCEPT_CITY>ciudades<e>. Sin embargo, se pueden construir mejoras de casilla<e> excepto <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_ROAD>carreteras<e>. Los <L:DATABASE_CONCEPTS,CONCEPT_RIVER>ríos<e> que fluyen por las casillas de bosques incrementan sustancialmente los <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>, la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> y el <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>.
+Los bosques proporcionan una bonificación sustancial en la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> total de las <L:DATABASE_CONCEPTS,CONCEPT_CITY>ciudades<e>. Sin embargo, se pueden construir <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>mejoras de casilla<e> excepto <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_ROAD>carreteras<e>. Los <L:DATABASE_CONCEPTS,CONCEPT_RIVER>ríos<e> que fluyen por las casillas de bosques incrementan sustancialmente los <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e>, la <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>producción<e> y el <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>comercio<e>.
 
 Después del descubrimiento del adelanto de la <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>Revolución Agrícola<e>, los jugadores pueden <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>terraformar<e> las casillas de bosques.
 
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Madera dura<e> exótica y <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>osos<e> son las <L:DATABASE_CONCEPTS,CONCEPT_GOODS>mercancías<e> comerciales originarias de las casillas de bosque.
+La <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>madera dura<e>, los <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>osos<e>, las <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>setas<e> y los <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>castores<e> son las <L:DATABASE_CONCEPTS,CONCEPT_GOODS>mercancías<e> propias de las casillas de bosque.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]
@@ -6425,11 +6426,11 @@ Alimentos: 15
 Producción: 10
 Comercio: 5
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crab<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e> 
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e>
+Mercancías:
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Langostas<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Medusas<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Pulpos<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>Tortugas<e>
 [END]
 
 [TERRAIN_WATER_KELP_STATISTICS]
@@ -6442,7 +6443,7 @@ Los <L:DATABASE_CONCEPTS,CONCEPT_FOOD>alimentos<e> son abundantes en los lechos 
 
 Se puede construir cualquier tipo de mejora de casilla de mar en los lechos de algas.
 
-Los lechos de algas producen a menudo mercancías, tales como <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>cangrejos<e> y <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>perlas<e>.
+Aquí se encuentran las siguientes <L:DATABASE_CONCEPTS,CONCEPT_GOODS>mercancías<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>langostas<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>medusas<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>pulpos<e> y <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>tortugas<e>.
 [END]
 
 [TERRAIN_WATER_KELP_HISTORICAL]
@@ -9602,17 +9603,17 @@ El ataque principal del <L:DATABASE_UNITS,UNIT_SLAVER>negrero<e> es la captura d
 Requiere:
 <L:DATABASE_UNITS,UNIT_ECO_TERRORIST>Ecoterrorista<e>
 
-Costes:
-100 <L:DATABASE_CONCEPTS,CONCEPT_GOLD>oro<e> para costearlo
+Coste:
+1000 de <L:DATABASE_CONCEPTS,CONCEPT_GOLD>oro<e>
 [END]
 
-[ORDER_CONDUCT_HIT_STATISTICS]
+[ORDER_ASSASSINATE_STATISTICS]
 Efecto:
-Lleva a la nación afectada a la  <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>
+La nación atacada cae en la <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>.
 [END]
 
 [ORDER_ASSASSINATE_GAMEPLAY]
-El <L:DATABASE_UNITS,UNIT_ECO_TERRORIST>ecoterroristas<e> puede asesinar a un gobernante de otra nación. Si se perpetra con éxito el asesinato, la nación atacada se verá inmersa en la <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>. 
+El <L:DATABASE_UNITS,UNIT_ECO_TERRORIST>ecoterrorista<e> puede asesinar a un gobernante de otra nación. Si se perpetra con éxito el asesinato, la nación atacada se verá inmersa en la <L:DATABASE_GOVERNMENTS,GOVERNMENT_ANARCHY>anarquía<e>.
 [END]
 
 [ORDER_ASSASSINATE_HISTORICAL]

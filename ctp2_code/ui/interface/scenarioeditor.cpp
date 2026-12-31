@@ -256,6 +256,7 @@ ScenarioEditor::ScenarioEditor(AUI_ERRCODE *err)  //called by intialize does sam
 //	ctp2_Switch *m_otherMapSwitch[k_NUM_OTHER_MAP_SWITCHES];
 	m_eraseButton               (NULL),
 //	ctp2_Button *m_tabButton[k_NUM_TAB_BUTTONS];
+	m_currentTab                 (SCEN_TAB_WORLD),
 	m_xWrapButton               (NULL),     // unused
 	m_xWrap                     (true),
 	m_yWrap                     (false),
@@ -583,7 +584,9 @@ AUI_ERRCODE ScenarioEditor::Display()
 
 		if (s_scenarioEditor->m_initializing == true)
 			s_scenarioEditor->SetupNations();
-		s_scenarioEditor->SetTab(SCEN_TAB_WORLD);
+		s_scenarioEditor->SetTab(s_scenarioEditor->m_currentTab);
+		// Restore the panel without arming a tool such as starting position placement.
+		s_scenarioEditor->m_mapMode = SCEN_MAP_NONE;
 		s_scenarioEditor->PopulateTerrainList();
 		s_scenarioEditor->PopulateUnitList(SCEN_UNIT_CAT_LAND);
 		s_scenarioEditor->PopulateCityList();
@@ -1430,6 +1433,7 @@ void ScenarioEditor::CityStyleSwitch(aui_Control *control, uint32 action, uint32
 
 void ScenarioEditor::SetTab(SCEN_TAB tab)
 {
+	m_currentTab = tab;
 	for (sint32 t = 0; t < SCEN_TAB_MAX; t++) {
 		MBCHAR panelName[k_MAX_NAME_LEN];
 		sprintf(panelName, "%s.TabGroup.%s", s_scenarioEditorBlock, s_scenTabNames[t]);

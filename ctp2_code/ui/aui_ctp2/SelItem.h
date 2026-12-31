@@ -108,6 +108,13 @@ private:
 	Unit m_selected_city[k_MAX_PLAYERS];
 	// End of serialied members
 
+	// Keep each player's two most recent armies out of the save and turn cycle.
+	struct
+	{
+		Army last;
+		Army previous;
+	} m_recentArmies[k_MAX_PLAYERS];
+
 	DynamicArray<Army> m_select_cycle;
 
 	bool         m_is_pathing;
@@ -199,6 +206,7 @@ public:
 
 	void ClipCurrentItem();
 	void NextItem();
+	void SelectPreviousArmy();
 
 	void ClearWaypoints();
 	void RefreshPlaneSelection(const Army &army);

@@ -2294,6 +2294,7 @@ MapPoint RadarMap::CenterMap(const MapPoint & pos)
 //---------------------------------------------------------------------------
 void RadarMap::Setup()
 {
+	m_peek.player = -1;
 	CalculateMetrics();
 
 	// Restore each player's own radar map recenter offset (GitHub #429).
@@ -2404,6 +2405,51 @@ AUI_ERRCODE RadarMap::DrawThis(aui_Surface * surface, sint32 x,	sint32 y)
 	return AUI_ERRCODE_OK;
 }
 
+void RadarMap::PreChildrenCallback(aui_MouseEvent *event)
+{
+	if (event->mbutton && !m_mouseState.mbutton)
+	{
+		if (this != g_radarMap || IsHidden() || IsDisabled() || !IsInteractive()
+		    || event->lbutton || event->rbutton || GetMouseOwnership()
+		    || (GetWhichSeesMouse() && GetWhichSeesMouse() != this)
+		    || !IsInside(&event->position) || !GetVisiblePlayerToRender())
+			return;
+
+		m_peek.player = g_selected_item->GetVisiblePlayer();
+		m_peek.plane = g_tiledMap->GetViewPlane();
+		m_peek.zoom = g_tiledMap->GetZoomLevel();
+		m_peek.original = g_tiledMap->GetMapViewRect();
+		g_tiledMap->GetSmoothScrollOffsets(m_peek.xOffset, m_peek.yOffset);
+
+		// Use the same projection as a normal click without changing the last center.
+		const MapPoint center = m_lastCenteredPoint;
+		CenterOnClick(event->position);
+		m_lastCenteredPoint = center;
+		m_peek.preview = g_tiledMap->GetMapViewRect();
+	}
+	else if (!event->mbutton && m_peek.player >= 0)
+	{
+		const sint32 player = m_peek.player;
+		m_peek.player = -1;
+
+		// A new player, a zoom or an intervening camera move takes precedence.
+		if (!GetVisiblePlayerToRender() || player != g_selected_item->GetVisiblePlayer()
+		    || m_peek.plane != g_tiledMap->GetViewPlane() || m_peek.zoom != g_tiledMap->GetZoomLevel())
+			return;
+
+		const RECT &view = g_tiledMap->GetMapViewRect();
+		if (view.left != m_peek.preview.left || view.top != m_peek.preview.top
+		    || view.right != m_peek.preview.right || view.bottom != m_peek.preview.bottom)
+			return;
+
+		g_tiledMap->UpdateAndClipMapViewRect(m_peek.original);
+		g_tiledMap->SetSmoothScrollOffsets(m_peek.xOffset, m_peek.yOffset);
+		m_mapViewRect = g_tiledMap->GetMapViewRect();
+		g_tiledMap->Refresh();
+		g_tiledMap->InvalidateMap();
+	}
+}
+
 //---------------------------------------------------------------------------
 //
 //	RadarMap::MouseLGrabInside
@@ -2429,11 +2475,16 @@ void RadarMap::MouseLGrabInside(aui_MouseEvent * data)
 		return;
 	}
 
-	data->position.x -= X();
-	data->position.y -= Y();
+	CenterOnClick(data->position);
+}
+
+void RadarMap::CenterOnClick(POINT position)
+{
+	position.x -= X();
+	position.y -= Y();
 
 	RECT mapRect = { 0, 0, Width(), Height() };
-	if (!PtInRect(&mapRect, data->position)) {
+	if (!PtInRect(&mapRect, position)) {
 		return;
 	}
 
@@ -2442,9 +2493,9 @@ void RadarMap::MouseLGrabInside(aui_MouseEvent * data)
 	sint32 mapWidth, mapHeight;
 	g_tiledMap->GetMapMetrics(&mapWidth, &mapHeight);
 
-	sint32 tileY = (sint32) (data->position.y / m_tilePixelHeight);
+	sint32 tileY = (sint32) (position.y / m_tilePixelHeight);
 	double nudge = (tileY & 1) ? m_tilePixelWidth / 2.0 : 0.0;
-	sint32 tileX = (sint32) (ceil(((double)(data->position.x - nudge) / m_tilePixelWidth)));
+	sint32 tileX = (sint32) (ceil(((double)(position.x - nudge) / m_tilePixelWidth)));
 
 	tileX = (sint32) ((tileX - m_displayOffset[g_selected_item->GetVisiblePlayer()].x + m_mapSize->x) % m_mapSize->x);
 	tileY = (sint32) ((tileY - m_displayOffset[g_selected_item->GetVisiblePlayer()].y + m_mapSize->y) % m_mapSize->y);

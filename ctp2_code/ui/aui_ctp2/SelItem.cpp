@@ -441,6 +441,39 @@ void SelectedItem::ClipCurrentItem()
 	}
 }
 
+void SelectedItem::SelectPreviousArmy()
+{
+	const PLAYER_INDEX player = GetVisiblePlayer();
+	if (player < 0 || player >= k_MAX_PLAYERS || !g_player[player] || !g_player[player]->IsHuman()
+	    || m_isDragging || m_rightDrag != RIGHT_DRAG_NONE || m_waypoints.Num()
+	    || m_select_state[player] == SELECT_TYPE_LOCAL_ARMY_UNLOADING)
+		return;
+
+	const auto &recent = m_recentArmies[player];
+	const bool atLast = m_select_state[player] == SELECT_TYPE_LOCAL_ARMY && m_selected_army[player] == recent.last;
+	const Army target = atLast || !recent.last.IsValid() ? recent.previous : recent.last;
+	if (!target.IsValid() || target.GetOwner() != player || !target.Num())
+		return;
+
+	// Normal map picking hides sleeping and entrenched garrisons inside cities.
+	Unit unit = target.GetTopVisibleUnit(player);
+	if (!unit.IsValid())
+		unit = target[0];
+	if (!unit.IsValid() || unit.GetOwner() != player || unit.IsBeingTransported() || unit.Flag(k_UDF_IN_SPACE))
+		return;
+
+	MapPoint pos;
+	target.GetPos(pos);
+	if (pos.z != g_tiledMap->GetViewPlane())
+		return;
+
+	// Returning to a stack must not auto-group other units on its tile.
+	SetSelectUnit(unit, false);
+	g_radarMap->CenterMap(pos);
+	g_tiledMap->Refresh();
+	g_tiledMap->InvalidateMap();
+}
+
 void SelectedItem::NextItem()
 {
 	PLAYER_INDEX player = GetVisiblePlayer();
@@ -1444,6 +1477,16 @@ void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick, bo
 		else
 		{
 			m_selected_army[o] = u.GetArmy();
+		}
+
+		if (m_select_state[o] == SELECT_TYPE_LOCAL_ARMY && m_selected_army[o].IsValid())
+		{
+			auto &recent = m_recentArmies[o];
+			if (recent.last != m_selected_army[o])
+			{
+				recent.previous = recent.last;
+				recent.last = m_selected_army[o];
+			}
 		}
 
 		m_select_cycle.Insert(u.GetArmy());

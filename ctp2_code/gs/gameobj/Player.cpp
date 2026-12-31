@@ -4199,7 +4199,6 @@ void Player::SetResearching(AdvanceType advance)
 		g_network.Enqueue(new NetInfo(NET_INFO_CODE_RESEARCH, m_owner, advance));
 		g_network.Unblock(m_owner);
 	}
-	ResumeAfterResearchChoice();
 }
 
 void Player::AddUnitVision(const MapPoint &pnt, double range)

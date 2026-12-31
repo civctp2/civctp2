@@ -90,6 +90,7 @@ public:
 
 	// Is the menu's window on screen?
 	bool IsOpen() const;
+	bool IsOnTop() const;
 
 	// The button that opens this menu. While the menu is open it holds the
 	// mouse, so the button never sees the mouse leave; closing the menu

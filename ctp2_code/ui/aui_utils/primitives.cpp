@@ -36,6 +36,7 @@
 
 #include "aui.h"
 #include "aui_surface.h"
+#include "aui_rectangle.h"
 #include "pattern.h"
 #include "aui_tabgroup.h"
 
@@ -768,14 +769,12 @@ PRIMITIVES_ERRCODE primitives_DrawText(
 
 	oldColor = SetTextColor(hdc, color);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -791,7 +790,15 @@ PRIMITIVES_ERRCODE primitives_DrawText(
 	{
 		RECT rect = {x, static_cast<sint32>(y - 0.5 * font->GetLineSkip()), pDirectSurface->LogicalWidth(), pDirectSurface->LogicalHeight()}; // ony x, y matter; width and hight get clipped in DrawString
 		RECT clipRect = primitives_GetScreenAdjustedRectCopy(pDirectSurface, rect);
-		font->DrawString(pDirectSurface, &rect, &clipRect, pString, 0, color, 0); // no bg correspondence
+		// Match the GDI path. Only callers requesting transparent text omit the background.
+		if (!bg && *pString)
+		{
+			RECT background = { rect.left, rect.top, rect.left + font->GetStringWidth(pString),
+			                    rect.top + font->GetLineSkip() };
+			if (Rectangle_Clip(&background, &clipRect))
+				primitives_PaintRect16(pDirectSurface, &background, 0xffff);
+		}
+		font->DrawString(pDirectSurface, &rect, &clipRect, pString, 0, color, 0);
 
 		freeBitmapFont(font);
 	}
@@ -829,20 +836,18 @@ PRIMITIVES_ERRCODE primitives_DrawBoundedText(
 
 	oldColor = SetTextColor(hdc, g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_DROP));
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
-	DrawText(hdc,pString,-1,bound,DT_WORDBREAK);
+	text.DrawWrapped(hdc, bound);
 
 	oldColor = SetTextColor(hdc, color);
 
 	RECT bound2 = *bound;
 	OffsetRect(&bound2, -1, -1);
-	DrawText(hdc,pString,-1,&bound2,DT_WORDBREAK);
+	text.DrawWrapped(hdc, &bound2);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -896,22 +901,18 @@ PRIMITIVES_ERRCODE primitives_DrawTextBatch(
 	if (bg)
 		oldMode = SetBkMode(hdc,TRANSPARENT);
 
-	GetTextMetrics(hdc,&tm);
-
 	oldColor = SetTextColor(hdc, color);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	GetTextMetrics(hdc, &tm);
 
 	for (sint32 i=0;i < numStrings;i++)
 	{
-		TextOut(hdc,x,y,pString[i],strlen(pString[i]));
+		GdiText(pString[i]).Draw(hdc, x, y);
 		y += tm.tmHeight + tm.tmExternalLeading;
 	}
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -970,20 +971,18 @@ PRIMITIVES_ERRCODE primitives_DropText(
 
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
 	COLORREF	dropTextColor = g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_DROP);
 
 	SetTextColor(hdc, dropTextColor);
-	TextOut(hdc,x+1,y+1,pString,strlen(pString));
+	text.Draw(hdc, x+1, y+1);
 
 	SetTextColor(hdc, color);
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -1030,18 +1029,16 @@ PRIMITIVES_ERRCODE primitives_ColoredDropText(
 
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
 	SetTextColor(hdc, dropColor);
-	TextOut(hdc,x+1,y+1,pString,strlen(pString));
+	text.Draw(hdc, x+1, y+1);
 
 	SetTextColor(hdc, textColor);
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -1088,25 +1085,23 @@ PRIMITIVES_ERRCODE primitives_DropTextCentered(
 
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
 	COLORREF	dropTextColor = g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_DROP);
 
-	GetTextExtentPoint32(hdc, pString, strlen(pString),  &size);
+	text.Measure(hdc, size);
 
 	x = destRect->left + (destRect->right-destRect->left)/2 - size.cx/2;
 	y = destRect->top + (destRect->bottom-destRect->top)/2 - size.cy/2;
 
 	SetTextColor(hdc, dropTextColor);
-	TextOut(hdc,x+1,y+1,pString,strlen(pString));
+	text.Draw(hdc, x+1, y+1);
 
 	SetTextColor(hdc, color);
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -1116,13 +1111,15 @@ PRIMITIVES_ERRCODE primitives_DropTextCentered(
 	hr = pDirectSurface->ReleaseDC(hdc);
 	Assert(hr == AUI_ERRCODE_OK);
 	if (hr != AUI_ERRCODE_OK) return PRIMITIVES_ERRCODE_SURFACEUNLOCKFAILED;
-#else	
-	aui_BitmapFont *font= getBitmapFont();
-
-	if(font)
+#else
+	aui_BitmapFont *font = getBitmapFont();
+	if (font)
 	{
 		RECT clipRect = primitives_GetScreenAdjustedRectCopy(pDirectSurface, *destRect);
-		font->DrawString(pDirectSurface, destRect, &clipRect, pString, k_AUI_BITMAPFONT_DRAWFLAG_VERTCENTER, color, 0); // no bg correspondence
+		font->DrawString(pDirectSurface, destRect, &clipRect, pString,
+		                 k_AUI_BITMAPFONT_DRAWFLAG_JUSTCENTER | k_AUI_BITMAPFONT_DRAWFLAG_VERTCENTER,
+		                 color, 0);
+		freeBitmapFont(font);
 	}
 #endif // __AUI_USE_DIRECTX__
 
@@ -1160,23 +1157,21 @@ PRIMITIVES_ERRCODE primitives_ColoredDropTextCentered(
 
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	const GdiText text(pString);
 
-	GetTextExtentPoint32(hdc, pString, strlen(pString),  &size);
+	text.Measure(hdc, size);
 
 	x = destRect->left + (destRect->right-destRect->left)/2 - size.cx/2;
 	y = destRect->top + (destRect->bottom-destRect->top)/2 - size.cy/2;
 
 	SetTextColor(hdc, dropColor);
-	TextOut(hdc,x+1,y+1,pString,strlen(pString));
+	text.Draw(hdc, x+1, y+1);
 
 	SetTextColor(hdc, textColor);
-	TextOut(hdc,x,y,pString,strlen(pString));
+	text.Draw(hdc, x, y);
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 
@@ -1192,7 +1187,9 @@ PRIMITIVES_ERRCODE primitives_ColoredDropTextCentered(
 	if(font)
 	{
 		RECT clipRect = primitives_GetScreenAdjustedRectCopy(pDirectSurface, *destRect);
-		font->DrawString(pDirectSurface, destRect, &clipRect, pString, k_AUI_BITMAPFONT_DRAWFLAG_VERTCENTER, textColor, 0); // no bg correspondence, not handling dropColor
+		font->DrawString(pDirectSurface, destRect, &clipRect, pString,
+		                 k_AUI_BITMAPFONT_DRAWFLAG_JUSTCENTER | k_AUI_BITMAPFONT_DRAWFLAG_VERTCENTER,
+		                 textColor, 0);
 
 		freeBitmapFont(font);
 	}
@@ -1231,13 +1228,10 @@ PRIMITIVES_ERRCODE primitives_DropTextBatch(
 	if (bg)
 		oldMode = SetBkMode(hdc,TRANSPARENT);
 
-	GetTextMetrics(hdc,&tm);
-
 	oldColor = SetTextColor(hdc, 0);
 
-	HFONT hOldFont = NULL;
-	if (g_hFont)
-		hOldFont = (HFONT)SelectObject(hdc,g_hFont);
+	HFONT hOldFont = GdiText::SelectFont(hdc);
+	GetTextMetrics(hdc, &tm);
 
 	COLORREF	dropTextColor = g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_DROP);
 
@@ -1246,7 +1240,7 @@ PRIMITIVES_ERRCODE primitives_DropTextBatch(
 	sint32 i;
 	for (i = 0; i < numStrings; i++)
 	{
-		TextOut(hdc,x+1,y+1,pString[i],strlen(pString[i]));
+		GdiText(pString[i]).Draw(hdc, x+1, y+1);
 		y += tm.tmHeight + tm.tmExternalLeading;
 	}
 
@@ -1255,12 +1249,11 @@ PRIMITIVES_ERRCODE primitives_DropTextBatch(
 
 	for (i = 0; i < numStrings; i++)
 	{
-		TextOut(hdc,x,y,pString[i],strlen(pString[i]));
+		GdiText(pString[i]).Draw(hdc, x, y);
 		y += tm.tmHeight + tm.tmExternalLeading;
 	}
 
-	if (g_hFont)
-		SelectObject(hdc,hOldFont);
+	if (hOldFont) SelectObject(hdc, hOldFont);
 
 	SetTextColor(hdc, oldColor);
 

@@ -208,9 +208,12 @@ bool message_EyeAction( Message *message )
 	case MESSAGE_EYE_ACTION_DIPLOMACY:
 		open_Diplomacy();
 		return true;
-	case MESSAGE_EYE_ACTION_TRADE:
-		open_TradeStatus();
-		return true;
+	/* would open the trade manager instead,
+	   however disabled because its the only way to report the source/target position
+	   while the trade-manager can be opened simply with F4: */
+	// case MESSAGE_EYE_ACTION_TRADE:
+	// 	open_TradeStatus();
+	// 	return true;
 	default:
 		break;
 	}

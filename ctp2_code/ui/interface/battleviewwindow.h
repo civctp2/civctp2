@@ -11,6 +11,23 @@ class ctp2_Button;
 class c3_Icon;
 class BattleViewActor;
 
+enum BattleStatIndex
+{
+	k_BV_STAT_UNITS = 0,
+	k_BV_STAT_HP,
+	k_BV_STAT_ATTACK,
+	k_BV_STAT_DEFENSE,
+	k_BV_STAT_RANGED,
+	k_BV_STAT_COUNTER,
+	k_BV_STAT_FIREPOWER,
+	k_BV_STAT_ARMOR,
+	k_BV_STAT_HIT,
+	k_BV_STAT_DAMAGE,
+	k_BV_STAT_COUNT
+};
+
+#define k_BV_MAX_UNIT_ROWS		12
+
 class BattleViewWindow : public C3Window {
 public:
 	static void Initialize();
@@ -93,6 +110,17 @@ private:
 
 	ctp2_Static				*m_fortifiedBonusText;
 	ctp2_Static				*m_fortifiedBonusValue;
+
+	// Battle statistics block (added in the top information area).
+	ctp2_Static				*m_statHeader[2];                              // 0 = attackers, 1 = defenders
+	ctp2_Static				*m_statLabel[2][k_BV_STAT_COUNT];
+	ctp2_Static				*m_statValue[2][k_BV_STAT_COUNT];
+	ctp2_Static				*m_statUnit[2][k_BV_MAX_UNIT_ROWS];
+	ctp2_Static				*m_statLegend;
+	ctp2_Static				*m_statRetreatInfo;
+
+	void					SetupBattleStats(Battle *battle);
+	void					LayoutBattleStats(sint32 maxUnits);
 };
 
 class RemoveBattleViewAction : public aui_Action

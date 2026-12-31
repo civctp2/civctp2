@@ -482,6 +482,7 @@ m_showGoalPath(false)
 	{
 		m_scrollLeft->SetActionFuncAndCookie(ScrollCivilizationsCallback, this);
 		m_scrollRight->SetActionFuncAndCookie(ScrollCivilizationsCallback, this);
+		m_advanceList->SetHorizontalScrollButtons(m_scrollLeft, m_scrollRight);
 	}
 
 	m_closeButton->SetActionFuncAndCookie(

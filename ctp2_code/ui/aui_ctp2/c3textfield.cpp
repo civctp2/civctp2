@@ -20,11 +20,12 @@ C3TextField::C3TextField(
 	uint32 id,
 	const MBCHAR *ldlBlock,
 	ControlActionCallback *ActionFunc,
-	Cookie cookie )
+	Cookie cookie,
+	const TextEncoding &encoding )
 	:
 	aui_ImageBase( ldlBlock ),
 	aui_TextBase( ldlBlock, (MBCHAR *)NULL ),
-	aui_TextField( retval, id, ldlBlock, ActionFunc, cookie ),
+	aui_TextField( retval, id, ldlBlock, ActionFunc, cookie, encoding ),
 	PatternBase(ldlBlock, NULL)
 {
 	Assert( AUI_SUCCESS(*retval) );

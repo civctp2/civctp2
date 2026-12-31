@@ -227,6 +227,7 @@ public:
 	void    ActivateSelectedInfo(sint32 type);
 	void    DeActivateSelectedInfo();
 	void    ShowMessageLogContextMenu();
+	bool    DismissMessageLogContextMenu();
 	void    ClearAllMessages();
 	void    MarkAllMessagesRead();
 
@@ -368,6 +369,7 @@ private:
 	ctp2_Window     *m_mainWindow;
 
 	ctp2_Menu       *m_contextMenu;
+	bool            m_contextMenuForMessages = false;
 
 	float   m_widthRatio;
 

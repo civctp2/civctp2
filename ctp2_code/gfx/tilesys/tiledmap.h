@@ -104,6 +104,7 @@ class Army;
 class aui_BitmapFont;
 class aui_DirtyList;
 class aui_Surface;
+class ChatText;
 class BaseTile;
 class CellUnitList;
 class CivArchive;
@@ -268,6 +269,8 @@ public:
     );
 
 	void            DrawChatText();
+	sint32          DrawChatLine(aui_Surface *surface, const ChatText &line, sint32 x, sint32 y,
+	                             COLORREF color);
 	void            AddChatDirtyRectToMap();
 
 #ifdef _DEBUG

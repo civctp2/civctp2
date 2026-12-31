@@ -112,7 +112,7 @@ NationalSpecialistListItem:CTP2_LIST_ITEM {
 # Item for use in city status list.
 NationalStatusListItem:CTP2_LIST_ITEM {
 	column0:CITY_LIST_COLUMN {
-		int		widthpix	111
+		int		widthpix	101
 	}
 	column1:CITY_LIST_COLUMN {
 		int		widthpix	50
@@ -121,13 +121,17 @@ NationalStatusListItem:CTP2_LIST_ITEM {
 		int		widthpix	60
 	}
 	column3:CITY_LIST_COLUMN {
-		int		widthpix	120
+		int		widthpix	101
 	}
 	column4:CITY_LIST_COLUMN {
-		int		widthpix	72
+		int		widthpix	58
 	}
 	column5:CITY_LIST_COLUMN {
 		int		widthpix	56
+	}
+	column6:CITY_LIST_COLUMN {
+		int widthpix 32
+		bool centerimage true
 	}
 }
 
@@ -240,6 +244,10 @@ CityStatusWin:CTP2_3TAB_DIALOG_WINDOW {
 #		# Tooltip
 #		string	statustext	"STATUSBAR_CITYMAN_MAIN_SHOWSTATUSWIN_BUTTON"
 #	}
+
+	SearchButton:CTP2_NAV_BUTTON_80 {
+		string text "str_ldl_Search"
+	}
 
 	# Build queue button.
 	BuildQueueButton:CTP2_POSITION_13_BUTTON {
@@ -477,13 +485,13 @@ CityStatusWin:CTP2_3TAB_DIALOG_WINDOW {
 					int heightpix 210
 
 					# Number of columns this list box is expected to have.
-					#int		columns		6
+					#int		columns		7
 
 					# Column headers, here is the fun part, these need to
 					# match the item widths in order to appear correctly.
 					header {
 						switch0:CITY_STATUS_HEADER {
-							int		widthpix	111
+							int		widthpix	101
 							string	text		"str_ldl_ND_STL_CITY_NAME"
 							# Tooltip
 							string	tipwindow	"TOOLTIP_CITYMAN_NATL_SUMM_SORTCITY_BUTTON"
@@ -504,14 +512,14 @@ CityStatusWin:CTP2_3TAB_DIALOG_WINDOW {
 							string statustext  "STATUSBAR_CITYMAN_NATL_SUMM_SORTPRIOR_BUTTON"
 						}
 						switch3:CITY_STATUS_HEADER {
-							int    widthpix 120
+							int    widthpix 101
 							string text     "str_ldl_ND_STL_BUILDING"
 							# Tooltip
 							string tipwindow  "TOOLTIP_CITYMAN_NATL_SUMM_SORTBILD_BUTTON"
 							string statustext "STATUSBAR_CITYMAN_NATL_SUMM_SORTBILD_BUTTON"
 						}
 						switch4:CITY_STATUS_HEADER {
-							int		widthpix	72
+							int		widthpix	58
 							string	text		"str_ldl_ND_STL_TIME"
 							# Tooltip
 							string	tipwindow	"TOOLTIP_CITYMAN_NATL_SUMM_SORTTIME_BUTTON"
@@ -524,6 +532,11 @@ CityStatusWin:CTP2_3TAB_DIALOG_WINDOW {
 							string image2 "upic09.tga"
 							string tipwindow "TOOLTIP_CITYMAN_MAIN_RUSHCOST_DISPLAY"
 							string statustext "STATUSBAR_CITYMAN_MAIN_RUSHCOST_DISPLAY"
+						}
+						switch6:CITY_STATUS_HEADER {
+							int widthpix 32
+							string text "str_ldl_QueueCount"
+							string tipwindow "str_ldl_QueueCountTip"
 						}
 					}
 				}

@@ -240,22 +240,9 @@ sint32 aui_SDLMouse::ManipulateInputs(aui_MouseEvent *data, BOOL add)
 	{
 		if (index <= k_MOUSE_MAXINPUT)
 		{
-			if (index > 1)
-			{
-				aui_MouseEvent *event = m_inputs + index - 2;
-				if (event->position.x == data->position.x
-					&&   event->position.y == data->position.y
-					&&   event->lbutton == data->lbutton
-					&&   event->rbutton == data->rbutton)
-				{
-					event++;
-					if (event->position.x == data->position.x
-						&&   event->position.y == data->position.y
-						&&   event->lbutton == data->lbutton
-						&&   event->rbutton == data->rbutton)
-						index--;
-				}
-			}
+			if (index > 1 && m_inputs[index - 2].SamePositionAndButtons(*data)
+			              && m_inputs[index - 1].SamePositionAndButtons(*data))
+				index--;
 
 			if (index < k_MOUSE_MAXINPUT)
 			{
@@ -273,11 +260,7 @@ sint32 aui_SDLMouse::ManipulateInputs(aui_MouseEvent *data, BOOL add)
 				// latest position matters. Tell them apart by comparing
 				// against the most recently buffered sample.
 				aui_MouseEvent *last = m_inputs + index - 1;
-				if (last->lbutton == data->lbutton
-				&&  last->rbutton == data->rbutton
-				&&  last->mbutton == data->mbutton
-				&&  last->tbutton == data->tbutton
-				&&  last->ubutton == data->ubutton)
+				if (last->SameButtons(*data))
 				{
 					memcpy(last, data, sizeof(aui_MouseEvent));
 				}
