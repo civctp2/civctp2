@@ -430,35 +430,35 @@ AGE_COMPUTER_STYLE_AFRICAN {
 	Sprites { Type 0	MinSize 45	MaxSize 999	Sprite 238	}
 }
 
-AGE_ANCIENT_STYLE_BALKAN {
+AGE_ANCIENT_STYLE_SLAVIC {
 	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 239	}
 	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 240	}
 	Sprites { Type 0	MinSize 9	MaxSize 999	Sprite 241	}
 }
-AGE_CLASSIC_STYLE_BALKAN {
+AGE_CLASSIC_STYLE_SLAVIC {
 	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 239	}
 	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 240	}
 	Sprites { Type 0	MinSize 9	MaxSize 999	Sprite 241	}
 }
-AGE_MEDIEVAL_STYLE_BALKAN {
+AGE_MEDIEVAL_STYLE_SLAVIC {
 	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 242	}
 	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 243	}
 	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 244	}
 	Sprites { Type 0	MinSize 15	MaxSize 999	Sprite 245	}
 }
-AGE_RENAISSANCE_STYLE_BALKAN {
+AGE_RENAISSANCE_STYLE_SLAVIC {
 	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 242	}
 	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 243	}
 	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 244	}
 	Sprites { Type 0	MinSize 15	MaxSize 999	Sprite 245	}
 }
-AGE_INDUSTRIAL_STYLE_BALKAN {
+AGE_INDUSTRIAL_STYLE_SLAVIC {
 	Sprites { Type 0	MinSize 0	MaxSize 4	Sprite 246	}
 	Sprites { Type 0	MinSize 5	MaxSize 8	Sprite 247	}
 	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 248	}
 	Sprites { Type 0	MinSize 15	MaxSize 999	Sprite 249	}
 }
-AGE_MODERN_STYLE_BALKAN {
+AGE_MODERN_STYLE_SLAVIC {
 	Sprites { Type 0	MinSize 0	MaxSize 8	Sprite 250	}
 	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 251	}
 	Sprites { Type 0	MinSize 15	MaxSize 20	Sprite 252	}
@@ -468,7 +468,7 @@ AGE_MODERN_STYLE_BALKAN {
 	Sprites { Type 0	MinSize 39	MaxSize 44	Sprite 22	}
 	Sprites { Type 0	MinSize 45	MaxSize 999	Sprite 23	}
 }
-AGE_COMPUTER_STYLE_BALKAN {
+AGE_COMPUTER_STYLE_SLAVIC {
 	Sprites { Type 0	MinSize 0	MaxSize 8	Sprite 250	}
 	Sprites { Type 0	MinSize 9	MaxSize 14	Sprite 251	}
 	Sprites { Type 0	MinSize 15	MaxSize 20	Sprite 252	}
