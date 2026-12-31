@@ -13,6 +13,10 @@ class MessageIconWindow;
 class MessageWindow;
 class MessageModal;
 
+// Runs the message's eye action (eyepoint jump, diplomacy screen or trade
+// manager). Returns true if something was done.
+bool message_EyeAction(Message *message);
+
 
 class MessageOpenAction : public aui_Action
 {

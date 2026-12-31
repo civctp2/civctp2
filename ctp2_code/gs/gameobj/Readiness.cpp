@@ -97,27 +97,32 @@ double MilitaryReadiness::GetSpecialForcesSupportModifier(sint32 gov) const
 	return rec->GetReadyWarCoef();
 }
 
+static sint32 ReadinessTurns(sint32 gov)
+{
+	const sint32 turns = g_theGovernmentDB->Get(gov)->GetTurnsToNewReadiness();
+	return turns > 0 ? turns : 1;
+}
+
 void MilitaryReadiness::BeginTurn(sint32 gov)
 {
-	if(m_delta < 0)
+	const double target = GetReadyHP(gov, m_readinessLevel);
+	if (m_hp_modifier < target - 0.0001)
 	{
-		if(m_hp_modifier > GetReadyHP(gov, m_readinessLevel))
+		// Older saves can have a negative step left over from a higher
+		// target even though the army is still below the selected level.
+		if (m_delta <= 0.0)
 		{
-			m_hp_modifier = GetReadyHP(gov, m_readinessLevel);
-			m_turnStarted = -1;
+			m_delta = (target - m_hp_modifier) / ReadinessTurns(gov);
+			m_turnStarted = g_turn->GetRound() - 1;
 		}
+		m_hp_modifier += m_delta;
 	}
-	else
+
+	if (m_hp_modifier >= target - 0.0001)
 	{
-		if(m_hp_modifier >= GetReadyHP(gov, m_readinessLevel) - 0.0001)
-		{
-			m_hp_modifier = GetReadyHP(gov, m_readinessLevel);
-			m_turnStarted = -1;
-		}
-		else
-		{
-			m_hp_modifier += m_delta;
-		}
+		m_hp_modifier = target;
+		m_delta = 0.0;
+		m_turnStarted = -1;
 	}
 
 	g_network.Block(m_owner);
@@ -269,23 +274,14 @@ void MilitaryReadiness::SetLevel(sint32 gov, DynamicArray<Army> &all_armies,
 
 	m_cost = 0.0;
 
-	sint32 turns;
-
-	if (level < m_readinessLevel || immediate)
-	{
-		turns = 1;
-		m_turnStarted = -1;
-	}
-	else
-	{
-		turns = g_theGovernmentDB->Get(gov)->GetTurnsToNewReadiness();
-		m_turnStarted = g_turn->GetRound();
-	}
-
-	READINESS_LEVEL oldLevel = m_readinessLevel;
+	// The slider can pass through several levels before the next turn.
+	// Only the strength actually reached is available for the new transition.
+	const double change = GetReadyHP(gov, level) - m_hp_modifier;
+	const bool increasing = change > 0.0 && !immediate;
+	m_turnStarted = increasing ? g_turn->GetRound() : -1;
+	m_delta = increasing ? change / ReadinessTurns(gov) : change;
 	m_readinessLevel = level;
 
-	m_delta = (GetReadyHP(gov, m_readinessLevel) - GetReadyHP(gov, oldLevel))/turns;
 	RecalcCost();
 
 	g_slicEngine->RunTrigger(TRIGGER_LIST_READINESS,

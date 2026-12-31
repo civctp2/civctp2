@@ -517,7 +517,7 @@ AUI_ERRCODE c3_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 
 					sint32 topY = m_hyperStaticList->GetHead()->Y();
 					ListPos pos = m_hyperStaticList->GetHeadPosition();
-					for ( size_t i = m_hyperStaticList->L()-1; i; i-- )
+					for ( size_t i = m_hyperStaticList->L(); i; i-- )
 						m_hyperStaticList->GetNext( pos )->Offset( 0, -topY );
 
 					m_virtualHeight -= topY;

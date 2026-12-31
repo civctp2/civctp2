@@ -135,6 +135,25 @@ ScenarioWindow::ScenarioWindow(AUI_ERRCODE *retval, const MBCHAR *ldlBlock)
 	m_newScenWindow->SetType(AUI_WINDOW_TYPE_POPUP);
 }
 
+// Only translate the list labels. Saves and the editor use the original names.
+static void SetScenarioText(ctp2_Static *box, const MBCHAR *directory, const MBCHAR *fileName,
+                            const MBCHAR *name, const MBCHAR *description)
+{
+	ScenarioText text;
+	if (text.LoadLocalized(directory, fileName)) {
+		name = text.name;
+		description = text.description;
+	}
+
+	ctp2_Static *title = (ctp2_Static *)box->GetChildByIndex(0);
+	if (title)
+		title->SetText(name);
+
+	ctp2_Static *details = (ctp2_Static *)box->GetChildByIndex(1);
+	if (details)
+		details->SetText(description);
+}
+
 void ScenarioWindow::FillListWithScenarios(ctp2_ListBox *available)
 {
 	int					i=0;
@@ -154,15 +173,8 @@ void ScenarioWindow::FillListWithScenarios(ctp2_ListBox *available)
 				ctp2_Static *box = (ctp2_Static *)item->GetChildByIndex(0);
 				Assert(box);
 				if(box) {
-					ctp2_Static *name = (ctp2_Static *)box->GetChildByIndex(0);
-					if(name) {
-						name->SetText(scen->m_name);
-					}
-
-					ctp2_Static *description = (ctp2_Static *)box->GetChildByIndex(1);
-					if(description) {
-						description->SetText(scen->m_description);
-					}
+					SetScenarioText(box, scen->m_path, k_SCENARIO_INFO_FILENAME,
+					                scen->m_name, scen->m_description);
 
 					ctp2_Static *image = (ctp2_Static *)box->GetChildByIndex(2);
 					if(image) {
@@ -209,15 +221,8 @@ void ScenarioWindow::FillListWithScenarioPacks(ctp2_ListBox *available,bool hide
 			if (item) {
 				ctp2_Static *box = (ctp2_Static *)item->GetChildByIndex(0);
 				if(box) {
-					ctp2_Static *name = (ctp2_Static *)box->GetChildByIndex(0);
-					if(name) {
-						name->SetText(scenPack->m_name);
-					}
-
-					ctp2_Static *description = (ctp2_Static *)box->GetChildByIndex(1);
-					if(description) {
-						description->SetText(scenPack->m_description);
-					}
+					SetScenarioText(box, scenPack->m_path, k_SCENARIO_PACK_LIST_FILENAME,
+					                scenPack->m_name, scenPack->m_description);
 
 					ctp2_Static *image = (ctp2_Static *)box->GetChildByIndex(2);
 					if(image) {

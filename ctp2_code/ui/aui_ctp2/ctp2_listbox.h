@@ -48,6 +48,7 @@ struct  aui_MouseEvent;
 class   aui_Surface;
 //class   ctp2_ListItem;
 class   ctp2_MenuButton;
+class   ctp2_Menu;
 
 class ctp2_ListBox : public aui_ListBox, public PatternBase
 {
@@ -97,6 +98,7 @@ public:
     }
 
 	void Clear();
+	void RestoreSortPreference(const char * profileKey, sint32 defaultColumn = -1);
 
 	virtual AUI_ERRCODE SortByColumn( sint32 column, BOOL ascending );
 	virtual AUI_ERRCODE Draw(aui_Surface *surface = NULL, sint32 x = 0, sint32 y = 0);
@@ -112,6 +114,7 @@ public:
 
 	void GetDisplayRange(sint32 &top, sint32 &bottom);
 	void EnsureItemVisible(sint32 index);
+	void SetFollowSelectionOnSort(bool follow) { m_followSelectionOnSort = follow; }
 
 	static uint32		m_ctp2_listboxClassId;
 
@@ -128,15 +131,19 @@ protected:
 
 	AUI_ERRCODE ReformatItemFromHeader(aui_Item *item);
 
+	void PostChildrenCallback(aui_MouseEvent *mouseData) override;
 	virtual void	MouseLDragAway(aui_MouseEvent * mouseData);
 
 private:
+	bool m_followSelectionOnSort = false;
 	sint32		m_bevelWidth;
 	sint32		m_bevelType;
 
 	ctp2_MenuButton *m_menuButton;
+	ctp2_Menu *m_menu = nullptr;
 
 	RECT m_borderOffset;
+	const char * m_sortProfileKey = nullptr;
 };
 
 #endif

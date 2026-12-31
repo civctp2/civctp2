@@ -211,6 +211,14 @@ public:
 
 	void Retreat();
 	bool IsRetreated() { return m_retreated; }
+	bool IsRetreating() { return m_retreating; }
+
+	// Estimate the damage the attacker's army would take if the attacker
+	// retreats now: the defender gets one free shot (ranged counter-attacks
+	// and normal counter-attacks).  Expected values; the RNG and the combat
+	// state are not touched.
+	void EstimateRetreatLoss(double &expectedHp, double &expectedUnits,
+	                         sint32 &shooters);
 
 #ifndef TEST_APP
 	sint32 GetAttacker() { return m_attacker; }

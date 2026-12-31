@@ -228,6 +228,7 @@ private:
     sint32	m_sfxVolume;
     sint32	m_voiceVolume;
     sint32	m_musicVolume;
+	sint32 m_chatMaxLength;
 
     sint32    m_xWrap;
     sint32    m_yWrap;
@@ -321,10 +322,13 @@ private:
     sint32 m_mapFullResolution;
     sint32 m_mouseScrollIntervalMs;
     sint32 m_keyboardScrollSteps;
+    sint32 m_wheelScrollLines;
+    sint32 m_mapWheelScrollSteps;
     sint32 m_recordReplay;
 
     static const sint32 k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS = 20;
-    static const sint32 k_DEFAULT_KEYBOARD_SCROLL_STEPS = 5;
+    // For DirectX, set KeyboardScrollSteps=8 in userprofile.txt for smoother scrolling.
+    static const sint32 k_DEFAULT_KEYBOARD_SCROLL_STEPS = 1;
     static const sint32 k_MAX_KEYBOARD_SCROLL_STEPS = 8;
 
     sint32 m_autoRenameCities;
@@ -332,8 +336,11 @@ private:
 
     sint32 m_endTurnSound;
     sint32 m_rightClickClose;
+    sint32 m_hideButtonForNet;
 
     sint32 m_enableLogs;
+	sint32 m_logSizeKB;
+	MBCHAR m_logFormat[4] = "TXT";
 
     sint32 m_displayUnits;
     sint32 m_displayCities;
@@ -437,12 +444,36 @@ private:
     sint32 m_windowedMode;
     /// Sleeping units automatically board
     sint32 m_sleepingUnitsBoard;
+    /// Minimap size in percent of the screen height (33: a third)
+    sint32 m_minimapPercent;
     /// Play the intro movie at startup (the nointromovie command line
     /// option skips it too)
     sint32 m_playIntroMovie;
+    /// ctp2-redux: sharp integer scaling of the picture: -1 off (the
+    /// resolution is stretched to the screen), 0 automatic, 1 to 4 fixed
+    sint32 m_displayScale;
+
+	/// UDP port for LAN discovery and game traffic; the launch override is not saved.
+	sint32 m_networkPort;
+	MBCHAR m_lastLanAddress[k_MAX_NAME_LEN];
+	static sint32 s_networkPortOverride;
 
     PointerList<ProfileVar> *m_vars;
     BOOL m_loadedFromTutorial;
+    // ListSort positions are persistent. Append new lists at the end.
+    struct ListSortEntry
+    {
+        const char *name;
+        sint32 value;
+    };
+    ListSortEntry m_listSort[15] = {
+        {"SortUnitStats", 0}, {"SortUnitTactical", 0}, {"SortUnitAdvice", 0},
+        {"SortCityResources", 0}, {"SortCityStatus", 0}, {"SortCitySpecialists", 0},
+        {"SortBuildUnits", 0}, {"SortBuildBuildings", 0}, {"SortBuildWonders", 0},
+        {"SortTradeMarket", 0}, {"SortTradeExport", 0}, {"SortTradeImport", 0},
+        {"SortWonders", 0}, {"SortAdvances", 0}, {"SortMainframes", 0},
+    };
+
     BOOL m_dontSave;
 
 	// Like strcpy, but skips copying when dst == src because
@@ -478,6 +509,7 @@ public:
     void Var(const char *name, PROF_VAR_TYPE type, sint32 *numValue,
              char *stringValue, bool visible = true);
     void Save();
+	sint32 GetChatMaxLength() const;
 
     sint32 GetValueByName(const char *name) const;
     void SetValueByName(const char *name, sint32 value);
@@ -649,7 +681,9 @@ public:
 
     void SetWindowedMode(BOOL val)                      { m_windowedMode = val; }
     void SetSleepingUnitsBoard(BOOL val)                { m_sleepingUnitsBoard = val; }
+    void SetMinimapPercent(sint32 val)                  { m_minimapPercent = val; }
     void SetPlayIntroMovie(BOOL val)                    { m_playIntroMovie = val; }
+    void SetDisplayScale(sint32 scale)                  { m_displayScale = scale; }
 
     sint32      GetNPlayers() const             { return m_nPlayers; }
 
@@ -844,6 +878,14 @@ public:
     {
         return m_mouseScrollIntervalMs > 0 ? m_mouseScrollIntervalMs : k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS;
     }
+    sint32 GetWheelScrollLines() const
+    {
+        return m_wheelScrollLines >= 1 && m_wheelScrollLines <= 10 ? m_wheelScrollLines : 1;
+    }
+    sint32 GetMapWheelScrollSteps() const
+    {
+        return m_mapWheelScrollSteps >= 1 && m_mapWheelScrollSteps <= 10 ? m_mapWheelScrollSteps : 1;
+    }
     sint32 GetKeyboardScrollSteps() const
     {
         // Limit each batch so the UI can process key releases promptly.
@@ -858,6 +900,7 @@ public:
     BOOL GetAutoOpenCityWindow()                { return m_autoOpenCityWindow; }
     BOOL GetEndTurnSound()                      { return m_endTurnSound; }
 
+    BOOL GetHideButtonForNet()                 { return m_hideButtonForNet; }
     BOOL GetRightClickClose()                   { return m_rightClickClose; }
     void SetRightClickClose(BOOL on)            { m_rightClickClose = on; }
 
@@ -871,6 +914,8 @@ public:
     BOOL GetDisplayCapitols()                   { return m_displayCapitols; }
     BOOL GetDisplayRelations()                  { return m_displayRelations; }
     BOOL GetEnableLogs()                        { return m_enableLogs; }
+	sint32 GetLogSizeKB() const                 { return m_logSizeKB; }
+	bool UseCsvLog() const                     { return m_logFormat[0] == 'C'; }
     MBCHAR const *  GetRuleSets(void) const     { return m_ruleSets; };
 
     void SetPercentForest(sint32 forest)        { m_forest = forest; }
@@ -902,6 +947,11 @@ public:
     double PercentContinent()                   { return m_continent; }
     double PercentHomogenous()                  { return m_homogenous; }
     sint32 PercentRichness()                    { return m_richness; }
+	sint32 GetNetworkPort() const;
+	const MBCHAR *GetLastLanAddress() const { return m_lastLanAddress; }
+	void SetLastLanAddress(const MBCHAR *address);
+	static void SetNetworkPortOverride(sint32 port) { s_networkPortOverride = port; }
+
     BOOL    IsRunInBackground()                 { return m_runInBackground; }
     BOOL    IsSmoothBorders()                   { return m_smoothBorders; } //emod3
     BOOL    GetShowArmyNames()                  { return m_showArmyNames; } //emod3
@@ -935,7 +985,9 @@ public:
 
     BOOL    IsWindowedMode() const              { return m_windowedMode; }
     BOOL    IsSleepingUnitsBoard() const        { return m_sleepingUnitsBoard; }
+    sint32  GetMinimapPercent() const           { return m_minimapPercent; }
     BOOL    IsPlayIntroMovie() const            { return m_playIntroMovie; }
+    sint32  GetDisplayScale() const             { return m_displayScale; }
 };
 
 extern ProfileDB *g_theProfileDB;

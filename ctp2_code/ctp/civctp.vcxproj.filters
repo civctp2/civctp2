@@ -278,6 +278,12 @@
     <ClCompile Include="ctp2_utils\appstrings.cpp">
       <Filter>CTP\ctp2_utils</Filter>
     </ClCompile>
+    <ClCompile Include="ctp2_utils\autotest.cpp">
+      <Filter>CTP\ctp2_utils</Filter>
+    </ClCompile>
+    <ClCompile Include="ctp2_utils\emailsend.cpp">
+      <Filter>CTP\ctp2_utils</Filter>
+    </ClCompile>
     <ClCompile Include="ctp2_utils\c3cmdline.cpp">
       <Filter>CTP\ctp2_utils</Filter>
     </ClCompile>
@@ -868,6 +874,12 @@
     </ClCompile>
     <ClCompile Include="..\gs\world\WrlUnit.cpp">
       <Filter>gs\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gs\fileio\SavePath.cpp">
+      <Filter>gs\fileio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gs\fileio\TextEncoding.cpp">
+      <Filter>gs\fileio</Filter>
     </ClCompile>
     <ClCompile Include="..\gs\fileio\CivPaths.cpp">
       <Filter>gs\fileio</Filter>
@@ -2551,6 +2563,12 @@
     <ClInclude Include="ctp2_utils\BitMask.h">
       <Filter>CTP\ctp2_utils</Filter>
     </ClInclude>
+    <ClInclude Include="ctp2_utils\autotest.h">
+      <Filter>CTP\ctp2_utils</Filter>
+    </ClInclude>
+    <ClInclude Include="ctp2_utils\emailsend.h">
+      <Filter>CTP\ctp2_utils</Filter>
+    </ClInclude>
     <ClInclude Include="ctp2_utils\c3cmdline.h">
       <Filter>CTP\ctp2_utils</Filter>
     </ClInclude>
@@ -3151,6 +3169,12 @@
     <ClInclude Include="..\gs\world\worldutils.h">
       <Filter>gs\world</Filter>
     </ClInclude>
+    <ClInclude Include="..\gs\fileio\SavePath.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\TextEncoding.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
     <ClInclude Include="..\gs\fileio\CivPaths.h">
       <Filter>gs\fileio</Filter>
     </ClInclude>
@@ -3452,6 +3476,9 @@
       <Filter>gs\outcom</Filter>
     </ClInclude>
     <ClInclude Include="..\net\general\chatlist.h">
+      <Filter>net\general</Filter>
+    </ClInclude>
+    <ClInclude Include="..\net\general\LobbyData.h">
       <Filter>net\general</Filter>
     </ClInclude>
     <ClInclude Include="..\net\general\net_achievement.h">

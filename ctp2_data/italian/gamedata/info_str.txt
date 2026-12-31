@@ -52,10 +52,10 @@ IA_BREAK_TREATY				"Se violassimo il nostro trattato con {player[1].civ_name_plu
 IA_BREAK_CEASE_FIRE			"{player[0].sir_cap}, sei certo di voler rompere il nostro trattato di pace con {player[1].civ_name_plural#ARTICLE}?"
 IA_BREAK_NO_PIRACY			"{player[0].sir_cap}, sei sicuro di volerci far commettere atti di pirateria su questa rotta commerciale? Avevamo promesso di rispettare le rotte commerciali di questa nazione."
 IA_AUTO_UNLOAD				"Vuoi che i nostri soldati sbarchino qui, {player[0].sir}?"
-IA_ENTERING_LANDS			"{player[0].sir_cap}, sei sicuro di voler inviare le nostre forze nelle terre {player[1].civ_name_plural#PREPOSITION}?"
+IA_ENTERING_LANDS			"{player[0].sir_cap}, abbiamo un accordo di non ingresso nelle terre {player[1].civ_name_plural#PREPOSITION}. Se procediamo, violeremo l'accordo e la violazione sarà registrata nella nostra diplomazia. Vuoi comunque procedere?"
 IA_OUT_OF_FUEL				"Se seguiranno i tuoi ordini, i nostri aerei esauriranno il carburante e precipiteranno. Sei sicuro di volerli distruggere, {player[0].sir}?"
 IA_BREAK_ECOPACT			"{player[0].sir_cap}, le nostre città stanno generando troppo inquinamento. Presto, violeremo i termini del nostro patto anti-inquinamento con {player[1].civ_name_plural#ARTICLE}."
-IA_BREAK_LEAVE_OUR_LANDS		"{player[0].sir_cap}, ci eravamo impegnati a rispettare i confini {player[1].country_name#ARICLED_PREPOSITION}. Vuoi rischiare di irritarli muovendo delle unità sul loro terriorio?"
+IA_BREAK_LEAVE_OUR_LANDS		"{player[0].sir_cap}, ci eravamo impegnati a rispettare i confini {player[1].civ_name_plural#PREPOSITION}. Vuoi rischiare di irritarli muovendo delle unità sul loro territorio?"
 IA_PILLAGE_OWN_LAND			"Questo miglioramento della casella è opera della nostra stessa gente. Sei sicuro di voler distruggere il frutto delle loro fatiche?"
 IA_SELL_IMPROVEMENT			"Vendendo {building[0].name#ARTICLE}, incasserai {gold[0].value} monete d'oro. Vuoi davvero concludere questa vendita?"
 IA_FREE_SLAVES				"Vuoi liberare gli schiavi di {city[0].name}?"
@@ -593,7 +593,8 @@ INFO_FRENCH				"French is one of the six languages Call to Power II was original
 INFO_GERMAN				"German is one of the six languages Call to Power II was originally released in. There is no German Good Old Games version. The Apolyton Edition has all German text, sound, and video files. The video and sound files are available via an additional download."
 INFO_ITALIAN			"Italian is one of the six languages, Call to Power II was originally released in. There is no Italian Good Old Games version. The Apolyton Edition has all Italian text files, but no sound and video. You can give them to the project if you have an Italian CD. However, not all text that was added by the Apolyton Edition has been translated to Italian, you can help by providing translations."
 INFO_JAPANESE			"Japanese is one of the six languages Call to Power II was originally released in. There is no japanese Good Old Games version. The Apolyton Edition has some text files, but no sound and video files. You can give them to the project if you have an Japanese CD. Obviously, not all text that was added by the Apolyton Edition has been translated to Japanese, you can help by providing translations. Since text files are missing, this language is disabled. Call to Power II would not start anyway, without problems."
-INFO_POLISH				"The Polish version is a fan translation and so it has no language specific sound and video files. The translation is only partial and you can help completings it."
+INFO_POLISH				"The Polish version is a fan translation and so it has no language specific sound and video files. The translation is only partial and you can help completing it."
+INFO_RUSSIAN			"The Russian version is a fan translation and so it has no language specific sound and video files. The translation is complete."
 INFO_SPANISH			"Spanish is one of the six languages Call to Power II was originally released in. There is no Spanish Good Old Games version. The Apolyton Edition has all Spanish text and sound files but no video files. The sound files are available via an additional download. You can give the video files to the project if you have a Spanish CD. However, not all text that was added by the Apolyton Edition has been translated to Spanish, you can help by providing translations."
 
 
@@ -629,6 +630,10 @@ BUTTON_LET_THEM_STAY	"Lascia in gioco"
 BUTTON_CONTINUE				"Continua"
 BUTTON_END_GAME				"Fine"
 BUTTON_QUIT_GAME			"Esci dal gioco"
+BUTTON_SEND_EMAIL		"Invia per e-mail"
+BUTTON_SHOW_FILE		"Mostra il file"
+EMAIL_TURN_SUBJECT		"Call to Power II: il tuo turno (round %d)"
+EMAIL_TURN_BODY		"È il tuo turno in Call to Power II. Salva il file allegato e aprilo con 'Carica partita'."
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"Raze"

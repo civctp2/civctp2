@@ -33,6 +33,9 @@
 
 #include "c3.h"
 
+#include <map>
+#include <vector>
+
 #ifndef TEST_APP
 
 #include "cellunitlist.h"
@@ -1462,7 +1465,7 @@ bool CTP2Combat::ResolveOneRound()
 
 	bool playAnimations = true;
 	if(m_battle && (m_round > 1)) {
-		if(IsDone() || s_somethingDied || ++m_roundsSinceUpdate >= g_theProfileDB->GetBattleSpeed()) {
+		if(IsDone() || m_retreating || s_somethingDied || ++m_roundsSinceUpdate >= g_theProfileDB->GetBattleSpeed()) {
 			if(g_battleViewWindow && m_battle) {
 				g_battleViewWindow->UpdateBattle(m_battle);
 			}
@@ -1495,6 +1498,186 @@ bool CTP2Combat::IsDone()
 void CTP2Combat::Retreat()
 {
 	m_retreating = true;
+}
+
+// Estimate the expected loss of the attacker's army if the attacker retreats:
+// the defender's units get one free shot (ranged counter-attacks followed by
+// the normal counter-attacks).  The formulas are the ones used by
+// ExecuteCounterAttackNC / ExecuteRangedCounterAttackNC / ExecuteAttack /
+// ExecuteRangedAttack.  For each target the hit probabilities are combined
+// into an HP distribution, so the expected HP loss is capped at the target's
+// HP and a unit counts as lost when the accumulated damage kills it.  Neither
+// the RNG nor the combat state is touched.
+void CTP2Combat::EstimateRetreatLoss(double &expectedHp, double &expectedUnits,
+                                     sint32 &shooters)
+{
+	expectedHp = 0.0;
+	expectedUnits = 0.0;
+	shooters = 0;
+
+	if (m_attackers.NumAlive() <= 0 || m_defenders.NumAlive() <= 0)
+	{
+		return;
+	}
+
+	struct Shot
+	{
+		double	chance;
+		double	damage;
+	};
+	std::vector<Shot> shots[k_COMBAT_WIDTH][k_COMBAT_HEIGHT];
+
+	bool const newCombat = g_theGameSettings->IsNewCombat();
+
+	// Ranged counter-attack: the defenders' ranged units get one shot.
+	for (sint32 x = 1; x < m_width; ++x)
+	{
+		for (sint32 y = 0; y < m_height; ++y)
+		{
+			CombatUnit *att = &m_defenders.GetUnit(x, y);
+			if (!att->IsActive() || att->GetRangedAttack() <= 0.001)
+			{
+				continue;
+			}
+
+			sint32 dx, dy;
+			if (!m_attackers.FindTargetForRangedAttackFrom(x, y, &dx, &dy))
+			{
+				continue;
+			}
+
+			CombatUnit *def = &m_attackers.GetUnit(dx, dy);
+			double const attack = att->m_unit->GetRanged(def->m_unit);
+			double const defense = newCombat
+			    ? def->m_unit->GetOffense(att->m_unit)
+			    : def->m_unit->GetDefense(att->m_unit);
+			double const denom = attack + defense;
+			if (attack <= 0.0 || denom <= 0.0)
+			{
+				continue;
+			}
+
+			double const armor = def->GetArmor();
+			if (armor <= 0.0)
+			{
+				continue;
+			}
+			Shot shot;
+			shot.chance = attack / denom;
+			shot.damage = att->GetStrength() / armor;
+			shots[dx][dy].push_back(shot);
+			++shooters;
+		}
+	}
+
+	// Normal counter-attacks: the defenders' front-line units.
+	for (sint32 y = 0; y < m_height; ++y)
+	{
+		CombatUnit *att = &m_defenders.GetUnit(0, y);
+		if (!att->IsActive())
+		{
+			continue;
+		}
+		if (newCombat)
+		{
+			if (att->GetDefense() <= 0.001)
+			{
+				continue;
+			}
+		}
+		else
+		{
+			if (att->GetOffense() <= 0.001)
+			{
+				continue;
+			}
+		}
+
+		sint32 dx, dy;
+		if (!m_attackers.FindTargetForAttackFrom(0, y, &dx, &dy,
+		          att->GetCombatType() == UNIT_TYPE_FLANKER))
+		{
+			continue;
+		}
+
+		CombatUnit *def = &m_attackers.GetUnit(dx, dy);
+
+		double attack;
+		double defense;
+		if (newCombat)
+		{
+			attack = att->m_unit->GetDefCounterAttack(def->m_unit);
+			defense = def->m_unit->GetOffense(att->m_unit);
+		}
+		else
+		{
+			attack = att->m_unit->GetOffense(def->m_unit);
+			defense = def->m_unit->GetDefense(att->m_unit);
+		}
+
+		double const denom = attack + defense;
+		if (attack <= 0.0 || denom <= 0.0)
+		{
+			continue;
+		}
+
+		double const armor = def->GetArmor();
+		if (armor <= 0.0)
+		{
+			continue;
+		}
+		Shot shot;
+		shot.chance = attack / denom;
+		shot.damage = att->GetStrength() / armor;
+		shots[dx][dy].push_back(shot);
+		++shooters;
+	}
+
+	for (sint32 x = 0; x < m_width; ++x)
+	{
+		for (sint32 y = 0; y < m_height; ++y)
+		{
+			if (shots[x][y].empty())
+			{
+				continue;
+			}
+
+			CombatUnit *def = &m_attackers.GetUnit(x, y);
+			double const hp = def->GetHP();
+			if (hp < 0.99999)
+			{
+				continue;
+			}
+
+			// Distribution of the target's remaining HP after all shots.
+			std::map<double, double> hpDist;
+			hpDist[hp] = 1.0;
+
+			for (std::vector<Shot>::const_iterator shot = shots[x][y].begin();
+			     shot != shots[x][y].end(); ++shot)
+			{
+				std::map<double, double> next;
+				for (std::map<double, double>::const_iterator state = hpDist.begin();
+				     state != hpDist.end(); ++state)
+				{
+					next[state->first] += state->second * (1.0 - shot->chance);
+					next[state->first - shot->damage] += state->second * shot->chance;
+				}
+				hpDist.swap(next);
+			}
+
+			for (std::map<double, double>::const_iterator state = hpDist.begin();
+			     state != hpDist.end(); ++state)
+			{
+				double const remaining = state->first > 0.0 ? state->first : 0.0;
+				expectedHp += (hp - remaining) * state->second;
+				if (state->first < 0.99999)
+				{
+					expectedUnits += state->second;
+				}
+			}
+		}
+	}
 }
 
 void CTP2Combat::KillUnits(GAME_EVENT_INSERT priority)

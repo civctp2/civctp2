@@ -169,26 +169,35 @@ void NetOrder::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLLONGTYPE(m_army, Army);
 	PULLBYTETYPE(m_order, UNIT_ORDER_TYPE);
 	PULLSHORTTYPE(m_event, GAME_EVENT);
+	NET_PLAYER(m_owner);
+	NET_CHECK(m_order >= 0 && m_order < UNIT_ORDER_MAX);
+	// GEV_MAX stands for "no event" (ArmyData::AddOrders)
+	NET_CHECK(m_event >= 0 && m_event <= GEV_MAX);
 
 	if(!g_theArmyPool->IsValid(m_army)) {
 		DPRINTF(k_DBG_NET, ("Received order for invalid army %lx\n", m_army.m_id));
 		if(g_network.IsHost()) {
-			g_network.Resync(g_network.IdToIndex(id));
+			g_network.Resync(g_network.IdToIndex(id), "order.invalid-army army=%08x owner=%d order=%d event=%d",
+				m_army.m_id, m_owner, static_cast<int>(m_order), static_cast<int>(m_event));
 			return;
 		} else {
-			g_network.RequestResync(RESYNC_INVALID_ARMY_ORDER);
+			g_network.RequestResync(RESYNC_INVALID_ARMY_ORDER, "order.invalid-army army=%08x owner=%d order=%d event=%d",
+				m_army.m_id, m_owner, static_cast<int>(m_order), static_cast<int>(m_event));
 			return;
 		}
 	}
 
 	PULLSHORT(m_point.x);
 	PULLSHORT(m_point.y);
+	NET_POS_OR_NONE(m_point);
 
 	sint32 i;
 	uint16 n;
 	PULLSHORT(n);
 
 	Path *path = NULL;
+	// ctp2-redux: a broken path is deleted before the packet is thrown away
+	try {
 	if(n & 0x8000) {
 		path = new Path;
 		PULLSHORT(path->m_start.x);
@@ -197,18 +206,55 @@ void NetOrder::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		PULLSHORT(path->m_current.y);
 		PULLLONG(path->m_next_dir);
 		PULLLONG(path->m_next);
+		NET_POS_OR_NONE(path->m_start);
+		NET_POS_OR_NONE(path->m_current);
 		n &= ~(0x8000);
 	}
 
+	// steps without a path head would be written through a NULL path
+	NET_CHECK(path || n == 0);
 	for(i = 0; i < n; i += 2) {
 		uint8 twodirs;
 		PULLBYTE(twodirs);
+		NET_CHECK((twodirs >> 4) < NOWHERE);
 		path->m_step.Insert((WORLD_DIRECTION)(twodirs >> 4));
 		if(i + 1 < n) {
+			NET_CHECK((twodirs & 0xf) < NOWHERE);
 			path->m_step.Insert((WORLD_DIRECTION)(twodirs & 0xf));
 		}
 	}
+	// the step counters index m_step without a check (Path::GetCurrentDir);
+	// one behind the end is held at the end, which IsEnd and IsEndDir read
+	// the same way (Path::DelUpToIndex leaves m_next_dir as it was)
+	if(path) {
+		NET_CHECK(path->m_next >= 0 && path->m_next_dir >= 0);
+		if(path->m_next > path->m_step.Num())
+			path->m_next = path->m_step.Num();
+		if(path->m_next_dir > path->m_step.Num())
+			path->m_next_dir = path->m_step.Num();
+	}
+
+	// A path carries directions relative to its current tile. Replaying
+	// them from another tile can move a different stack into combat.
+	if (g_network.IsHost() && path && !path->IsEndDir() &&
+	    (m_order == UNIT_ORDER_MOVE || m_order == UNIT_ORDER_MOVE_THEN_UNLOAD))
+	{
+		const MapPoint &actual = m_army->RetPos();
+		if (actual.x != path->m_current.x || actual.y != path->m_current.y)
+		{
+			const MapPoint received = path->m_current;
+			delete path;
+			g_network.Resync(g_network.IdToIndex(id), "order.origin army=%08x order=%d local=%d,%d received=%d,%d",
+			                 m_army.m_id, static_cast<int>(m_order), actual.x, actual.y, received.x, received.y);
+			return;
+		}
+	}
+
 	PULLLONG(m_argument);
+	} catch(NetPacketError const &) {
+		delete path;
+		throw;
+	}
 
 	// Older selected unload orders ended after m_argument.
 	if (m_order == UNIT_ORDER_UNLOAD_SELECTED_STACK && pos < size)

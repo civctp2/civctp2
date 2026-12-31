@@ -4,7 +4,10 @@
 #ifndef __NET_CONST_H__
 #define __NET_CONST_H__
 
-#define k_MAX_CHAT_LEN 200
+// Maximum message payload in the game's text encoding, excluding the terminator.
+#define k_DEFAULT_CHAT_LEN 1024
+// Safety ceiling, below the 8192-byte packet buffer; independent of peer preferences.
+#define k_MAX_CHAT_LEN 4096
 
 enum RESYNC_REASON {
 	RESYNC_INVALID_UNIT,

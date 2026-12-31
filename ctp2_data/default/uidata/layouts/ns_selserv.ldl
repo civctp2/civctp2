@@ -8,7 +8,7 @@ serverselectwindow:nswindow {
 
 	int	widthpix	450
 
-	int	heightpix	385
+	int	heightpix	440
 
 
 	titlestatictext : nstitlestatictext {
@@ -42,7 +42,7 @@ serverselectwindow:nswindow {
 
 		int	widthpix	312
 
-		int	heightpix	231
+		int	heightpix	120
 
 		string	pattern	"uptg20ebig.tga"
 
@@ -53,7 +53,7 @@ serverselectwindow:nswindow {
 
 		int	srcwidthpix	316
 
-		int	srcheightpix	255
+		int	srcheightpix	144
 
 
 
@@ -103,8 +103,81 @@ serverselectwindow:nswindow {
 
 	}
 
-
-
+# ctp2-redux: direct connection without an Anet game server
+	directstatictext:nsstatictext {
+		int	xpix	73
+		int	ypix	222
+		int	widthpix	312
+		int	heightpix	20
+		string	text	"str_ldl_DIRECT_CONNECT_LABEL"
+		int	srcxpix	73
+		int	srcypix	222
+		int	srcwidthpix	312
+		int	srcheightpix	20
+	}
+	directtextfield {
+		int	xpix	73
+		int	ypix	245
+		int	widthpix	222
+		int	heightpix	20
+		int	maxfieldlen	80
+	}
+	directjoinbutton:nsnextbutton {
+		string	xanchor	"left"
+		string	yanchor	"top"
+		int	xpix	305
+		int	ypix	243
+		int	widthpix	95
+		int	heightpix	24
+		string	imageblttype	"stretch"
+		string	text	"str_ldl_DIRECT_JOIN"
+	}
+	directhostbutton:nsnextbutton {
+		string	xanchor	"left"
+		string	yanchor	"top"
+		int	xpix	73
+		int	ypix	275
+		int	widthpix	130
+		int	heightpix	24
+		string	imageblttype	"stretch"
+		string	text	"str_ldl_DIRECT_HOST"
+	}
+	myaddressstatictext:nsstatictext {
+		int	xpix	73
+		int	ypix	312
+		int	widthpix	272
+		int	heightpix	20
+		string	text	""
+		int	srcxpix	73
+		int	srcypix	312
+		int	srcwidthpix	272
+		int	srcheightpix	20
+	}
+	myaddress6statictext:nsstatictext {
+		int	xpix	13
+		int	ypix	360
+		int	widthpix	332
+		int	heightpix	20
+		string	text	""
+		int	srcxpix	13
+		int	srcypix	360
+		int	srcwidthpix	332
+		int	srcheightpix	20
+	}
+	copybutton:nscommonbutton {
+		int	xpix	340
+		int	ypix	300
+		int	widthpix	85
+		int	heightpix	21
+		string	text	"str_ldl_DIRECT_COPY"
+	}
+	copy6button:nscommonbutton {
+		int	xpix	340
+		int	ypix	350
+		int	widthpix	85
+		int	heightpix	21
+		string	text	"str_ldl_DIRECT_COPY"
+	}
 	closebutton:nsclosebutton {
 
 	}
@@ -122,7 +195,5 @@ serverselectwindow:nswindow {
 	}
 
 }
-
-
 
 $

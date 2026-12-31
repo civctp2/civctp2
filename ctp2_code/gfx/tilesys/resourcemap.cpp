@@ -90,6 +90,11 @@
 
 #define k_MAX_CITY_RADIUS       3
 
+// How much darker (percent) the tiles of the partly worked ring and the
+// tiles without workers are drawn.
+#define k_RESOURCEMAP_PART_WORKED_DARKEN	30
+#define k_RESOURCEMAP_NOT_WORKED_DARKEN		60
+
 extern C3UI				*g_c3ui;
 
 
@@ -309,6 +314,7 @@ sint32 ResourceMap::DrawSurface(void)
 	m_usedRect.left = m_usedRect.top = m_usedRect.right = m_usedRect.bottom = -1;
 
 	DrawResourceMapThing(m_surface, DrawATile);
+	DrawResourceMapThing(m_surface, DrawWorkShade);
 
 	g_tiledMap->UnlockSurface();
 
@@ -589,6 +595,53 @@ BOOL ResourceMap::DrawATile(aui_Surface *pSurface, MapPoint const & pos, void *c
 		}
 
 	}
+
+	return TRUE;
+}
+
+// Shows which tiles the city works (issue #247): the fully worked rings stay
+// as they are, the partly worked ring is shaded, rings without workers are
+// dark. Goods and the city are drawn afterwards and stay bright, as goods in
+// the city radius are collected whether the tile is worked or not.
+BOOL ResourceMap::DrawWorkShade(aui_Surface *pSurface, MapPoint const & pos, void *context)
+{
+	ResourceMap * resourceMap = (ResourceMap *)context;
+
+	Unit city;
+	resourceMap->GetOwningCity(city);
+	if (!city.IsValid() || !city.CD())
+		return FALSE;
+
+	double const utilisation = city.CD()->GetTileUtilisation(pos);
+	if (utilisation >= 1.0)
+		return TRUE;
+
+	sint32		mapWidth, mapHeight;
+	g_tiledMap->GetMapMetrics(&mapWidth,&mapHeight);
+
+	sint32		x, y;
+	maputils_MapXY2PixelXY(pos.x, pos.y, &x, &y, resourceMap->GetNormalizedViewRect());
+
+	x -= resourceMap->GetLeftEdge();
+	y -= resourceMap->GetTopEdge();
+
+	if (x < 0) x += (mapWidth * g_tiledMap->GetZoomTilePixelWidth());
+	if (y < 0) y += (mapHeight * g_tiledMap->GetZoomTilePixelHeight()/2);
+
+	if (x >= mapWidth * g_tiledMap->GetZoomTilePixelWidth())
+	{
+		x -= mapWidth * g_tiledMap->GetZoomTilePixelWidth();
+	}
+	if (y >= mapHeight * g_tiledMap->GetZoomTilePixelHeight() / 2)
+	{
+		y -= mapHeight * g_tiledMap->GetZoomTilePixelHeight() / 2;
+	}
+
+	g_tiledMap->DarkenTileScaled(x, y,
+	                             g_tiledMap->GetZoomTilePixelWidth(),
+	                             g_tiledMap->GetZoomTilePixelHeight(),
+	                             (utilisation > 0.0) ? k_RESOURCEMAP_PART_WORKED_DARKEN
+	                                                 : k_RESOURCEMAP_NOT_WORKED_DARKEN);
 
 	return TRUE;
 }

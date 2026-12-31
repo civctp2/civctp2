@@ -33,8 +33,12 @@
 
 #include "profileDB.h"
 #include "civarchive.h"
+#include "Civilisation.h"
+#include "ObjPool.h"
+#include <algorithm>
 #include "network.h"
 #include "player.h"
+#include "AgeRecord.h"          // g_theAgeDB
 #include "EndGame.h"
 
 extern ProfileDB *g_theProfileDB;
@@ -90,8 +94,32 @@ GameSettings::GameSettings()
 	SetGoldPerCity              (g_theProfileDB->IsGoldPerCity()              != 0);
 	SetNoCityLimit              (g_theProfileDB->IsNoCityLimit()              != 0);
 
-	m_startingAge = g_network.GetStartingAge();
-	m_endingAge = g_network.GetEndingAge();
+	if (g_network.IsActive() || g_network.IsNetworkLaunch())
+	{
+		m_startingAge = g_network.GetStartingAge();
+		m_endingAge   = g_network.GetEndingAge();
+	}
+	else
+	{
+		// Single player: the starting and ending age are chosen in the game
+		// setup screen, which stores them in the profile. Copy them into the
+		// game here, once, and keep them in the save from then on: they are
+		// properties of this game, not of the machine's profile, which every
+		// single-player game shares and which the setup screens rewrite.
+		sint32 const maxAge = g_theAgeDB->NumRecords() - 1;
+
+		m_startingAge = g_theProfileDB->GetSPStartingAge();
+		if (m_startingAge < 0 || m_startingAge > maxAge)
+		{
+			m_startingAge = 0;
+		}
+
+		m_endingAge = g_theProfileDB->GetSPEndingAge();
+		if (m_endingAge < 0 || m_endingAge > maxAge)
+		{
+			m_endingAge = maxAge;	// -1 (no limit) becomes the last age
+		}
+	}
 }
 
 GameSettings::GameSettings(CivArchive &archive)
@@ -116,6 +144,25 @@ void GameSettings::Serialize(CivArchive &archive)
 	} else {
 		archive.LoadChunk((uint8*)&m_difficulty, (uint8*)&m_flags2 + sizeof(m_flags2));
 	}
+}
+
+// Civilisation keys increase even when a new empire reuses a player slot.
+// This word is already saved and sent to clients with the game settings.
+void GameSettings::RecordStartingCivilisations()
+{
+	uint32 last = 0;
+	for (sint32 i = 1; i < k_MAX_PLAYERS; ++i)
+	{
+		if (g_player[i] && g_player[i]->GetCivilisation())
+			last = std::max(last, g_player[i]->GetCivilisation()->m_id & k_ID_KEY_MASK);
+	}
+
+	m_flags0 = (m_flags0 & ~(k_ID_KEY_MASK << 1)) | (last << 1);
+}
+
+uint32 GameSettings::LastStartingCivilisationKey() const
+{
+	return (static_cast<uint32>(m_flags0) >> 1) & k_ID_KEY_MASK;
 }
 
 void GameSettings::SaveToProfile() const

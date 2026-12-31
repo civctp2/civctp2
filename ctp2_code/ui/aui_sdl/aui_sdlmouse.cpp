@@ -94,8 +94,8 @@ aui_SDLMouse::aui_SDLMouse(
 
 	int x = 0, y = 0;
 	SDL_GetMouseState(&x, &y);
-	m_data.position.x = x;
-	m_data.position.y = y;
+	m_data.position.x = x / (g_ui ? g_ui->Scale() : 1);
+	m_data.position.y = y / (g_ui ? g_ui->Scale() : 1);
 
 	if (!m_mouseRefCount++)
 	{
@@ -161,9 +161,10 @@ void aui_SDLMouse::GetInput(SDL_Event* event)
 	{
 		case SDL_MOUSEMOTION:
 		{
+			// ctp2-redux: monitor pixels of the frame to game pixels
 			m_data.time = event->motion.timestamp;
-			m_data.position.x = event->motion.x;
-			m_data.position.y = event->motion.y;
+			m_data.position.x = event->motion.x / g_ui->Scale();
+			m_data.position.y = event->motion.y / g_ui->Scale();
 			m_data.lbutton = ((event->motion.state & SDL_BUTTON_LMASK) != 0);
 			m_data.rbutton = ((event->motion.state & SDL_BUTTON_RMASK) != 0);
 			m_data.mbutton = ((event->motion.state & SDL_BUTTON_MMASK) != 0);
@@ -176,8 +177,8 @@ void aui_SDLMouse::GetInput(SDL_Event* event)
 		case SDL_MOUSEBUTTONUP:
 		{
 			m_data.time = event->button.timestamp;
-			m_data.position.x = event->button.x;
-			m_data.position.y = event->button.y;
+			m_data.position.x = event->button.x / g_ui->Scale();
+			m_data.position.y = event->button.y / g_ui->Scale();
 
 			switch(event->button.button)
 			{
@@ -239,22 +240,9 @@ sint32 aui_SDLMouse::ManipulateInputs(aui_MouseEvent *data, BOOL add)
 	{
 		if (index <= k_MOUSE_MAXINPUT)
 		{
-			if (index > 1)
-			{
-				aui_MouseEvent *event = m_inputs + index - 2;
-				if (event->position.x == data->position.x
-					&&   event->position.y == data->position.y
-					&&   event->lbutton == data->lbutton
-					&&   event->rbutton == data->rbutton)
-				{
-					event++;
-					if (event->position.x == data->position.x
-						&&   event->position.y == data->position.y
-						&&   event->lbutton == data->lbutton
-						&&   event->rbutton == data->rbutton)
-						index--;
-				}
-			}
+			if (index > 1 && m_inputs[index - 2].SamePositionAndButtons(*data)
+			              && m_inputs[index - 1].SamePositionAndButtons(*data))
+				index--;
 
 			if (index < k_MOUSE_MAXINPUT)
 			{
@@ -272,11 +260,7 @@ sint32 aui_SDLMouse::ManipulateInputs(aui_MouseEvent *data, BOOL add)
 				// latest position matters. Tell them apart by comparing
 				// against the most recently buffered sample.
 				aui_MouseEvent *last = m_inputs + index - 1;
-				if (last->lbutton == data->lbutton
-				&&  last->rbutton == data->rbutton
-				&&  last->mbutton == data->mbutton
-				&&  last->tbutton == data->tbutton
-				&&  last->ubutton == data->ubutton)
+				if (last->SameButtons(*data))
 				{
 					memcpy(last, data, sizeof(aui_MouseEvent));
 				}
@@ -360,7 +344,39 @@ void aui_SDLMouse::ActivateCursor(aui_Cursor *cursor)
 		{
 			POINT hotspot;
 			cursor->GetHotspot(hotspot);
-			SDL_Cursor *sdlCursor = SDL_CreateColorCursor(sdlCursorSurface->GetSDLSurface(), hotspot.x, hotspot.y);
+
+			// ctp2-redux: the cursor as large as the game pixels; an HD cursor
+			// (upscaling script) already is, only its hotspot is converted
+			SDL_Surface *image = sdlCursorSurface->GetSDLSurface();
+			SDL_Surface *scaled = NULL;
+			const sint32 scale = g_ui ? g_ui->Scale() : 1;
+			if (cursorSurface->Scale() > 1)
+			{
+				hotspot.x *= cursorSurface->Scale();
+				hotspot.y *= cursorSurface->Scale();
+			}
+			else if (scale > 1)
+			{
+				scaled = SDL_CreateRGBSurfaceWithFormat(0, image->w * scale, image->h * scale,
+				                                        image->format->BitsPerPixel, image->format->format);
+				if (scaled)
+				{
+					Uint32 key;
+					if (SDL_GetColorKey(image, &key) == 0)
+						SDL_SetColorKey(scaled, SDL_TRUE, key);
+					SDL_BlendMode mode;
+					SDL_GetSurfaceBlendMode(image, &mode);
+					SDL_SetSurfaceBlendMode(image, SDL_BLENDMODE_NONE);
+					SDL_BlitScaled(image, NULL, scaled, NULL);
+					SDL_SetSurfaceBlendMode(image, mode);
+					image = scaled;
+					hotspot.x *= scale;
+					hotspot.y *= scale;
+				}
+			}
+			SDL_Cursor *sdlCursor = SDL_CreateColorCursor(image, hotspot.x, hotspot.y);
+			if (scaled)
+				SDL_FreeSurface(scaled);
 			if (sdlCursor != NULL)
 			{
 				SDL_Cursor *currentSDLCursor = SDL_GetCursor();

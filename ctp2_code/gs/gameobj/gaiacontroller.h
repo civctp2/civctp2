@@ -57,6 +57,7 @@ class GaiaController {
 
 	void Initialize();
 
+	void RecountMainframes();
 	void RecomputeCoverage();
 
 	static void InitializeEvents();

@@ -39,6 +39,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Vision.h"
 #include "director.h"
 
 #include "Action.h"
@@ -681,8 +682,8 @@ public:
 	virtual void AddShow(const Unit &hider);
 	virtual void AddWork(const Unit &worker);
 	virtual void AddFastKill(UnitActor *dead);
-	virtual void AddRemoveVision(const MapPoint &pos, double range);
-	virtual void AddAddVision(const MapPoint &pos, double range);
+	virtual void AddRemoveVision(const MapPoint &pos, double range, PLAYER_INDEX player);
+	virtual void AddAddVision(const MapPoint &pos, double range, PLAYER_INDEX player);
 	virtual void AddSetVisibility(UnitActor *actor, uint32 visibility);
 	virtual void AddSetOwner(UnitActor *actor, sint32 owner);
 	virtual void AddCombatFlash(const MapPoint &pos);
@@ -996,31 +997,38 @@ private:
 class DQActionVision : public DQActionImmediate
 {
 public:
-	DQActionVision(const MapPoint &visionPos, double visionRange)
+	DQActionVision(const MapPoint &visionPos, double visionRange, PLAYER_INDEX player)
 		: DQActionImmediate(),
 		visionPos   (visionPos),
-		visionRange (visionRange)
+		visionRange (visionRange),
+		visionPlayer(player)
 	{}
 	virtual ~DQActionVision() {}
 
 protected:
-	MapPoint visionPos;
-	double   visionRange;
+	MapPoint     visionPos;
+	double       visionRange;
+	PLAYER_INDEX visionPlayer;
 };
 
 class DQActionRemoveVision : public DQActionVision
 {
 public:
-	DQActionRemoveVision(const MapPoint &visionPos, double visionRange)
-		: DQActionVision(visionPos, visionRange)
+	DQActionRemoveVision(const MapPoint &visionPos, double visionRange, PLAYER_INDEX player)
+		: DQActionVision(visionPos, visionRange, player)
 	{}
 	virtual ~DQActionRemoveVision() {}
 	virtual DQACTION_TYPE GetType() { return DQACTION_REMOVEVISION; }
 
 	virtual void Execute()
 	{
-		if(g_tiledMap) {
-			g_tiledMap->RemoveVisible(visionPos, visionRange);
+		// Use the player's own Vision, not g_tiledMap->m_localVision (the
+		// currently visible player's Vision): the visible player may have
+		// changed since this was queued, and the player may even have been
+		// removed (its Vision deleted) in the meantime.
+		if(visionPlayer >= 0 && visionPlayer < k_MAX_PLAYERS &&
+		   g_player[visionPlayer] && g_player[visionPlayer]->m_vision) {
+			g_player[visionPlayer]->m_vision->RemoveVisible(visionPos, visionRange);
 		}
 	}
 
@@ -1034,16 +1042,17 @@ public:
 
 class DQActionAddVision : public DQActionVision {
 public:
-	DQActionAddVision(const MapPoint &visionPos, double visionRange)
-		: DQActionVision(visionPos, visionRange)
+	DQActionAddVision(const MapPoint &visionPos, double visionRange, PLAYER_INDEX player)
+		: DQActionVision(visionPos, visionRange, player)
 	{}
 	virtual ~DQActionAddVision() {}
 	virtual DQACTION_TYPE GetType() { return DQACTION_ADDVISION; }
 
 	virtual void Execute()
 	{
-		if(g_tiledMap) {
-			g_tiledMap->AddVisible(visionPos, visionRange);
+		if(visionPlayer >= 0 && visionPlayer < k_MAX_PLAYERS &&
+		   g_player[visionPlayer] && g_player[visionPlayer]->m_vision) {
+			g_player[visionPlayer]->m_vision->AddVisible(visionPos, visionRange);
 		}
 	}
 
@@ -2370,12 +2379,37 @@ void DirectorImpl::RemoveStandbyActor(UnitActor *actor)
 	m_standbyAnimations->RemoveActor(actor);
 }
 
+namespace
+{
+	// The director's animation step (ms), and when the last one was due.
+	uint32 const    k_DIRECTOR_STEP_MS      = 75;
+	uint32          s_lastStepTime          = 0;
+}
+
+double director_StepFraction()
+{
+	uint32 const now = GetTickCount();
+	if (s_lastStepTime == 0 || now <= s_lastStepTime)
+	{
+		return 0.0;
+	}
+	double const fraction = double(now - s_lastStepTime) / double(k_DIRECTOR_STEP_MS);
+	return fraction < 1.0 ? fraction : 1.0;
+}
+
 void DirectorImpl::Process()
 {
 	UpdateTimingClock();
 
-	if (GetTickCount() > m_nextProcessTime)
+	uint32 const now = GetTickCount();
+	if (now >= m_nextProcessTime)
 	{
+		// Steps on an even beat (the frames do not fall on 75 ms): the next
+		// one is due a step after this one was, unless far behind.
+		uint32 const due = m_nextProcessTime;
+		s_lastStepTime   = (due != 0 && now < due + k_DIRECTOR_STEP_MS) ? due : now;
+		m_nextProcessTime = s_lastStepTime + k_DIRECTOR_STEP_MS;
+
 		ProcessActions();
 
 		HandleNextAction();
@@ -2385,8 +2419,6 @@ void DirectorImpl::Process()
 		if (g_tiledMap) {
 			g_tiledMap->ProcessLayerSprites(g_tiledMap->GetMapViewRect(), 0);
 		}
-
-		m_nextProcessTime = GetTickCount() + 75;
 	}
 }
 
@@ -3009,15 +3041,15 @@ void DirectorImpl::AddFastKill(UnitActor *dead)
 	m_actionQueue->AddTail(action);
 }
 
-void DirectorImpl::AddRemoveVision(const MapPoint &pos, double range)
+void DirectorImpl::AddRemoveVision(const MapPoint &pos, double range, PLAYER_INDEX player)
 {
-	DQActionVision *action = new DQActionRemoveVision(pos, range);
+	DQActionVision *action = new DQActionRemoveVision(pos, range, player);
 	m_actionQueue->AddTail(action);
 }
 
-void DirectorImpl::AddAddVision(const MapPoint &pos, double range)
+void DirectorImpl::AddAddVision(const MapPoint &pos, double range, PLAYER_INDEX player)
 {
-	DQActionVision *action = new DQActionAddVision(pos, range);
+	DQActionVision *action = new DQActionAddVision(pos, range, player);
 	m_actionQueue->AddTail(action);
 }
 

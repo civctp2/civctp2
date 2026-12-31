@@ -32,7 +32,8 @@ class PlayerHappiness {
     sint32 m_unitless_wages;
     sint32 m_unitless_workday;
 	double m_warDiscontent;
-    sint32 m_pad;
+    sint32 m_fullHappinessTurns; // Formerly zero-filled padding in saved games.
+    friend class Player;
 	friend class NetPlayerHappy;
 
 public:
@@ -60,6 +61,8 @@ public:
         home_defeat = m_home_defeat;
         overseas = m_overseas;
     }
+
+    sint32 GetFullHappinessTurns() const { return m_fullHappinessTurns; }
 
     double GetWarDiscontent() { return m_warDiscontent; }
 

@@ -148,21 +148,24 @@ void GaiaController::InitializeStatics()
 				{
 					terr_rec = g_theEndGameObjectDB->Get(i)->GetTerrainImprovementPtr();
 					type = terr_rec->GetIndex();
-					sm_endgameImprovements |= uint64((uint64)1 << (uint64)type);
+					if (type >= 0 && type < 64)
+						sm_endgameImprovements |= uint64((uint64)1 << (uint64)type);
 				}
 
 			if (g_theEndGameObjectDB->Get(i)->HasBuilding())
 				{
 					building_rec = g_theEndGameObjectDB->Get(i)->GetBuildingPtr();
 					type = building_rec->GetIndex();
-					sm_endgameBuildings |= uint64((uint64)1 << (uint64)type);
+					if (type >= 0 && type < 64)
+						sm_endgameBuildings |= uint64((uint64)1 << (uint64)type);
 				}
 
 			if (g_theEndGameObjectDB->Get(i)->HasWonder())
 				{
 					wonder_rec = g_theEndGameObjectDB->Get(i)->GetWonderPtr();
 					type = wonder_rec->GetIndex();
-					sm_endgameWonders |= uint64((uint64)1 << (uint64)type);
+					if (type >= 0 && type < 64)
+						sm_endgameWonders |= uint64((uint64)1 << (uint64)type);
 				}
 		}
 }
@@ -186,6 +189,23 @@ void GaiaController::Initialize()
 GaiaController::~GaiaController()
 {
 	// Nothing allocated directly.
+}
+
+void GaiaController::RecountMainframes()
+{
+	Player *owner = g_player[m_playerId];
+	if (!owner || sm_mainframeEndgameIndex < 0)
+		return;
+
+	m_numMainframes = 0;
+	for (sint32 i = 0; i < owner->m_all_cities->Num(); ++i)
+	{
+		if (owner->m_all_cities->Access(i).HaveImprovement(sm_mainframeBuildingIndex))
+			++m_numMainframes;
+	}
+
+	if (m_completedTurn >= 0 && !HasMinCoresBuilt())
+		m_completedTurn = -1;
 }
 
 void GaiaController::RecomputeCoverage()
@@ -230,6 +250,10 @@ void GaiaController::RecomputeCoverage()
 
 	m_percentCoverage = ((float) covered_cells /
 						 (g_theWorld->GetXWidth() * g_theWorld->GetYHeight()));
+
+	// A refresh can also repair stale coverage loaded from an older save.
+	if (m_completedTurn >= 0 && !CanStartCountdown())
+		m_completedTurn = -1;
 }
 
 STDEHANDLER(GaiaController_CaptureCity)
@@ -309,48 +333,6 @@ STDEHANDLER(GaiaController_CaptureCity)
 	return GEV_HD_Continue;
 }
 
-STDEHANDLER(GaiaController_CutImprovements)
-{
-	sint32 owner;
-	sint32 type;
-	MapPoint pos;
-
-	if(!args->GetPos(0, pos))
-		return GEV_HD_Continue;
-
-	TerrainImprovement ti;
-	Cell *cell = g_theWorld->GetCell(pos);
-	owner = cell->GetOwner();
-
-	//Added by Martin Gühmann to prevent
-	//the game from accessing an invalid
-	//area of memory, plain arrays don't
-	//have out of bounds array, so accessing
-	//g_player[-1] may give you everything.
-	//It is not very probably that you get 0.
-	if (owner == -1)
-		return GEV_HD_Continue;
-
-	Player *owner_player = g_player[owner];
-	if (owner_player == NULL ||
-		owner_player->GetGaiaController() == NULL)
-		return GEV_HD_Continue;
-
-	sint32 num = cell->GetNumBuiltImprovementTypes();
-	for (sint16 i = 0; i < num; i++)
-		{
-			type = cell->GetBuiltImprovementType(i);
-
-			if (GaiaController::sm_endgameImprovements & ((uint64)0x1 << (uint64)type))
-				{
-					owner_player->GetGaiaController()->
-						HandleTerrImprovementChange(type,pos, -1);
-				}
-		}
-
-		return GEV_HD_Continue;
-}
-
 STDEHANDLER(GaiaController_ImprovementComplete)
 {
 	sint32 owner;
@@ -388,32 +370,6 @@ STDEHANDLER(GaiaController_ImprovementComplete)
 		}
 	return GEV_HD_Continue;
 }
-
-STDEHANDLER(GaiaController_SellBuilding)
-{
-	sint32 type;
-	Unit city;
-
-	if(!args->GetCity(0, city))
-		return GEV_HD_Continue;
-
-	if(!args->GetInt(0, type))
-		return GEV_HD_Continue;
-
-	Player *owner_player = g_player[city.GetOwner()];
-	if (owner_player == NULL ||
-		owner_player->GetGaiaController() == NULL)
-		return GEV_HD_Continue;
-
-	if (GaiaController::sm_endgameBuildings & ((uint64)0x1 << (uint64)type))
-		{
-
-			owner_player->GetGaiaController()->
-				HandleBuildingChange(type, city, -1);
-		}
-	return GEV_HD_Continue;
-}
-
 
 STDEHANDLER(GaiaController_CreateBuilding)
 {
@@ -573,17 +529,9 @@ void GaiaController::InitializeEvents()
 							  GEV_PRI_Pre,
 							  &s_GaiaController_CaptureCity);
 
-	g_gevManager->AddCallback(GEV_CutImprovements,
-							  GEV_PRI_Pre,
-							  &s_GaiaController_CutImprovements);
-
 	g_gevManager->AddCallback(GEV_ImprovementComplete,
 							  GEV_PRI_Post,
 							  &s_GaiaController_ImprovementComplete);
-
-	g_gevManager->AddCallback(GEV_SellBuilding,
-							  GEV_PRI_Pre,
-							  &s_GaiaController_SellBuilding);
 
 	g_gevManager->AddCallback(GEV_CreateBuilding,
 							  GEV_PRI_Post,
@@ -625,11 +573,6 @@ void GaiaController::HandleBuildingChange(const sint32 type, Unit & city, const 
 			CityData *city_data = city->GetCityData();
 			city_data->SetImprovements(city_data->GetImprovements() & ~((uint64)0x1 << (uint64)type));
 		}
-		else
-		{
-			if (!CanStartCountdown())
-				m_completedTurn = -1;
-		}
 	}
 	else if (sm_mainframeBuildingIndex == type)
 	{
@@ -658,16 +601,7 @@ void GaiaController::HandleTerrImprovementChange(const sint32 type, const MapPoi
 {
 	Assert(GaiaController::sm_endgameImprovements & ((uint64)0x1 << (uint64)type));
 	if (sm_towerTileImpIndex == type)
-		{
-			m_numTowersBuilt += delta;
-			RecomputeCoverage();
-
-			if (delta < 0)
-			{
-				if (!CanStartCountdown())
-					m_completedTurn = -1;
-			}
-		}
+		RecomputeCoverage();
 }
 
 sint16 GaiaController::NumMainframesBuilt() const

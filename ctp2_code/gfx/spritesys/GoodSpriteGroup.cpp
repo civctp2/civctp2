@@ -96,8 +96,8 @@ void GoodSpriteGroup::DrawDirect(aui_Surface *surf, GOODACTION action, sint32 fr
 		return;
 	}
 
-	fprintf(stderr, "%s L%d: GoodSpriteGroup::DrawDirect - drawing action=%d frame=%d numFrames=%d to surf=%p at (%d,%d) facing=%d\n",
-	        __FILE__, __LINE__, (int)action, frame, (int)m_sprites[action]->GetNumFrames(), (void*)surf, drawX, drawY, facing);
+	// fprintf(stderr, "%s L%d: GoodSpriteGroup::DrawDirect - drawing action=%d frame=%d numFrames=%d to surf=%p at (%d,%d) facing=%d\n",
+	//         __FILE__, __LINE__, (int)action, frame, (int)m_sprites[action]->GetNumFrames(), (void*)surf, drawX, drawY, facing);
 
 	m_sprites[action]->SetCurrentFrame((uint16)frame);
 	m_sprites[action]->DrawDirect(surf, drawX, drawY, facing, scale, transparency, outlineColor, flags);

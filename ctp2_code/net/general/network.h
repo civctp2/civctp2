@@ -41,7 +41,7 @@
 // Library dependencies
 //----------------------------------------------------------------------------
 
-// None
+#include <string>
 
 //----------------------------------------------------------------------------
 // Export overview
@@ -387,6 +387,7 @@ public:
 
 	sint32 GetNumHumanPlayers();
 	BOOL IsNetworkLaunch() { return m_launchFromNetFunc; }
+	bool IsJoiningSavedGame() const { return m_launchFromNetFunc && !m_launchHost && m_fromSave; }
 	uint32 GetHumanMask();
 	void SetStartingAge(sint32 age) { m_startingAge = age; }
 	sint32 GetStartingAge() { return m_startingAge; }
@@ -427,7 +428,10 @@ public:
 
 	void ProcessNewPlayer(uint16 id);
 
-	void Resync(sint32 playerIndex);
+	void LogEvent(const char *event, sint32 player, const char *format, ...);
+	static const char *ResyncReasonName(sint32 reason);
+	void Resync(sint32 playerIndex, const char *format, ...);
+	void RequestResync(RESYNC_REASON reason, const char *format, ...);
 	void StartResync();
 	void AckResync(sint32 index);
 	void RequestResync(RESYNC_REASON reason);
@@ -555,6 +559,7 @@ private:
 	BOOL m_teamsEnabled;
 
 	BOOL m_waitingOnResync;
+	bool m_loggedGameStart = false;
 	BOOL m_wasAttached;
 	BOOL m_endTurnWhenClear;
 
@@ -563,7 +568,6 @@ private:
 
 	bool m_sensitiveUIBlocked;
 
-	MBCHAR m_chatStr[k_MAX_CHAT_LEN * 2];
 	uint32 m_chatMask;
 
 	ChatList *m_chatList;

@@ -267,6 +267,11 @@ void Advances::UpdateCitySprites(BOOL forceUpdate)
 
 void Advances::SetHasAdvance(AdvanceType advance, const bool init)
 {
+	// ctp2-redux: the index comes from the network, events and scripts too
+	Assert(0 <= advance && advance < m_size);
+	if (advance < 0 || advance >= m_size)
+		return;
+
 	if (   !g_player[m_owner]       // non-existing player
 	    || m_hasAdvance[advance]    // advance already known
 	    || !g_slicEngine->CallMod   // forbidden by game settings
@@ -370,6 +375,11 @@ void Advances::GiveAdvance(AdvanceType adv, CAUSE_SCI cause, BOOL fromClient)
 	DPRINTF(k_DBG_GAMESTATE, ("Advance: Player %d was given %s, cause: %d\n", m_owner,
 			g_theAdvanceDB->GetNameStr(adv), (sint32) cause));
 
+	// ctp2-redux: the index comes from the network, events and scripts too
+	Assert(0 <= adv && adv < m_size);
+	if (adv < 0 || adv >= m_size)
+		return;
+
 	if (    m_hasAdvance[adv]           // already known
 	     || !g_slicEngine->CallMod      // forbidden by game settings
 	            (mod_CanPlayerHaveAdvance, TRUE, m_owner, adv)
@@ -438,6 +448,11 @@ void Advances::TakeAdvance(AdvanceType adv)
 	DPRINTF(k_DBG_GAMESTATE, ("Advance: %s was taken from Player %d", g_theAdvanceDB->GetNameStr(adv),
 		m_owner));
 
+	// ctp2-redux: the index comes from the network, events and scripts too
+	Assert(0 <= adv && adv < m_size);
+	if (adv < 0 || adv >= m_size)
+		return;
+
 	if(!m_hasAdvance[adv])
 		return;
 
@@ -463,6 +478,11 @@ void Advances::InitialAdvance(AdvanceType adv)
 	DPRINTF(k_DBG_GAMESTATE, ("Advance: Player %d was given %s as an initial advance\n", m_owner,
 			g_theAdvanceDB->GetNameStr(adv)));
 
+	// ctp2-redux: the index comes from the network, events and scripts too
+	Assert(0 <= adv && adv < m_size);
+	if (adv < 0 || adv >= m_size)
+		return;
+
 	if(!g_slicEngine->CallMod(mod_CanPlayerHaveAdvance, TRUE, m_owner, adv))
 		return;
 
@@ -485,6 +505,9 @@ uint8 * Advances::CanResearch() const
 
 BOOL Advances::CanResearch(sint32 advance) const
 {
+	if (advance < 0 || advance >= m_size)   // ctp2-redux
+		return FALSE;
+
 	return (BOOL)m_canResearch[advance];
 }
 
@@ -493,6 +516,18 @@ void Advances::ResetCanResearch(sint32 justGot)
 	sint32 num = 0;
 	sint32 i;
 	sint32 numEnabled = 0;
+
+	// The ending age is a property of the game (stored in the save), not of
+	// the profile: a profile change must not alter the rules of a game that
+	// is already in progress. See GameSettings::GameSettings for how the
+	// value gets into the save.
+	sint32 const maxAge = g_theAgeDB->NumRecords() - 1;
+	sint32 endingAge = g_theGameSettings ? g_theGameSettings->GetEndingAge() : -1;
+
+	if (endingAge < 0 || endingAge > maxAge)
+	{
+		endingAge = maxAge;	// -1 (no limit) becomes the last age
+	}
 
 	for(sint32 adv = 0; adv < m_size; adv++)
 	{
@@ -506,9 +541,7 @@ void Advances::ResetCanResearch(sint32 justGot)
 			uint8 canResearch = TRUE;
 			BOOL  justEnabled = FALSE;
 
-			if((g_network.IsActive() && rec->GetAgeIndex() > g_theGameSettings->GetEndingAge())
-			    || (!g_network.IsActive() && g_theProfileDB->GetSPEndingAge() >= 0
-			    && rec->GetAgeIndex() > g_theProfileDB->GetSPEndingAge()))
+			if(rec->GetAgeIndex() > endingAge)
 			{
 				canResearch = FALSE;
 			}
@@ -1371,21 +1404,27 @@ sint32 Advances::GetProjectedResearchScience() const
 
 sint32 Advances::TurnsToNextAdvance(AdvanceType adv) const
 {
-	if(adv < 0)
+	if (adv < 0)
 		adv = m_researching;
-
-	sint32 totalScience = GetProjectedResearchScience();
-	if (0 == totalScience)
-	{
+	if (adv < 0 || adv >= m_size)
 		return -1;
-	}
 
-	sint32 scienceNeeded = GetCost(adv) - g_player[m_owner]->m_science->GetLevel();
-	return scienceNeeded / totalScience;
+	// The UI adds the discovery turn. Count only full turns before it.
+	const sint32 needed = GetCost(adv) - g_player[m_owner]->m_science->GetLevel();
+	if (needed <= 0)
+		return 0; // Switching to a cheaper advance can leave enough science in reserve.
+
+	const sint32 perTurn = GetProjectedResearchScience();
+	return perTurn > 0 ? (needed - 1) / perTurn : -1;
 }
 
 void Advances::SetResearching(AdvanceType adv)
 {
+	// ctp2-redux: the index comes from the network, events and scripts too
+	Assert(0 <= adv && adv < m_size);
+	if (adv < 0 || adv >= m_size)
+		return;
+
 	if(!g_slicEngine->CallMod(mod_CanPlayerHaveAdvance, TRUE, m_owner, adv))
 		return;
 

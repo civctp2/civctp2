@@ -19,6 +19,7 @@ public:
 		ACTION_NULL = 0,
 		ACTION_ACTIVATED,
 		ACTION_DEACTIVATED,
+		ACTION_RCLICKED,
 		ACTION_LAST
 	};
 
@@ -36,6 +37,8 @@ public:
 	bool IsPanelActive();
 
 	void HidePanel();
+
+	void RightClick(aui_MouseEvent *mouseData);
 
 	ctp2_TabButton *GetButton() { return m_tabButton; }
 	ctp2_Static *GetPanel() { return m_tabPanel; }

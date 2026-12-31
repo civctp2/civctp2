@@ -75,6 +75,15 @@ uint32 ctp2_TabButton::ShouldDraw(uint32 draw)
 	return(ctp2_Button::ShouldDraw(draw));
 }
 
+void ctp2_TabButton::MouseRDropInside(aui_MouseEvent *mouseData)
+{
+	if (IsDisabled()) return;
+
+	ctp2_Tab *tab = static_cast<ctp2_Tab*>(GetParent());
+	if (tab)
+		tab->RightClick(mouseData);
+}
+
 void ctp2_TabButton::SetTabMode(TabMode mode)
 {
 

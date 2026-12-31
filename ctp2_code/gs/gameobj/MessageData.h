@@ -87,6 +87,16 @@ enum MESSAGE_EYEPOINT_STYLE
 	MESSAGE_EYEPOINT_STYLE_LIST
 };
 
+// Default action performed by the eye button / message double-click when the
+// message has no eyepoint, or when the action takes priority over the eyepoint
+// (trade messages open the trade manager instead of jumping to a city).
+enum MESSAGE_EYE_ACTION
+{
+	MESSAGE_EYE_ACTION_NONE,
+	MESSAGE_EYE_ACTION_DIPLOMACY,
+	MESSAGE_EYE_ACTION_TRADE
+};
+
 enum MESSAGE_RESPONSE_STYLE
 {
 	MESSAGE_RESPONSE_STYLE_NONE,
@@ -151,7 +161,7 @@ public:
 	MessageData(const ID id) ;
 	MessageData(CivArchive &archive);
 	MessageData(const ID id, const PLAYER_INDEX owner, const PLAYER_INDEX sender, const MESSAGE_TYPE type, MBCHAR *s) ;
-	MessageData(const ID id, MessageData *copy);
+	MessageData(const ID id, MessageData *copy, uint32 excludedCity = 0);
 	~MessageData();
 
 	PLAYER_INDEX GetOwner(void) const { return (m_owner) ; }
@@ -180,6 +190,7 @@ public:
 	MESSAGE_EYEPOINT_STYLE GetEyePointStyle(void);
 	const MBCHAR *GetEyePointName( sint32 index );
 	BOOL GetEyePointMapPosition( sint32 index, MapPoint &point );
+	MESSAGE_EYE_ACTION GetEyeAction(void) const;
 
 	MESSAGE_RESPONSE_STYLE GetResponseStyle(void);
 
@@ -193,7 +204,7 @@ public:
 	const MBCHAR *GetMsgSound( void ) { return NULL; }
 
 	sint32 GetNumEyePoints() const;
-	void EyePointCallback( sint32 index );
+	bool EyePointCallback( sint32 index );
 	void EyeDropdownCallback( sint32 index );
 
 	const MBCHAR *GetSubmitString() { return NULL; }
@@ -221,6 +232,7 @@ public:
 	void SetIsHelpBox() { m_isHelpBox = TRUE; }
 	BOOL IsHelpBox() const { return m_isHelpBox; }
 
+	bool IsRuinNotification() const;
 	void SetIsAlertBox() { m_isAlertBox = TRUE; }
 	BOOL IsAlertBox() const { return m_isAlertBox; }
 

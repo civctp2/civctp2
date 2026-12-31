@@ -45,9 +45,6 @@
 #include "BuildingRecord.h"
 #include "UnitDynArr.h"
 #include "citydata.h"
-#include "citywindow.h"
-#include "DomesticManagementDialog.h"
-#include "SelItem.h"
 
 #include "Events.h"
 #include "GameEventUser.h"
@@ -289,6 +286,50 @@ void FeatTracker::RemoveFeatFromEffectLists(Feat *feat)
 	REMOVE_FROM_FEAT_LIST(HasEffectScriptedCity,                FEAT_EFFECT_SCRIPTED_CITY);
 }
 
+bool FeatTracker::IsFeatExcluded(const FeatRecord *rec, sint32 type, sint32 player) const
+{
+	if(rec->GetNumExcludeAdvance() > 0)
+	{
+		for(sint32 a = 0; a < rec->GetNumExcludeAdvance(); a++)
+		{
+			for(sint32 p = 0; p < k_MAX_PLAYERS; p++)
+			{
+				if(g_player[p] && g_player[p]->HasAdvance(rec->GetExcludeAdvanceIndex(a)))
+				{
+					return true;
+				}
+			}
+		}
+	}
+
+	if(rec->GetNumExcludeWonder() > 0)
+	{
+		for(sint32 w = 0; w < rec->GetNumExcludeWonder(); w++)
+		{
+			if(g_theWonderTracker->HasWonderBeenBuilt(rec->GetExcludeWonderIndex(w)))
+				return true;
+		}
+	}
+
+	if(rec->GetNumExcludeFeat() > 0)
+	{
+		for(sint32 f = 0; f < rec->GetNumExcludeFeat(); f++)
+		{
+			if(m_achieved[rec->GetExcludeFeatIndex(f)])
+				return true;
+		}
+	}
+
+	const MBCHAR *slicFunc;
+	if(rec->GetExcludeFunction(slicFunc))
+	{
+		if(g_slicEngine->CallExcludeFunc(slicFunc, type, player))
+			return true;
+	}
+
+	return false;
+}
+
 //----------------------------------------------------------------------------
 //
 // Name       : FeatTracker::AddFeat
@@ -310,53 +351,19 @@ void FeatTracker::RemoveFeatFromEffectLists(Feat *feat)
 //----------------------------------------------------------------------------
 void FeatTracker::AddFeat(sint32 type, sint32 player, sint32 round)
 {
-	const FeatRecord *rec = g_theFeatDB->Get(type);
-	Assert(rec);
-	if(!rec) return;
-
-	if(m_achieved[type])
-	{
+	// Clients record the host's result, including its round. Local events
+	// may run at a different point in the turn sequence.
+	if (g_network.IsClient() && round == USE_CURRENT_ROUND)
 		return;
-	}
 
-	if(rec->GetNumExcludeAdvance() > 0)
-	{
-		for(sint32 a = 0; a < rec->GetNumExcludeAdvance(); a++)
-		{
-			for(sint32 p = 0; p < k_MAX_PLAYERS; p++)
-			{
-				if(g_player[p] && g_player[p]->HasAdvance(rec->GetExcludeAdvanceIndex(a)))
-				{
-					return;
-				}
-			}
-		}
-	}
+	if (type < 0 || type >= g_theFeatDB->NumRecords() ||
+	    player < 0 || player >= k_MAX_PLAYERS || !g_player[player] ||
+	    m_achieved[type])
+		return;
 
-	if(rec->GetNumExcludeWonder() > 0)
-	{
-		for(sint32 w = 0; w < rec->GetNumExcludeWonder(); w++)
-		{
-			if(g_theWonderTracker->HasWonderBeenBuilt(rec->GetExcludeWonderIndex(w)))
-				return;
-		}
-	}
-
-	if(rec->GetNumExcludeFeat() > 0)
-	{
-		for(sint32 f = 0; f < rec->GetNumExcludeFeat(); f++)
-		{
-			if(m_achieved[rec->GetExcludeFeatIndex(f)])
-				return;
-		}
-	}
-
-	const MBCHAR *slicFunc;
-	if(rec->GetExcludeFunction(slicFunc))
-	{
-		if(g_slicEngine->CallExcludeFunc(slicFunc, type, player))
-			return;
-	}
+	const FeatRecord *rec = g_theFeatDB->Get(type);
+	if (!g_network.IsClient() && IsFeatExcluded(rec, type, player))
+		return;
 
 	m_achieved[type] = true;
 
@@ -364,7 +371,14 @@ void FeatTracker::AddFeat(sint32 type, sint32 player, sint32 round)
 	m_activeList->AddTail(theFeat);
 
 	AddFeatToEffectLists(theFeat);
-	RefreshPlayerCities(player);
+	Player::RefreshCityResources(player);
+
+	if (g_network.IsHost())
+	{
+		// Clients no longer predict feats, including the blocked owner.
+		g_network.QueuePacketToAll(new NetInfo(NET_INFO_CODE_ACCOMPLISHED_FEAT,
+		                                      type, player, theFeat->GetRound()), true);
+	}
 
 	const MBCHAR *slicMessage = nullptr;
 	SlicObject *so;
@@ -479,29 +493,6 @@ sint32 FeatTracker::GetMaxEffect(FEAT_EFFECT effect, sint32 player)
 	return GetEffect(effect, player, false);
 }
 
-// Refresh derived city values only after the complete effect list has changed.
-// This is deliberately independent of feat names and effect flags: modded feats
-// using city effects receive the same refresh, without a second allow-list.
-// ProcessAllResources projects yields; it does not grant production, gold,
-// science, population or another turn. Unit movement and HP keep their rules.
-void FeatTracker::RefreshPlayerCities(sint32 player)
-{
-	if(player < 0 || player >= k_MAX_PLAYERS || !g_player[player]) return;
-
-	UnitDynamicArray *cities = g_player[player]->m_all_cities;
-	for(sint32 i = 0; i < cities->Num(); i++)
-	{
-		Unit city = cities->Access(i);
-		city.CD()->ProcessAllResources();
-		city.CD()->UpdateSprite();
-		CityWindow::NotifyResourceChange(city);
-	}
-
-	// Refresh an already open empire summary as well as the city model.
-	if(g_selected_item && g_selected_item->GetVisiblePlayer() == player)
-		DomesticManagementDialog::NotifyResourceChange();
-}
-
 void FeatTracker::BeginTurn(sint32 player)
 {
 	bool effectsChanged = false;
@@ -526,7 +517,7 @@ void FeatTracker::BeginTurn(sint32 player)
 	}
 
 	// Expiring several feats in one turn needs one refresh with all removed.
-	if(effectsChanged) RefreshPlayerCities(player);
+	if(effectsChanged) Player::RefreshCityResources(player);
 }
 
 void FeatTracker::FindBuildingFeats()
@@ -542,7 +533,7 @@ void FeatTracker::FindBuildingFeats()
 	}
 }
 
-void FeatTracker::CheckBuildingFeat(Unit &city, sint32 building)
+void FeatTracker::CheckBuildingFeat(PLAYER_INDEX owner, sint32 building)
 {
 	if(!m_buildingFeat[building]) return;
 
@@ -556,9 +547,9 @@ void FeatTracker::CheckBuildingFeat(Unit &city, sint32 building)
 			if(bf->GetBuildingIndex() == building)
 			{
 				sint32 numCities = 0;
-				for(sint32 c = 0; c < g_player[city.GetOwner()]->m_all_cities->Num(); c++)
+				for(sint32 c = 0; c < g_player[owner]->m_all_cities->Num(); c++)
 				{
-					Unit aCity = g_player[city.GetOwner()]->m_all_cities->Access(c);
+					Unit aCity = g_player[owner]->m_all_cities->Access(c);
 					if(aCity.CD()->HasBuilding(building))
 						numCities++;
 				}
@@ -572,18 +563,18 @@ void FeatTracker::CheckBuildingFeat(Unit &city, sint32 building)
 					{
 						g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_AccomplishFeat,
 											   GEA_Int, f,
-											   GEA_Player, city.GetOwner(),
+											   GEA_Player, owner,
 											   GEA_End);
 					}
 				}
 				else if(bf->GetPercentCities(percent))
 				{
-					sint32 havePercent = (numCities * 100) / g_player[city.GetOwner()]->m_all_cities->Num();
+					sint32 havePercent = (numCities * 100) / g_player[owner]->m_all_cities->Num();
 					if(havePercent >= percent)
 					{
 						g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_AccomplishFeat,
 											   GEA_Int, f,
-											   GEA_Player, city.GetOwner(),
+											   GEA_Player, owner,
 											   GEA_End);
 					}
 				}
@@ -635,18 +626,13 @@ bool FeatTracker::PlayerHasFeat(sint32 type, sint32 player) const
 	while(walk.IsValid())
 	{
 		Feat *feat = walk.GetObj();
-		if(feat->GetPlayer() != player)
+		if(feat->GetPlayer() == player && feat->GetType() == type)
 		{
-			return false;
+			return true;
 		}
-
-		if(feat->GetType() != type )
-		{
-			return false;
-		}
+		walk.Next();
 	}
-
-	return true;
+	return false;
 }
 
 //----------------------------------------------------------------------------
@@ -675,20 +661,6 @@ STDEHANDLER(AccomplishFeat)
 
 	g_featTracker->AddFeat(featIndex, player);
 
-	if (g_network.IsHost())
-	{
-		// Propagate the information to the clients.
-		// Remark: g_player[player] has been verified in GetPlayer.
-		g_network.Block(player);
-		g_network.Enqueue(new NetInfo(NET_INFO_CODE_ACCOMPLISHED_FEAT,
-									  featIndex,
-									  player,
-									  g_player[player]->GetCurRound()
-									 )
-						 );
-		g_network.Unblock(player);
-	}
-
 	return GEV_HD_Continue;
 }
 
@@ -709,7 +681,7 @@ STDEHANDLER(FeatBuildingBuilt)
 	if(!args->GetInt(0, building)) return GEV_HD_Continue;
 	if(!args->GetCity(0, city)) return GEV_HD_Continue;
 
-	g_featTracker->CheckBuildingFeat(city, building);
+	g_featTracker->CheckBuildingFeat(city.GetOwner(), building);
 	return GEV_HD_Continue;
 }
 

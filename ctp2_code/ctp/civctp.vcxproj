@@ -4011,6 +4011,8 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">Disabled</Optimization>
     </ClCompile>
+    <ClCompile Include="..\gs\fileio\SavePath.cpp" />
+    <ClCompile Include="..\gs\fileio\TextEncoding.cpp" />
     <ClCompile Include="..\gs\fileio\CivPaths.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|Win32'">MaxSpeed</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|x64'">MaxSpeed</Optimization>
@@ -18747,6 +18749,8 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">Disabled</Optimization>
     </ClCompile>
+    <ClCompile Include="ctp2_utils\autotest.cpp" />
+    <ClCompile Include="ctp2_utils\emailsend.cpp" />
     <ClCompile Include="ctp2_utils\c3cmdline.cpp">
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">..\ai\personality;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug-SDL|Win32'">..\ai\personality;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -19812,6 +19816,8 @@
     <ClInclude Include="..\gs\events\GameEventHook.h" />
     <ClInclude Include="..\gs\events\GameEventManager.h" />
     <ClInclude Include="..\gs\events\GameEventTypes.h" />
+    <ClInclude Include="..\gs\fileio\SavePath.h" />
+    <ClInclude Include="..\gs\fileio\TextEncoding.h" />
     <ClInclude Include="..\gs\fileio\CivPaths.h" />
     <ClInclude Include="..\gs\fileio\CivScenarios.h" />
     <ClInclude Include="..\gs\fileio\GameFile.h" />
@@ -20031,6 +20037,7 @@
     <ClInclude Include="..\gs\world\worldutils.h" />
     <ClInclude Include="..\libs\miles\MSS.H" />
     <ClInclude Include="..\net\general\chatlist.h" />
+    <ClInclude Include="..\net\general\LobbyData.h" />
     <ClInclude Include="..\net\general\network.h" />
     <ClInclude Include="..\net\general\networkevent.h" />
     <ClInclude Include="..\net\general\net_achievement.h" />
@@ -20490,6 +20497,8 @@
     <ClInclude Include="ctp2_utils\appstrings.h" />
     <ClInclude Include="ctp2_utils\AvlTree.h" />
     <ClInclude Include="ctp2_utils\BitMask.h" />
+    <ClInclude Include="ctp2_utils\autotest.h" />
+    <ClInclude Include="ctp2_utils\emailsend.h" />
     <ClInclude Include="ctp2_utils\c3cmdline.h" />
     <ClInclude Include="ctp2_utils\c3debug.h" />
     <ClInclude Include="ctp2_utils\c3debugstl.h" />

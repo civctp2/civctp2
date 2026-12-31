@@ -4,11 +4,14 @@
 #ifndef __CHATBOX_H__
 #define __CHATBOX_H__
 
+#include <string>
+
 #include "primitives.h"
 #include "colorset.h"
 #include "c3window.h"
+#include "net_const.h"
 
-#define k_CHATBOX_LINE_LENGTH			60
+#define k_CHATBOX_LINE_LENGTH			(k_MAX_CHAT_LEN + 1)
 
 
 
@@ -62,7 +65,6 @@ public:
 	C3TextField	*       GetTextField(void) const { return m_textField; }
 	ChatBox	*           GetChatBox(void) const { return m_chatBox; }
 
-	void				ColorizeString(MBCHAR *destString, const MBCHAR *srcString, COLORREF colorRef);
 
 	static void ChatCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie) ;
 
@@ -84,7 +86,7 @@ public:
 	void SetActive(bool active);
 
 	void AddText(const MBCHAR *text);
-	void AddLine(sint32 playerNum, const MBCHAR *text);
+	void AddLine(sint32 playerNum, const MBCHAR *text, const MBCHAR *prefix = NULL);
 
 private:
 

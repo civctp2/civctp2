@@ -1,0 +1,2 @@
+AE-Mod – Version 0.03
+Diese Mod basiert auf dem Super Apolyton Pack 2.0 und enthält viele kleine Korrekturen und Verbesserungen. Alle Änderungen stehen in der Datei Scenarios\AE_Mod\scen0000\ae_mod_readme.txt.

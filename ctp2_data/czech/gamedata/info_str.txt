@@ -52,7 +52,7 @@ IA_BREAK_TREATY				"Pokud porušíme naši smlouvu s {player[1].civ_name_plural}, n
 IA_BREAK_CEASE_FIRE			"{player[0].sir_cap}, jste si jistý, že si pøejete porušit naši mírovou smlouvu s {player[1].civ_name_plural}?"
 IA_BREAK_NO_PIRACY			"{player[0].sir_cap}, jste si jistý, že si pøejete, abychom pøepadli tuto obchodní cestu? Dohodli jsme se, že budeme respektovat obchodní cesty tohoto národa."
 IA_AUTO_UNLOAD				"Pøejete si, aby naši vojáci vyložili zde, {player[0].sir}?"
-IA_ENTERING_LANDS			"{player[0].sir_cap}, jste si jistý, že si pøejete, aby naše vojska vstoupila na území národa {player[1].civ_name_plural}?"
+IA_ENTERING_LANDS			"{player[0].sir_cap}, máme dohodu o zákazu vstupu na území národa {player[1].civ_name_plural}. Pokud budeme pokraèovat, porušíme ji a toto porušení bude zaznamenáno v naší diplomacii. Pøejete si pøesto vstoupit?"
 IA_OUT_OF_FUEL				"Vaše rozkazy zpùsobí, že našim letadlùm dojde palivo a havarují. Jste si jistý, že je chcete takto znièit, {player[0].sir}?"
 IA_BREAK_ECOPACT			"{player[0].sir_cap}, naše mìsta produkují pøíliš mnoho zneèištìní. Brzy porušíme podmínky Paktu Zneèištìní s národem {player[1].civ_name_plural}."
 IA_BREAK_LEAVE_OUR_LANDS		"{player[0].sir_cap}, souhlasili jsme respektovat hranice {player[1].civ_name_singular}.  Chces presunutím jednotek na jejich uzemí riskovat vyvolání jejich hnevu?"
@@ -594,6 +594,7 @@ INFO_GERMAN				"Nìmèina je jedním ze šesti jazykù, ve kterých byla hra Call to P
 INFO_ITALIAN			"Italština je jedním ze šesti jazykù, ve kterých byla hra Call to Power II pùvodnì vydána. Italská verze Good Old Games neexistuje. Apolyton Edition obsahuje všechny italské textové soubory, avšak žádný zvuk ani video. Pokud máte italské CD, mùžete je poskytnout projektu. Nicménì ne všechen text pøidaný Apolyton Edition byl pøeložen do italštiny, mùžete pomoci poskytnutím pøekladù."
 INFO_JAPANESE			"Japonština je jedním ze šesti jazykù, ve kterých byla hra Call to Power II pùvodnì vydána. Japonská verze Good Old Games neexistuje. Apolyton Edition obsahuje nìkteré textové soubory, avšak žádné zvukové a video soubory. Pokud máte japonské CD, mùžete je poskytnout projektu. Je zøejmé, že ne všechen text pøidaný Apolyton Edition byl pøeložen do japonštiny, mùžete pomoci poskytnutím pøekladù. Protože chybí textové soubory, tento jazyk je zakázán. Call to Power II by se tak jako tak nespustila bez problémù."
 INFO_POLISH				"Polská verze je fanouškovský pøeklad, a proto nemá žádné specifické zvukové a video soubory. Pøeklad je pouze èásteèný a mùžete pomoci jej dokonèit."
+INFO_RUSSIAN			"Ruská verze je fanouškovský pøeklad, a proto nemá žádné specifické zvukové a video soubory. Pøeklad je kompletní."
 INFO_SPANISH			"Španìlština je jedním ze šesti jazykù, ve kterých byla hra Call to Power II pùvodnì vydána. Španìlská verze Good Old Games neexistuje. Apolyton Edition obsahuje všechny španìlské textové a zvukové soubory, avšak žádné video soubory. Zvukové soubory jsou k dispozici prostøednictvím dodateèného stažení. Pokud máte španìlské CD, mùžete poskytnout video soubory projektu. Nicménì ne všechen text pøidaný Apolyton Edition byl pøeložen do španìlštiny, mùžete pomoci poskytnutím pøekladù."
 
 
@@ -629,6 +630,10 @@ BUTTON_LET_THEM_STAY	"Nechat zùstat"
 BUTTON_CONTINUE				"Pokracovat"
 BUTTON_END_GAME				"Konec Hry"
 BUTTON_QUIT_GAME			"Opustit hru"
+BUTTON_SEND_EMAIL		"Poslat e-mailem"
+BUTTON_SHOW_FILE		"Zobrazit soubor"
+EMAIL_TURN_SUBJECT		"Call to Power II: jste na tahu (kolo %d)"
+EMAIL_TURN_BODY		"Jste na tahu v Call to Power II. Uložte pøiložený soubor a otevøete jej pomocí 'Naèíst hru'."
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"Srovnat se zemí"

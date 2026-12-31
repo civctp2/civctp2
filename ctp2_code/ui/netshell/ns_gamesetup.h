@@ -173,6 +173,8 @@ public:
 	sint32 GetNumAvailWonders()                       const { return m_numAvailWonders;                   }
 	void   SetNumAvailWonders(sint32 numAvailWonders)       {        m_numAvailWonders = numAvailWonders; }
 
+	enum { k_HotseatCopySavedId = 2 };
+	sint32 GetSavedHumanCount() const;
 	void   SetSavedId( uint32 savedId );
 	uint32 GetSavedId( void );
 

@@ -817,6 +817,7 @@ LANGUAGE_GERMAN					"Alemán"
 LANGUAGE_ITALIAN				"Italiano"
 LANGUAGE_JAPANESE				"Japonés"
 LANGUAGE_POLISH					"Polaco"
+LANGUAGE_RUSSIAN					"Ruso"
 LANGUAGE_SPANISH				"Español"
 
 ###Removed TileImp Strings###

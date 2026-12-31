@@ -49,7 +49,8 @@ sint32 buildingutil_GetCheapestBuilding(const uint64 built_improvements,
                                                 sint32 wonderLevel, const sint32 owner);
 bool buildingutil_GetDesignatesCapitol(const uint64 built_improvements, const sint32 owner);
 void buildingutil_GetDefendersBonus(const uint64 built_improvements,
-                                    double &bonus, const sint32 owner);
+                                    double &bonus, const sint32 owner,
+                                    sint32 government = -1);
 
 void buildingutil_GetHappinessIncrement(const uint64 built_improvements,
                                         sint32 &bonus, const sint32 owner);

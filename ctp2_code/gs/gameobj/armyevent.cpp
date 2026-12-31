@@ -437,11 +437,6 @@ STDEHANDLER(ArmyExpelOrderEvent)
 	){ // center on expell pos if generally visible but not in current view
 		g_director->AddCenterMap(pos);
 	}
-	
-	if(g_player[g_selected_item->GetVisiblePlayer()]->IsVisible(pos)) // game sound only if expel position is visible (not in FOW)
-	{
-		g_soundManager->AddGameSound(GAMESOUNDS_ALERT);
-	}
 
 	return GEV_HD_Continue;
 }
@@ -1130,7 +1125,8 @@ STDEHANDLER(BattleEvent)
 	// not a bug - so skip the call entirely here instead, same outcome
 	// (no fight happened, no move cost deducted) without the assert.
 	// See armydata_fight_empty_defender_race memory.
-	bool const  i_died = defender.Num() < 1 || !army.AccessData()->Fight(defender);
+	bool const  i_died = defender.Num() < 1 || defender.GetOwner() == army.GetOwner()
+	    || !army.AccessData()->Fight(defender);
 	if (!i_died)
 	{
 		for (sint32 k = 0; k < army.Num(); k++) {
@@ -1593,7 +1589,7 @@ STDEHANDLER(RemoveFranchiseEvent)
 	so->AddRecipient(lawyer.GetOwner());
 	so->AddCity(city);
 	so->AddGold(TurnsToSueFranchise >= 0 ? TurnsToSueFranchise + 1 : 0);// misuseing AddGold for passing the remaining franchise turns
-	g_slicEngine->Execute(so);
+	g_slicEngine->ExecuteAt(so, city);
 
 	city.SetFranchiseTurnsRemaining(TurnsToSueFranchise);
 

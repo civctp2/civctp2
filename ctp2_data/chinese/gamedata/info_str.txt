@@ -52,7 +52,7 @@ IA_BREAK_TREATY     			"ÈôÎÒ¹úÎ¥±³ÁËÓë{player[1].civ_name_plural}µÄÌõÔ¼£¬²»½ö»á¼
 IA_BREAK_CEASE_FIRE 			"{player[0].sir_cap}£¬ÄúÈ·¶¨ÒªËº»ÙÓë{player[1].civ_name_plural}µÄºÍÆ½Ğ­Òé£¿"
 IA_BREAK_NO_PIRACY  			"{player[0].sir_cap}£¬Äú¾öÒéÒªÇÀ½ÙÕâÌõÃ³Ò×Â·ÏßÂğ£¿ÊôÏÂÈÏÎª²»Í×¡£"
 IA_AUTO_UNLOAD 				"ÄúÈ·¶¨Òª°Ñ¾ü¶ÓµÇÂ½ÓÚ´Ë£¿{player[0].sir}¡£"
-IA_ENTERING_LANDS   			"{player[0].sir_cap}£¬ÄúÈ·¶¨Òª¾ü¶Ó½øÈë{player[1].civ_name_plural}¹úÍÁ£¿¡£"
+IA_ENTERING_LANDS   			"{player[0].sir_cap}£¬ÎÒÃÇÓë{player[1].civ_name_plural}Ç©ÓĞ½ûÖ¹½øÈëĞ­Òé¡£ÈôÎÒÃÇ¼ÌĞø£¬½«Î¥·´¸ÃĞ­Òé£¬ÇÒ´ËÎ¥Ô¼ĞĞÎª½«¼ÇÂ¼ÔÚÎÒÃÇµÄÍâ½»ÉÏ¡£Äú»¹Ïë½øÈëÂğ£¿"
 IA_OUT_OF_FUEL 				"ÕâÃ´×ö½«»áÊ¹µÃ·É»úÒòÎªÓÍÁÏºÄ¾¡¶ø×¹»Ù£¬Äú²»ÔÚºõ×¹»úÂğ£¿{player[0].sir}¡£"
 IA_BREAK_ECOPACT    			"{player[0].sir_cap}£¬ÎÒ¹ú¸÷³ÇÊĞËùÔì³ÉµÄÎÛÈ¾Ïàµ±ÑÏÖØ£¬¸ù¾İÎÒÃÇÓë{player[1].civ_name_plural}Ç©¶©µÄ»·±£Ğ­ÒéÀ´¿´£¬Ä¿Ç°ËÈÓĞÎ¥Ô¼Ö®Óİ¡£"
 IA_BREAK_LEAVE_OUR_LANDS  		"{player[0].sir_cap}£¬ÊôÏÂÈÏÎªÎÒÃÇÓ¦¸Ã×ğÖØ{player[1].civ_name_singular}¹ú½ç£¬ÄúÈÔÖ´ÒâÒª²»¼Æ´ú¼ÛµØÃüÁî²¿¶Ó´©Ô½¹ú½çÂğ£¿"
@@ -593,7 +593,8 @@ INFO_FRENCH				"French is one of the six languages Call to Power II was original
 INFO_GERMAN				"German is one of the six languages Call to Power II was originally released in. There is no German Good Old Games version. The Apolyton Edition has all German text, sound, and video files. The video and sound files are available via an additional download."
 INFO_ITALIAN			"Italian is one of the six languages, Call to Power II was originally released in. There is no Italian Good Old Games version. The Apolyton Edition has all Italian text files, but no sound and video. You can give them to the project if you have an Italian CD. However, not all text that was added by the Apolyton Edition has been translated to Italian, you can help by providing translations."
 INFO_JAPANESE			"Japanese is one of the six languages Call to Power II was originally released in. There is no japanese Good Old Games version. The Apolyton Edition has some text files, but no sound and video files. You can give them to the project if you have an Japanese CD. Obviously, not all text that was added by the Apolyton Edition has been translated to Japanese, you can help by providing translations. Since text files are missing, this language is disabled. Call to Power II would not start anyway, without problems."
-INFO_POLISH				"The Polish version is a fan translation and so it has no language specific sound and video files. The translation is only partial and you can help completings it."
+INFO_POLISH				"The Polish version is a fan translation and so it has no language specific sound and video files. The translation is only partial and you can help completing it."
+INFO_RUSSIAN			"The Russian version is a fan translation and so it has no language specific sound and video files. The translation is complete."
 INFO_SPANISH			"Spanish is one of the six languages Call to Power II was originally released in. There is no Spanish Good Old Games version. The Apolyton Edition has all Spanish text and sound files but no video files. The sound files are available via an additional download. You can give the video files to the project if you have a Spanish CD. However, not all text that was added by the Apolyton Edition has been translated to Spanish, you can help by providing translations."
 
 
@@ -629,6 +630,10 @@ BUTTON_LET_THEM_STAY	"ÈÃËûÃÇµÈ»á"
 BUTTON_CONTINUE				"¼ÌĞø"
 BUTTON_END_GAME				"½áÊøÓÎÏ·"
 BUTTON_QUIT_GAME			"Àë¿ªÓÎÏ·"
+BUTTON_SEND_EMAIL		"Í¨¹ıµç×ÓÓÊ¼ş·¢ËÍ"
+BUTTON_SHOW_FILE		"ÏÔÊ¾ÎÄ¼ş"
+EMAIL_TURN_SUBJECT		"Call to Power II£ºÂÖµ½ÄãÁË£¨µÚ %d »ØºÏ£©"
+EMAIL_TURN_BODY		"ÂÖµ½ÄãÔÚ Call to Power II ÖĞĞĞ¶¯ÁË¡£±£´æ¸½¼şÖĞµÄ´æµµÎÄ¼ş£¬È»ºóÓÃ¡°¶ÁÈ¡ÓÎÏ·¡±´ò¿ªËü¡£"
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"»ÙÃğ"

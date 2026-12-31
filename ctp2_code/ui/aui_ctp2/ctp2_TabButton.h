@@ -25,6 +25,8 @@ public:
 
 	virtual uint32 ShouldDraw(uint32 draw = k_AUI_REGION_DRAWFLAG_UPDATE);
 
+	virtual void MouseRDropInside(aui_MouseEvent *mouseData);
+
 private:
 
 	static const sint32 k_CTP2_TAB_BUTTON_LAYER_FLAG_LEFT;

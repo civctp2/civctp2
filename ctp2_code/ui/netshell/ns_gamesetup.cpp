@@ -237,6 +237,14 @@ void nf_GameSetup::Unpack()
 		Pop( m_excludedWonders[ i ] );
 }
 
+sint32 nf_GameSetup::GetSavedHumanCount() const
+{
+	sint32 count = 0;
+	for (const TribeSlot &slot : m_savedTribeSlots)
+		if (slot.tribe > 1 && !slot.isAI) ++count;
+	return count;
+}
+
 void nf_GameSetup::SetSavedId( uint32 savedId )
 {
 	uint32 *buff = (uint32 *)GetUserField();

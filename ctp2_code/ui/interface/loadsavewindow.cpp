@@ -42,6 +42,8 @@
 #include "aui_ldl.h"
 #include "ldl_data.hpp"
 #include "aui_control.h"
+#include "aui_mouse.h"
+#include "aui_ranger.h"
 #include "aui_surface.h"
 #include "aui_uniqueid.h"
 #include "aui_imagebase.h"
@@ -58,9 +60,16 @@
 #include "texttab.h"
 #include "pointerlist.h"
 #include "c3textfield.h"
+#include "CivPaths.h"
+#include "civapp.h"
+#include "MessageBoxDialog.h"
+#ifndef WIN32
+#include <sys/stat.h>
+#endif
 #include "colorset.h"               // g_colorSet
 #include "player.h"                 // g_player
 #include "StrDB.h"                  // g_theStringDB
+#include "MessageBoxDialog.h"
 #include "profileDB.h"              // g_theProfileDB
 #include "TurnCnt.h"                // g_turn
 #include "spnewgamewindow.h"
@@ -71,6 +80,8 @@
 #include "TurnYearStatus.h"
 
 #include <memory>
+
+extern CivApp *g_civApp;
 
 extern C3UI							*g_c3ui;
 extern sint32						g_is565Format;
@@ -95,6 +106,7 @@ LoadSaveWindow::LoadSaveWindow(AUI_ERRCODE *retval, uint32 id,
     m_noteTextBox               (NULL),
     m_playerText                (NULL),
     m_civText                   (NULL),
+    m_fileId                    (NULL),
     m_listOne                   (NULL),
     m_listTwo                   (NULL),
     m_tabGroup                  (NULL),
@@ -130,6 +142,12 @@ LoadSaveWindow::LoadSaveWindow(AUI_ERRCODE *retval, uint32 id,
 	m_titlePanel = new c3_Static(retval, aui_UniqueId(), block);
 
 	m_gameText = spNew_c3_Static(retval, block, "GameText");
+	m_fileId = new c3_Static(retval, aui_UniqueId(), m_titlePanel->X(), m_titlePanel->Y() - 24,
+		m_titlePanel->Width(), 20, NULL, "", 32, 0, 0);
+	m_fileId->SetTextColor(m_gameText->GetTextColor());
+	m_fileId->SetTextFontSize(10);
+	m_fileId->SetBlindness(TRUE);
+	AddChild(m_fileId);
 
 	m_gameTextBox = spNewTextEntry(retval, block, "GameTextBox");
 	m_gameTextBox->SetIsFileName(TRUE);
@@ -233,6 +251,7 @@ LoadSaveWindow::~LoadSaveWindow()
 	delete m_noteTextBox;
 	delete m_playerText;
 	delete m_civText;
+	delete m_fileId;
 	delete m_listOne;
 	delete m_listTwo;
 	delete m_tabGroup;
@@ -331,21 +350,71 @@ void LoadSaveWindow::FillCivList(SaveInfo *info)
 	}
 }
 
+// Match only a direct child of the configured games directory. Other save
+// roots may contain a folder with the same name.
+static bool GetLoadedGameFolder(MBCHAR *folder)
+{
+	const MBCHAR *file = g_civApp ? g_civApp->GetLoadedGamePath() : NULL;
+	MBCHAR root[_MAX_PATH];
+	if (!file || !*file || !g_civPaths->GetSavePath(C3SAVEDIR_GAME, root))
+		return false;
+
+	// GetSavePath includes the trailing separator. Some paths add a second one.
+	const size_t length = strlen(root);
+#ifdef WIN32
+	if (strnicmp(file, root, length) != 0)
+#else
+	if (strncmp(file, root, length) != 0)
+#endif
+		return false;
+
+	const MBCHAR *first = file + length;
+	while (*first == FILE_SEPC)
+		++first;
+	const MBCHAR *end = strchr(first, FILE_SEPC);
+	if (!end || end == first || strchr(end + 1, FILE_SEPC))
+		return false;
+
+	memcpy(folder, first, end - first);
+	folder[end - first] = '\0';
+	return true;
+}
+
 void LoadSaveWindow::SelectCurrentGame(void)
 {
 	if (!m_listOne) return;
 
-	MBCHAR currentGame[k_MAX_NAME_LEN] = {0};
-	if (GetGameName(currentGame))
+	MBCHAR currentGame[_MAX_PATH] = {0};
+	const bool fromFile = m_type == LSS_LOAD_GAME && GetLoadedGameFolder(currentGame);
+	if (fromFile || GetGameName(currentGame))
 	{
 		for (sint32 i = 0; i < m_listOne->NumItems(); i++)
 		{
 			LSGamesListItem	*   item = (LSGamesListItem *) m_listOne->GetItemByIndex(i);
 			GameInfo *          info = item ? item->GetGameInfo() : NULL;
 
-			if (info && (0 == strcmp(info->name, currentGame)))
+			if (!info)
+				continue;
+#ifdef WIN32
+			const bool match = fromFile ? stricmp(info->name, currentGame) == 0 : strcmp(info->name, currentGame) == 0;
+#else
+			const bool match = strcmp(info->name, currentGame) == 0;
+#endif
+			if (match)
 			{
 				m_listOne->SelectItem(i);
+				if (fromFile)
+				{
+					// The folder was picked by the game. Wait for an explicit selection
+					// before offering deletion, and let the first arrow pick a file.
+					GetDeleteButton()->Enable(FALSE);
+					if (m_listTwo->NumItems())
+						m_listTwo->SetKeyboardFocus();
+
+					aui_Ranger *ranger = m_listOne->GetVerticalRanger();
+					if (ranger && (i < ranger->GetValueY() || i >= ranger->GetValueY() + ranger->GetPageY()))
+						ranger->SetValue(ranger->GetValueX(), std::min(i, ranger->GetMaximumY()));
+				}
 				return;
 			}
 		}
@@ -382,6 +451,7 @@ bool LoadSaveWindow::IsLoadMode() const
 void LoadSaveWindow::SetType(uint32 type)
 {
 	m_type = type;
+	m_fileId->SetText("");
 
 	if((m_type>=LSS_FIRST) && (m_type<LSS_TOTAL))
 	{
@@ -636,7 +706,7 @@ void LoadSaveWindow::SetPowerGraph(SaveInfo *info)
 
 	aui_Surface *surface = image->TheSurface();
 	aui_Surface *background = m_powerTabImageBackup->TheSurface();
-	RECT rect = { 0, 0, background->Width(), background->Height() };
+	RECT rect = { 0, 0, background->LogicalWidth(), background->LogicalHeight() };
 	g_c3ui->TheBlitter()->Blt(surface, 0, 0, background, &rect, k_AUI_BLITTER_FLAG_COPY);
 	m_powerTabImage->ShouldDraw();
 
@@ -669,8 +739,8 @@ void LoadSaveWindow::SetRadarMap(SaveInfo *info)
 	{
 		0,
 		0,
-		m_mapTabImageBackup->TheSurface()->Width(),
-		m_mapTabImageBackup->TheSurface()->Height()
+		m_mapTabImageBackup->TheSurface()->LogicalWidth(),
+		m_mapTabImageBackup->TheSurface()->LogicalHeight()
 	};
 
 	if ( !info )
@@ -754,7 +824,11 @@ BOOL LoadSaveWindow::GetGameName( MBCHAR *name)
 	Assert(m_gameTextBox);
 	if (!m_gameTextBox) return FALSE;
 
+#ifdef __AUI_USE_DIRECTX__
+	m_gameTextBox->GetNativeText(name, _MAX_PATH);
+#else
 	m_gameTextBox->GetFieldText(name, _MAX_PATH);
+#endif
 
 	return TRUE;
 }
@@ -764,7 +838,11 @@ BOOL LoadSaveWindow::GetSaveName( MBCHAR *name)
 	Assert(m_saveTextBox);
 	if (!m_saveTextBox) return FALSE;
 
+#ifdef __AUI_USE_DIRECTX__
+	m_saveTextBox->GetNativeText(name, _MAX_PATH);
+#else
 	m_saveTextBox->GetFieldText(name, _MAX_PATH);
+#endif
 
 	return TRUE;
 }
@@ -805,7 +883,12 @@ void LoadSaveWindow::SetGameInfo(GameInfo *info)
 
 void LoadSaveWindow::SetSaveInfo(SaveInfo *info)
 {
+	m_doubleClickedFile = -1;
 	m_saveInfo = info;
+	MBCHAR text[32] = "";
+	if (IsLoadMode() && info && info->fileId[0])
+		snprintf(text, sizeof(text), "ID %s", info->fileId);
+	m_fileId->SetText(text);
 
 	if (info != NULL) {
 		SetSaveName(info->fileName);
@@ -927,13 +1010,111 @@ void LoadSaveWindow::EnableFields( BOOL enable )
 	m_noteTextBox->Enable( enable );
 }
 
-bool LoadSaveWindow::NoName( void )
+static bool FixSaveName(MBCHAR *name)
 {
-	MBCHAR s[_MAX_PATH];
+	bool changed = false;
+	for (; *name; ++name)
+	{
+		if (strchr("\\*\"/:|?<>", *name))
+		{
+			*name = '#';
+			changed = true;
+		}
+	}
+	return changed;
+}
 
-	m_saveTextBox->GetFieldText( s, _MAX_PATH );
+SaveInfo *LoadSaveWindow::PrepareSave(const MBCHAR *usePath, const MBCHAR *useName)
+{
+	SaveInfo *info = m_saveInfoToSave;
+	if (!info || !GetGameName(info->gameName) || !GetSaveName(info->fileName)
+	    || !GetNote(info->note) || (!useName && !*info->fileName))
+		return NULL;
 
-	return 0 == strcmp(s, "");
+	if (!*info->gameName)
+	{
+		if (m_gameInfo)
+			strcpy(info->gameName, m_gameInfo->name);
+		else
+		{
+			BuildDefaultSaveName(NULL, info->gameName);
+			info->gameName[SAVE_LEADER_NAME_SIZE] = '\0';
+			// Building a folder name also fills in the file field.
+			SetSaveName(info->fileName);
+		}
+		SetGameName(info->gameName);
+	}
+
+	MBCHAR root[_MAX_PATH];
+	if (usePath)
+		strcpy(root, usePath);
+	else
+	{
+		const C3SAVEDIR dir = m_type == LSS_SAVE_MP ? C3SAVEDIR_MP
+		                    : m_type == LSS_SAVE_SCEN ? C3SAVEDIR_SCEN : C3SAVEDIR_GAME;
+		if (!g_civPaths->GetSavePath(dir, root)) return NULL;
+	}
+
+	// A scenario pack supplies its own directory and fixed file name.
+	if (useName)
+	{
+		strcpy(info->fileName, useName);
+		info->pathName = SavePath(root).Child(useName);
+		return info;
+	}
+
+	// A field can truncate a name or show '?' for several different files.
+	// Keep each unchanged part of the selected path in its native encoding.
+	// A native EDIT can display the entire label even when typing is limited.
+	// Removing its last letter must count as an edit. SDL shows only the prefix.
+	const bool keepFolder = !usePath && m_gameInfo &&
+#ifdef __AUI_USE_DIRECTX__
+		!strcmp(info->gameName, m_gameInfo->name);
+#else
+		!strncmp(info->gameName, m_gameInfo->name, m_gameTextBox->GetMaxFieldLen() - 1);
+#endif
+	const bool keepFile = !usePath && m_gameInfo && m_saveInfo && m_saveInfo != m_saveInfoRemember &&
+#ifdef __AUI_USE_DIRECTX__
+		!strcmp(info->fileName, m_saveInfo->fileName);
+#else
+		!strncmp(info->fileName, m_saveInfo->fileName, m_saveTextBox->GetMaxFieldLen() - 1);
+#endif
+	if (keepFolder && keepFile)
+	{
+		info->pathName = m_saveInfo->pathName;
+		return info;
+	}
+
+	bool changed = !keepFolder && FixSaveName(info->gameName);
+	if (!keepFile)
+	{
+		if (FixSaveName(info->fileName)) changed = true;
+		const size_t last = strlen(info->fileName) - 1;
+		if (info->fileName[last] == '.')
+		{
+			info->fileName[last] = '\0';
+			if (!*info->fileName) return NULL;
+			SetSaveName(info->fileName);
+		}
+	}
+
+	const SavePath folder = keepFolder ? m_gameInfo->path : SavePath(root).Child(info->gameName);
+	if (!folder.EnsureDirectory())
+	{
+		MessageBoxDialog::Information("SAVE_FAILED_TO_SAVE", "SaveError");
+		return NULL;
+	}
+	info->pathName = keepFile ? folder.ChildWithNameOf(m_saveInfo->pathName) : folder.Child(info->fileName);
+
+	if (changed)
+	{
+		SetGameName(info->gameName);
+		SetSaveName(info->fileName);
+		// Avoid opening two modal dialogs when the corrected name already exists.
+		if (!info->pathName.Exists())
+			MessageBoxDialog::Information("str_ldl_InvalidCharsFixed", "InfoInvalidCharsFixed");
+	}
+	return info;
 }
 
 LSCivsListItem::LSCivsListItem(AUI_ERRCODE *retval, const MBCHAR *ldlBlock, const MBCHAR *name)
@@ -1082,4 +1263,72 @@ LSSavesListItem::~LSSavesListItem()
 sint32 LSSavesListItem::Compare(c3_ListItem *item2, uint32 column)
 {
 	return 0;
+}
+
+void LoadSaveWindow::PostChildrenCallback(aui_MouseEvent *mouseData)
+{
+	c3_PopupWindow::PostChildrenCallback(mouseData);
+
+	// A list reports the double-click on button down. Wait for release so
+	// the same click cannot press OK in the overwrite prompt under the pointer.
+	if (m_doubleClickedFile < 0 || mouseData->lbutton)
+		return;
+
+	const sint32 index = m_doubleClickedFile;
+	m_doubleClickedFile = -1;
+	if (m_listTwo->IsInside(mouseData->position.x - X(), mouseData->position.y - Y()))
+		ActivateFile(index);
+}
+
+void LoadSaveWindow::ActivateFile(sint32 index)
+{
+	m_doubleClickedFile = -1;
+	if (index < 0 || index != m_listTwo->GetSelectedItemIndex() || !m_saveInfo)
+		return;
+	if (!m_listTwo->IsDisabled() && !m_listTwo->IsHidden() && !Ok()->IsDisabled() && !Ok()->IsHidden())
+		Ok()->SendKeyboardAction();
+}
+
+bool LoadSaveWindow::HandleKey(uint32 wParam)
+{
+	if (wParam == '\r' + 128 && aui_Control::GetKeyboardFocus() == m_listTwo)
+	{
+		ActivateFile(m_listTwo->GetSelectedItemIndex());
+		return true;
+	}
+	if (wParam == '\t' + 128)
+	{
+		c3_ListBox *list = aui_Control::GetKeyboardFocus() == m_listOne ? m_listTwo : m_listOne;
+		if (!list->IsDisabled() && !list->IsHidden()) list->SetKeyboardFocus();
+		return true;
+	}
+#if defined(__AUI_USE_SDL__)
+	if (wParam == SDLK_UP + 256) wParam = VK_UP + 256;
+	if (wParam == SDLK_DOWN + 256) wParam = VK_DOWN + 256;
+#endif
+	if (wParam == VK_UP + 256 || wParam == VK_DOWN + 256)
+	{
+		aui_Control *focus = aui_Control::GetKeyboardFocus();
+		c3_ListBox *list = focus == m_listOne ? m_listOne :
+			focus == m_listTwo ? m_listTwo : NULL;
+		if (list && !list->IsDisabled() && !list->IsHidden())
+		{
+			if (!list->NumItems()) return true;
+			sint32 index = list->GetSelectedItemIndex();
+			if (index < 0) index = 0;
+			else index += wParam == VK_UP + 256 ? -1 : 1;
+			index = std::max<sint32>(0, std::min<sint32>(index, list->NumItems() - 1));
+			if (index != list->GetSelectedItemIndex()) list->SelectItem(index);
+			aui_Ranger *ranger = list->GetVerticalRanger();
+			if (ranger)
+			{
+				sint32 top = ranger->GetValueY();
+				sint32 page = std::max<sint32>(1, ranger->GetPageY());
+				if (index < top) ranger->SetValue(ranger->GetValueX(), index);
+				else if (index >= top + page) ranger->SetValue(ranger->GetValueX(), index - page + 1);
+			}
+			return true;
+		}
+	}
+	return c3_PopupWindow::HandleKey(wParam);
 }

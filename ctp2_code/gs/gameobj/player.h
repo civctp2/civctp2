@@ -302,6 +302,7 @@ public:
 //----------------------------------------------------------------------------
 
 	bool m_researchEventsPaused; // Transient UI wait, not part of saved player data.
+	uint64 m_wondersAtProductionStart; // Compared within a single turn, never serialized.
 
 	DynamicArray<Army>               *m_all_armies;               // Serialized
 	UnitDynamicArray                 *m_all_cities;               // Serialized
@@ -729,6 +730,7 @@ public:
 
 	void BeginTurnProduction();
 	sint32 GetProjectedCityPublicWorks(sint32 franchiseIncome = 0);
+	sint32 GetProjectedMilitaryPaid(const Unit &city);
 
 	void AddGold (const sint32 d);
 	void SubGold (const sint32 d);
@@ -794,6 +796,7 @@ public:
 	void   DisplayWWR();
 
 	void   CalcAllHappiness();
+	static void RefreshCityResources(PLAYER_INDEX owner, PLAYER_INDEX otherOwner = PLAYER_UNASSIGNED);
 	sint32 GetAverageHappiness();
 	void   RegisterProfessionalChange(bool on, Unit &u);
 
@@ -877,14 +880,22 @@ public:
 	// not its one-time completion effects (PollutersToParks, FreeSlaves, etc.),
 	// which must fire only once, when the wonder is actually completed.
 	void   AddWonder(sint32 wonder, Unit &city, bool newConstruction = true);
+	void   SetFullHappinessTurns(sint32 turns);
+	void   RestoreFullHappinessTurns();
 	void   RemoveWonder(sint32 wonder, bool destroyed);
 	void   GiveActualBuildingEverywhereWonders(Unit &city);
 	bool   HasWonder(sint32 wonder) const;
 	uint64 GetBuiltWonders();
 	uint64 GetWonderBuildings();
 
+	void   RefreshAssassinationEffects();
 	sint32 GetTimedHappiness();
 	void   AssasinateRuler();
+	void   AdvanceAssassinationTimer()
+	{
+		if (m_assasinationTimer > 0 && --m_assasinationTimer == 0)
+			m_assasinationModifier = 0;
+	}
 
 	void   EstablishEmbassy(sint32 player);
 	void   CloseEmbassy(sint32 player);
@@ -967,7 +978,7 @@ public:
 	bool HasContactWith(PLAYER_INDEX player) const;
 	void SetHasAdvance(AdvanceType advance, const bool init = false);
 	void GiveArmyCommand(Army &army, UNIT_COMMAND command);
-	void CheckWonderObsoletions(AdvanceType advance);
+	uint32 CheckWonderObsoletions(AdvanceType advance);
 
 	void Emancipate();
 
@@ -1057,7 +1068,8 @@ public:
 	void   PreResourceCalculation(CityData* city = NULL);
 
 private:
-	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome);
+	sint32 SumCityProduction() const;
+	sint32 ProcessFederalProduction(sint32 totalProduction, bool projectedOnly, sint32 franchiseIncome, const Unit *upkeepCity = NULL);
 
 	/// @ToDo: This is a copy from governor, merge both.
 	struct CityDist

@@ -49,6 +49,7 @@
 #include "StrDB.h"
 #include "SelItem.h"
 #include "player.h"
+#include "network.h"
 #include "Sci.h"
 #include "Gold.h"
 #include "prjfile.h"
@@ -91,7 +92,8 @@ extern ScienceWin	*g_scienceWin;
 #include "gamesounds.h"
 extern SoundManager	*g_soundManager;
 
-static C3Window		*s_sci_advanceScreen	= NULL;
+static PLAYER_INDEX s_researchOwner = PLAYER_UNASSIGNED;
+static bool s_automatic = false;
 
 static ctp2_Button	*s_back				= NULL;
 static ctp2_Button	*s_cancel			= NULL;
@@ -121,15 +123,35 @@ sint32 ScienceSortCallback(ctp2_ListItem *item1, ctp2_ListItem *item2, sint32 co
 
 void sci_advancescreen_fillGoalArray(sint32 goal);
 
-class SciAdvanceScreenKeyboardHandler : public KeyboardHandler
+static bool CloseAdvanceScreen(bool force = false);
+
+class SciAdvanceScreenWindow : public C3Window, public KeyboardHandler
 {
 public:
-	void kh_Close() {
-		sci_advancescreen_removeMyWindow(AUI_BUTTON_ACTION_EXECUTE);
+	using C3Window::C3Window;
+
+	void kh_Close() override
+	{
+		CloseAdvanceScreen();
 	}
+
+	// Right-click lookup skips the disabled background containing Cancel.
+	aui_Control *GetCloseControl() override { return s_cancel; }
 };
 
-SciAdvanceScreenKeyboardHandler s_keyboardHandler;
+static SciAdvanceScreenWindow *s_sci_advanceScreen = NULL;
+
+static bool CanResearch(const Advances *advances, sint32 advance)
+{
+	return advance >= 0 && advance < advances->GetNum() && advances->CanResearch(advance);
+}
+
+static bool CanDismiss(const Advances *advances)
+{
+	// Keep the choice open if there are options but no valid default.
+	return !s_automatic || CanResearch(advances, advances->GetResearching())
+	    || advances->HasAllAdvances();
+}
 
 void sci_advancescreen_StatsCallback( aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
@@ -173,30 +195,16 @@ void sci_advancescreen_listAction( aui_Control *control, uint32 action, uint32 d
 		break;
 
 	case AUI_LISTBOX_ACTION_DOUBLECLICKSELECT:
-		if(sci_advancescreen_removeMyWindow(action))
-		{
-			ctp2_ListBox *lb = (ctp2_ListBox *)control;
-
-			ctp2_ListItem *item = (ctp2_ListItem *)lb->GetSelectedItem();
-			if(!item) return;
-
-			g_player[g_selected_item->GetVisiblePlayer()]->SetResearching( item->GetUserDataSint32() );
-			if(g_scienceManagementDialog)
-			{
-				g_scienceManagementDialog->Update();
-			}
-
-			if ( g_scienceWin )
-				g_scienceWin->UpdateData( SCI_UPDATE_NOLIST );
-		}
+		sci_advancescreen_backPress(control, AUI_BUTTON_ACTION_EXECUTE, data, cookie);
 		break;
 	}
 }
 
 sint32	sci_advancescreen_displayMyWindow( const MBCHAR *messageText, sint32 from)
 {
-	Player *p = g_player[ g_selected_item->GetVisiblePlayer() ];
-	s_oldResearching = p->m_advances->GetResearching();
+	s_researchOwner = g_selected_item->GetVisiblePlayer();
+	s_automatic = from != k_SCI_INCLUDE_CANCEL;
+	s_oldResearching = g_player[s_researchOwner]->m_advances->GetResearching();
 
 	sint32 retval=0;
 	if(!s_sci_advanceScreen) { retval = sci_advancescreen_Initialize( messageText ); }
@@ -208,46 +216,52 @@ sint32	sci_advancescreen_displayMyWindow( const MBCHAR *messageText, sint32 from
 
 	AUI_ERRCODE auiErr;
 
-	if ( from == k_SCI_INCLUDE_CANCEL )
+	if (s_automatic)
 	{
-		s_cancel->Show();
-	}
-	else
-	{
-		s_cancel->Hide();
 		sint32 soundID = gamesounds_GetGameSoundID(GAMESOUNDS_CHEER_CASTLE);
 		g_soundManager->AddSound(SOUNDTYPE_SFX, 0, soundID);
-	}
-
-	if(from != k_SCI_INCLUDE_CANCEL)
-	{
-			g_soundManager->AddGameSound(GAMESOUNDS_ADVANCE);
+		g_soundManager->AddGameSound(GAMESOUNDS_ADVANCE);
 	}
 	auiErr = g_c3ui->AddWindow(s_sci_advanceScreen);
 	Assert( auiErr == AUI_ERRCODE_OK );
 
-	if (from == k_SCI_INCLUDE_CANCEL)
-	{
-		keypress_RegisterHandler(&s_keyboardHandler);
-	}
+	keypress_RegisterHandler(s_sci_advanceScreen);
 
 	return retval;
 }
 
 sint32 sci_advancescreen_removeMyWindow(uint32 action)
 {
-	if ( (action == (uint32)AUI_BUTTON_ACTION_EXECUTE ) || (action == (uint32)AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) ) {
-		AUI_ERRCODE auiErr;
+	if (action != AUI_BUTTON_ACTION_EXECUTE && action != AUI_LISTBOX_ACTION_DOUBLECLICKSELECT)
+		return 0;
 
-		auiErr = g_c3ui->RemoveWindow( s_sci_advanceScreen->Id() );
-		keypress_RemoveHandler(&s_keyboardHandler);
+	// Network timeouts and resyncs must also close a stale research dialog.
+	return CloseAdvanceScreen(g_network.IsActive());
+}
 
-		Assert( auiErr == AUI_ERRCODE_OK );
+static bool CloseAdvanceScreen(bool force)
+{
+	if (!sci_advancescreen_isOnScreen())
+		return false;
 
-		g_director->ExternalActionFinished(DEA_ADVANCE_WINDOW);
-	}
+	Player *player = g_player[s_researchOwner];
+	if (!force && player && !CanDismiss(player->m_advances))
+		return false;
 
-	return 1;
+	AUI_ERRCODE err = g_c3ui->RemoveWindow(s_sci_advanceScreen->Id());
+	Assert(err == AUI_ERRCODE_OK);
+	if (err != AUI_ERRCODE_OK)
+		return false;
+
+	keypress_RemoveHandler(s_sci_advanceScreen);
+	g_director->ExternalActionFinished(DEA_ADVANCE_WINDOW);
+
+	// Setting a goal in the Great Library can change research before the
+	// player answers. Release the wait only when the automatic dialog closes.
+	if (s_automatic && player)
+		player->ResumeAfterResearchChoice();
+
+	return true;
 }
 
 AUI_ERRCODE sci_advancescreen_Initialize( const MBCHAR *messageText )
@@ -264,7 +278,7 @@ AUI_ERRCODE sci_advancescreen_Initialize( const MBCHAR *messageText )
 	strcpy(windowBlock, "SciAdvanceScreen");
 
 	{
-		s_sci_advanceScreen = new C3Window( &errcode, aui_UniqueId(), windowBlock, 16, AUI_WINDOW_TYPE_STANDARD, false);
+		s_sci_advanceScreen = new SciAdvanceScreenWindow( &errcode, aui_UniqueId(), windowBlock, 16, AUI_WINDOW_TYPE_STANDARD, false);
 		Assert( AUI_NEWOK(s_sci_advanceScreen, errcode) );
 		if ( !AUI_NEWOK(s_sci_advanceScreen, errcode) ) return errcode;
 
@@ -342,7 +356,7 @@ void sci_advancescreen_Cleanup(void)
 		g_c3ui->RemoveWindow(s_sci_advanceScreen->Id());
 	}
 
-	keypress_RemoveHandler(&s_keyboardHandler);
+	keypress_RemoveHandler(s_sci_advanceScreen);
 
 #define mycleanup(mypointer)    { delete mypointer; mypointer = NULL; }
 	mycleanup(s_name);
@@ -368,43 +382,36 @@ void sci_advancescreen_Cleanup(void)
 
 void sci_advancescreen_backPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
-	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
+	if (action != AUI_BUTTON_ACTION_EXECUTE || !sci_advancescreen_isOnScreen())
+		return;
 
-	if(sci_advancescreen_removeMyWindow(action))
+	Player *player = g_player[s_researchOwner];
+	ctp2_ListItem *item = static_cast<ctp2_ListItem *>(s_advanceList->GetSelectedItem());
+	if (player && item && CanResearch(player->m_advances, item->GetUserDataSint32()))
+		player->SetResearching(item->GetUserDataSint32());
+
+	if (CloseAdvanceScreen())
 	{
-		ctp2_ListItem *item;
-
-		item = (ctp2_ListItem*)s_advanceList->GetSelectedItem();
-
-		if (!item)
-		{
-			return;
-		}
-
-		g_player[g_selected_item->GetVisiblePlayer()]->SetResearching( item->GetUserDataSint32() );
-		if(g_scienceManagementDialog) {
+		if (g_scienceManagementDialog)
 			g_scienceManagementDialog->Update();
-		}
 
-		if ( g_scienceWin )
-			g_scienceWin->UpdateData( SCI_UPDATE_NOLIST );
+		if (g_scienceWin)
+			g_scienceWin->UpdateData(SCI_UPDATE_NOLIST);
 	}
 }
 
 void sci_advancescreen_cancelPress(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
-	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
+	if (action != AUI_BUTTON_ACTION_EXECUTE || !sci_advancescreen_isOnScreen())
+		return;
 
-	g_player[g_selected_item->GetVisiblePlayer()]->SetResearching( s_oldResearching );
+	Player *player = g_player[s_researchOwner];
+	if (!s_automatic && player && player->m_advances->GetResearching() != s_oldResearching
+	 && CanResearch(player->m_advances, s_oldResearching))
+		player->SetResearching(s_oldResearching);
 
-	if(g_scienceManagementDialog)
-	{
+	if (CloseAdvanceScreen() && g_scienceManagementDialog)
 		g_scienceManagementDialog->Update();
-	}
-
-	if(sci_advancescreen_removeMyWindow(action))
-	{
-	}
 }
 
 //----------------------------------------------------------------------------
@@ -432,6 +439,11 @@ void sci_advancescreen_cancelPress(aui_Control *control, uint32 action, uint32 d
 sint32 sci_advancescreen_loadList(bool preserveSelection)
 {
 	Player *p = g_player[g_selected_item->GetVisiblePlayer()];
+	if (CanDismiss(p->m_advances))
+		s_cancel->Show();
+	else
+		s_cancel->Hide();
+
 	MBCHAR str[_MAX_PATH];
 	if(p->m_researchGoal >= 0)
 	{

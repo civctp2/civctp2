@@ -94,6 +94,7 @@
 #include "radarwindow.h"
 #include "InfoBar.h"
 #include "network.h"
+#include "netshell.h"
 #include "OrderRecord.h"
 
 #include "newturncount.h"
@@ -113,6 +114,7 @@
 #include "GraphWindow.h"
 #include "MessagePool.h"
 #include "message.h"
+#include "messageactions.h"             // message_EyeAction
 #include "MessageData.h"        // MessageData::GetTimeStamp
 #include "TurnYearStatus.h"     // TurnYearStatus::GetPastYearString
 #include "aui_bitmapfont.h"     // aui_BitmapFont
@@ -148,11 +150,13 @@
 #include "UnitTypes.h"
 #include "UnitRecord.h"
 #include "StrDB.h"                      // g_theStringDB
+#include "StatusBar.h"
 #include "screenutils.h"
 #include "Advances.h"
 #include "AdvanceRecord.h"
 #include "advanceutil.h"
 #include "ArmyData.h"
+#include "ArmyPool.h"                   // g_theArmyPool
 #include "cellunitlist.h"
 #include "Cell.h"
 #include "World.h"                      // g_theWorld
@@ -233,6 +237,8 @@ extern ProgressWindow *g_theProgressWindow;
 #define k_CONTEXT_CITY_TOGGLE_GOVERNOR 20006
 
 #define k_CONTEXT_MISC_TILE_INFO 30000
+#define k_CONTEXT_MSG_CLEAR_ALL 30001
+#define k_CONTEXT_MSG_MARK_READ 30002
 
 extern sint32               g_ScreenWidth;
 extern sint32               g_ScreenHeight;
@@ -366,9 +372,18 @@ void TileImpButtonCallback2(aui_Control *control, uint32 action, uint32 data, Co
 	g_controlPanel->BeginImprovementCycle((void *)rec);
 }
 
+void controlpanelwindow_MessageListMouseMove(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (!g_controlPanel)
+		return;
+
+	StatusBar::SetText(g_theStringDB->GetNameStr("STATUSBAR_MESSAGES_READMESSAGE_BUTTON"), control);
+}
+
 void controlpanelwindow_MessageListCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
 	if ((action != AUI_LISTBOX_ACTION_SELECT) &&
+	    (action != AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) &&
 	    (action != AUI_LISTBOX_ACTION_RMOUSESELECT)
 	     )
 	{
@@ -376,8 +391,17 @@ void controlpanelwindow_MessageListCallback(aui_Control *control, uint32 action,
 	}
 
 	ctp2_ListBox *	l_List  = reinterpret_cast<ctp2_ListBox *>(control);
-	ctp2_ListItem *	item    = static_cast<ctp2_ListItem *>
-	                            (l_List ? l_List->GetSelectedItem() : NULL);
+	ctp2_ListItem *	item    = NULL;
+	if (l_List)
+	{
+		// A double-click passes the item index as data; the first click's
+		// SELECT callback already deselected the item, so GetSelectedItem()
+		// is NULL here.
+		item = static_cast<ctp2_ListItem *>(
+			action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT
+				? l_List->GetItemByIndex((sint32)data)
+				: l_List->GetSelectedItem());
+	}
 
 	if (item)
 	{
@@ -392,6 +416,18 @@ void controlpanelwindow_MessageListCallback(aui_Control *control, uint32 action,
 				ctp2_Static *staticContainer = (ctp2_Static *)item->GetChildByIndex(0);
 				ctp2_Static *staticThing = (ctp2_Static *)staticContainer->GetChildByIndex(1);
 				staticThing->SetTextColor(g_colorSet->GetColorRef(COLOR_GRAY));
+			}
+			else if (action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT)
+			{
+				// Double-click: go to the event (eyepoint / diplomacy / trade
+				// screen) and close the message. Revalidate after the callback:
+				// SLIC may already have killed the message.
+				Message targetMessage(theMessage);
+				if (message_EyeAction(&targetMessage) &&
+				    g_theMessagePool->IsValid(targetMessage))
+				{
+					targetMessage.Kill();
+				}
 			}
 			else // action == AUI_LISTBOX_ACTION_RMOUSESELECT
 			{
@@ -543,6 +579,12 @@ void ContextMenuCallback(ctp2_Menu *menu, CTP2_MENU_ACTION action, sint32 itemIn
 			break;
 		case k_CONTEXT_MISC_TILE_INFO:
 			helptile_displayData(g_selected_item->GetCurSelectPos());
+			break;
+		case k_CONTEXT_MSG_CLEAR_ALL:
+			if (g_controlPanel) g_controlPanel->ClearAllMessages();
+			break;
+		case k_CONTEXT_MSG_MARK_READ:
+			if (g_controlPanel) g_controlPanel->MarkAllMessagesRead();
 			break;
 		default:
 		{
@@ -903,27 +945,23 @@ void OptionsMenuCallback(ctp2_Menu *menu, CTP2_MENU_ACTION action, sint32 itemIn
 
 			break;
 	case	CP_MENU_ITEM_5:
-			if (!g_network.IsClient())
-			{
-				uint32 type = (g_network.IsActive()) ? LSS_SAVE_MP : LSS_SAVE_GAME;
-				g_isScenario = FALSE;
-				loadsavescreen_displayMyWindow( type );
-			}
+			optionsscreen_savegamePress(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 			break;
 	case	CP_MENU_ITEM_6:
-			if(!g_network.IsClient())
+			if (optionsscreen_allowGameChanges())
 			{
 				optionwarningscreen_displayMyWindow(OWS_LOAD);
 			}
 			break;
 	case	CP_MENU_ITEM_7:
-			if(!g_network.IsActive())
+			if (optionsscreen_allowGameChanges())
 			{
 				optionwarningscreen_displayMyWindow(OWS_RESTART);
 			}
 			break;
 	case	CP_MENU_ITEM_8:
-			optionwarningscreen_displayMyWindow(OWS_QUITTOSHELL);
+			if (optionsscreen_allowGameChanges())
+				optionwarningscreen_displayMyWindow(OWS_QUITTOSHELL);
 			break;
 	case	CP_MENU_ITEM_9:
 			optionwarningscreen_displayMyWindow(OWS_QUIT);
@@ -1107,6 +1145,39 @@ void ControlPanelWindow::BuildMainMenu()
 	g_c3ui->AddWindow(m_mainMenuBar);
 }
 
+// Keep the Options dropdown in sync with Esc, including after a key remap.
+static void AddGameOptions(ctp2_MenuBar *mb, ctp2_Menu *menu)
+{
+	const bool sharedTurns = g_turn ? (g_turn->IsHotSeat() || g_turn->IsEmail())
+	                                : (g_startHotseatGame || g_startEmailGame);
+	const bool allowChanges = optionsscreen_allowGameChanges();
+	const bool allowEditorAndRestart = allowChanges && !sharedTurns;
+	if (allowEditorAndRestart)
+	{
+		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Cheat_Mode_Case"),
+			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_OPEN_SCENARIO_EDITOR)),(void *)CP_MENU_ITEM_4);
+	}
+
+	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_SaveGame"),
+		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_SAVE_GAME)),(void *)CP_MENU_ITEM_5);
+
+	if (allowChanges)
+	{
+		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_LoadGame"),
+			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_LOAD_GAME)),(void *)CP_MENU_ITEM_6);
+	}
+	if (allowEditorAndRestart && !g_theProfileDB->IsScenario() && !g_isScenario)
+	{
+		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Restart"),
+			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_RESTART)),(void *)CP_MENU_ITEM_7);
+	}
+	if (allowChanges)
+	{
+		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_NewGame"),
+			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_NEW_GAME)),(void *)CP_MENU_ITEM_8);
+	}
+}
+
 void ControlPanelWindow::RebuildMenus()
 {
 	ctp2_MenuBar *mb = (ctp2_MenuBar*)aui_Ldl::GetObject("MainMenu");
@@ -1233,20 +1304,7 @@ void ControlPanelWindow::RebuildMenus()
 
 	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Advanced"),
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_ADVANCED_OPTIONS)),(void *)CP_MENU_ITEM_3);
-	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Cheat_Mode_Case"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_OPEN_SCENARIO_EDITOR)),(void *)CP_MENU_ITEM_4);
-	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_SaveGame"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_SAVE_GAME)),(void *)CP_MENU_ITEM_5);
-	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_LoadGame"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_LOAD_GAME)),(void *)CP_MENU_ITEM_6);
-
-	if (!g_theProfileDB->IsScenario() && !g_isScenario)
-	{
-		mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Restart"),
-			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_RESTART)),(void *)CP_MENU_ITEM_7);
-	}
-	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_NewGame"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_NEW_GAME)),(void *)CP_MENU_ITEM_8);
+	AddGameOptions(mb, menu);
 	mb->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Quit"),
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_QUIT)),(void *)CP_MENU_ITEM_9);
 }
@@ -1520,20 +1578,7 @@ void ControlPanelWindow::BuildOptionsMenu()
 
 	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Advanced"),
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_ADVANCED_OPTIONS)),(void *)CP_MENU_ITEM_3);
-	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Cheat_Mode_Case"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_OPEN_SCENARIO_EDITOR)),(void *)CP_MENU_ITEM_4);
-	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_SaveGame"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_SAVE_GAME)),(void *)CP_MENU_ITEM_5);
-	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_LoadGame"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_LOAD_GAME)),(void *)CP_MENU_ITEM_6);
-
-	if (!g_theProfileDB->IsScenario() && !g_isScenario)
-	{
-		m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Restart"),
-			KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_RESTART)),(void *)CP_MENU_ITEM_7);
-	}
-	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_NewGame"),
-		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_NEW_GAME)),(void *)CP_MENU_ITEM_8);
+	AddGameOptions(m_mainMenuBar, menu);
 	m_mainMenuBar->AddMenuItem(menu, g_theStringDB->GetNameStr("str_ldl_Quit"),
 		KeyListItem::GetKeyFromKMScreen(theKeyMap->get_keycode(KEY_FUNCTION_QUIT)),(void *)CP_MENU_ITEM_9);
 }
@@ -1579,6 +1624,43 @@ struct OrderDataRec
 	OrderRecord *rec;
 };
 
+// A disband order for the armies of a box selection, waiting for the
+// player's confirmation.
+struct GroupOrderData
+{
+	DynamicArray<Army>  armies;
+	OrderRecord *       rec;
+};
+
+static void PerformGroupOrder(const DynamicArray<Army> & armies, const OrderRecord * rec)
+{
+	for (sint32 i = 0; i < armies.Num(); ++i)
+	{
+		Army army = armies[i];
+		if (!g_theArmyPool->IsValid(army)) continue;   // may have gone meanwhile
+
+		ArmyData * data = army.AccessData();
+		if (data)
+		{
+			data->PerformOrder(rec);
+		}
+	}
+}
+
+static void PerformGroupOrderAfterConfirmation(bool response, Cookie userData)
+{
+	GroupOrderData * order = static_cast<GroupOrderData *>(userData.m_voidPtr);
+	if (response && order)
+	{
+		PerformGroupOrder(order->armies, order->rec);
+		if (g_selected_item)
+		{
+			g_selected_item->ClearGroupSelection();
+		}
+	}
+	delete order;
+}
+
 void ControlPanelWindow::BeginOrderDelivery(OrderRecord *rec)
 {
 	m_currentOrder = NULL;
@@ -1586,6 +1668,27 @@ void ControlPanelWindow::BeginOrderDelivery(OrderRecord *rec)
 
 	if (rec==NULL)
 		return;
+
+	// A box selection of several armies: an order without a target goes to
+	// every army of it that can carry it out here, each as a single army
+	// gets it below; orders that need a target are for single armies.
+	if (g_selected_item && g_selected_item->HasGroupSelection())
+	{
+		GroupOrderData * order = new GroupOrderData;
+		order->rec = rec;
+		g_selected_item->GetGroupOrderArmies(rec, order->armies);
+
+		if (order->armies.Num() > 0 && strcmp(rec->GetEventName(), "DisbandArmyOrder") == 0)
+		{
+			MessageBoxDialog::Query("str_ldl_Disband_selected_units", "VerifyDisbandUnit",
+			                        PerformGroupOrderAfterConfirmation, (void *)order);
+			return;
+		}
+
+		PerformGroupOrder(order->armies, rec);
+		delete order;
+		return;
+	}
 
 	MapPoint pos;
 
@@ -2204,6 +2307,7 @@ void ControlPanelWindow::InitMessageTab(void)
 		return;
 
 	m_messageList->SetActionFuncAndCookie(controlpanelwindow_MessageListCallback, nullptr);
+	m_messageList->SetMouseMoveFuncAndCookie(controlpanelwindow_MessageListMouseMove, nullptr);
 }
 
 void ControlPanelWindow::AddMessage(Message &message, bool initializing)
@@ -3003,6 +3107,7 @@ void ControlPanelWindow::BuildList (sint32 index)
 	if (m_contextMenu==NULL)
 		return;
 
+	m_contextMenuForMessages = false;
 	m_contextMenu->Clear();
 
 	if(index == SELECT_TYPE_NONE)
@@ -3036,6 +3141,88 @@ void ControlPanelWindow::DeActivateSelectedInfo()
 {
 	if (m_contextMenu!=NULL)
 		m_contextMenu->Close();
+}
+
+void ControlPanelWindow::ShowMessageLogContextMenu()
+{
+	if (m_contextMenu==NULL)
+		return;
+
+	m_contextMenuForMessages = true;
+	m_contextMenu->Clear();
+	m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_MSG_CLEAR_ALL"), NULL, (void *)k_CONTEXT_MSG_CLEAR_ALL);
+	m_contextMenu->AddItem(g_theStringDB->GetNameStr("CONTEXT_MSG_MARK_READ"), NULL, (void *)k_CONTEXT_MSG_MARK_READ);
+	m_contextMenu->SetOpenAbove(true);
+	m_contextMenu->Open();
+	m_contextMenu->SetOpenAbove(false);
+}
+
+bool ControlPanelWindow::DismissMessageLogContextMenu()
+{
+	// City and army commands reuse the same menu window.
+	if (!m_contextMenuForMessages || !m_contextMenu || !m_contextMenu->IsOnTop())
+		return false;
+
+	m_contextMenu->Close();
+	return true;
+}
+
+void ControlPanelWindow::ClearAllMessages()
+{
+	if (!g_selected_item)
+		return;
+
+	PLAYER_INDEX const p = g_selected_item->GetVisiblePlayer();
+	if (!g_player[p])
+		return;
+
+	DynamicArray<Message> *messages = g_player[p]->GetMessages();
+	if (!messages)
+		return;
+
+	for (sint32 i = messages->Num() - 1; i >= 0; --i)
+	{
+		Message msg = messages->Access(i);
+		if (g_theMessagePool->IsValid(msg))
+			msg.Kill();
+	}
+
+	ctp2_Static *tabLabel = static_cast<ctp2_Static*>(
+		aui_Ldl::GetObject("ControlPanelWindow.ControlPanel.ControlTabPanel.MessageTab.TabButton.Label"));
+	if (tabLabel)
+	{
+		tabLabel->SetTextColor(g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_PLAIN));
+		tabLabel->ShouldDraw(TRUE);
+	}
+}
+
+void ControlPanelWindow::MarkAllMessagesRead()
+{
+	if (!g_selected_item)
+		return;
+
+	PLAYER_INDEX const p = g_selected_item->GetVisiblePlayer();
+	if (!g_player[p])
+		return;
+
+	DynamicArray<Message> *messages = g_player[p]->GetMessages();
+	if (!messages)
+		return;
+
+	for (sint32 i = 0; i < messages->Num(); ++i)
+	{
+		Message msg = messages->Access(i);
+		if (g_theMessagePool->IsValid(msg))
+			msg.SetRead();
+	}
+
+	ctp2_Static *tabLabel = static_cast<ctp2_Static*>(
+		aui_Ldl::GetObject("ControlPanelWindow.ControlPanel.ControlTabPanel.MessageTab.TabButton.Label"));
+	if (tabLabel)
+	{
+		tabLabel->SetTextColor(g_colorSet->GetColorRef(COLOR_BUTTON_TEXT_PLAIN));
+		tabLabel->ShouldDraw(TRUE);
+	}
 }
 
 void ControlPanelWindow::ActivateSelectedInfo(sint32 type)
@@ -3687,6 +3874,10 @@ void ControlPanelWindow::TabCallback(aui_Control *control, uint32 action,
 			default:
 				break;
 		}
+	}
+	else if(action == ctp2_Tab::ACTION_RCLICKED && tab == CP_TAB_MSGLOG)
+	{
+		g_controlPanel->ShowMessageLogContextMenu();
 	}
 }
 

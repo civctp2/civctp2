@@ -1,0 +1,2 @@
+Paquete de mods de Apolyton Edition
+El paquete incluye el mod AE y un mod experimental sobre la religión.

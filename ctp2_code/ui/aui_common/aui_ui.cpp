@@ -397,8 +397,8 @@ aui_Image *aui_UI::SetBackgroundImage( aui_Image *image, sint32 x, sint32 y )
 
 	if (m_image)
 	{
-		m_imageRect.right += m_image->TheSurface()->Width();
-		m_imageRect.bottom += m_image->TheSurface()->Height();
+		m_imageRect.right += m_image->TheSurface()->LogicalWidth();
+		m_imageRect.bottom += m_image->TheSurface()->LogicalHeight();
 
 		if ( !m_imageAreas )
 		{
@@ -838,20 +838,30 @@ AUI_ERRCODE aui_UI::ClipAndConsolidate(void)
 							top + remainWindow->Height()
 						};
 
-						if (Rectangle_Clip( &rect, &windowRect ))
+						// ctp2-redux: the mixing works on the pixels of both
+						// surfaces (and the stencil), so it needs the same
+						// scale; the rectangles are in game pixels
+						aui_Surface * remainSurface = remainWindow->TheSurface();
+						sint32 const  scale         = windowSurface->Scale();
+						if (remainSurface && remainSurface->Scale() == scale &&
+						    Rectangle_Clip( &rect, &windowRect ))
 						{
 							RECT srcRect = rect;
 							OffsetRect( &srcRect, -left, -top );
 
+							RECT pixels    = { rect.left * scale, rect.top * scale,
+							                   rect.right * scale, rect.bottom * scale };
+							RECT srcPixels = { srcRect.left * scale, srcRect.top * scale,
+							                   srcRect.right * scale, srcRect.bottom * scale };
 							g_ui->TheBlitter()->StencilMixBlt16(
 								windowSurface,
-								&rect,
+								&pixels,
 								NULL,
-								&rect,
-								remainWindow->TheSurface(),
-								&srcRect,
+								&pixels,
+								remainSurface,
+								&srcPixels,
 								windowStencil,
-								&rect);
+								&pixels);
 						}
 					}
 				}
@@ -1339,9 +1349,15 @@ aui_Ranger *WheelRanger(aui_Region *region)
 }
 }
 
-aui_Window *aui_UI::HandleMouseWheel(sint32 deltaY)
+aui_Window *aui_UI::HandleMouseWheel(sint32 delta, bool horizontalOnly)
 {
-	if (!m_mouse || !deltaY || aui_Control::GetMouseOwnership()) return NULL;
+	if (!m_mouse || !delta || aui_Control::GetMouseOwnership()) return NULL;
+
+#if defined(__AUI_USE_SDL__)
+	const bool shift = (SDL_GetModState() & KMOD_SHIFT) != 0;
+#else
+	const bool shift = GetKeyState(VK_SHIFT) < 0;
+#endif
 
 	const sint32 x = m_mouse->X();
 	const sint32 y = m_mouse->Y();
@@ -1374,14 +1390,22 @@ aui_Window *aui_UI::HandleMouseWheel(sint32 deltaY)
 				target = child;
 		}
 
-		for (aui_Region *region = target; region && region != this; region = region->GetParent())
+		aui_Region *child = NULL;
+		for (aui_Region *region = target; region && region != this; child = region, region = region->GetParent())
 		{
 			aui_Ranger *ranger = WheelRanger(region);
 			if (!ranger) continue;
-			if (!region->IsDisabled() && !ranger->IsDisabled())
+			if (region->IsDisabled()) return NULL;
+			if (aui_ListBox *list = dynamic_cast<aui_ListBox *>(region))
 			{
-				if (deltaY < 0) ranger->IncrementDownY();
-				else ranger->IncrementUpY();
+				const bool sideways = horizontalOnly || shift || !ranger->GetMaximumY()
+				                   || (child && child == list->GetHorizontalRanger());
+				if (sideways && list->ScrollHorizontal(delta)) return NULL;
+			}
+			if (!horizontalOnly && !ranger->IsDisabled())
+			{
+				// Lists step in rows, hypertext in pixels. SetValue clamps once per event.
+				ranger->SetValue(ranger->GetValueX(), ranger->GetValueY() + delta * ranger->GetIncrementY());
 			}
 			// A list owns its event even when short, disabled or at either end.
 			// Its existing ranger callback preserves selection and keyboard focus.
@@ -1417,6 +1441,10 @@ AUI_ERRCODE aui_UI::HandleMouseEvents(
 	for ( sint32 k = numEvents; k; k--, curEvent++ )
 	{
 		SetWhichSeesMouse( NULL );
+
+		// Track presses at the root, even when a window opens or consumes the event.
+		PreChildrenCallback(curEvent);
+		m_mouseState = *curEvent;
 
 		ListPos position = m_childList->GetHeadPosition();
 		for ( size_t i = m_childList->L(); i; i-- )

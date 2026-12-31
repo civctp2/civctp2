@@ -33,6 +33,7 @@ COPY autogen.sh configure.ac GNUmakefile.am   /ctp2/
 COPY ctp2_data/  /ctp2/ctp2_data/
 ## done after copying ctp2_data/ because ctp2_code/ more likely to change
 COPY ctp2_code/  /ctp2/ctp2_code/
+COPY tools/upscale/  /ctp2/tools/upscale/
 
 ARG BTYP
 
@@ -44,6 +45,7 @@ RUN cd /ctp2 \
     && make -j"$(nproc)" \
     && make -j"$(nproc)" install \
     && cp -r /ctp2/ctp2_data/ /opt/ctp2/ \
+    && cp -r /ctp2/tools/upscale/* /opt/ctp2/ \
     && mkdir -p /opt/ctp2/ctp2_program/ctp/dll/map/ \
     && cp -v /ctp2/ctp2_code/mapgen/.libs/*.so /opt/ctp2/ctp2_program/ctp/dll/map/
 

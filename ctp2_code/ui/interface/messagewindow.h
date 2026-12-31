@@ -60,6 +60,7 @@ public:
 	MessageOpenAction	*GetMessageOpenAction( void );
 
 	AUI_ERRCODE	ShowWindow( BOOL show );
+	AUI_ERRCODE Idle() override;
 
 	void SetMessageText( const MBCHAR *text ) { m_messageText->SetHyperText( text ); }
 
@@ -67,6 +68,8 @@ public:
 
 	aui_Button	*GetGreatLibraryButton( void ) { return m_libraryIcon; }
 	MessageMinimizeAction *GetMinimizeAction() { return m_minimizeAction; }
+
+	virtual void	MouseLDoubleClickInside( aui_MouseEvent *mouseData );
 protected:
 
 	void BringBorderToTop();

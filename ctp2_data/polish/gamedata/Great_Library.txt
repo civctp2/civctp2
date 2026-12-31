@@ -3350,22 +3350,23 @@ Pearls have been treasured by most Civilizations since the dawn of time. The Shu
 
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
-Location:
+Miejsce wystêpowania:
 
-<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelf<e>
-<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Kelp Bed<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Szelf kontynentalny<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>£awice wodorostów<e>
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
-+10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
-+5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>¯ywnoœæ<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Handel<e>
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
-<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Continental Shelfs<e> are prime habitat for jellyfish.
+Na <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>szelfie kontynentalnym<e> i wœród <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>³awic wodorostów<e> meduzy tworz¹ du¿e skupiska tam, gdzie jest du¿o planktonu. W Azji Wschodniej solone i suszone meduzy s¹ przysmakiem.
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Meduzy ¿yj¹ w morzach od ponad 500 milionów lat. Ich cia³a sk³adaj¹ siê niemal wy³¹cznie z wody. Nie maj¹ serca, mózgu ani koœci. Chwytaj¹ zdobycz za pomoc¹ komórek parzyde³kowych na czu³kach. W Chinach meduzy jada siê od ponad 1700 lat. Równie¿ w Japonii i Korei podaje siê je w postaci sa³atki z cienkich, chrupi¹cych pasków. Wielkie skupiska meduz mog¹ zatykaæ sieci rybackie i ujêcia wody ch³odz¹cej w elektrowniach.
 [END]
 
 [TERRAIN_ARCTIC_MOUNTAIN_GOOD_ONE_PREREQ]
@@ -3713,22 +3714,22 @@ Olives grow on <L:DATABASE_TERRAIN,TERRAIN_HILL>Hill<e>.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_PREREQ]
-Location:
+Miejsce wystêpowania:
 
-<L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e>
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Las<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_STATISTICS]
-+15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e>
-+10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>¯ywnoœæ<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Handel<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
-Mushrooms of various types can be found on <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> tiles. They can grow rapidly and -if not poisonous- serve as food. They can be traded fresh, pickled or dried and precious types can be very expensive.
+W <L:DATABASE_TERRAIN,TERRAIN_FOREST>lasach<e> rosn¹ ró¿ne gatunki grzybów. Grzyby jadalne sprzedaje siê œwie¿e, marynowane lub suszone. Rzadkie gatunki osi¹gaj¹ wysokie ceny.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
-A mushroom, or toadstool, is the fleshy, spore-bearing fruiting body of a fungus, typically produced above ground on soil or on its food source. The standard for the name "mushroom" is the cultivated white button mushroom, Agaricus bisporus; hence the word "mushroom" is most often applied to those fungi (Basidiomycota, Agaricomycetes) that have a stem (stipe), a cap (pileus), and gills (lamellae, sing. lamella) on the underside of the cap. "Mushroom" also describes a variety of other gilled fungi, with or without stems, therefore the term is used to describe the fleshy fruiting bodies of some Ascomycota. These gills produce microscopic spores that help the fungus spread across the ground or its occupant surface. Forms deviating from the standard morphology usually have more specific names, such as "bolete", "puffball", "stinkhorn", and "morel", and gilled mushrooms themselves are often called "agarics" in reference to their similarity to Agaricus or their order Agaricales. By extension, the term "mushroom" can also designate the entire fungus when in culture; the thallus (called a mycelium) of species forming the fruiting bodies called mushrooms; or the species itself. 
+Grzyby zbierane w lesie to najczêœciej owocniki. W glebie lub drewnie rozrasta siê grzybnia, czyli sieæ cienkich nitek zwanych strzêpkami. Wiele owocników sk³ada siê z trzonu i kapelusza. Na blaszkach lub w rurkach pod kapeluszem powstaj¹ drobne zarodniki, dziêki którym grzyby siê rozprzestrzeniaj¹. U purchawek zarodniki dojrzewaj¹ wewn¹trz owocnika.
 [END]
 
 [TERRAIN_JUNGLE_GOOD_THREE_PREREQ]
@@ -5378,7 +5379,7 @@ Entertainment provides much needed distraction from the grind of daily life.  Th
 [END]
 
 [IMPROVE_MOVIE_PALACE_HISTORICAL]
-The lavish motion picture palaces of the early 20th century, which later spawned the massive, multi-screen movie theaters of the late 20th century were themselves borne of the live theaters and music halls of fin de siècle urban America.  The earliest films were not originally shown in movie palaces.  Rather, they were shown on Kinetoscope machines that permitted only one viewer at a time.  Existing entertainment venues, such as penny arcades, installed rows of these machines and enticed patrons to view these new technological creations.  Because Kinetoscopes were little more than optical illusions, people tended to regard them as curiosities.  The earliest films were marketed based not on stars, titles or subjects but the projection machinery involved.  Tally's Electric Theater, the first building devoted entirely to movies, was built in Los Angeles in 1902.  Even though the mass relocation of East Coast filmmakers that birthed the Hollywood movie industry had yet to happen until the end of the decade, movies were popular enough to urge businessmen to invest in storefront theaters and "nickelodeons."  These new theaters employed new projection technology that, unlike the Kinetoscopes, enabled multiple patrons to view a film projected on a screen.  Nickelodeons garnered a sordid reputation and rankled upper class citizens, who preferred the "respectable" theaters that showed operas, plays and vaudeville.
+The lavish motion picture palaces of the early 20th century, which later spawned the massive, multi-screen movie theaters of the late 20th century were themselves borne of the live theaters and music halls of fin de siecle urban America.  The earliest films were not originally shown in movie palaces.  Rather, they were shown on Kinetoscope machines that permitted only one viewer at a time.  Existing entertainment venues, such as penny arcades, installed rows of these machines and enticed patrons to view these new technological creations.  Because Kinetoscopes were little more than optical illusions, people tended to regard them as curiosities.  The earliest films were marketed based not on stars, titles or subjects but the projection machinery involved.  Tally's Electric Theater, the first building devoted entirely to movies, was built in Los Angeles in 1902.  Even though the mass relocation of East Coast filmmakers that birthed the Hollywood movie industry had yet to happen until the end of the decade, movies were popular enough to urge businessmen to invest in storefront theaters and "nickelodeons."  These new theaters employed new projection technology that, unlike the Kinetoscopes, enabled multiple patrons to view a film projected on a screen.  Nickelodeons garnered a sordid reputation and rankled upper class citizens, who preferred the "respectable" theaters that showed operas, plays and vaudeville.
 
 Films began to catch the attention of upper class audiences when "big-time" vaudeville operators began including them on the bill.  When Adolph Zukor showed the film Queen Elizabeth at the Lyceum Theater in New York in 1912, audiences enjoyed the dramatic, stage-like presentation of the subject matter, and, particularly, the appearance of Sarah Bernhardt, a noted stage actor, in the title role.  Filmmakers began to produce movies consisting of little more than filmed productions of staged theater in an attempt to improve the industry's image.  The first feature length films, including D.W. Griffith's twelve-reel Birth of a Nation in 1915, transformed movies into narrative vehicles, rather than mere technological curiosities.  
 
@@ -5812,11 +5813,11 @@ Zywnosc: 5
 Produkcja: 10
 Dochod: 5
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e> 
+Surowce:
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Meduzy<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Oœmiornice<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>Kraby<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>¯ó³wie<e>
 [END]
 
 [TERRAIN_WATER_SHELF_STATISTICS]
@@ -5827,7 +5828,7 @@ Obrona: +0%
 [TERRAIN_WATER_SHELF_GAMEPLAY]
 Continental Shelves are the dramatic slope between <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Shallow Water<e> and <L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>Deep Water<e> tiles.  They are rich in <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Production<e>, and provide a small amount of <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e> and <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>.  One can build <L:DATABASE_CONCEPTS,CONCEPT_SEA_COLONIES>Underwater Cities<e> on them, as well as any ocean-based <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Tile Improvements<e>.
 
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e> and <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e> are <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Goods<e> native to shelf tiles.
+Wystêpuj¹ tu nastêpuj¹ce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>meduzy<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>oœmiornice<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>kraby<e> i <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>¿ó³wie<e>.
 [END]
 
 [TERRAIN_WATER_SHELF_HISTORICAL]
@@ -5940,11 +5941,11 @@ Zywnosc: 10
 Produkcja: 5
 Dochod: 10
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bear<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Apples<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Beavers<e>
+Surowce:
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Drewno<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>NiedŸwiedzie<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Grzyby<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Bobry<e>
 [END]
 
 [TERRAIN_FOREST_STATISTICS]
@@ -5957,7 +5958,7 @@ Forests provide a substantial bonus to the <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTI
 
 After the discovery of the <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>Agricultural Revolution<e> Advance, players can <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>Terraform<e> Forest tiles.
 
-Exotic <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Hardwood<e> and <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Bears<e> are the trade <L:DATABASE_CONCEPTS,CONCEPT_GOODS>Goods<e> native to Forest tiles.
+W lasach wystêpuj¹ nastêpuj¹ce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>drewno<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>niedŸwiedzie<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>grzyby<e> i <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>bobry<e>.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]
@@ -6406,11 +6407,11 @@ Zywnosc: 15
 Produkcja: 10
 Dochod: 5
 
-Goods:
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crab<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Jellyfish<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_THREE>Salmon<e> 
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Lobster<e>
+Surowce:
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Homary<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Meduzy<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Oœmiornice<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>¯ó³wie<e>
 [END]
 
 [TERRAIN_WATER_KELP_STATISTICS]
@@ -6423,7 +6424,7 @@ Obrona: +0%
 
 One can build any ocean-based <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Tile Improvements<e> on Kelp Beds, except for <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_UNDERSEA_MINES>Undersea Mines<e> and <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_PORT>Ports<e>.
 
-Kelp beds often have Goods, such as <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_ONE>Crabs<e> and <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_TWO>Pearls<e>.
+Wystêpuj¹ tu nastêpuj¹ce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>homary<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>meduzy<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>oœmiornice<e> i <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>¿ó³wie<e>.
 [END]
 
 [TERRAIN_WATER_KELP_HISTORICAL]

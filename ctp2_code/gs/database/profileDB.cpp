@@ -66,6 +66,7 @@
 
 #include "c3.h"
 #include "profileDB.h"
+#include "net_const.h"
 
 #include "AgreementData.h"      // k_EXPIRATION_NEVER
 #include "c3errors.h"
@@ -85,12 +86,32 @@ extern Diplomacy_Log *      g_theDiplomacyLog;
 
 namespace
 {
+sint32 const                DEFAULT_LOG_SIZE_KB         = 64;
 sint32 const                AUDIO_VOLUME_DEFAULT        = 8;
 sint32 const                PLAYER_COUNT_DEFAULT        = 3;
 sint32 const                PLAYER_COUNT_MAX_DEFAULT    = 16;
 sint32 const                SLIDER_MIDDLE               = 5;
 
 sint32 const                USE_UNKNOWN                 = 0;
+}
+
+sint32 ProfileDB::s_networkPortOverride = 0;
+
+// Anet2 UDP default: 0x52A1 + commapi_NET_PORTOFFSET (3) + 1.
+void ProfileDB::SetLastLanAddress(const MBCHAR *address)
+{
+	if (strlen(address) >= sizeof(m_lastLanAddress) || !strcmp(address, m_lastLanAddress))
+		return;
+
+	strcpy(m_lastLanAddress, address);
+	Save();
+}
+
+sint32 ProfileDB::GetNetworkPort() const
+{
+	if (s_networkPortOverride > 0 && s_networkPortOverride <= 65535)
+		return s_networkPortOverride;
+	return m_networkPort > 0 && m_networkPort <= 65535 ? m_networkPort : 21157;
 }
 
 ProfileDB::ProfileDB()
@@ -142,6 +163,7 @@ ProfileDB::ProfileDB()
     m_sfxVolume                         (AUDIO_VOLUME_DEFAULT),
     m_voiceVolume                       (AUDIO_VOLUME_DEFAULT),
     m_musicVolume                       (AUDIO_VOLUME_DEFAULT),
+	m_chatMaxLength                     (k_DEFAULT_CHAT_LEN),
     m_xWrap                             (TRUE),
     m_yWrap                             (FALSE),
     m_autoGroup                         (FALSE),
@@ -215,12 +237,16 @@ ProfileDB::ProfileDB()
     m_mapFullResolution                 (FALSE),
     m_mouseScrollIntervalMs             (k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS),
     m_keyboardScrollSteps              (k_DEFAULT_KEYBOARD_SCROLL_STEPS),
+    m_wheelScrollLines                  (1),
+    m_mapWheelScrollSteps               (1),
     m_recordReplay                      (FALSE),
     m_autoRenameCities                  (FALSE),
     m_autoOpenCityWindow                (TRUE),
     m_endTurnSound                      (TRUE),
     m_rightClickClose                   (TRUE),
+    m_hideButtonForNet                  (TRUE),
     m_enableLogs                        (TRUE),
+	m_logSizeKB                         (DEFAULT_LOG_SIZE_KB),
     m_displayUnits                      (TRUE),
     m_displayCities                     (TRUE),
     m_displayBorders                    (TRUE),
@@ -271,7 +297,7 @@ ProfileDB::ProfileDB()
     m_ruin                              (FALSE),
     m_NoCityLimit                       (FALSE),
     m_DebugCityAstar                    (FALSE),
-    m_newcombat                         (TRUE),
+    m_newcombat                         (FALSE),
     m_noGoodyHuts                       (FALSE),
     m_randomCustomMap                   (FALSE),
     m_spStartingAge                     (0),
@@ -279,8 +305,11 @@ ProfileDB::ProfileDB()
     m_showCityProduction                (TRUE),
     m_windowedMode                      (FALSE),
     m_sleepingUnitsBoard                (FALSE),
+    m_minimapPercent                    (33),
     m_playIntroMovie                    (TRUE),
+    m_displayScale                      (-1),
     // Add above this line new profile options
+	m_networkPort                      (21157),
     m_vars                              (new PointerList<ProfileVar>),
     m_loadedFromTutorial                (FALSE),
     m_dontSave                          (FALSE)
@@ -290,6 +319,7 @@ ProfileDB::ProfileDB()
 		m_ai_personality[player][0] = 0;
 	}
 
+	m_lastLanAddress[0] = 0;
 	m_gameName[0]           = 0;
 	m_leaderName[0]         = 0;
 	m_civName[0]            = 0;
@@ -355,6 +385,7 @@ ProfileDB::ProfileDB()
 	Var("SfxVolume"                  , PV_NUM   , &m_sfxVolume                  , NULL, false);
 	Var("VoiceVolume"                , PV_NUM   , &m_voiceVolume                , NULL, false);
 	Var("MusicVolume"                , PV_NUM   , &m_musicVolume                , NULL, false);
+	Var("ChatMaxLength"              , PV_NUM   , &m_chatMaxLength              , NULL, false);
 
 	Var("XWrap"                      , PV_BOOL  , &m_xWrap                      , NULL, false);
 	Var("YWrap"                      , PV_BOOL  , &m_yWrap                      , NULL, false);
@@ -440,7 +471,9 @@ ProfileDB::ProfileDB()
 	Var("FairStarts"                 , PV_BOOL  , &m_fairStarts                 , NULL);
 	Var("MapFullResolution"          , PV_BOOL  , &m_mapFullResolution          , NULL);
 	Var("MouseScrollIntervalMs"      , PV_NUM   , &m_mouseScrollIntervalMs      , NULL, false);
-	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL, false);
+	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL);
+	Var("WheelScrollLines"           , PV_NUM   , &m_wheelScrollLines           , NULL, false);
+	Var("MapWheelScrollSteps"        , PV_NUM   , &m_mapWheelScrollSteps        , NULL, false);
 	Var("RecordReplay"               , PV_BOOL  , &m_recordReplay               , NULL);
 
 	Var("AutoSwitchTabs"             , PV_BOOL  , &m_autoSwitchTabs             , NULL);
@@ -455,8 +488,11 @@ ProfileDB::ProfileDB()
 
 	Var("GoodRichness"               , PV_NUM   , &m_richness                   , NULL, false);
 	Var("EndTurnSound"               , PV_BOOL  , &m_endTurnSound               , NULL);
+	Var("HideButtonForNet"           , PV_BOOL  , &m_hideButtonForNet           , NULL, false);
 	Var("RightClickClose"            , PV_BOOL  , &m_rightClickClose            , NULL);
 	Var("EnableLogs"                 , PV_BOOL  , &m_enableLogs                 , NULL, false);
+	Var("LogSizeKB"                  , PV_NUM   , &m_logSizeKB                  , NULL, false);
+	Var("LogFormat"                  , PV_STRING, NULL, m_logFormat                   , false);
 	Var("DisplayUnits"               , PV_BOOL  , &m_displayUnits               , NULL, false);
 	Var("DisplayCities"              , PV_BOOL  , &m_displayCities              , NULL, false);
 	Var("DisplayBorders"             , PV_BOOL  , &m_displayBorders             , NULL, false);
@@ -475,6 +511,8 @@ ProfileDB::ProfileDB()
 	Var("CityClick"                  , PV_BOOL  , &m_cityClick                  , NULL, false);
 	Var("EndTurnWithEmptyBuildQueues", PV_BOOL  , &m_endTurnWithEmptyBuildQueues, NULL, false);
 	Var("RunInBackground"            , PV_BOOL  , &m_runInBackground            , NULL);
+	Var("NetPort"                    , PV_NUM   , &m_networkPort                , NULL, false);
+	Var("LastLanAddress"             , PV_STRING, NULL, m_lastLanAddress             , false);
 	Var("AutoExpireTreatyBase"       , PV_NUM   , &m_autoExpireTreatyTurn       , NULL, false);   //
 	Var("CityCaptureOptions"         , PV_BOOL  , &m_cityCaptureOptions         , NULL, false);   //
 	/// @todo Move this to the scenario editor
@@ -513,10 +551,14 @@ ProfileDB::ProfileDB()
 	Var("WindowedMode"               , PV_BOOL  , &m_windowedMode               , NULL, false);
 #endif
 
+
 	Var("SleepingUnitsBoard"          , PV_BOOL  , &m_sleepingUnitsBoard         , NULL);
+	// Minimap size in percent of the screen height (Graphics options)
+	Var("MinimapPercent"             , PV_NUM   , &m_minimapPercent             , NULL);
 	// Play the intro movie at startup (the nointromovie command line option
 	// skips it too)
 	Var("PlayIntroMovie"             , PV_BOOL  , &m_playIntroMovie             , NULL);
+	Var("DisplayScale"                , PV_NUM   , &m_displayScale               , NULL, false);
 }
 
 void ProfileDB::DefaultSettings(void)
@@ -598,6 +640,7 @@ BOOL ProfileDB::Init(BOOL forTutorial)
 BOOL ProfileDB::Parse(FILE *file)
 {
 	char line[k_MAX_NAME_LEN];
+	bool hasListSort = false;
 	sint32 linenum = 0;
 	while(!feof(file)) {
 		if(fgets(line, k_MAX_NAME_LEN, file) == NULL)
@@ -638,9 +681,22 @@ BOOL ProfileDB::Parse(FILE *file)
 			value++;
 		}
 
-
-
-
+		if (stricmp(name, "ListSort") == 0)
+		{
+			hasListSort = true;
+			for (auto &entry : m_listSort)
+			{
+				char *end;
+				const auto column = strtoll(value, &end, 10);
+				while (*end == ' ' || *end == '\t') ++end;
+				entry.value = (*end == ',' || !*end) && column >= INT_MIN && column <= INT_MAX
+				            ? static_cast<sint32>(column) : 0;
+				// Empty and missing fields keep their positions.
+				char *comma = strchr(value, ',');
+				value = comma ? comma + 1 : value + strlen(value);
+			}
+			continue;
+		}
 
 		PointerList<ProfileVar>::Walker walk(m_vars);
 		bool found = false;
@@ -668,6 +724,17 @@ BOOL ProfileDB::Parse(FILE *file)
 						}
 						break;
 					case PV_NUM:
+						if (var->m_numValue == &m_logSizeKB)
+						{
+							// Only an explicit zero disables this log. Avoid atoi overflow.
+							char *end;
+							const long kb = strtol(value, &end, 10);
+							if (end == value || *end != '\0' || kb < 0)
+								m_logSizeKB = DEFAULT_LOG_SIZE_KB;
+							else
+								m_logSizeKB = static_cast<sint32>(kb > 1024 ? 1024 : kb);
+							break;
+						}
 						if(*value == 0) {
 							c3errors_ErrorDialog("Profile", "Line %d: no value found", linenum);
 							return FALSE;
@@ -675,6 +742,11 @@ BOOL ProfileDB::Parse(FILE *file)
 						*var->m_numValue = atoi(value);
 						break;
 					case PV_STRING:
+						if (var->m_stringValue == m_logFormat)
+						{
+							strcpy(m_logFormat, stricmp(value, "CSV") == 0 ? "CSV" : "TXT");
+							break;
+						}
 						if(strlen(value) > k_MAX_NAME_LEN - 1) {
 							c3errors_ErrorDialog("Profile", "Line %d: string too long");
 							return FALSE;
@@ -687,6 +759,10 @@ BOOL ProfileDB::Parse(FILE *file)
 			}
 			walk.Next();
 		}
+
+		// Import older profiles only when the combined setting is absent.
+		if (!found && !hasListSort && strnicmp(name, "Sort", 4) == 0)
+			SetValueByName(name, atoi(value));
 	}
 
 	return TRUE;
@@ -895,8 +971,15 @@ void ProfileDB::Var(const char *name, PROF_VAR_TYPE type, sint32 *numValue,
 	m_vars->AddTail(new ProfileVar(name, type, numValue, stringValue, visible));
 }
 
+sint32 ProfileDB::GetChatMaxLength() const
+{
+	return m_chatMaxLength >= 1 && m_chatMaxLength <= k_MAX_CHAT_LEN ?
+		m_chatMaxLength : k_DEFAULT_CHAT_LEN;
+}
+
 void ProfileDB::Save()
 {
+	m_chatMaxLength = GetChatMaxLength();
 	if(m_loadedFromTutorial || m_dontSave) {
 		return;
 	}
@@ -925,6 +1008,13 @@ void ProfileDB::Save()
 			}
 			walk.Next();
 		}
+		const char *separator = "ListSort=";
+		for (const auto &entry : m_listSort)
+		{
+			fprintf(file, "%s%d", separator, entry.value);
+			separator = ",";
+		}
+		fputc('\n', file);
 		fclose(file);
 	}
 }
@@ -953,6 +1043,10 @@ sint32 ProfileDB::GetValueByName(const char * name) const
 		}
 	}
 
+	for (const auto &entry : m_listSort)
+		if (stricmp(entry.name, name) == 0)
+			return entry.value;
+
 	return 0;
 }
 
@@ -971,4 +1065,8 @@ void ProfileDB::SetValueByName(const char *name, sint32 value)
 		}
 		walk.Next();
 	}
+
+	for (auto &entry : m_listSort)
+		if (stricmp(entry.name, name) == 0)
+			entry.value = value;
 }

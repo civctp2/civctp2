@@ -60,7 +60,7 @@ extern DebugWindow *g_debugWindow;
 PlayerHappiness::PlayerHappiness()
 
 {
-    m_pad = 0;
+    m_fullHappinessTurns = 0;
 
     m_workday_per_person = g_theConstDB->Get(0)->GetBaseWorkday();
     m_unitless_workday = 0;

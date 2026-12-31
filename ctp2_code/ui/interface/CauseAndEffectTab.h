@@ -48,7 +48,7 @@ class CauseAndEffectTab {
 public:
 	CauseAndEffectTab(const MBCHAR *ldlBlock);
 
-	void Update();
+	void Update(bool recalculateCities = true);
 
 	void DisplayDetails(bool flag = true);
 
@@ -105,6 +105,7 @@ private:
 	ctp2_Button		*m_optimizeSliderButton; // Added by Martin Gühmann
 
 	ctp2_Static		*m_numberOfCities;
+	COLORREF		 m_numberOfCitiesColor;
 	ctp2_Static		*m_population;
 	ctp2_Static		*m_happinessValue;
 	ctp2_Static		*m_happinessBar;
@@ -156,6 +157,7 @@ private:
 
 	ctp2_Static		*m_summaryProductionTotal;
 	ctp2_Static		*m_summaryProductionFranchiseBioLoss;
+	ctp2_Static		*m_summaryProductionFranchises;
 	ctp2_Static		*m_summaryProductionUnitUpkeep;
 	ctp2_Static		*m_summaryProductionCrime;
 	ctp2_Static		*m_summaryProductionPublicWorks;

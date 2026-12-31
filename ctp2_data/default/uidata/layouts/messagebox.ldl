@@ -316,7 +316,7 @@ ModalWindow {
 
 	int	ypix	83
 
-	int	widthpix	380
+	int	widthpix	410
 
 	int	heightpix	184
 
@@ -399,13 +399,11 @@ ModalWindow {
 
 		string	image0	"ups006.tga"
 
-#		string	xanchor	"left"
+		string	xanchor	"right"
 
-#		string	yanchor	"bottom"
+		int	xpix	20
 
-		int	xpix	17
-
-		int	ypix	110
+		int	ypix	20
 
 	}
 

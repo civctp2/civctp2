@@ -523,27 +523,33 @@ void GovernmentTab::EnactGovernmentActionCallback(aui_Control *control,
 
 	GovernmentTab *tab = static_cast<GovernmentTab*>(cookie.m_voidPtr);
 
-	sint32 i;
-	for(i = player->m_all_units->Num() - 1; i >= 0; i--) {
+	const sint32 governments[] = { tab->GetGovernmentSelection().second, 0 };
+	const bool passesThroughAnarchy = player->GetGovernmentType() != 0 &&
+	                                 !player->m_changed_government_this_turn &&
+	                                 governments[0] != player->GetGovernmentType();
+	const sint32 governmentCount = passesThroughAnarchy ? 2 : 1;
+	for(sint32 governmentIndex = 0; governmentIndex < governmentCount; governmentIndex++) {
+		const sint32 government = governments[governmentIndex];
+		for(sint32 i = player->m_all_units->Num() - 1; i >= 0; i--) {
+			// ActuallySetGovernment selects the unit variant after changing government.
+			const UnitRecord *rec = g_theUnitDB->Get(player->m_all_units->Access(i).GetType(), government);
+			if(rec->GetNumGovernmentType() < 1)
+				continue;
 
-		const UnitRecord *rec = player->m_all_units->Access(i).GetDBRec();
-		if(rec->GetNumGovernmentType() < 1)
-			continue;
-
-		sint32 j;
-		bool found = false;
-		for(j = 0; j < rec->GetNumGovernmentType(); j++) {
-			if(tab->GetGovernmentSelection().second == rec->GetGovernmentTypeIndex(j)) {
-				found = true;
-				break;
+			bool found = false;
+			for(sint32 j = 0; j < rec->GetNumGovernmentType(); j++) {
+				if(government == rec->GetGovernmentTypeIndex(j)) {
+					found = true;
+					break;
+				}
 			}
-		}
 
-		if(!found) {
-			MessageBoxDialog::Query(g_theStringDB->GetNameStr("str_code_GovernmentChangeDisbandsUnits"),
-									"GovernmentChangeDisbandsUnits",
-									ConfirmGovernmentChange, (void *)tab);
-			return;
+			if(!found) {
+				MessageBoxDialog::Query(g_theStringDB->GetNameStr("str_code_GovernmentChangeDisbandsUnits"),
+				                        "GovernmentChangeDisbandsUnits",
+				                        ConfirmGovernmentChange, (void *)tab);
+				return;
+			}
 		}
 	}
 

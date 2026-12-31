@@ -39,6 +39,7 @@
 #include <algorithm>
 
 #include "Army.h"
+#include "UIUtils.h"
 #include "ArmyData.h"
 #include "aui.h"
 #include "aui_blitter.h"
@@ -123,6 +124,8 @@ UnitManager::UnitManager(AUI_ERRCODE *err)
 	Assert(m_statsList);
 	if(m_statsList) {
 		m_statsList->SetMultiSelect(TRUE);
+		m_statsList->SetActionFuncAndCookie(StatsList, this);
+		m_statsList->RestoreSortPreference("SortUnitStats");
 	}
 
 	m_tacticalList = (ctp2_ListBox *)aui_Ldl::GetObject(s_unitManagerBlock, "Tabs.Tactical.TabPanel.List");
@@ -130,6 +133,7 @@ UnitManager::UnitManager(AUI_ERRCODE *err)
 	if(m_tacticalList) {
 		m_tacticalList->SetActionFuncAndCookie(TacticalList, nullptr);
 		m_tacticalList->SetMultiSelect(TRUE);
+		m_tacticalList->RestoreSortPreference("SortUnitTactical");
 	}
 
 	aui_Ldl::SetActionFuncAndCookie(s_unitManagerBlock, "CloseButton", Close, nullptr);
@@ -151,6 +155,8 @@ UnitManager::UnitManager(AUI_ERRCODE *err)
 
 	m_adviceList = (ctp2_ListBox *)aui_Ldl::GetObject(s_unitManagerAdviceBlock, "List");
 	Assert(m_adviceList);
+	if (m_adviceList)
+		m_adviceList->RestoreSortPreference("SortUnitAdvice");
 
 	m_adviceWindow->Move(m_window->X() - m_adviceWindow->Width(), m_window->Y());
 
@@ -460,11 +466,7 @@ void UnitManager::UpdateTacticalList()
 		child = (ctp2_Static *) box->GetChildByIndex(k_TACTICAL_ARMY_COL);
 		if (child)
 		{
-			if (u.GetArmy().IsValid()) {
-				child->SetText(u.GetArmy()->GetName());
-			} else {
-				child->SetText("-");
-			}
+			ui_TruncateString(child, u.GetArmy().IsValid() ? u.GetArmy()->GetName() : "-");
 		}
 
 		child = (ctp2_Static *) box->GetChildByIndex(k_TACTICAL_ORDER_COL);
@@ -507,12 +509,20 @@ static void UpdateUpkeepButton(ctp2_Button *butt, Player *pl, bool useTotalForma
 
 	MBCHAR buf[k_MAX_NAME_LEN];
 
-	if(useTotalFormat) { // total format
+	if (useTotalFormat)
 		pl->m_readiness->RecalcCost();
-		sprintf(buf, g_theStringDB->GetNameStr("str_ldl_UpkeepTotalFormat"), (sint32)pl->m_readiness->GetCost());
+
+	// Use the same whole production units as Player::ProcessFederalProduction.
+	const sint32 readinessCost = static_cast<sint32>(pl->m_readiness->GetCost() + 0.0000001);
+	if(useTotalFormat) { // total format
+		sprintf(buf, g_theStringDB->GetNameStr("str_ldl_UpkeepTotalFormat"), readinessCost);
 	} else { // percent format
-		double totalProd = pl->m_total_production;
-		double readinessCost = pl->m_readiness->GetCost();
+		// The last turn's total does not reflect changes to the workday
+		// or to the cities contributing production this turn.
+		UnitDynamicArray *cities = pl->GetAllCitiesList();
+		double totalProd = 0.0;
+		for (sint32 i = 0; i < cities->Num(); ++i)
+			totalProd += cities->Access(i).GetNetCityProduction();
 
 		sint32 p;
 		if(readinessCost == 0)
@@ -520,7 +530,7 @@ static void UpdateUpkeepButton(ctp2_Button *butt, Player *pl, bool useTotalForma
 		else if(totalProd == 0)
 			p = 100;
 		else
-			p = (sint32(100.0 * (readinessCost / totalProd)));
+			p = static_cast<sint32>(100.0 * readinessCost / totalProd);
 
 		sprintf(buf, g_theStringDB->GetNameStr("str_ldl_UpkeepPercentFormat"), p);
 	}
@@ -545,8 +555,8 @@ void UnitManager::UpdateAdvice()
 		walk.Next();
 	}
 
-	sint32 i;
-	for(i = 0; i < pl->m_all_units->Num(); i++) {
+	const sint32 unitCount = pl->m_all_units->Num();
+	for (sint32 i = 0; i < unitCount; i++) {
 		sint32 cat = pl->m_all_units->Access(i).GetDBRec()->GetCategory();
 		PointerList<UnitManagerCategoryInfo>::Walker walk(&m_unitCategories);
 		while(walk.IsValid()) {
@@ -580,7 +590,11 @@ void UnitManager::UpdateAdvice()
 		MBCHAR buf[20];
 		child = (ctp2_Static *)item->GetChildByIndex(k_ADVICE_PERCENT_COL);
 		if(child) {
-			sprintf(buf, "%d%%", sint32((100.0 * walk.GetObj()->numUnits) / double(pl->m_all_units->Num())));
+			// Categories remain in the list after the last unit is disbanded.
+			const sint32 percent = unitCount > 0
+				? static_cast<sint32>(100.0 * walk.GetObj()->numUnits / unitCount)
+				: 0;
+			sprintf(buf, "%d%%", percent);
 			child->SetText(buf);
 		}
 
@@ -926,6 +940,50 @@ void UnitManager::Advice(aui_Control *control, uint32 action, uint32 data, Cooki
 	}
 }
 
+static bool CenterOnUnit(Unit unit, bool selectStack)
+{
+	if (!unit.IsValid())
+		return false;
+
+	if (!unit.GetArmy().IsValid() && unit.IsBeingTransported())
+		unit = unit.GetTransport();
+
+	if (!unit.IsValid() || !unit.GetArmy().IsValid())
+		return false;
+
+	g_selected_item->SetSelectUnit(unit, selectStack);
+	g_director->AddCenterMap(unit.RetPos());
+	return true;
+}
+
+void UnitManager::StatsList(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (action != AUI_LISTBOX_ACTION_DOUBLECLICKSELECT)
+		return;
+
+	auto *manager = static_cast<UnitManager *>(cookie.m_voidPtr);
+	auto *list = static_cast<ctp2_ListBox *>(control);
+	auto *item = static_cast<ctp2_ListItem *>(list->GetItemByIndex(static_cast<sint32>(data)));
+	Player *player = g_player[g_selected_item->GetVisiblePlayer()];
+	if (!item || !player)
+		return;
+
+	const sint32 type = item->GetUserDataSint32();
+	const UnitDynamicArray *units = player->GetAllUnitList();
+	const sint32 count = units->Num();
+	const Unit last(manager->m_lastInspectedUnit);
+	const sint32 start = last.IsValid() && last.GetType() == type ? units->Find(last) + 1 : 0;
+	for (sint32 offset = 0; offset < count; ++offset)
+	{
+		const Unit unit = units->Get((start + offset) % count);
+		if (unit.IsValid() && unit.GetType() == type && CenterOnUnit(unit, false))
+		{
+			manager->m_lastInspectedUnit = unit.m_id;
+			break;
+		}
+	}
+}
+
 void UnitManager::TacticalList(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
 	if(action != AUI_LISTBOX_ACTION_DOUBLECLICKSELECT) return;
@@ -935,28 +993,7 @@ void UnitManager::TacticalList(aui_Control *control, uint32 action, uint32 data,
 	ctp2_ListItem *item = lb ? (ctp2_ListItem *)lb->GetSelectedItem() : NULL;
 	if(!item) return;
 
-	Unit u(item->GetUserDataSint32());
-	Assert(u.IsValid());
-
-	if (u.IsValid())
-	{
-		if (u.GetArmy().IsValid())
-		{
-			// Select the unit directly.
-		}
-		else if (u.IsBeingTransported())
-		{
-			// Select the transport.
-			u = u.GetTransport();
-		}
-		else
-		{
-			// No suitable selection.
-			return;
-		}
-	}
-	g_selected_item->SetSelectUnit(u);
-	g_director->AddCenterMap(u.RetPos());
+	CenterOnUnit(Unit(item->GetUserDataUint32()), true);
 }
 
 void UnitManager::DisbandButton(aui_Control *control, uint32 action, uint32 data, Cookie cookie)

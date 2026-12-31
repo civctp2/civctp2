@@ -80,7 +80,7 @@ void NetCity::Packetize(uint8* buf, uint16& size)
 
 	PUSHBYTE(m_isInitialPacket);
 
-	PUSHLONG(cityData->m_slaveBits);
+	PUSHLONG(cityData->GetSlaveBits());
 	PUSHLONG(cityData->m_shieldstore);
 	PUSHLONG(cityData->m_shieldstore_at_begin_turn);
 	PUSHLONG(cityData->m_net_gold);
@@ -131,6 +131,11 @@ void NetCity::Packetize(uint8* buf, uint16& size)
 		PUSHLONG(cityData->m_distanceToGood[r]);
 	}
 
+	// Optional tail, one count per set bit in player order.
+	if (cityData->NeedsSlaveOrigins())
+		for (uint16 count : cityData->GetSlaveOrigins())
+			if (count)
+				PUSHSHORT(count);
 }
 
 void NetCity::PacketizeResources(const Resources &resources, uint8 *buf, uint16 &size)
@@ -145,10 +150,12 @@ void NetCity::PacketizeResources(const Resources &resources, uint8 *buf, uint16 
 	PUSHLONG(resources.m_totalResources);
 }
 
-void NetCity::UnpacketizeResources(Resources &resources, uint8 *buf, sint32 &pos)
+void NetCity::UnpacketizeResources(Resources &resources, uint8 *buf, sint32 &pos, sint32 size)
 {
 	sint32 resourceCount;
 	PULLLONG(resourceCount);
+	// ctp2-redux: the count comes from the packet and sizes an allocation
+	NET_CHECK(resourceCount >= 0 && resourceCount <= g_theResourceDB->NumRecords());
 
 	Assert(resourceCount == resources.m_numGoods);
 	if(resourceCount != resources.m_numGoods) {
@@ -167,6 +174,7 @@ void NetCity::UnpacketizeResources(Resources &resources, uint8 *buf, sint32 &pos
 void NetCity::Unpacketize(uint16 id, uint8* buf, uint16 size)
 {
 	Assert(buf[0] == 'C' && buf[1] == 'D');
+	net_Need(0, 6, size);   // ctp2-redux: read directly
 	Unit uid(getlong(&buf[2]));
 	sint32 pos;
 
@@ -178,15 +186,31 @@ void NetCity::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 		Assert(unitData->m_city_data != NULL);
 		if(unitData->m_city_data == NULL) {
-			g_network.RequestResync(RESYNC_INVALID_UNIT);
+			g_network.RequestResync(RESYNC_INVALID_UNIT, "city.missing-data city=%08x", uid.m_id);
 			return;
 		}
 
-		NetUnit::UnpacketizeUnit(&buf[6], unitSize, unitData);
+		// The base packet cannot change the host's city owner.
+		if (g_network.IsHost() &&
+		    (size < 8 || oldOwner != static_cast<PLAYER_INDEX>(getshort(&buf[6]))))
+		{
+			const sint32 sender = g_network.IdToIndex(id);
+			if (sender >= 0)
+			{
+				if (size < 8)
+					g_network.Resync(sender, "city.short-header city=%08x bytes=%d need=8", uid.m_id, size);
+				else
+					g_network.Resync(sender, "city.owner city=%08x local=%d received=%d",
+						uid.m_id, oldOwner, static_cast<PLAYER_INDEX>(getshort(&buf[6])));
+			}
+			return;
+		}
+
+		NetUnit::UnpacketizeUnit(&buf[6], size - 6, unitSize, unitData);
 
 		if(oldOwner != unitData->m_owner) {
-			g_player[oldOwner]->RemoveCityReferenceFromPlayer(uid, CAUSE_REMOVE_CITY_UNKNOWN, unitData->m_owner);
-			g_player[unitData->m_owner]->AddCityReferenceToPlayer(uid, CAUSE_NEW_CITY_UNKNOWN);
+			g_player[NET_PLAYER(oldOwner)]->RemoveCityReferenceFromPlayer(uid, CAUSE_REMOVE_CITY_UNKNOWN, unitData->m_owner);
+			g_player[NET_PLAYER(unitData->m_owner)]->AddCityReferenceToPlayer(uid, CAUSE_NEW_CITY_UNKNOWN);
 		}
 		unitData->m_city_data->m_owner = unitData->m_owner;
 
@@ -197,25 +221,36 @@ void NetCity::Unpacketize(uint16 id, uint8* buf, uint16 size)
 
 		PULLBYTE(m_isInitialPacket);
 
-		bool resync = false;
+		CitySyncCheck check;
 
-#define PLCHK(x) { sint32 tmp = x; PULLLONG(x); if(cityData->GetOwner() == g_network.GetPlayerIndex() && !m_isInitialPacket) { Assert(tmp == x); if(tmp != x) resync = true; }}
-#define PSCHK(x) { sint16 tmp = x; PULLSHORT(x); if(cityData->GetOwner() == g_network.GetPlayerIndex() && !m_isInitialPacket) { Assert(tmp == x); if(tmp != x) resync = true; }}
-#define PL32CHK(x) { uint32 tmp = x; PULLLONG(x); if(cityData->GetOwner() == g_network.GetPlayerIndex() && !m_isInitialPacket) { Assert(tmp == x); if(tmp != x) resync = true; }}
-#define PL64CHK(x) { uint64 tmp = x; PULLLONG64(x); if(cityData->GetOwner() == g_network.GetPlayerIndex() && !m_isInitialPacket) { Assert(tmp == x); if(tmp != x) resync = true; }}
-		PL32CHK(cityData->m_slaveBits);
+#define CHECK_CITY(type, pull, x, ...) \
+	{ \
+		const type local = x; \
+		pull(x); \
+		if (cityData->GetOwner() == g_network.GetPlayerIndex() && !m_isInitialPacket) \
+		{ \
+			Assert(local == x); \
+			if (local != x) \
+				check.Record(__VA_ARGS__); \
+		} \
+	}
+#define PLCHK(x, name) CHECK_CITY(sint32, PULLLONG, x, name " local=%d received=%d", local, x)
+		uint32 slaveBits = cityData->GetSlaveBits();
+		CHECK_CITY(uint32, PULLLONG, slaveBits, "slaveBits local=%08x received=%08x", local, slaveBits);
 		sint32 shieldstore;
 		PULLLONG(shieldstore);
 		if(cityData->GetOwner() != g_network.GetPlayerIndex() || m_isInitialPacket) {
 			cityData->m_shieldstore = shieldstore;
 		}
-		PLCHK(cityData->m_shieldstore_at_begin_turn);
-		PLCHK(cityData->m_net_gold);
-		PLCHK(cityData->m_science);
-		PLCHK(cityData->m_luxury);
+		PLCHK(cityData->m_shieldstore_at_begin_turn, "shieldstore_at_begin_turn");
+		PLCHK(cityData->m_net_gold, "net_gold");
+		PLCHK(cityData->m_science, "science");
+		PLCHK(cityData->m_luxury, "luxury");
 		PULLLONGTYPE(cityData->m_city_attitude, CITY_ATTITUDE);
 
-		PL64CHK(cityData->m_built_improvements);
+		CHECK_CITY(uint64, PULLLONG64, cityData->m_built_improvements,
+			"built_improvements local=%016llx received=%016llx",
+			static_cast<unsigned long long>(local), static_cast<unsigned long long>(cityData->m_built_improvements));
 
 		sint32 i;
 #ifdef CTP1_TRADE
@@ -231,32 +266,69 @@ void NetCity::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		}
 #endif
 
-		PLCHK(cityData->m_population);
+		PLCHK(cityData->m_population, "population");
 		for(i = 0; i < (sint32)POP_MAX; i++) {
-			PSCHK(cityData->m_numSpecialists[i]);
+			CHECK_CITY(sint16, PULLSHORT, cityData->m_numSpecialists[i],
+				"specialists[%d] local=%d received=%d", i, local, cityData->m_numSpecialists[i]);
 		}
 
-		PLCHK(cityData->m_partialPopulation);
-		PLCHK(cityData->m_sizeIndex);
-		PLCHK(cityData->m_workerFullUtilizationIndex);
-		PLCHK(cityData->m_workerPartialUtilizationIndex);
+		PLCHK(cityData->m_partialPopulation, "partialPopulation");
+		PLCHK(cityData->m_sizeIndex, "sizeIndex");
+		PLCHK(cityData->m_workerFullUtilizationIndex, "workerFullUtilizationIndex");
+		PLCHK(cityData->m_workerPartialUtilizationIndex, "workerPartialUtilizationIndex");
 
+#undef PLCHK
+#undef CHECK_CITY
 		PULLDOUBLE(cityData->m_defensiveBonus);
 		PULLBYTE(cityData->m_founder);
 
-		UnpacketizeResources(cityData->m_collectingResources, buf, pos);
-		UnpacketizeResources(cityData->m_sellingResources, buf, pos);
-		UnpacketizeResources(cityData->m_buyingResources, buf, pos);
+		UnpacketizeResources(cityData->m_collectingResources, buf, pos, size);
+		UnpacketizeResources(cityData->m_sellingResources, buf, pos, size);
+		UnpacketizeResources(cityData->m_buyingResources, buf, pos, size);
 
 		for(sint32 r = 0; r < g_theResourceDB->NumRecords(); r++)
 		{
 			PULLLONG(cityData->m_distanceToGood[r]);
 		}
 
+		cityData->RestoreSlaveBits(slaveBits);
+		if (pos < size)
+		{
+			CityData::SlaveOrigins origins = {};
+			for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+			{
+				if (!(slaveBits & (uint32(1) << player)))
+					continue;
+				if (size - pos < 2)
+				{
+					check.Record("origins.short player=%d remaining=%d need=2", player, size - pos);
+					break;
+				}
+				PULLSHORT(origins[player]);
+			}
+			if (pos != size)
+				check.Record("origins.length parsed=%d bytes=%d", pos, size);
+			else if (!cityData->RestoreSlaveOrigins(origins) && !check.Failed())
+			{
+				sint32 total = 0;
+				uint32 mask = 0;
+				for (sint32 player = 0; player < k_MAX_PLAYERS; ++player)
+				{
+					total += origins[player];
+					if (origins[player])
+						mask |= uint32(1) << player;
+				}
+				if (total > cityData->SlaveCount())
+					check.Record("origins.total slaves=%d received=%d", cityData->SlaveCount(), total);
+				else
+					check.Record("origins.mask expected=%08x received=%08x", cityData->GetSlaveBits(), mask);
+			}
+		}
+
 		cityData->UpdateSprite();
 
-		if(resync)
-			g_network.RequestResync(RESYNC_CITY_STATS);
+		if(check.Failed())
+			g_network.RequestResync(RESYNC_CITY_STATS, "city.stats city=%08x %s", uid.m_id, check.Difference());
 		else if (oldVision != cityData->GetVisionRadius())
 		{
 			unitData->RemoveOldUnitVision(oldVision);
@@ -283,17 +355,18 @@ void NetCityName::Unpacketize(uint16 id, uint8* buf, uint16 size)
 	PULLLONGTYPE(home_city, Unit);
 	char name[k_MAX_NAME_LEN];
 	PULLSTRING(name);
+	net_Cut(name, k_NET_MAX_NAME);   // ctp2-redux: city names are shown everywhere
 	if(g_theUnitPool->IsValid(home_city))
 	{
 		if(!home_city->GetCityData())
 		{
 			if(g_network.IsHost())
 			{
-				g_network.Resync(g_network.IdToIndex(id));
+				g_network.Resync(g_network.IdToIndex(id), "city-name.missing-data city=%08x", home_city.m_id);
 			}
 			else
 			{
-				g_network.RequestResync(RESYNC_INVALID_UNIT);
+				g_network.RequestResync(RESYNC_INVALID_UNIT, "city-name.missing-data city=%08x", home_city.m_id);
 			}
 		}
 		else
@@ -388,6 +461,8 @@ void NetCity2::Packetize(uint8* buf, uint16 &size)
 	PUSHBYTE(govSetting);
 
 	PUSHBYTE(m_isInitialPacket);
+	if (g_network.IsHost())
+		PUSHLONG(m_data->m_starvation_turns);
 }
 
 void NetCity2::Unpacketize(uint16 id, uint8 *buf, uint16 size)
@@ -408,10 +483,10 @@ void NetCity2::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 	if(!m_data) {
 		if(g_network.IsClient()) {
-			g_network.RequestResync(RESYNC_INVALID_UNIT);
+			g_network.RequestResync(RESYNC_INVALID_UNIT, "city2.missing-data city=%08x", home_city.m_id);
 			return;
 		} else {
-			g_network.Resync(g_network.IdToIndex(id));
+			g_network.Resync(g_network.IdToIndex(id), "city2.missing-data city=%08x", home_city.m_id);
 			return;
 		}
 	}
@@ -473,6 +548,10 @@ void NetCity2::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	uint8 isInitialPacket;
 	PULLBYTE(isInitialPacket);
 
+	// Older hosts end the packet after isInitialPacket.
+	if (g_network.IsClient() && size - pos == sizeof(uint32))
+		PULLLONG(m_data->m_starvation_turns);
+
 #if 0
 	DPRINTF(k_DBG_NET, ("city: %d, %d, %d, %d, %d, %d, %d, %d, %d\n",
 						m_data->m_spied_upon,
@@ -494,13 +573,19 @@ void NetCity2::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		Assert(oldconsumed == m_data->m_food_consumed_this_turn);
 		Assert(oldaccum == m_data->m_accumulated_food);
 
-		if(oldgross != m_data->m_gross_food ||
-		   oldLostToCrime != m_data->m_food_lost_to_crime ||
-		   oldproduced != m_data->m_net_food ||
-		   oldconsumed != m_data->m_food_consumed_this_turn ||
-		   oldaccum != m_data->m_accumulated_food) {
-			g_network.RequestResync(RESYNC_CITY_STATS);
-		}
+		CitySyncCheck check;
+		if (oldgross != m_data->m_gross_food)
+			check.Record("food.gross local=%.17g received=%.17g", oldgross, m_data->m_gross_food);
+		else if (oldLostToCrime != m_data->m_food_lost_to_crime)
+			check.Record("food.crime local=%.17g received=%.17g", oldLostToCrime, m_data->m_food_lost_to_crime);
+		else if (oldproduced != m_data->m_net_food)
+			check.Record("food.net local=%.17g received=%.17g", oldproduced, m_data->m_net_food);
+		else if (oldconsumed != m_data->m_food_consumed_this_turn)
+			check.Record("food.consumed local=%.17g received=%.17g", oldconsumed, m_data->m_food_consumed_this_turn);
+		else if (oldaccum != m_data->m_accumulated_food)
+			check.Record("food.stored local=%d received=%d", oldaccum, m_data->m_accumulated_food);
+		if (check.Failed())
+			g_network.RequestResync(RESYNC_CITY_STATS, "city2.stats city=%08x %s", home_city.m_id, check.Difference());
 	}
 
 	Assert(pos == size);

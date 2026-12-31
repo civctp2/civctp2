@@ -35,6 +35,10 @@
 //
 //----------------------------------------------------------------------------
 
+#if defined(_MSC_VER) && !defined(_HAS_ITERATOR_DEBUGGING)
+#define _HAS_ITERATOR_DEBUGGING 0
+#endif
+
 #include "ContinentsGen.h"
 
 #include <algorithm>

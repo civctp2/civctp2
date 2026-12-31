@@ -33,11 +33,13 @@ private:
 	public:
 
 		Item() : m_item(NULL), m_shortcut(NULL), m_cookie(nullptr) { }
-		~Item() { delete m_shortcut; }
+		~Item() { delete[] m_shortcut; }
 
 		ctp2_ListItem *m_item;
 		MBCHAR *m_shortcut;
 		Cookie m_cookie;
+		COLORREF m_textColor;
+		COLORREF m_shortcutColor;
 	};
 
 	ctp2_Window *m_window;
@@ -50,6 +52,8 @@ private:
 	sint32 m_maxItemHeight;
 	bool m_resized;
 	bool m_atMouse;
+	bool m_openAbove;
+	sint32 m_hoverIndex;
 	aui_Region *m_siblingArea;
 
 	// The menu bar button that opened this menu, if any (see SetOwner).
@@ -61,6 +65,9 @@ private:
 
 	void ListCallback(aui_Control *control, uint32 action, uint32 data);
 	static void StaticListCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
+
+	friend class ctp2_ListBox;
+	void SetHoverIndex(sint32 index);
 
 	void Resize();
 
@@ -83,6 +90,7 @@ public:
 
 	// Is the menu's window on screen?
 	bool IsOpen() const;
+	bool IsOnTop() const;
 
 	// The button that opens this menu. While the menu is open it holds the
 	// mouse, so the button never sees the mouse leave; closing the menu
@@ -105,6 +113,10 @@ public:
 	void	Clear();
 
 	void SetSiblingArea(aui_Region *region) { m_siblingArea = region; }
+
+	// Open the menu with its bottom edge at the mouse pointer instead of its
+	// top edge (for menus opened from near the bottom of the screen).
+	void SetOpenAbove(bool above) { m_openAbove = above; }
 
 	void ActivateMenu(aui_MouseEvent *mouseData);
 

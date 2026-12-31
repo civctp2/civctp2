@@ -392,17 +392,16 @@ unit_t		tmpUnit;
 		if(!rebellionOver) {
 			GetCityByLocation(baktraLoc, tmpCity);
 			if (CityIsValid(tmpCity)) {
-				player[0] = tmpCity.owner;
-				if (player[0] == 1) {
+				if (tmpCity.owner == 1) {
 					GetCityByLocation(marakandaLoc, tmpCity);
 					if (CityIsValid(tmpCity)) {
-						if (player[0] == 1) {
+						if (tmpCity.owner == 1) {
 							sogdiaRebel = sogdiaRebel + 1;
 						}
 					}
 				}
 			}
-			if (sogdiaRebel == 4 && rebelFlag != 1) {
+			if (sogdiaRebel == 4 && rebelFlag == 0) {
 				Message(1, 'AGSogdiaRebel');
 				sogdiaRebel = 1;
 				rebelFlag = 1;

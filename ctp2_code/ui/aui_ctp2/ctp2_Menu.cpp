@@ -8,6 +8,7 @@
 #include "ctp2_Static.h"
 #include "c3ui.h"
 #include "pointerlist.h"
+#include "colorset.h"
 
 #include "StrDB.h"
 #include "ctp2_MenuButton.h"
@@ -67,6 +68,8 @@ ctp2_Menu::~ctp2_Menu()
 {
 	m_owner = NULL;   // the button may be going away too
 	Close();
+	if (m_list)
+		m_list->m_menu = nullptr;
 
 	if(m_window) {
 
@@ -107,6 +110,8 @@ void ctp2_Menu::Init(const MBCHAR *block, bool atMouse, CTP2MenuCallback *callba
 	m_maxItemHeight = 0;
 	m_resized = false;
 	m_atMouse = atMouse;
+	m_openAbove = false;
+	m_hoverIndex = -1;
 	m_siblingArea = NULL;
 
 	MBCHAR dammit[k_MAX_NAME_LEN];
@@ -126,6 +131,7 @@ void ctp2_Menu::Init(const MBCHAR *block, bool atMouse, CTP2MenuCallback *callba
 	if(m_list) {
 		m_list->Clear();
 		m_list->SetActionFuncAndCookie(ctp2_Menu::StaticListCallback, this);
+		m_list->m_menu = this;
 		m_list->SetIgnoreOutsideDrops(true);
 
 		// Read borderOffset and position correctly
@@ -215,6 +221,8 @@ ctp2_Menu::Item *ctp2_Menu::CreateItem(const MBCHAR *block, const MBCHAR *text, 
 		return menuItem;
 
 	shortcutBox->SetText(shortcut);
+	menuItem->m_textColor = textBox->GetTextColor();
+	menuItem->m_shortcutColor = shortcutBox->GetTextColor();
 
 	m_items->AddTail(menuItem);
 
@@ -259,8 +267,8 @@ ctp2_Menu::Item *ctp2_Menu::CreateItem(const MBCHAR *block, const MBCHAR *text, 
 		if(box->NumChildren() > 2) {
 			ctp2_Static *iconBox = (ctp2_Static *)box->GetChildByIndex(2);
 			Assert(iconBox);
-			iconWidth = iconBox->GetImage()->TheSurface()->Width() + k_LEFT_ITEM_MARGIN;
-			iconHeight = iconBox->GetImage()->TheSurface()->Width();
+			iconWidth = iconBox->GetImage()->TheSurface()->LogicalWidth() + k_LEFT_ITEM_MARGIN;
+			iconHeight = iconBox->GetImage()->TheSurface()->LogicalWidth();
 		}
 
 
@@ -348,6 +356,16 @@ void ctp2_Menu::Open()
 	if(!m_resized)
 		Resize();
 
+	if (m_atMouse && m_openAbove) {
+		sint32 x = g_c3ui->TheMouse()->X() - m_window->Width() / 2;
+		sint32 y = g_c3ui->TheMouse()->Y() - m_window->Height() - 12;
+		if (x < 0)
+			x = 0;
+		if (y < 0)
+			y = 0;
+		Move(x, y);
+	}
+
 	m_window->SetWeaklyModal(TRUE);
 
 	if(m_window->X() + m_window->Width() >= g_ScreenWidth) {
@@ -362,6 +380,7 @@ void ctp2_Menu::Open()
 		Move(m_window->X(), y);
 	}
 
+	SetHoverIndex(-1);
 	g_c3ui->AddWindow(m_window);
 	m_window->ResetCurrentMouseState();
 }
@@ -371,12 +390,18 @@ bool ctp2_Menu::IsOpen() const
 	return m_window && g_c3ui && g_c3ui->GetWindow(m_window->Id()) != NULL;
 }
 
+bool ctp2_Menu::IsOnTop() const
+{
+	return m_window && g_c3ui && g_c3ui->TopWindow() == m_window;
+}
+
 void ctp2_Menu::Close()
 {
 	if(!m_window) {
 		return;
 	}
 
+	SetHoverIndex(-1);
 	g_c3ui->RemoveWindow(m_window->Id());
 
 	if (m_owner)
@@ -392,6 +417,37 @@ void ctp2_Menu::Move(sint32 x, sint32 y)
 		return;
 
 	m_window->Move(x, y);
+}
+
+void ctp2_Menu::SetHoverIndex(sint32 index)
+{
+	if (index == m_hoverIndex)
+		return;
+
+	const sint32 previous = m_hoverIndex;
+	m_hoverIndex = index;
+	m_window->ShouldDraw();
+
+	const COLORREF hot = g_colorSet->GetColorRef(COLOR_BLUE);
+
+	sint32 i = 0;
+	PointerList<Item>::Walker walk(m_items);
+	while (walk.IsValid()) {
+		Item *info = walk.GetObj();
+		if ((i == previous || i == index) && info && info->m_item) {
+			ctp2_Static *box = (ctp2_Static *)info->m_item->GetChildByIndex(0);
+			if (box) {
+				ctp2_Static *textBox = (ctp2_Static *)box->GetChildByIndex(0);
+				ctp2_Static *shortcutBox = (ctp2_Static *)box->GetChildByIndex(1);
+				if (textBox)
+					textBox->SetTextColor(i == index ? hot : info->m_textColor);
+				if (shortcutBox)
+					shortcutBox->SetTextColor(i == index ? hot : info->m_shortcutColor);
+			}
+		}
+		i++;
+		walk.Next();
+	}
 }
 
 void ctp2_Menu::ListCallback(aui_Control *control, uint32 action, uint32 data)
@@ -475,6 +531,7 @@ void ctp2_Menu::WeaklyModalCancel(aui_MouseEvent *event, ctp2_Window *window, Co
 	Assert(menu);
 
 	if(menu) {
+		menu->SetHoverIndex(-1);
 		if(menu->m_siblingArea) {
 			if((event->position.x >= menu->m_siblingArea->X()) &&
 			   (event->position.x <= menu->m_siblingArea->X() + menu->m_siblingArea->Width()) &&
@@ -516,6 +573,7 @@ ctp2_Menu::Clear()
 	if (m_list!=NULL)
 		m_list->Clear();
 
+	m_hoverIndex = -1;
 	m_maxTextWidth	= k_MINIMUM_TEXT_WIDTH;
 	m_maxIconWidth	= 0;
 	m_maxItemHeight = 0;

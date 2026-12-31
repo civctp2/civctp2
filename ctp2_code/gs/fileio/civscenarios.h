@@ -16,6 +16,13 @@
 
 #define k_SCENARIO_DEFAULT_SAVED_GAME_NAME	"savegame.c2g"
 
+struct ScenarioText {
+	MBCHAR name[k_SCENARIO_NAME_MAX];
+	MBCHAR description[k_SCENARIO_DESC_MAX];
+
+	bool LoadLocalized(const MBCHAR *directory, const MBCHAR *fileName);
+};
+
 struct Scenario {
 	MBCHAR		m_path[_MAX_PATH];
 	MBCHAR		m_name[k_SCENARIO_NAME_MAX];
@@ -32,6 +39,7 @@ struct ScenarioPack {
 };
 
 class SaveInfo;
+class SavePath;
 
 enum CIV_SCEN_ERR {
 	CIV_SCEN_OK,
@@ -70,6 +78,7 @@ public:
 	BOOL FindScenarioFromSaveFile(MBCHAR *saveFile, ScenarioPack **pack, Scenario **scen);
 
 
+	static bool FindSavedGame(const MBCHAR *directory, SavePath &path);
 	BOOL ScenarioHasSavedGame(Scenario *scen);
 
 

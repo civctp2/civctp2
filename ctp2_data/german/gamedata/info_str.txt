@@ -52,7 +52,7 @@ IA_BREAK_TREATY				"Durch einen Verstoß gegen unser Abkommen mit den {player[1].
 IA_BREAK_CEASE_FIRE			"{player[0].leader_name#SIR_CAP}, seid Ihr sicher, dass Ihr gegen unser Waffenstillstandsabkommen mit den {player[1].civ_name_plural#DAT} verstoßen wollt?"
 IA_BREAK_NO_PIRACY			"{player[0].leader_name#SIR_CAP}, seid Ihr sicher, dass wir diesen Handelsweg überfallen sollen, obwohl wir doch versprochen haben, eben jene Nation zu verschonen?"
 IA_AUTO_UNLOAD				"Sollen unsere Einheiten hier aussteigen, {player[0].leader_name#SIR_CAP}?"
-IA_ENTERING_LANDS			"{player[0].leader_name#SIR_CAP}, seid Ihr sicher, dass unsere Truppen in das Territorium {player[1].civ_name_plural#ARTICLE_GEN} vordringen sollen?"
+IA_ENTERING_LANDS			"{player[0].leader_name#SIR_CAP}, wir haben ein Abkommen mit den {player[1].civ_name_plural#DAT}, ihr Gebiet nicht zu betreten. Wenn wir fortfahren, brechen wir das Abkommen, und der Verstoß wird gegen unsere Diplomatie vermerkt. Wollt Ihr dennoch vordringen?"
 IA_OUT_OF_FUEL				"Wenn wir diesen Befehl ausführen, wird unseren Flugzeugen der Treibstoff ausgehen und sie werden abstürzen. Wollt Ihr sie tatsächlich auf diese Weise zerstören, {player[0].leader_name#SIR_CAP}?"
 IA_BREAK_ECOPACT			"{player[0].leader_name#SIR_CAP}, die Umweltverschmutzung in unseren Städten ist eindeutig zu hoch. Nicht mehr lange und wir verstoßen damit gegen unser Umweltschutzabkommen mit den {player[1].civ_name_plural#DAT}."
 IA_BREAK_LEAVE_OUR_LANDS		"{player[0].leader_name#SIR_CAP}, da wir uns einverstanden erklärt haben, {player[1].civ_name_singular#ARTICLE_PLURAL_ACC} Grenzgebiete zu respektieren, wäre der Vormarsch unserer Truppen ein klarer Akt der Provokation. Ist das wirklich Eure Absicht?"
@@ -163,8 +163,8 @@ TRADE_ROUTES_BROKEN_BY_EMBARGO		"{player[0].leader_name#SIR_CAP}, die {player[1]
 TRADE_ROUTES_BROKEN_BY_WAR		"Es gibt beunruhigende Neuigkeiten, {player[0].leader_name#SIR_CAP}. Wegen des zwischen uns und {player[1].country_name#DAT} entbrannten Konflikts wurde der Handel auf unseren Handelswegen, die in {player[1].civ_name_singular#UNDEF_PLURAL_ACC} Städte führen, eingestellt. Außerdem haben wir alle Karawanen, die dort unterwegs waren, verloren."
 TRADE_PASS				"Der Handelsweg von den {player[0].civ_name_plural} durch unsere Stadt {city[0].name}, welcher {good[0].name#PLURAL} von {city[1].name} nach {city[2].name} bringt, brachte uns {gold[0].value} Gold."
 TRADE_PASS_PIRATED			"Der Handelsweg von den {player[0].civ_name_plural} durch unsere Stadt {city[0].name}, welcher {good[0].name#PLURAL} von {city[1].name} nach {city[2].name} bringt, wurde von den {player[1].civ_name_plural} überfallen und {gold[0].value} Gold durch den Transit wurden nicht erwirtschafted."
-SENDER_CREATED_TRADE_ROUTE		"{player[0].leader_name} hat einen Handelsweg für den Handel mit {good[0].name#PLURAL} von {city[0].name} nach {city[1].name} eingerichtet, welcher {gold[0].value} Nahrung, {gold[1].value} Produktion, {gold[2].value} Gold Wert ist."
-SENDER_KILLED_TRADE_ROUTE		"{player[0].leader_name} hat den Handelsweg für den Handel mit {good[0].name#PLURAL} von {city[0].name} nach {city[1].name} eingestellt, welcher {gold[0].value} Nahrung, {gold[1].value} Produktion, {gold[2].value} Gold Wert war."
+SENDER_CREATED_TRADE_ROUTE		"{player[0].leader_name} hat einen Handelsweg für {good[0].name#PLURAL} von {city[0].name} nach {city[1].name} eingerichtet, der {gold[0].value} Nahrung, {gold[1].value} Produktion, {gold[2].value} Gold wert ist."
+SENDER_KILLED_TRADE_ROUTE		"{player[0].leader_name} hat den Handelsweg für {good[0].name#PLURAL} von {city[0].name} nach {city[1].name} eingestellt, der {gold[0].value} Nahrung, {gold[1].value} Produktion, {gold[2].value} Gold wert war."
 
 ## Trade Advisor Stuff ##
 SELECTED_TRADE_ADVICE			"Der Verkauf {good[0].name#OF_PLURAL} an {city[1].name} bringt uns einen Gewinn von {gold[0].value} Gold. Wir brauchen dafür {value[0].value} Karawanen."
@@ -594,6 +594,7 @@ INFO_GERMAN				"Deutsch ist eine der sechs Sprachen, in der Call to Power II urs
 INFO_ITALIAN			"Italienisch ist eine der sechs Sprachen, in der Call to Power II ursprünglich veröffentlich wurde. Es gibt keine italienische Version von Good Old Games. Die Apolyton Edition hat alle italienischen Textadateien, aber keine Sound- und Videodateien. Ihr könnt diese Datein dem Projekt geben, wenn Ihr eine italienische CD besizt. Nicht der ganze Text, der durch die Apolyton-Edition hinzugefügt wurde, wurde ins Italienische übersetzt. Ihr könnt helfen indem Ihr übersetzt."
 INFO_JAPANESE			"Japanisch ist eine der sechs Sprachen, in der Call to Power II ursprünglsich veröffentlich wurde. Es gibt keine japanische Version von Good Old Games. Die Apolyton Edition hat nur einige japanische Textdaten, jedoch keine Sound- und Videodateien. Ihr könnt diese Datein dem Projekt geben, wenn Ihr eine japanische CD-Version besizt. Nicht der ganze Text, der durch die Apolyton-Edition hinzugefügt wurde, wurde ins Japanische übersetzt. Ihr könnt helfen indem Ihr übersetzt. Da Textdateien fehlen, wurde diese Sprache deaktiviert. Call to Power II würde auch nicht ohne Problem starten."
 INFO_POLISH				"Die polnische Version ist eine Fan-Übersetzung, deshalb gibt es keine polnischen Sound- und Videodateien. Die Übersetzung ist nur unvollständig und Ihr könnt bei der Übersetzung helfen."
+INFO_RUSSIAN			"Die russische Version ist eine Fan-Übersetzung, deshalb gibt es keine russischen Sound- und Videodateien. Die Übersetzung ist vollständig."
 INFO_SPANISH			"Spanisch ist eine der sechs Sprachen, in der Call to Power II ursprünglsich veröffentlich wurde. Es gibt keine spanische Version von Good Old Games. Die Apolyton Edition hat alle spanischen Text- und Sounddateien aber keine Videodateien. Die Sounddateien sind in einem gesonderten Downlaod verfürgbar. Ihr könnt diese Datein dem Projekt geben, wenn Ihr eine spanische CD besizt. Nicht der ganze Text, der durch die Apolyton-Edition hinzugefügt wurde, wurde ins Spanische übersetzt. Ihr könnt helfen indem Ihr übersetzt."
 
 
@@ -629,6 +630,10 @@ BUTTON_LET_THEM_STAY	"Teilnehmen lassen"
 BUTTON_CONTINUE				"Fortfahren"
 BUTTON_END_GAME				"Spiel beenden"
 BUTTON_QUIT_GAME			"Spiel beenden"
+BUTTON_SEND_EMAIL		"Per E-Mail senden"
+BUTTON_SHOW_FILE		"Datei zeigen"
+EMAIL_TURN_SUBJECT		"Call to Power II: Du bist dran (Runde %d)"
+EMAIL_TURN_BODY		"Du bist dran in Call to Power II. Speichere den angehängten Spielstand und öffne ihn mit 'Spiel laden'."
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"Schleifen"

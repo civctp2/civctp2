@@ -2000,6 +2000,7 @@ void UnitData::ResetCityOwner(const Unit &me, const PLAYER_INDEX newo,
 	DPRINTF(k_DBG_GAMESTATE, ("ResetCityOwner: %lx, new: %d, old: %d, conq: %d, cause: %d\n",
 							  me.m_id, newo, me.IsValid() ? me.GetOwner() : -1, is_conquest, cause));
 
+	const PLAYER_INDEX oldOwner = m_owner;
 	CityWindow::NotifyCityCaptured(me);
 
 	Unit u = me;
@@ -2097,6 +2098,10 @@ void UnitData::ResetCityOwner(const Unit &me, const PLAYER_INDEX newo,
 	AddUnitVision();
 
 	DoVision();
+
+	// Both city lists, wonder ownership and the city's unit owner must agree
+	// before projecting yields for either side of the transfer.
+	Player::RefreshCityResources(oldOwner, newo);
 
 #if 0
 	Cell *cell = g_theWorld->GetCell(m_pos);
@@ -2527,7 +2532,8 @@ ORDER_RESULT UnitData::InterceptTrade()
 		TradeRoute route = cell->GetTradeRoute(i);
 		if(!g_theTradePool->IsValid(route)) { // skip invalid routes (not sure if those can exist)
 			if(g_network.IsClient()) {
-				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE);
+				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE, "intercept.invalid-route route=%08x unit=%08x army=%08x at=%d,%d",
+					route.m_id, m_id, m_army.m_id, m_pos.x, m_pos.y);
 				return ORDER_RESULT_ILLEGAL;
 			}
 			continue;
@@ -2607,7 +2613,7 @@ ORDER_RESULT UnitData::InterceptTrade()
 			sint32 resource;
 			route.GetSourceResource(type, resource);
 			so->AddGood(resource);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, fromCity);
 		}
 		if(toCity.m_id != (0)) {
 			if(fromCity.m_id == (0) || toCity.GetOwner() != fromCity.GetOwner()) {
@@ -2625,7 +2631,7 @@ ORDER_RESULT UnitData::InterceptTrade()
 				sint32 resource;
 				route.GetSourceResource(type, resource);
 				so->AddGood(resource);
-				g_slicEngine->Execute(so);
+				g_slicEngine->ExecuteAt(so, toCity);
 			}
 		}
 		g_player[m_owner]->AddGold(g_theConstDB->GoldFromPiracy());
@@ -2944,7 +2950,13 @@ void UnitData::UndoVision()
 
 void UnitData::KillVision()
 {
-	if(!Flag(k_UDF_IS_IN_TRANSPORT) && !Flag(k_UDF_HAS_LEFT_MAP) && !IsTempSlaveUnit())
+	// A unit that is still in the unloading state is not on the map yet and
+	// only receives its vision in CompleteUnload.  If a debarking force
+	// loses the combat that MoveIntoForeigner() starts before the landing
+	// completes, KillVision() is called for a unit in that state, so treat
+	// it like a loaded unit and leave the (non-existent) vision alone.
+	if(!Flag(k_UDF_IS_IN_TRANSPORT) && !Flag(k_UDF_HAS_LEFT_MAP)
+	&& !IsTempSlaveUnit() && !m_unloadingTransport.m_id)
 	{
 		RemoveUnitVision();
 		UndoVision();
@@ -4259,14 +4271,14 @@ bool UnitData::StoppedBySpies(const Unit &c)
 	so->AddCivilisation(m_owner) ;
 	so->AddCity(c) ;
 	so->AddUnitRecord(m_type);
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 
 	so = new SlicObject("11zStoppedBySpies") ;
 	so->AddRecipient(m_owner) ;
 	so->AddCivilisation(c.GetOwner()) ;
 	so->AddCity(c) ;
 	so->AddUnitRecord(m_type);
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, c) ;
 	Unit me(m_id);
 	me.Kill(CAUSE_REMOVE_ARMY_DIED_IN_SPYING, -1);
 
@@ -4326,13 +4338,13 @@ ORDER_RESULT UnitData::InvestigateCity(Unit c)
 			so->AddCivilisation(m_owner);
 			so->AddCity(c);
 			so->AddUnitRecord(m_type);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 
 			so = new SlicObject("11aInvestigateCityFailed");
 			so->AddRecipient(m_owner);
 			so->AddCity(c);
 			so->AddUnitRecord(m_type);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 
 			SpecialCityAttackDied(SPECATTACK_SPY, c, CAUSE_REMOVE_ARMY_DIED_IN_SPYING);
 		}
@@ -4343,13 +4355,13 @@ ORDER_RESULT UnitData::InvestigateCity(Unit c)
 			so->AddCivilisation(m_owner);
 			so->AddCity(c);
 			so->AddUnitRecord(m_type);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 
 			so = new SlicObject("11aInvestigateCityFailedEsc");
 			so->AddRecipient(m_owner);
 			so->AddCity(c);
 			so->AddUnitRecord(m_type);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 		}
 
 		return ORDER_RESULT_FAILED;
@@ -4455,7 +4467,7 @@ ORDER_RESULT UnitData::StealTechnology(Unit c, sint32 whichAdvance)
 		so->AddAdvance(whichAdvance);
 		so->AddCity(c);
 		so->AddUnitRecord(m_type);
-		g_slicEngine->Execute(so);
+		g_slicEngine->Execute(so, &pos);
 		return SpecialCityAttackResult(ORDER_RESULT_SUCCEEDED, SPECATTACK_STEALTECH, c);
 	}
 	else if (ORDER_RESULT_FAILED == orderResult)
@@ -4465,7 +4477,7 @@ ORDER_RESULT UnitData::StealTechnology(Unit c, sint32 whichAdvance)
 		so->AddCivilisation(m_owner);
 		so->AddCity(c);
 		so->AddUnitRecord(m_type);
-		g_slicEngine->Execute(so);
+		g_slicEngine->Execute(so, &pos);
 
 		so = new SlicObject("11bStealTechnologyFailed");
 		so->AddRecipient(m_owner);
@@ -4536,14 +4548,14 @@ ORDER_RESULT UnitData::InciteRevolution(Unit c)
 		so->AddCivilisation(m_owner);
 		so->AddCity(c);
 		so->AddUnitRecord(m_type);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		so = new SlicObject("11cInciteRevolutionFailed");
 		so->AddRecipient(m_owner);
 		so->AddCivilisation(c.GetOwner());
 		so->AddCity(c);
 		so->AddUnitRecord(m_type);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, c);
 
 		if(g_rand->Next(100) < sint32(deathChance * 100.0)) {
 			return SpecialCityAttackDied(SPECATTACK_INCITEREVOLUTION, c, CAUSE_REMOVE_ARMY_DIED_IN_SPYING);
@@ -4553,6 +4565,7 @@ ORDER_RESULT UnitData::InciteRevolution(Unit c)
 
 
     PLAYER_INDEX city_owner = c.GetOwner();
+	const MapPoint revoltPos = c.RetPos();
 	c.AccessData()->m_city_data->Revolt(g_player[c.GetOwner()]->m_civRevoltingCitiesShouldJoin, true);
 	c.SetSpiedUpon();
 
@@ -4560,7 +4573,7 @@ ORDER_RESULT UnitData::InciteRevolution(Unit c)
 	so->AddRecipient(city_owner);
 	so->AddCity(c);
 	so->AddUnitRecord(m_type);
-	g_slicEngine->Execute(so);
+	g_slicEngine->Execute(so, &revoltPos);
 
 	return SpecialCityAttackResult(ORDER_RESULT_SUCCEEDED, SPECATTACK_INCITEREVOLUTION, c);
 }
@@ -4593,13 +4606,13 @@ ORDER_RESULT UnitData::AssassinateRuler(Unit c)
 		so->AddRecipient(c.GetOwner()) ;
 		so->AddCivilisation(m_owner) ;
 		so->AddCity(c) ;
-		g_slicEngine->Execute(so) ;
+		g_slicEngine->ExecuteAt(so, c) ;
 
 		so = new SlicObject("11dAssassinationFailed") ;
 		so->AddRecipient(m_owner) ;
 		so->AddCivilisation(c.GetOwner()) ;
 		so->AddCity(c) ;
-		g_slicEngine->Execute(so) ;
+		g_slicEngine->ExecuteAt(so, c) ;
 		if(g_rand->Next(100) < sint32(deathChance * 100.0)) {
 			return SpecialCityAttackDied(SPECATTACK_BOMBCABINET, c, CAUSE_REMOVE_ARMY_DIED_IN_SPYING);
 		}
@@ -4737,7 +4750,7 @@ void UnitData::HearGossip(Unit c)
 						so = new SlicObject("146GossipCompleteAttacker");
 						so->AddRecipient(m_owner);
 						so->AddAdvance(i);
-						g_slicEngine->Execute(so);
+						g_slicEngine->ExecuteAt(so, c);
 
 						break;
 					}
@@ -4748,7 +4761,7 @@ void UnitData::HearGossip(Unit c)
 				so = new SlicObject("97GossipBoring");
 				so->AddCivilisation(oplayer);
 				so->AddRecipient(m_owner);
-				g_slicEngine->Execute(so);
+				g_slicEngine->ExecuteAt(so, c);
 			}
 
 			delete [] canSteal;
@@ -4775,7 +4788,7 @@ void UnitData::HearGossip(Unit c)
 					so = new SlicObject("97GossipBoring");
 					so->AddCivilisation(oplayer);
 					so->AddRecipient(m_owner);
-					g_slicEngine->Execute(so);
+					g_slicEngine->ExecuteAt(so, c);
 					return;
 				}
 				n = g_rand->Next(maxCostUnits.Num());
@@ -4809,7 +4822,7 @@ void UnitData::HearGossip(Unit c)
 			}
 			so->AddRecipient(m_owner);
 			so->AddCivilisation(c.GetOwner());
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, c);
 
 			break;
 		}
@@ -6037,7 +6050,8 @@ void UnitData::ChangeArmy(const Army &army, CAUSE_NEW_ARMY cause)
 
 	if(g_network.IsClient()) {
 		if(!army.IsValid()) {
-			g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+			g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "unit-change.invalid-army unit=%08x current=%08x new=%08x cause=%d",
+				m_id, m_army.m_id, army.m_id, static_cast<int>(cause));
 			return;
 		}
 	}

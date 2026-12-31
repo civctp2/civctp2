@@ -11,6 +11,7 @@
 
 #include "c3_popupwindow.h"
 
+#include "SlicObject.h"
 #include "SlicButton.h"
 #include "ctp2_button.h"
 #include "aui_dimension.h"
@@ -22,6 +23,8 @@
 #include "messagewindow.h"
 #include "messageeyepoint.h"
 #include "messageresponse.h"    // messageresponse_AssignNumberKeys
+#include "MessagePool.h"        // g_theMessagePool
+#include "profileDB.h"          // g_theProfileDB
 #include "player.h"             // g_player
 #include "SelItem.h"            // g_selected_item
 
@@ -30,6 +33,34 @@ extern C3UI			*g_c3ui;
 extern sint32 g_ScreenHeight;
 
 MessageModal		*g_modalMessage = NULL;
+
+// A snapshot replaces the player's message list, but the window can
+// still own the prompt created by a locally predicted victory.
+void messagemodal_CheckCaptureAfterResync()
+{
+	if (!g_modalMessage || !g_theMessagePool)
+		return;
+
+	Message msg = *g_modalMessage->GetMessage();
+	if (!g_theMessagePool->IsValid(msg))
+		return;
+
+	MessageData *data = msg.AccessData();
+	const SlicSegment *segment = data->GetSlicSegment();
+	if (!segment || !segment->GetName() ||
+	    strcmp(segment->GetName(), "999CITYCAPTUREOPTIONS") != 0)
+		return;
+
+	SlicButton *button = data->GetNumButtons() ? data->GetButton(0) : NULL;
+	const SlicObject *context = button ? button->GetContext() : NULL;
+	if (context && context->GetNumCities())
+	{
+		Unit city = context->GetCity(0);
+		if (city.IsValid() && city.IsCity() && city.GetOwner() == msg.GetOwner())
+			return;
+	}
+	msg.Kill();
+}
 
 int messagemodal_CreateModalMessage( Message data )
 {
@@ -108,6 +139,8 @@ AUI_ERRCODE MessageModal::InitCommon( const MBCHAR *ldlBlock, Message data )
 
 	m_messageText = NULL;
 	m_message = data;
+	m_messageEyePoint.m_messageEyePointStandard = NULL;
+	m_eyePointStyle = MESSAGE_EYEPOINT_STYLE_NONE;
 
 	m_leftBar = NULL;
 	m_topBar = NULL;
@@ -116,6 +149,7 @@ AUI_ERRCODE MessageModal::InitCommon( const MBCHAR *ldlBlock, Message data )
 
 	SetStronglyModal( TRUE );
 	SetDraggable( TRUE );
+	SetDoubleClickTimeOut( 600 );
 
 	errcode = CreateResponses( ldlBlock );
 	Assert( errcode == AUI_ERRCODE_OK );
@@ -210,7 +244,8 @@ AUI_ERRCODE MessageModal::CreateStandardTextBox( const MBCHAR *ldlBlock )
 
 AUI_ERRCODE MessageModal::CreateEyePointBox( const MBCHAR *ldlBlock )
 {
-	switch( m_message.AccessData()->GetEyePointStyle())
+	m_eyePointStyle = m_message.AccessData()->GetEyePointStyle();
+	switch( m_eyePointStyle )
 	{
 	case MESSAGE_EYEPOINT_STYLE_NONE:
 		return AUI_ERRCODE_OK;
@@ -368,6 +403,25 @@ AUI_ERRCODE MessageModal::CreateResponses( const MBCHAR *ldlBlock )
 MessageModal::~MessageModal ()
 {
 	delete m_messageText;
+	m_messageText = NULL;
+
+	switch (m_eyePointStyle)
+	{
+	case MESSAGE_EYEPOINT_STYLE_STANDARD:
+		delete m_messageEyePoint.m_messageEyePointStandard;
+		m_messageEyePoint.m_messageEyePointStandard = NULL;
+		break;
+	case MESSAGE_EYEPOINT_STYLE_DROPDOWN:
+		delete m_messageEyePoint.m_messageEyePointDropdown;
+		m_messageEyePoint.m_messageEyePointDropdown = NULL;
+		break;
+	case MESSAGE_EYEPOINT_STYLE_LIST:
+		delete m_messageEyePoint.m_messageEyePointListbox;
+		m_messageEyePoint.m_messageEyePointListbox = NULL;
+		break;
+	default:
+		break;
+	}
 
 	if ( m_messageModalResponseAction ) {
 		ListPos position = m_messageModalResponseAction->GetHeadPosition();
@@ -424,6 +478,37 @@ void MessageModal::MouseLDragAway (aui_MouseEvent *mouseData)
 bool MessageModal::OwnsKeyboardSurface(const aui_Window *window) const
 {
 	return window && (window == this || window == m_topBar || window == m_bottomBar);
+}
+
+// Double-clicking a message jumps to its first eyepoint (city, unit or map
+// location), mirroring the eyepoint button.
+void MessageModal::MouseLDoubleClickInside(aui_MouseEvent *mouseData)
+{
+	if ( IsDisabled() ) return;
+
+	if ( !mouseData || !m_messageText || !g_theMessagePool->IsValid( m_message ) )
+	{
+		C3Window::MouseLDoubleClickInside( mouseData );
+		return;
+	}
+
+	sint32 const localX = mouseData->position.x - m_x;
+	sint32 const localY = mouseData->position.y - m_y;
+
+	if ( !m_messageText->IsInside( localX, localY ) )
+	{
+		C3Window::MouseLDoubleClickInside( mouseData );
+		return;
+	}
+
+	m_mouseCode = AUI_ERRCODE_HANDLEDEXCLUSIVE;
+
+	Message targetMessage(m_message);
+	if ( message_EyeAction( &targetMessage ) &&
+	     g_theMessagePool->IsValid( targetMessage ) )
+	{
+		targetMessage.Minimize();
+	}
 }
 
 void MessageModal::BringBorderToTop()

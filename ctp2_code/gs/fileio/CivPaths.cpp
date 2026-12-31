@@ -37,6 +37,7 @@
 #include "CivPaths.h"
 #include "profileDB.h"        // g_theProfileDB
 #include "LanguageRecord.h"
+#include "TextEncoding.h"
 #include <clocale>
 #if defined(__AUI_USE_SDL__)
 #include "SDL_locale.h"
@@ -412,6 +413,43 @@ MBCHAR *CivPaths::GetSavePath(C3SAVEDIR dir, MBCHAR *path)
 	}
 
 	return NULL;
+}
+
+MBCHAR *CivPaths::GetHiResPath(MBCHAR * path, size_t size, sint32 scale) const
+{
+	// the data path is relative to the base directory (civpaths.txt), not to
+	// the working directory: started from x64 the base is ".."
+	snprintf(path, size, "%s%s%s%sredux_hires%s%dx", m_hdPath, FILE_SEP, m_dataPath, FILE_SEP, FILE_SEP, scale);
+	return path;
+}
+
+bool CivPaths::FindHiResFile(const MBCHAR * relPath, sint32 scale, MBCHAR * outPath, size_t size) const
+{
+	if (!relPath || !outPath || size == 0 || scale <= 1)
+		return false;
+
+	if (m_curScenarioPath && m_curScenarioPath[0])
+	{
+		snprintf(outPath, size, "%s%sredux_hires%s%dx%s%s", m_curScenarioPath, FILE_SEP, FILE_SEP, scale, FILE_SEP, relPath);
+		if (c3files_PathIsValid(outPath))
+			return true;
+	}
+
+	if (m_curScenarioPackPath && m_curScenarioPackPath[0])
+	{
+		snprintf(outPath, size, "%s%sredux_hires%s%dx%s%s", m_curScenarioPackPath, FILE_SEP, FILE_SEP, scale, FILE_SEP, relPath);
+		if (c3files_PathIsValid(outPath))
+			return true;
+	}
+
+	MBCHAR hiRes[_MAX_PATH];
+	GetHiResPath(hiRes, sizeof(hiRes), scale);
+	snprintf(outPath, size, "%s%s%s", hiRes, FILE_SEP, relPath);
+	if (c3files_PathIsValid(outPath))
+		return true;
+
+	outPath[0] = '\0';
+	return false;
 }
 
 MBCHAR *CivPaths::MakeAssetPath
@@ -912,12 +950,38 @@ void CivPaths::SetLocaleFromLanguage()
 	for(sint32 i = 0; i < g_theLanguageDB->NumRecords(); i++)
 	{
 		const LanguageRecord* lanRec = g_theLanguageDB->Get(i);
-		if(strcmp(m_localizedPath, lanRec->GetDirectory()) == 0)
+		if (stricmp(m_localizedPath, lanRec->GetDirectory()) == 0)
 		{
+			// The profile can already name the next language while the current
+			// UI and scenarios still use the loaded directory.
+			const sint32 codePage = lanRec->GetCodePage();
+			m_languageEncoding.Initialize(codePage > 0 ? codePage : 0);
+			if (codePage && !m_languageEncoding.CodePage())
+				DPRINTF(k_DBG_GAMESTATE, ("Unsupported language code page: %d\n", codePage));
 			std::setlocale(LC_COLLATE, lanRec->GetIsoCode());
 			return;
 		}
 	}
+	m_languageEncoding.Initialize(0);
+}
+
+// ctp2-redux: a language of the installed game has its own speech or videos
+// (sound, videos); the language folders of the source tree only bring the
+// texts. Without this the Windows language picked German texts in an English
+// installation on a German Windows.
+bool CivPaths::HasOwnMedia(const MBCHAR *languageDir) const
+{
+	const C3DIR mediaDirs[] = { C3DIR_SOUNDS, C3DIR_VIDEOS };
+	for(size_t i = 0; i < sizeof(mediaDirs) / sizeof(mediaDirs[0]); ++i)
+	{
+		MBCHAR path[_MAX_PATH];
+		snprintf(path, sizeof(path), "%s%s%s%s%s%s%s", m_hdPath, FILE_SEP, m_dataPath, FILE_SEP,
+		         languageDir, FILE_SEP, m_assetPaths[mediaDirs[i]]);
+		if(c3files_PathIsValid(path))
+			return true;
+	}
+
+	return false;
 }
 
 const LanguageRecord* CivPaths::FindLanguage()
@@ -938,6 +1002,9 @@ const LanguageRecord* CivPaths::FindLanguage()
 					continue;
 
 				if(lanRec->GetHidden())
+					continue;
+
+				if(!HasOwnMedia(lanRec->GetDirectory()))
 					continue;
 
 				if(strcmp(lanRec->GetIsoCode(), locales[j].language) == 0)
@@ -970,6 +1037,9 @@ const LanguageRecord* CivPaths::FindLanguage()
 				continue;
 
 			if(lanRec->GetHidden())
+				continue;
+
+			if(!HasOwnMedia(lanRec->GetDirectory()))
 				continue;
 
 			if(CompareLocals(lanRec->GetIsoCode(), buffer))

@@ -36,7 +36,7 @@
 
 class CivArchive;
 
-// m_flags0, max are 32 flags
+// m_flags0: bit 0 is AlienEndGame, bits 1..28 hold the last starting civilisation key.
 #define k_GameSettings_AlienEndGame_Bit              0x00000001
 
 // m_flags1, max are 32 flags
@@ -66,8 +66,10 @@ private:
 	sint32 m_flags0;
 	sint32 m_flags1;
 
-	sint32 m_startingAge;  // Unused in SP
-	sint32 m_endingAge;    // Unused in SP
+	// Chosen in the game setup screen, copied from the profile when the
+	// game is created and stored in the save from then on.
+	sint32 m_startingAge;
+	sint32 m_endingAge;
 
 	sint32 m_flags2;
 
@@ -88,6 +90,9 @@ private:
 public:
 	GameSettings();
 	GameSettings(CivArchive &archive);
+
+	void RecordStartingCivilisations();
+	uint32 LastStartingCivilisationKey() const;
 
 	void SetAlienEndGameOn           (bool on)          { if(on)          AddFlag0(k_GameSettings_AlienEndGame_Bit);             else RemoveFlag0(k_GameSettings_AlienEndGame_Bit);             }
 

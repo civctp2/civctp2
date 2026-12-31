@@ -73,6 +73,20 @@ struct aui_MouseEvent
 
 	uint32  flags;
 
+	// Samples at the same position can still contain a complete button click.
+	bool SameButtons(const aui_MouseEvent &other) const
+	{
+		return lbutton == other.lbutton && rbutton == other.rbutton
+		    && mbutton == other.mbutton && tbutton == other.tbutton
+		    && ubutton == other.ubutton && vbutton == other.vbutton
+		    && wbutton == other.wbutton && xbutton == other.xbutton;
+	}
+
+	bool SamePositionAndButtons(const aui_MouseEvent &other) const
+	{
+		return position.x == other.position.x && position.y == other.position.y && SameButtons(other);
+	}
+
 	bool IsSet (uint32 flag) { return flags & flag; }
 
 	bool IsSetLeftShift   () { return IsSet(k_MOUSE_EVENT_FLAG_LSHIFT); }

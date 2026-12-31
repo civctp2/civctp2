@@ -113,6 +113,7 @@
 #include "armymanagerwindow.h"
 #include "AttractWindow.h"
 #include "aui_blitter.h"
+#include "SpriteGroupList.h"         // spriteexport_Run
 #include "background.h"
 #include "backgroundwin.h"
 #include "battleview.h"
@@ -173,6 +174,7 @@
 #include "gameinit.h"
 #include "gameplayoptions.h"
 #include "GameSettings.h"
+#include "GSLogs.h"
 #include "gamesounds.h"
 #include "gfx_options.h"
 #include "Globals.h"                    // allocated::clear, allocated::reassign
@@ -213,6 +215,9 @@
 #include "netshell.h"
 #include "netshell_game.h"
 #include "network.h"
+#include "LobbyData.h"
+#include <fstream>
+#include <zlib.h>
 #include "optionswindow.h"
 #include "optionwarningscreen.h"
 #include "OrderRecord.h"
@@ -281,6 +286,7 @@
 
 #include <thread>
 #include <chrono>
+#include "autotest.h"
 
 extern ScreenManager *          g_screenManager;
 extern OzoneDatabase            *g_theUVDB;
@@ -313,6 +319,7 @@ extern BOOL                 g_no_exit_action;
 extern BOOL                 g_no_shell;
 extern BOOL                 g_no_timeslice;
 extern BOOL                 g_runInBackground;
+extern MBCHAR               g_spriteExportArg[];
 extern sint32               g_scenarioUsePlayerNumber;
 extern BOOL                 g_use_profile_process;
 extern BOOL                 g_useIntroMovie;
@@ -592,6 +599,7 @@ CivApp::CivApp()
     m_isKeyboardScrolling   (false),
     m_keyboardScrollingKey  (0)
 {
+	m_sourceSaveId[0] = '\0';
 }
 
 void CivApp::InitializeAppUI(void)
@@ -677,6 +685,186 @@ void print_dip_details(FILE *dipFile, const DiplomacyProposalRecord::StrengthStr
 sint32 CivApp::InitializeAppDB(CivArchive & /* archive */)
 {
 	return InitializeAppDB() ? TRUE : FALSE;
+}
+
+// Hash gameplay sources independently of translated strings, artwork and audio.
+// The index is the wire identifier. Always append new entries at the end.
+namespace LobbyData
+{
+namespace
+{
+	struct Source
+	{
+		C3DIR directory;
+		const char *file;
+	};
+
+	template<class Buffer>
+	void AppendCRC(Buffer &buffer, uint32 crc)
+	{
+		for (unsigned i = 0; i < 4; ++i)
+			buffer.push_back(static_cast<uint8>(crc >> (8 * i)));
+	}
+
+	const Source sources[] = {
+		{ C3DIR_GAMEDATA, g_constdb_filename },
+		{ C3DIR_GAMEDATA, g_specialattackinfodb_filename },
+		{ C3DIR_GAMEDATA, g_branchdb_filename },
+		{ C3DIR_GAMEDATA, g_advancedb_filename },
+		{ C3DIR_GAMEDATA, g_government_filename },
+		{ C3DIR_GAMEDATA, g_unitdb_filename },
+		{ C3DIR_GAMEDATA, g_difficultydb_filename },
+		{ C3DIR_GAMEDATA, g_agedb_filename },
+		{ C3DIR_GAMEDATA, g_tileimprovementdb_filename },
+		{ C3DIR_GAMEDATA, g_goods_filename },
+		{ C3DIR_GAMEDATA, g_terrain_filename },
+		{ C3DIR_GAMEDATA, g_improve_filename },
+		{ C3DIR_GAMEDATA, g_pollution_filename },
+		{ C3DIR_GAMEDATA, g_global_warming_filename },
+		{ C3DIR_GAMEDATA, g_civilisation_filename },
+		{ C3DIR_GAMEDATA, g_wonder_filename },
+		{ C3DIR_GAMEDATA, g_risk_filename },
+		{ C3DIR_GAMEDATA, g_mapdb_filename },
+		{ C3DIR_GAMEDATA, g_orderdb_filename },
+		{ C3DIR_GAMEDATA, g_featdb_filename },
+		{ C3DIR_GAMEDATA, g_endgameobject_filename },
+		{ C3DIR_AIDATA, g_goal_db_filename },
+		{ C3DIR_AIDATA, g_personality_db_filename },
+		{ C3DIR_AIDATA, g_unit_buildlist_db_filename },
+		{ C3DIR_AIDATA, g_wonder_buildlist_db_filename },
+		{ C3DIR_AIDATA, g_building_buildlist_db_filename },
+		{ C3DIR_AIDATA, g_improvement_list_db_filename },
+		{ C3DIR_AIDATA, g_strategy_db_filename },
+		{ C3DIR_AIDATA, g_buildlist_sequence_db_filename },
+		{ C3DIR_AIDATA, g_diplomacy_db_filename },
+		{ C3DIR_AIDATA, g_diplomacy_proposal_filename },
+		{ C3DIR_AIDATA, g_diplomacy_threat_filename },
+		{ C3DIR_AIDATA, g_advance_list_db_filename },
+		{ C3DIR_GAMEDATA, g_city_style_db_filename },
+		{ C3DIR_GAMEDATA, g_age_city_style_db_filename },
+		{ C3DIR_GAMEDATA, g_citysize_filename },
+		{ C3DIR_GAMEDATA, g_pop_filename },
+		{ C3DIR_GAMEDATA, g_ozone_filename },
+		{ C3DIR_GAMEDATA, g_slic_filename },
+	};
+
+	std::string PathOrEmpty(const char *p) { return p ? p : ""; }
+
+	// The loading code selects citysize0.txt and permits a direct Const.txt.
+	std::string FileName(const Source &source)
+	{
+		std::string file = source.file;
+		if (source.file == g_citysize_filename)
+		{
+			const size_t dot = file.find_last_of('.');
+			file.insert(dot == std::string::npos ? file.size() : dot, "0");
+		}
+		return file;
+	}
+
+	// Ignore comments, indentation and differences between DOS and Unix lines.
+	// Keep quoted values intact. SLIC includes use the game's scenario search.
+	uint32 FileCRC(C3DIR directory, const std::string &name, bool script, unsigned &remaining)
+	{
+		MBCHAR path[_MAX_PATH];
+		if (remaining == 0 || name.empty() || name.size() >= _MAX_PATH ||
+		    !g_civPaths->FindFile(directory, name.c_str(), path, true, false))
+			return 0;
+
+		--remaining;
+		std::ifstream in(path, std::ios::binary);
+		if (!in) return 0;
+
+		std::string line, data;
+		while (std::getline(in, line))
+		{
+			if (script && line.compare(0, 8, "#include") == 0)
+			{
+				size_t first = line.find('"');
+				size_t last = line.find('"', first + 1);
+				if (first != std::string::npos && last != std::string::npos)
+				{
+					const std::string include = line.substr(first + 1, last - first - 1);
+					const uint32 child = FileCRC(C3DIR_GAMEDATA, include, true, remaining);
+					AppendCRC(data, child);
+					continue;
+				}
+			}
+
+			// Cosmetic references in otherwise gameplay-relevant records.
+			const size_t key = line.find_first_not_of(" \t");
+			if (!script && key != std::string::npos)
+			{
+				const size_t end = line.find_first_of(" \t", key);
+				const std::string field = line.substr(key, end - key);
+				if (field == "DefaultIcon" || field == "DefaultSprite" || field == "Description" ||
+				    field == "Icon" || field == "Sound" || field == "Movie" ||
+				    (field.compare(0, 5, "Sound") == 0 && line.find("SOUND_", end) != std::string::npos))
+					continue;
+			}
+
+			bool quoted = false;
+			bool space = false;
+			for (size_t i = 0; i < line.size(); ++i)
+			{
+				const char ch = line[i];
+				if (!quoted)
+				{
+					if ((!script && ch == '#') || (ch == '/' && line[i+1] == '/'))
+						break;
+					if (ch == ' ' || ch == '\t' || ch == '\r')
+					{
+						space = true;
+						continue;
+					}
+					if (space && !data.empty() && data.back() != '\n')
+						data.push_back(' ');
+				}
+				space = false;
+				data.push_back(ch);
+				if (quoted && ch == '\\' && i+1 < line.size())
+					data.push_back(line[++i]);
+				else if (ch == '"')
+					quoted = !quoted;
+			}
+			if (!data.empty() && data.back() != '\n')
+				data.push_back('\n');
+		}
+		return crc32(0, reinterpret_cast<const Bytef *>(data.data()), static_cast<uInt>(data.size()));
+	}
+
+	Snapshot cached;
+	std::string scenario, pack;
+
+	void Rebuild()
+	{
+		scenario = PathOrEmpty(g_civPaths->GetCurScenarioPath());
+		pack = PathOrEmpty(g_civPaths->GetCurScenarioPackPath());
+		cached.files.clear();
+		cached.checksums.clear();
+		for (const Source &source : sources)
+		{
+			const std::string file = FileName(source);
+			C3DIR dir = source.directory;
+			if (source.file == g_constdb_filename && c3files_getfilesize(C3DIR_DIRECT, source.file) > 0)
+				dir = C3DIR_DIRECT;
+
+			cached.files.push_back(file);
+			unsigned remaining = 128; // Bound work even for cyclic includes.
+			AppendCRC(cached.checksums, FileCRC(dir, file, source.file == g_slic_filename, remaining));
+		}
+		cached.summary = crc32(0, cached.checksums.data(), static_cast<uInt>(cached.checksums.size()));
+	}
+}
+
+const Snapshot & Current()
+{
+	if (cached.files.empty() || scenario != PathOrEmpty(g_civPaths->GetCurScenarioPath()) ||
+	    pack != PathOrEmpty(g_civPaths->GetCurScenarioPackPath()))
+		Rebuild();
+
+	return cached;
+}
 }
 
 /// Initialize databases
@@ -1257,6 +1445,7 @@ bool CivApp::InitializeAppDB(void)
 #endif
 	ProgressWindow::EndProgress( g_theProgressWindow );
 
+	LobbyData::Rebuild();
 	m_dbLoaded = true;
 
 	return true;
@@ -1276,6 +1465,13 @@ sint32 CivApp::InitializeApp(HINSTANCE hInstance, int iCmdShow)
 	// SDL keeps the desktop from blanking or idling by default, so an open
 	// game left alone counted as someone at the desk. Play is input anyway.
 	SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
+	// ctp2-redux: real pixels with Windows display scaling (e.g. 200 % on 4K);
+	// without it Windows reports a smaller desktop and blurs the picture
+	// up, so the sharp scaling (display_ApplyScale) would scale twice.
+	// SDL_HINT_WINDOWS_DPI_AWARENESS is SDL3-only; a no-op under SDL2 (Linux).
+#ifdef SDL_HINT_WINDOWS_DPI_AWARENESS
+	SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+#endif
 	int rc = SDL_Init(flags);
 	if (rc != 0)
 	{
@@ -1291,9 +1487,25 @@ sint32 CivApp::InitializeApp(HINSTANCE hInstance, int iCmdShow)
 	// If you need this initilized earlier, just call this earlier
 	CivPaths_InitCivPaths();
 
+	// ctp2-redux: only the sprite export, before any window opens
+	if (g_spriteExportArg[0])
+	{
+		sint32 const files = spriteexport_Run(g_spriteExportArg);
+		MBCHAR done[_MAX_PATH];
+		snprintf(done, sizeof(done), "%s%s_export.txt", g_spriteExportArg, FILE_SEP);
+		if (FILE * file = fopen(done, "w"))
+		{
+			fprintf(file, "%d\n", (int) files);
+			fclose(file);
+		}
+		exit(0);
+	}
+
 	g_logCrashes = g_theProfileDB->GetEnableLogs();
+	gslog_Start();
 
 	InitDataIncludePath();
+	autotest_Log("data: language %s", g_civPaths->GetLocalizedPath());
 #if !defined(USE_SDL)
 	c3files_InitializeCD();
 	g_civPaths->InitCDPath();
@@ -1543,6 +1755,7 @@ void CivApp::CleanupApp(void)
 		CivScenarios::Cleanup();
 		SoundManager::Cleanup();
 
+		gslog_Diagnostic("exit");
 		allocated::clear(g_theProfileDB);
 
 		gameinit_Cleanup();
@@ -1753,6 +1966,36 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 	if (!gameinit_Initialize(-1, -1, archive)) {
 		g_gevManager->Resume();
 		return FALSE;
+	}
+
+	if (archive)
+	{
+		// Saves written before save format 67 did not store a usable
+		// single-player ending age: it was taken from the never-initialised
+		// network setup object, so it carries garbage (measured 0). Format 67
+		// is the first that stores the real value, so treat older saves as
+		// unset and use the last age.
+		if (!g_network.IsActive() && !g_network.IsNetworkLaunch() && g_theGameSettings)
+		{
+			sint32 const maxAge = g_theAgeDB->NumRecords() - 1;
+
+			sint32 const endingAge = g_theGameSettings->GetEndingAge();
+			if (endingAge < 0 || endingAge > maxAge || g_saveFileVersion < 67)
+			{
+				g_theGameSettings->SetEndingAge(maxAge);
+			}
+		}
+
+		// The can-research list is stored in a save, but it is derived data.
+		// Recompute it so that a save written by an older build, or under
+		// different rules, cannot leave a player with nothing left to research.
+		for (sint32 i = 0; i < k_MAX_PLAYERS; i++)
+		{
+			if (g_player[i] && g_player[i]->m_advances)
+			{
+				g_player[i]->m_advances->ResetCanResearch(-1);
+			}
+		}
 	}
 
 	g_theProgressWindow->StartCountingTo( 610 );
@@ -2030,6 +2273,14 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 		                       GEA_Player, g_selected_item->GetCurPlayer(),
 		                       GEA_Int,    g_player[g_selected_item->GetCurPlayer()]->GetCurRound() + 1,
 		                       GEA_End);
+	}
+
+	if (!g_network.IsActive() && !g_network.IsNetworkLaunch())
+	{
+		// The turn state covers both a new local game and a restored save.
+		const char *mode = g_turn->IsHotSeat() ? "hotseat" :
+		                   g_turn->IsEmail()   ? "email" : "single";
+		gslog_Diagnostic(mode);
 	}
 
 	ProgressWindow::EndProgress( g_theProgressWindow );
@@ -2403,6 +2654,7 @@ void CivApp::CleanupGame(bool keepScenInfo)
 #endif
 
 	m_gameLoaded            = false;
+	m_loadedGamePath[0] = '\0';
 
 	g_launchIntoCheatMode   = FALSE;
 	g_god                   = FALSE;
@@ -2674,6 +2926,8 @@ sint32 CivApp::Process(void)
 
 	ProcessUI(target_milliseconds, used_milliseconds);
 
+	autotest_Process(m_gameLoaded);
+
 	if(g_attractWindow)
 		g_attractWindow->AppIdle();
 
@@ -2711,9 +2965,33 @@ sint32 CivApp::Process(void)
 	return 0;
 }
 
+void CivApp::FormatGameIdentity(MBCHAR *text, size_t size, char separator) const
+{
+	// NetRand supplies the host's starting seed after a client starts up.
+	// Read it here, without advancing the generator or caching a local seed.
+	char game[9] = "?";
+	if (g_rand)
+		snprintf(game, sizeof(game), "%08lX", static_cast<unsigned long>(static_cast<uint32>(g_rand->GetSeed())));
+
+	const char *source = g_rand ? m_sourceSaveId : "?";
+	if (separator)
+		snprintf(text, size, "%s%c%s", game, separator, source);
+	else
+		snprintf(text, size, "game=%s from=%s", game, source);
+}
+
 sint32 CivApp::StartGame(void)
 {
+	// A returning LAN client receives the world, not the host's save file.
+	strcpy(m_sourceSaveId, g_network.IsJoiningSavedGame() ? "host" : "new");
 	return InitializeGame(NULL);
+}
+
+sint32 CivApp::StartSavedGame(CivArchive &archive, const MBCHAR *sourceSaveId)
+{
+	// Saving again does not change the file this session started from.
+	snprintf(m_sourceSaveId, sizeof(m_sourceSaveId), "%s", sourceSaveId);
+	return InitializeGame(&archive);
 }
 
 sint32 CivApp::StartSpriteEditor(void)
@@ -2734,7 +3012,7 @@ sint32 CivApp::EndGame(void)
 	return initialplayscreen_displayMyWindow();
 }
 
-sint32 CivApp::LoadSavedGame(MBCHAR const * name)
+sint32 CivApp::LoadSavedGame(const SavePath &name)
 {
 	ProgressWindow::BeginProgress(
 		g_theProgressWindow,
@@ -2743,9 +3021,9 @@ sint32 CivApp::LoadSavedGame(MBCHAR const * name)
 
 	g_theProgressWindow->StartCountingTo( 10, g_theStringDB->GetNameStr("LOADING") );
 
-	FILE * fin = fopen(name, "r");
+	FILE * fin = name.Open();
 	if (fin == NULL) {
-		c3errors_ErrorDialog("Load save game", "Could not open %s", name);
+		c3errors_ErrorDialog("Load save game", "Could not open %s", name.DisplayName().c_str());
 		return 0;
 	}
 	fclose(fin);
@@ -2775,7 +3053,15 @@ sint32 CivApp::LoadSavedGame(MBCHAR const * name)
 
 	g_theProgressWindow->StartCountingTo( 1280 );
 
+	// The folder on disk can differ from the name stored inside a copied save.
+	MBCHAR source[_MAX_PATH];
+	if (!_fullpath(source, name.SystemPath().c_str(), _MAX_PATH))
+		source[0] = '\0';
+
 	GameFile::RestoreGame(name);
+
+	if (m_gameLoaded)
+		strcpy(m_loadedGamePath, source);
 
 	g_theProgressWindow->StartCountingTo( 1290 );
 
@@ -2794,9 +3080,9 @@ sint32 CivApp::LoadSavedGame(MBCHAR const * name)
 	return 0;
 }
 
-sint32 CivApp::LoadSavedGameMap(MBCHAR const * name)
+sint32 CivApp::LoadSavedGameMap(const SavePath &name)
 {
-	FILE * fin = fopen(name, "r");
+	FILE * fin = name.Open();
 
 	if (fin)
 	{
@@ -2807,13 +3093,13 @@ sint32 CivApp::LoadSavedGameMap(MBCHAR const * name)
 	}
 	else
 	{
-		c3errors_ErrorDialog("Load save game map", "Could not open %s", name);
+		c3errors_ErrorDialog("Load save game map", "Could not open %s", name.DisplayName().c_str());
 	}
 
 	return 0;
 }
 
-sint32 CivApp::LoadScenarioGame(MBCHAR const * file)
+sint32 CivApp::LoadScenarioGame(const SavePath &file)
 {
 	if (m_gameLoaded) {
 		CleanupGame(true);
@@ -2919,17 +3205,13 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 	C3SAVEDIR       dir = (g_network.IsActive()) ? C3SAVEDIR_MP : C3SAVEDIR_GAME;
 
 	MBCHAR			path[_MAX_PATH];
-	g_civPaths->GetSavePath(dir, path);
+	if (!g_civPaths->GetSavePath(dir, path)) return;
 
-	MBCHAR			fullpath[_MAX_PATH];
-	sprintf(fullpath, "%s%s%s", path, FILE_SEP, leaderName);
-
-	if (c3files_PathIsValid(fullpath) || c3files_CreateDirectory(fullpath))
+	const SavePath folder = SavePath(path).Child(leaderName);
+	if (folder.EnsureDirectory())
 	{
-		strcat(fullpath, FILE_SEP);
-		strcat(fullpath, filename);
-
-		if (!isQuickSave && c3files_PathIsValid(fullpath))
+		const SavePath fullpath = folder.Child(filename);
+		if (!isQuickSave)
 		{
 			// Keep the previous turn's autosave around as a debugging aid.
 			// Not needed for crashes (the previous autosave is still there
@@ -2955,11 +3237,7 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 			MBCHAR			previousFilename[_MAX_PATH];
 			sprintf(previousFilename, "%s-%s%s", previousAutosaveName, leaderName, playerSuffix);
 
-			MBCHAR			previousFullpath[_MAX_PATH];
-			sprintf(previousFullpath, "%s%s%s%s%s", path, FILE_SEP, leaderName, FILE_SEP, previousFilename);
-
-			remove(previousFullpath);
-			rename(fullpath, previousFullpath);
+			fullpath.Replace(folder.Child(previousFilename));
 		}
 
 		g_isScenario = FALSE;
@@ -2993,7 +3271,7 @@ void CivApp::PostSpriteTestAction(void)
 	g_c3ui->AddAction(new SpriteTestAction());
 }
 
-void CivApp::PostLoadSaveGameAction(MBCHAR const * name)
+void CivApp::PostLoadSaveGameAction(const SavePath &name)
 {
 	g_c3ui->AddAction(new LoadSaveGameAction(name));
 }
@@ -3018,26 +3296,20 @@ void CivApp::PostLoadQuickSaveAction(sint32 player)
 	C3SAVEDIR       dir = (g_network.IsActive()) ? C3SAVEDIR_MP : C3SAVEDIR_GAME;
 
 	MBCHAR			path[_MAX_PATH];
-	g_civPaths->GetSavePath(dir, path);
+	if (!g_civPaths->GetSavePath(dir, path)) return;
 
-	MBCHAR			fullpath[_MAX_PATH];
-	sprintf(fullpath, "%s%s%s", path, FILE_SEP, leaderName);
-
-	if (c3files_PathIsValid(fullpath) || c3files_CreateDirectory(fullpath))
+	SavePath file = SavePath(path).Child(leaderName).Child(filename);
+	if (!file.Exists())
 	{
-		strcat(fullpath, FILE_SEP);
-		strcat(fullpath, filename);
-
-		FILE * f = fopen(fullpath, "r");
-		if (f)
-		{
-			fclose(f);
-			PostLoadSaveGameAction(fullpath);
-		}
+		// Earlier versions passed the game's bytes straight to fopen.
+		// Try only that exact spelling, and only for reading.
+		const std::string legacy = std::string(path) + FILE_SEP + leaderName + FILE_SEP + filename;
+		file = SavePath(legacy.c_str());
 	}
-	else
+	if (FILE *f = file.Open())
 	{
-		Assert(FALSE);
+		fclose(f);
+		PostLoadSaveGameAction(file);
 	}
 }
 
@@ -3081,7 +3353,7 @@ void CivApp::PostEndGameAction(void)
 	g_c3ui->AddAction(new EndGameAction());
 }
 
-void CivApp::PostLoadScenarioGameAction(MBCHAR const * filename)
+void CivApp::PostLoadScenarioGameAction(const SavePath &filename)
 {
 	g_c3ui->AddAction(new LoadScenarioGameAction(filename));
 }

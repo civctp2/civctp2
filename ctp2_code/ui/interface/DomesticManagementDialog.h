@@ -25,7 +25,7 @@ public:
 
 	static void Cleanup();
 
-	void Update();
+	void Update(bool recalculateCities = true);
 	static void NotifyResourceChange();
 
 private:

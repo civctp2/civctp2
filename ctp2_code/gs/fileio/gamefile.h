@@ -35,6 +35,8 @@
 #ifndef GAMEFILE_H__
 #define GAMEFILE_H__
 
+#include "SavePath.h"
+
 class GameFile;
 class GameInfo;
 class GameMapFile;
@@ -88,7 +90,8 @@ public:
 
 	MBCHAR					gameName[_MAX_PATH];
 	MBCHAR					fileName[_MAX_PATH];
-	MBCHAR					pathName[_MAX_PATH];
+	SavePath				pathName;
+	MBCHAR					fileId[9]; // Preview only, never serialized
 	MBCHAR					leaderName[k_MAX_NAME_LEN];
 	MBCHAR					civName[k_MAX_NAME_LEN];
 	MBCHAR					note[_MAX_PATH];
@@ -134,6 +137,8 @@ public:
 		BOOL	musicOn;
 	} options;
 
+	enum class ExportMode : uint8 { Current, Network, Hotseat };
+	ExportMode exportMode = ExportMode::Current;
 	BOOL isScenario;
 	STARTINFOTYPE startInfoType;
 	sint32 numPositions;
@@ -161,7 +166,7 @@ public:
 	GameInfo();
 	~GameInfo();
 	MBCHAR					name[_MAX_PATH];
-	MBCHAR					path[_MAX_PATH];
+	SavePath				path;
 	PointerList<SaveInfo>	*files;
 };
 
@@ -170,8 +175,8 @@ class GameFile
 public:
 	GameFile();
 
-	uint32 Save(MBCHAR const * filepath, SaveInfo *info);
-	uint32 Restore(MBCHAR const * filepath);
+	uint32 Save(const SavePath &filepath, SaveInfo *info);
+	uint32 Restore(const SavePath &filepath);
 
 	static bool LoadExtendedGameInfo(FILE *saveFile, SaveInfo *info);
 	static bool LoadBasicGameInfo(FILE *saveFile, SaveInfo *info);
@@ -180,12 +185,13 @@ public:
 	static void SetProfileFromExtendedInfo(SaveInfo *info);
 	static void GetExtendedInfoFromProfile(SaveInfo *info);
 
-	static void RestoreGame(MBCHAR const *filename);
-	static void SaveGame(MBCHAR const * filename, SaveInfo *info);
-	static void RestoreScenarioGame(MBCHAR const *name);
+	static void LoadSlaveOrigins(CivArchive &archive);
+	static void RestoreGame(const SavePath &filename);
+	static void SaveGame(const SavePath &filename, SaveInfo *info);
+	static void RestoreScenarioGame(const SavePath &name);
 
-	static bool ValidateGameFile(MBCHAR const * path, SaveInfo *info);
-	static bool FetchExtendedSaveInfo(MBCHAR const * path, SaveInfo *info);
+	static bool ValidateGameFile(SaveInfo *info);
+	static bool FetchExtendedSaveInfo(const SavePath &path, SaveInfo *info);
 	static PointerList<GameInfo> * BuildSaveList(C3SAVEDIR dir);
 };
 
@@ -198,7 +204,7 @@ public:
 
 	MBCHAR					gameMapName[_MAX_PATH];
 	MBCHAR					fileName[_MAX_PATH];
-	MBCHAR					pathName[_MAX_PATH];
+	SavePath				pathName;
 	MBCHAR					note[_MAX_PATH];
 	sint32					radarMapWidth;
 	sint32					radarMapHeight;
@@ -209,7 +215,7 @@ class GameMapInfo {
 public:
 	GameMapInfo();
 	MBCHAR					name[_MAX_PATH];
-	MBCHAR					path[_MAX_PATH];
+	SavePath				path;
 	PointerList<SaveMapInfo>	*files;
 };
 
@@ -218,8 +224,8 @@ class GameMapFile
 public:
 	GameMapFile() ;
 
-	uint32 Save(const MBCHAR *filepath, SaveMapInfo *info) ;
-	uint32 Restore(const MBCHAR *filepath) ;
+	uint32 Save(const SavePath &filepath, SaveMapInfo *info) ;
+	uint32 Restore(const SavePath &filepath) ;
 
 	static bool LoadExtendedGameMapInfo(FILE *saveFile, SaveMapInfo *info);
 	static void SaveExtendedGameMapInfo(FILE *saveFile, SaveMapInfo *info);
@@ -227,10 +233,10 @@ public:
 	static void SetProfileFromExtendedInfo(SaveMapInfo *info);
 	static void GetExtendedInfoFromProfile(SaveMapInfo *info);
 
-	static void RestoreGameMap(const MBCHAR *filename) ;
-	static void SaveGameMap(const MBCHAR *filename, SaveMapInfo *info) ;
+	static void RestoreGameMap(const SavePath &filename) ;
+	static void SaveGameMap(const SavePath &filename, SaveMapInfo *info) ;
 
-	static bool ValidateGameMapFile(MBCHAR const * path, SaveMapInfo *info);
+	static bool ValidateGameMapFile(SaveMapInfo *info);
 	static PointerList<GameMapInfo> *BuildSaveMapList(C3SAVEDIR dir);
 };
 

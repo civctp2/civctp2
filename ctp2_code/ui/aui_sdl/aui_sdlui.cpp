@@ -46,6 +46,8 @@
 #include "aui_sdlmoviemanager.h"
 #include "civapp.h"
 #include "profileDB.h"                  // g_theProfileDB
+#include "autotest.h"                   // ctp2-redux test mode
+#include <SDL2/SDL_image.h>             // IMG_SavePNG
 
 extern BOOL                 g_exclusiveMode;
 extern CivApp*              g_civApp;
@@ -124,6 +126,40 @@ AUI_ERRCODE aui_SDLUI::DestroyNativeScreen(void)
 	return AUI_ERRCODE_OK;
 }
 
+// Keep the logical render size, but leave room for the title bar and taskbar.
+static void FitWindowToDesktop(SDL_Window *window)
+{
+	SDL_Rect area;
+	const int display = SDL_GetWindowDisplayIndex(window);
+	if (display < 0 || SDL_GetDisplayUsableBounds(display, &area) < 0)
+		return;
+
+	int top, left, bottom, right;
+	if (SDL_GetWindowBordersSize(window, &top, &left, &bottom, &right) < 0)
+		return;
+
+	int w, h;
+	SDL_GetWindowSize(window, &w, &h);
+	const int maxW = area.w - left - right;
+	const int maxH = area.h - top - bottom;
+	if (maxW <= 0 || maxH <= 0 || w <= 0 || h <= 0 || (w <= maxW && h <= maxH))
+		return;
+
+	if ((sint64)maxW * h < (sint64)maxH * w) {
+		h = (int)((sint64)h * maxW / w);
+		w = maxW;
+	} else {
+		w = (int)((sint64)w * maxH / h);
+		h = maxH;
+	}
+	if (w <= 0 || h <= 0)
+		return;
+	SDL_SetWindowMinimumSize(window, w < 800 ? w : 800, h < 600 ? h : 600);
+	SDL_SetWindowSize(window, w, h);
+	SDL_SetWindowPosition(window, area.x + left + (maxW - w) / 2,
+	                             area.y + top + (maxH - h) / 2);
+}
+
 AUI_ERRCODE aui_SDLUI::CreateNativeScreen( BOOL useExclusiveMode )
 {
 	AUI_ERRCODE errcode = aui_SDL::InitCommon( useExclusiveMode );
@@ -134,17 +170,33 @@ AUI_ERRCODE aui_SDLUI::CreateNativeScreen( BOOL useExclusiveMode )
 
 	// Windows are right now not resizable, the content is also be shrunken, which should not happen.
 	uint32 sdl_flags = g_theProfileDB->IsWindowedMode() ? SDL_WINDOW_ALLOW_HIGHDPI /*| SDL_WINDOW_RESIZABLE*/ : SDL_WINDOW_FULLSCREEN_DESKTOP;
+	// ctp2-redux: unattended tests run with a hidden window and a software
+	// renderer; SDLDrawScreen skips the present (it blocks for a window that
+	// is never shown).
+	const bool hidden = autotest_Active() && autotest_Hidden();
+	if (hidden)
+	{
+		sdl_flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_SKIP_TASKBAR;
+		SDL_SetHint(SDL_HINT_RENDER_DRIVER, "software");
+	}
+
+	// ctp2-redux: with scaling the frame has the pixels of the monitor
+	// (game pixels times g_displayScale); the game keeps its resolution
+	extern sint32 g_displayScale;
+	sint32 const  scale = g_displayScale > 0 ? g_displayScale : 1;
 
 	m_SDLWindow = SDL_CreateWindow("Call To Power 2", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-	                               m_width, m_height, sdl_flags);
+	                               m_width * scale, m_height * scale, sdl_flags);
 
 	if (!m_SDLWindow)
 	{
 		c3errors_FatalDialog("aui_SDLUI", "SDL window creation failed:\n%s\n", SDL_GetError());
 	}
 
-	if (g_theProfileDB->IsWindowedMode())
-		SDL_SetWindowMinimumSize(m_SDLWindow, 800, 600); // These numbers should be constants.
+	if (g_theProfileDB->IsWindowedMode()) {
+		SDL_SetWindowMinimumSize(m_SDLWindow, 800, 600);
+		FitWindowToDesktop(m_SDLWindow);
+	}
 
 	m_SDLRenderer = SDL_CreateRenderer(m_SDLWindow, -1, 0);
 	if (!m_SDLRenderer)
@@ -152,25 +204,30 @@ AUI_ERRCODE aui_SDLUI::CreateNativeScreen( BOOL useExclusiveMode )
 		c3errors_FatalDialog("aui_SDLUI", "SDL renderer creation failed:\n%s\n", SDL_GetError());
 	}
 
-	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
-	SDL_RenderSetLogicalSize(m_SDLRenderer, m_width, m_height);
+	// the frame shown 1:1 with scaling, else stretched smoothly
+	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, g_displayScale > 0 ? "nearest" : "linear");
+	SDL_RenderSetLogicalSize(m_SDLRenderer, m_width * scale, m_height * scale);
+	if (g_displayScale > 0)
+		SDL_RenderSetIntegerScale(m_SDLRenderer, SDL_TRUE);
 	m_SDLTexture = SDL_CreateTexture(m_SDLRenderer, aui_SDLSurface::TransformSurfacePixelFormatToSDL(m_pixelFormat),
-		SDL_TEXTUREACCESS_STREAMING, m_width, m_height);
+		SDL_TEXTUREACCESS_STREAMING, m_width * scale, m_height * scale);
 
 	if (!m_SDLTexture)
 	{
 		c3errors_FatalDialog("aui_SDLUI", "SDL texture creation failed:\n%s\n", SDL_GetError());
 	}
 
-	m_primary = new aui_SDLSurface(&errcode, m_width, m_height, m_bpp, NULL, TRUE);
+	m_primary = new aui_SDLSurface(&errcode, m_width * scale, m_height * scale, m_bpp, NULL, TRUE);
 	Assert( AUI_NEWOK(m_primary,errcode) );
 	if ( !AUI_NEWOK(m_primary,errcode) ) return AUI_ERRCODE_MEMALLOCFAILED;
+	m_primary->SetScale(scale);
 
 	if(!m_secondary)
 	{
-		m_secondary = new aui_SDLSurface(&errcode, m_width, m_height, m_bpp, NULL, FALSE);
+		m_secondary = new aui_SDLSurface(&errcode, m_width * scale, m_height * scale, m_bpp, NULL, FALSE);
 		Assert( AUI_NEWOK(m_secondary,errcode) );
 		if ( !AUI_NEWOK(m_secondary,errcode) ) return AUI_ERRCODE_MEMALLOCFAILED;
+		m_secondary->SetScale(scale);
 	}
 
 	m_pixelFormat = m_primary->PixelFormat();
@@ -356,17 +413,89 @@ aui_MovieManager* aui_SDLUI::CreateMovieManager( void )
 	return new aui_SDLMovieManager(m_SDLRenderer, m_SDLTexture, windowWidth, windowHeight);
 }
 
+static bool s_screenshotRequested = false;
+static char s_screenshotPath[1024] = "";
+
+void aui_SDLUI::RequestScreenshot( const char *path )
+{
+	if ( !path || !*path ) path = "screenshot.bmp";
+	strncpy( s_screenshotPath, path, sizeof(s_screenshotPath) - 1 );
+	s_screenshotPath[sizeof(s_screenshotPath) - 1] = 0;
+	s_screenshotRequested = true;
+}
+
+static void SDLSaveSurface( SDL_Surface *surface )
+{
+	size_t len = strlen( s_screenshotPath );
+	if ( len > 4 && SDL_strcasecmp( s_screenshotPath + len - 4, ".png" ) == 0 )
+		IMG_SavePNG( surface, s_screenshotPath );
+	else
+		SDL_SaveBMP( surface, s_screenshotPath );
+}
+
+static void SDLSaveScreenshot( SDL_Renderer *renderer )
+{
+	int w = 0, h = 0;
+	if ( SDL_GetRendererOutputSize( renderer, &w, &h ) != 0 || w <= 0 || h <= 0 )
+		return;
+	SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat( 0, w, h, 32, SDL_PIXELFORMAT_ARGB8888 );
+	if ( !surface )
+		return;
+	if ( SDL_RenderReadPixels( renderer, NULL, SDL_PIXELFORMAT_ARGB8888, surface->pixels, surface->pitch ) == 0 )
+		SDLSaveSurface( surface );
+	SDL_FreeSurface( surface );
+}
+
 AUI_ERRCODE aui_SDLUI::SDLDrawScreen( void )
 {
 	Assert(m_primary);
 	Assert(m_SDLTexture);
 	Assert(m_SDLRenderer);
 
+	if (autotest_Active() && autotest_Hidden())
+	{
+		// nobody looks at it; screenshots come straight from the frame buffer
+		if ( s_screenshotRequested )
+		{
+			s_screenshotRequested = false;
+			SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormatFrom(
+				m_primary->Buffer(), m_primary->Width(), m_primary->Height(), m_bpp, m_primary->Pitch(),
+				aui_SDLSurface::TransformSurfacePixelFormatToSDL(m_pixelFormat) );
+			if ( surface )
+			{
+				SDLSaveSurface( surface );
+				SDL_FreeSurface( surface );
+			}
+		}
+		return AUI_ERRCODE_OK;
+	}
+
 	// An idle game draws nothing most frames; uploading and presenting the
 	// screen anyway kept a core and the GPU busy. Still refresh now and then
 	// in case something drew past us.
 	static const Uint32 k_REFRESH_TICKS = 1000;
 	Uint32 now = SDL_GetTicks();
+#ifdef SDL_VIDEO_DRIVER_X11
+	// X11 window managers restore decorations asynchronously. Moving the
+	// client too soon can shift or shrink it by the size of the frame.
+	if (m_restoreWindow) {
+		int top, left, bottom, right;
+		if (SDL_GetWindowBordersSize(m_SDLWindow, &top, &left, &bottom, &right) < 0 ||
+		    top || left || bottom || right || now - m_restoreStart >= 250) {
+			m_restoreWindow = false;
+			const SDL_Rect &bounds = m_windowedBounds;
+			if (bounds.w > 0 && bounds.h > 0) {
+				int w, h;
+				SDL_GetWindowSize(m_SDLWindow, &w, &h);
+				if (w != bounds.w || h != bounds.h)
+					SDL_SetWindowSize(m_SDLWindow, bounds.w, bounds.h);
+				SDL_SetWindowPosition(m_SDLWindow, bounds.x, bounds.y);
+			}
+			FitWindowToDesktop(m_SDLWindow);
+			ScreenChanged();
+		}
+	}
+#endif
 	if (!m_screenChanged && now - m_lastPresent < k_REFRESH_TICKS)
 	{
 		return AUI_ERRCODE_OK;
@@ -378,6 +507,11 @@ AUI_ERRCODE aui_SDLUI::SDLDrawScreen( void )
 
 	if (DrawMapLayer())
 	{
+		if ( s_screenshotRequested )
+		{
+			s_screenshotRequested = false;
+			SDLSaveScreenshot( m_SDLRenderer );
+		}
 		SDL_RenderPresent(m_SDLRenderer);
 		return AUI_ERRCODE_OK;
 	}
@@ -396,6 +530,11 @@ AUI_ERRCODE aui_SDLUI::SDLDrawScreen( void )
 #if !defined(WIN32)
 	if (errcode < 0) std::cerr << "SDL error: " << SDL_GetError() << std::endl;
 #endif
+	if ( s_screenshotRequested )
+	{
+		s_screenshotRequested = false;
+		SDLSaveScreenshot( m_SDLRenderer );
+	}
 	SDL_RenderPresent(m_SDLRenderer);
 
 	if (errcode < 0)
@@ -709,6 +848,50 @@ bool aui_SDLUI::DrawMapLayer()
 	SDL_RenderCopyF(m_SDLRenderer, m_mapTexture, NULL, &mapRect);
 	SDL_RenderCopy(m_SDLRenderer, m_uiTexture, NULL, NULL);
 	return true;
+}
+
+void aui_SDLUI::ToggleFullscreen(Uint32 windowId)
+{
+	if (!m_SDLWindow || (windowId && SDL_GetWindowID(m_SDLWindow) != windowId))
+		return;
+
+	// Use the current window state, leaving the startup preference and logical
+	// resolution alone. SDL restores the windowed size.
+	const bool fullscreen = (SDL_GetWindowFlags(m_SDLWindow) & SDL_WINDOW_FULLSCREEN) != 0;
+#ifdef SDL_VIDEO_DRIVER_X11
+	const char *driver = SDL_GetCurrentVideoDriver();
+	const bool x11 = driver && SDL_strcmp(driver, "x11") == 0;
+	if (x11 && !fullscreen && !m_restoreWindow) {
+		SDL_GetWindowPosition(m_SDLWindow, &m_windowedBounds.x, &m_windowedBounds.y);
+		SDL_GetWindowSize(m_SDLWindow, &m_windowedBounds.w, &m_windowedBounds.h);
+	} else if (x11 && fullscreen && !m_windowedBounds.w) {
+		// Mutter treats a desktop-sized window as a legacy fullscreen request.
+		// On the first exit, leave room for the frame before fitting it below.
+		SDL_Rect screen;
+		const int display = SDL_GetWindowDisplayIndex(m_SDLWindow);
+		if (display >= 0 && SDL_GetDisplayBounds(display, &screen) == 0 &&
+		    m_width == screen.w && m_height == screen.h)
+			SDL_SetWindowSize(m_SDLWindow, m_width, m_height - 1);
+	}
+#endif
+	if (SDL_SetWindowFullscreen(m_SDLWindow, fullscreen ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP) < 0) {
+		SDL_LogWarn(SDL_LOG_CATEGORY_VIDEO, "Could not switch fullscreen mode: %s", SDL_GetError());
+		return;
+	}
+
+#ifdef SDL_VIDEO_DRIVER_X11
+	if (x11) {
+		m_restoreWindow = fullscreen;
+		m_restoreStart = SDL_GetTicks();
+	} else
+#endif
+	if (fullscreen) {
+		FitWindowToDesktop(m_SDLWindow);
+	}
+
+	m_mapShadowStale = true;
+	Invalidate(NULL);
+	ScreenChanged();
 }
 
 AUI_ERRCODE aui_SDLUI::ChangeSize(sint32 width, sint32 height)

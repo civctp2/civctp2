@@ -76,6 +76,16 @@ bool ctp2_Tab::IsPanelActive()
 	return(!m_tabPanel->IsHidden());
 }
 
+void ctp2_Tab::RightClick(aui_MouseEvent *mouseData)
+{
+	if (IsDisabled()) return;
+
+	if (m_ActionFunc)
+		m_ActionFunc(this, ACTION_RCLICKED, 0, m_cookie);
+	else if (m_action)
+		m_action->Execute(this, ACTION_RCLICKED, 0);
+}
+
 void ctp2_Tab::TabButtonActionCallback(aui_Control *control, uint32 action,
 									   uint32 data, Cookie cookie)
 {

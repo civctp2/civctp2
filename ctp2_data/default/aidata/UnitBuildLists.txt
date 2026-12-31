@@ -213,10 +213,6 @@ UNIT_BUILD_LIST_OFFENSE {
 UNIT_BUILD_LIST_RANGED {
   Unit UNIT_ARCHER
   Unit UNIT_MOUNTED_ARCHER
-  # Cut content: EnableAdvance ADVANCE_SUBNEURAL_ADS requires itself, so
-  # this can never actually be researched/built. Ranged 25 puts it here,
-  # between Mounted Archer (20) and Catapult (30).
-  Unit UNIT_LONGBOWMAN
   Unit UNIT_CATAPULT
   Unit UNIT_CANNON
   Unit UNIT_ARTILLERY
@@ -235,10 +231,6 @@ UNIT_BUILD_LIST_FLANKERS {
   Unit UNIT_WARRIOR
   Unit UNIT_SWORDSMAN
   Unit UNIT_KNIGHT
-  # Cut content: EnableAdvance ADVANCE_SUBNEURAL_ADS requires itself, so
-  # this can never actually be researched/built. Attack 30 puts it here,
-  # between Knight (25) and Cavalry (35).
-  Unit UNIT_ELEPHANT_WARRIOR
   Unit UNIT_CAVALRY
   Unit UNIT_TANK
   Unit UNIT_FUSION_TANK

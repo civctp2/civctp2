@@ -89,7 +89,7 @@ PRONOUN_HIS_FEMALE_CAP	"Ihr"
 
 # emissary photos
 #
-AFRICAN_MAN_PHOTO	"upd050.tga"
+AFRICAN_MAN_PHOTO	"updp050.tga"
 
 ## Insert as portion of Strings.txt
 

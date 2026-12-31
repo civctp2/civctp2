@@ -91,6 +91,8 @@ public:
 	static ResourceMapDrawFunc	DrawALandCity;
 	static ResourceMapDrawFunc	DrawAGood;
 	static ResourceMapDrawFunc	DrawATile;
+	// Shades the tiles the city works only partly or not at all.
+	static ResourceMapDrawFunc	DrawWorkShade;
 
 
 

@@ -32,6 +32,10 @@
 
 #include "c3.h"
 #include "lobbywindow.h"
+#include <time.h>
+#include "autotest.h"                   // ctp2-redux test mode
+#include "profileDB.h"
+#include "StrDB.h"
 
 #include "aui_ldl.h"
 #include "aui_uniqueid.h"
@@ -54,6 +58,7 @@
 #include "playerselectwindow.h"
 #include "allinonewindow.h"
 #include "passwordscreen.h"
+#include "MessageBoxDialog.h"
 
 #include "ctp2_Switch.h"
 #include "spnewgamewindow.h"
@@ -98,6 +103,11 @@ AUI_ERRCODE LobbyWindow::InitCommon( void )
 	s_startedLeavingAt = 0;
 
 	m_wait = false;
+	const char *last = g_theProfileDB->GetLastLanAddress();
+	strcpy(m_directAddress, strlen(last) < sizeof(m_directAddress) ? last : "");
+	m_directStarted = 0;
+	m_joinError = nullptr;
+	m_directPending = false;
 
 	AUI_ERRCODE errcode = AUI_ERRCODE_OK;
 	m_PPStrings = new aui_StringTable(
@@ -287,6 +297,11 @@ AUI_ERRCODE LobbyWindow::CreateControls( void )
 
 
 
+	control = spNew_ctp2_Button(&errcode, "lobbywindow", "ipbutton", NULL);
+	Assert(AUI_NEWOK(control, errcode));
+	if (!AUI_NEWOK(control, errcode)) return errcode;
+	m_controls[CONTROL_IPBUTTON] = control;
+
 	aui_Ldl::SetupHeirarchyFromRoot( "lobbywindow" );
 
 
@@ -308,6 +323,9 @@ AUI_ERRCODE LobbyWindow::CreateControls( void )
 	Assert( action != NULL );
 	if ( !action ) return AUI_ERRCODE_MEMALLOCFAILED;
 	m_controls[ CONTROL_JOINBUTTON ]->SetAction( action );
+
+	action = new DirectIPButtonAction;
+	m_controls[CONTROL_IPBUTTON]->SetAction(action);
 
 	action = new CreateButtonAction;
 	Assert( action != NULL );
@@ -411,6 +429,9 @@ LobbyWindow::~LobbyWindow( void )
 
 void LobbyWindow::Update(BOOL init)
 {
+	// A discovered game selects a list row and calls Update(FALSE). Keep its request alive.
+	if (init) CancelDirectIP();
+	m_controls[CONTROL_IPBUTTON]->Enable(g_netfunc->SupportsDirectIP() && !m_directPending);
 	if ( init )
 	{
 		ns_PlayerListBox *list = (ns_PlayerListBox *)
@@ -431,6 +452,56 @@ void LobbyWindow::Update(BOOL init)
 
 AUI_ERRCODE LobbyWindow::Idle( void )
 {
+	// ctp2-redux test mode: progress in the log
+	if (autotest_Active())
+	{
+		static time_t s_lastLog = 0;
+		if (time(NULL) - s_lastLog >= 5)
+		{
+			s_lastLog = time(NULL);
+			aui_ListBox *g = (aui_ListBox *)FindControl( CONTROL_GAMESLISTBOX );
+			aui_ListBox *pl = (aui_ListBox *)FindControl( CONTROL_PLAYERSLISTBOX );
+			autotest_Log("lobby: netfunc status %d, games %d, players %d", (int)g_netfunc->GetStatus(), g ? (int)g->NumItems() : -1, pl ? (int)pl->NumItems() : -1);
+		}
+	}
+	// ctp2-redux: a direct connection goes straight to the game setup: the
+	// host creates its game, a client joins the host's game once it is listed.
+	// The lobby stays hidden meanwhile; a waiting client sees the "joining"
+	// dialog instead (kept open below).
+	const bool directPassThrough = (NETFunc::GetDirectAuto() != NETFunc::DIRECT_AUTO_OFF);
+	if (directPassThrough != IsHidden())
+	{
+		if (directPassThrough) Hide(); else Show();
+	}
+
+	if (g_netfunc->GetStatus() == NETFunc::OK)
+	{
+		if (NETFunc::GetDirectAuto() == NETFunc::DIRECT_AUTO_CREATE)
+		{
+			NETFunc::SetDirectAuto(NETFunc::DIRECT_AUTO_NEW);
+			aui_Control *b = FindControl( CONTROL_CREATEBUTTON );
+			b->GetAction()->Execute( b, AUI_BUTTON_ACTION_EXECUTE, 0 );
+			return AUI_ERRCODE_OK;
+		}
+		if (NETFunc::GetDirectAuto() == NETFunc::DIRECT_AUTO_JOIN)
+		{
+			aui_ListBox *games = (aui_ListBox *)FindControl( CONTROL_GAMESLISTBOX );
+			if (games && games->NumItems() > 0)
+			{
+				NETFunc::SetDirectAuto(NETFunc::DIRECT_AUTO_OFF);
+				if ( s_dbw )
+				{
+					DialogBoxWindow::PopDown( s_dbw );
+					s_dbw = NULL;
+				}
+				games->SelectItem( (sint32)0 );
+				aui_Control *b = FindControl( CONTROL_JOINBUTTON );
+				b->GetAction()->Execute( b, AUI_BUTTON_ACTION_EXECUTE, 0 );
+				return AUI_ERRCODE_OK;
+			}
+		}
+	}
+
 	if(m_wait)
 	{
 		if ( !s_dbw )
@@ -537,7 +608,7 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 		UpdatePlayerButtons();
 
 
-		if ( s_dbw )
+		if ( s_dbw && NETFunc::GetDirectAuto() != NETFunc::DIRECT_AUTO_JOIN )
 		{
 			DialogBoxWindow::PopDown( s_dbw );
 			s_dbw = NULL;
@@ -546,6 +617,44 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 
 			((aui_Control *)((ns_ChatBox *)FindControl( CONTROL_CHATBOX ))->
 				GetInputField())->SetKeyboardFocus();
+		}
+	}
+	if (m_joinError && !aui_Ldl::GetObject("MessageBoxDialog"))
+	{
+		// Defer until the address or password dialog has finished closing.
+		const char *message = g_theStringDB->GetNameStr(m_joinError);
+		MessageBoxDialog::Information(message ? message : "Could not join this game.",
+			"LanJoinError", NULL, nullptr, "str_ldl_MB_OK", false);
+		m_joinError = nullptr;
+	}
+	if (m_directPending)
+	{
+		if (g_netfunc->GetStatus() != NETFunc::OK)
+		{
+			CancelDirectIP();
+			m_joinError = "str_ldl_lan_unavailable";
+		}
+		else
+		{
+			ns_GameListBox *list = static_cast<ns_GameListBox *>(m_controls[CONTROL_GAMESLISTBOX]);
+			for (sint32 i = 0; i < list->NumItems(); ++i)
+			{
+				ns_GameItem *item = static_cast<ns_GameItem *>(list->GetItemByIndex(i));
+				NETFunc::Game *game = item->GetNetShellObject()->GetNETFuncObject();
+				if (!game->IsMine() && game->IsAtAddress(m_directAddress))
+				{
+					CancelDirectIP();
+					list->SelectItem(i);
+					aui_Control *join = m_controls[CONTROL_JOINBUTTON];
+					join->GetAction()->Execute(join, AUI_BUTTON_ACTION_EXECUTE, 0);
+					break;
+				}
+			}
+			if (m_directPending && uint32(GetTickCount() - m_directStarted) >= 10000)
+			{
+				CancelDirectIP();
+				m_joinError = "str_ldl_lan_timeout";
+			}
 		}
 	}
 	if(g_netfunc->GetStatus() == NETFunc::READY || (s_startedLeavingAt > 0 && time(0) > s_startedLeavingAt + k_LEAVE_LOBBY_TIMEOUT)) {
@@ -571,6 +680,7 @@ AUI_ERRCODE LobbyWindow::SetParent( aui_Region *region )
 		chatbox->SetText( "" );
 		chatbox->GetInputField()->SetKeyboardFocus();
 	}
+	if (!region) CancelDirectIP();
 	return ns_Window::SetParent( region );
 }
 
@@ -634,6 +744,45 @@ void LobbyWindow::GamesListBoxAction::Execute(
 	}
 }
 
+void LobbyWindow::CancelDirectIP()
+{
+	if (!m_directPending) return;
+	m_directPending = false;
+	g_netfunc->RequestHost(m_directAddress, false);
+	m_controls[CONTROL_IPBUTTON]->Enable(g_netfunc->SupportsDirectIP());
+}
+
+void LobbyWindow::DirectIPButtonAction::Execute(aui_Control *control, uint32 action, uint32 data)
+{
+	if (action != AUI_BUTTON_ACTION_EXECUTE || !g_netfunc->SupportsDirectIP()) return;
+	g_lobbyWindow->CancelDirectIP();
+	ns_String prompt("lobbywindow.ipprompt");
+	MessageBoxDialog::TextQuery(prompt.GetString(), DirectIPResponse, nullptr,
+		"str_ldl_MB_OK", "str_ldl_MB_CANCEL", g_lobbyWindow->m_directAddress);
+}
+
+void LobbyWindow::DirectIPResponse(bool response, const char *text, Cookie cookie)
+{
+	if (!response || !g_lobbyWindow || !text) return;
+	const NETFunc::STATUS status = strlen(text) >= sizeof(g_lobbyWindow->m_directAddress)
+		? NETFunc::BADSETUP : g_netfunc->RequestHost(text, true);
+	if (status != NETFunc::OK)
+	{
+		g_lobbyWindow->m_joinError = status == NETFunc::BADSETUP
+			? "str_ldl_lan_invalid" : "str_ldl_lan_unavailable";
+		return;
+	}
+	// Preserve an omitted port so the next launch can use its own NetPort.
+	text += strspn(text, " \t\r\n\v\f");
+	const size_t length = strspn(text, "0123456789.:");
+	memcpy(g_lobbyWindow->m_directAddress, text, length);
+	g_lobbyWindow->m_directAddress[length] = 0;
+	g_theProfileDB->SetLastLanAddress(g_lobbyWindow->m_directAddress);
+	g_lobbyWindow->m_directStarted = GetTickCount();
+	g_lobbyWindow->m_directPending = true;
+	g_lobbyWindow->m_controls[CONTROL_IPBUTTON]->Enable(FALSE);
+}
+
 void LobbyWindow::JoinButtonAction::Execute(
 	aui_Control *control,
 	uint32 action,
@@ -690,7 +839,8 @@ void LobbyWindow::PasswordScreenDone( const MBCHAR *password )
 			}
 
 			g_playersetup.SetReadyToLaunch(false);
-			if(g_netfunc->Join(g, temp) == NETFunc::OK) {
+			const NETFunc::STATUS status = g_netfunc->Join(g, temp);
+			if (status == NETFunc::OK) {
 				g_gamesetup = nf_GameSetup(g);
 
 				g_gamesetup.SetSavedId( ((uint32 *)g->GetUserField())[ 1 ] );
@@ -709,10 +859,23 @@ void LobbyWindow::PasswordScreenDone( const MBCHAR *password )
 			}
 			else
 			{
-				passwordscreen_displayMyWindow( PASSWORDSCREEN_MODE_DENY );
+				switch (status)
+				{
+				case NETFunc::LAN_VERSION_UNKNOWN:  m_joinError = "str_ldl_lan_unversioned"; break;
+				case NETFunc::LAN_VERSION_MISMATCH: m_joinError = "str_ldl_lan_version"; break;
+				case NETFunc::BADPASSWORD: m_joinError = "str_ldl_lan_password"; break;
+				case NETFunc::ROOM_CLOSED:
+					m_joinError = g->IsLaunched() ? "str_ldl_lan_started" : "str_ldl_lan_closed";
+					break;
+				case NETFunc::ROOM_FULL:   m_joinError = "str_ldl_lan_full"; break;
+				case NETFunc::BUSSY:       m_joinError = "str_ldl_lan_busy"; break;
+				case NETFunc::ROOM_DENIED: m_joinError = "str_ldl_lan_denied"; break;
+				default: JoinFailed(); break;
+				}
 			}
 		}
 	}
+	else JoinFailed();
 }
 
 

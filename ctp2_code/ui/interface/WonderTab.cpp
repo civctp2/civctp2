@@ -74,6 +74,7 @@ WonderTab::WonderTab(ctp2_Window *parent) :
 
 
 	Assert( m_list);
+	m_list->RestoreSortPreference("SortWonders");
 
 
 
@@ -187,6 +188,7 @@ sint32 WonderTab::CompareWonderItems(ctp2_ListItem *item1, ctp2_ListItem *item2,
 void WonderTab::UpdateList()
 {
 	m_list->Clear();
+	m_list->BuildListStart();
 
 	PointerList<EventData>::Walker walk(g_eventTracker->m_dataList);
 	for(; walk.IsValid(); walk.Next()) {
@@ -198,6 +200,8 @@ void WonderTab::UpdateList()
 				break;
 		}
 	}
+
+	m_list->BuildListEnd();
 
 	ctp2_TabGroup *tabGroup = (ctp2_TabGroup *)aui_Ldl::GetObject("InfoDialog.TabGroup");
 	if(tabGroup->GetCurrentTab() == (ctp2_Tab *)aui_Ldl::GetObject("InfoDialog.TabGroup.Tab2"))

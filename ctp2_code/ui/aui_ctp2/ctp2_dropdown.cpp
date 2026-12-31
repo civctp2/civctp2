@@ -368,9 +368,12 @@ sint32 ctp2_DropDown::SetWindowSizeThis()
 	ctp2_ListBox * myListBox = (ctp2_ListBox *) m_listBox;
 
 	sint32 borderHeight = 2 * myListBox->GetBevelWidth() + 2 * myListBox->GetBorderOffset().left;
-	sint32 maxHeight = borderHeight + ((350 - borderHeight) / myListBox->GetMaxItemHeight()) * myListBox->GetMaxItemHeight();
+	sint32 const itemHeight = myListBox->GetMaxItemHeight();
+	if (itemHeight <= 0)
+		return SetWindowSize(borderHeight);
 
-	sint32 height = myListBox->GetMaxItemHeight() * m_listBox->NumItems() + borderHeight;
+	sint32 maxHeight = borderHeight + ((350 - borderHeight) / itemHeight) * itemHeight;
+	sint32 height = itemHeight * m_listBox->NumItems() + borderHeight;
 
 	return SetWindowSize(height < maxHeight ? height : maxHeight);
 }

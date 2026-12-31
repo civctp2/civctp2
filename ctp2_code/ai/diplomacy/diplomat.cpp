@@ -116,6 +116,7 @@
 #include "OrderRecord.h"
 #include "gfx_options.h"
 #include "net_diplomacy.h"
+#include "net_info.h"
 #include "RandGen.h"            // g_rand
 #include "GameSettings.h"
 
@@ -1054,7 +1055,32 @@ void Diplomat::LogRegardEvent(const PLAYER_INDEX & foreignerId,
 	m_foreigners[foreignerId].LogRegardEvent(type, regardEvent);
 }
 
-void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_TYPE proposal_type)
+// Apply the same consequences on the host and every client before movement resumes.
+void Diplomat::ViolateWithdrawal(PLAYER_INDEX unitOwner, bool incursion, const char *cause)
+{
+	if (!AgreementMatrix::s_agreements.HasAgreement(m_playerId, unitOwner, PROPOSAL_REQUEST_WITHDRAW_TROOPS))
+		return;
+
+	if (g_network.IsHost())
+	{
+		const NET_INFO_CODE code = incursion ? NET_INFO_CODE_BORDER_INCURSION
+		                                    : NET_INFO_CODE_WITHDRAWAL_VIOLATION;
+		g_network.QueuePacketToAll(new NetInfo(code, unitOwner, m_playerId));
+	}
+
+	if (incursion)
+	{
+		sint32 cost;
+		StringId strId;
+		GetCurrentDiplomacy(unitOwner).GetIncursionRegardCost(cost);
+		g_theStringDB->GetStringID("REGARD_EVENT_PEACETIME_BORDER_INCURSION", strId);
+		LogRegardEvent(unitOwner, cost, REGARD_EVENT_MILITARY_SAFETY, strId);
+		SetBorderIncursionBy(unitOwner);
+	}
+	LogViolationEvent(unitOwner, PROPOSAL_REQUEST_WITHDRAW_TROOPS, incursion ? "auto" : cause);
+}
+
+void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_TYPE proposal_type, const char *cause)
 {
 	StringId strId = STRING_INDEX_INVALID;
 	REGARD_EVENT_TYPE regard_event_type = REGARD_EVENT_DIPLOMACY;
@@ -1113,7 +1139,7 @@ void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_
 		g_theStringDB->GetStringID("REGARD_EVENT_UNPROVOKED_ATTACK",strId);
 		regard_event_type = REGARD_EVENT_MILITARY_SAFETY;
 
-		LogViolationEvent(foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS);
+		LogViolationEvent(foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS, "ceasefire");
 
 		LogViolationEvent(foreignerId, PROPOSAL_TREATY_PEACE);
 
@@ -1221,8 +1247,8 @@ void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_
 
 		UpdateRegard( foreignerId );
 
-		AgreementMatrix::s_agreements.CancelAgreement(m_playerId, foreignerId, proposal_type);
-		AgreementMatrix::s_agreements.CancelAgreement(foreignerId, m_playerId, proposal_type);
+		AgreementMatrix::s_agreements.CancelAgreement(m_playerId, foreignerId, proposal_type, cause);
+		AgreementMatrix::s_agreements.CancelAgreement(foreignerId, m_playerId, proposal_type, cause);
 	}
 
 	bool war_declared =
@@ -2156,7 +2182,7 @@ void Diplomat::DeclareWar(const PLAYER_INDEX foreignerId)
 	AgreementMatrix::s_agreements.SetAgreement(agreement);
 
 	AgreementMatrix::s_agreements.
-		CancelAgreement(m_playerId, foreignerId, PROPOSAL_OFFER_WITHDRAW_TROOPS);
+		CancelAgreement(m_playerId, foreignerId, PROPOSAL_OFFER_WITHDRAW_TROOPS, "war");
 
 	AgreementMatrix::s_agreements.
 		CancelAgreement(m_playerId, foreignerId, PROPOSAL_TREATY_PEACE);
@@ -2713,15 +2739,24 @@ void Diplomat::ConsiderResponse( const PLAYER_INDEX & foreignId,
 	if (response.priority <= 0)
 		return;
 
-	Diplomat & sender_diplomat =
-		Diplomat::GetDiplomat(response.senderId);
-
-	const NewProposal & sender_proposal =
-		sender_diplomat.GetMyLastNewProposal(m_playerId);
-
-	if (response.type == RESPONSE_ACCEPT &&
-		!CanAfford(-1, sender_proposal.receiverId, sender_proposal.detail))
-		return;
+	if (response.type == RESPONSE_ACCEPT)
+	{
+		// The proposer accepts the other player's counteroffer. Looking up
+		// the proposer's own proposal to itself would skip the funds check.
+		const Diplomat &other = GetDiplomat(foreignId);
+		if (m_playerId == response.senderId)
+		{
+			const Response &offer = other.GetMyLastResponse(m_playerId);
+			if (!CanAfford(m_playerId, foreignId, offer.counter))
+				return;
+		}
+		else
+		{
+			const NewProposal &offer = other.GetMyLastNewProposal(m_playerId);
+			if (!CanAfford(-1, offer.receiverId, offer.detail))
+				return;
+		}
+	}
 	else if (response.type == RESPONSE_COUNTER &&
 		!CanAfford(-1, response.receiverId, response.counter))
 		return;
@@ -4074,7 +4109,7 @@ void Diplomat::NextDiplomaticState( const PLAYER_INDEX & foreignerId )
 				if (duration == expiryTurn)
 				{
 					AgreementMatrix::s_agreements.CancelAgreement
-					    (m_playerId, foreignerId, prop_type);
+					    (m_playerId, foreignerId, prop_type, "expiry");
 				}
 				else if ((expiryTurn > 2 * WARN_EXPIRY_TURN_COUNT) &&
 				         (duration == expiryTurn - WARN_EXPIRY_TURN_COUNT)
@@ -5547,7 +5582,7 @@ void Diplomat::ExecutePersistantAgreements()
 		if (foreignerId == m_playerId)
 			continue;
 
-		if (    GetBorderIncursionBy(foreignerId)
+		if (    !g_network.IsClient() && GetBorderIncursionBy(foreignerId)
 		     &&	agreements.HasAgreement
 		            (m_playerId, foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS)
 		   )
@@ -5557,7 +5592,7 @@ void Diplomat::ExecutePersistantAgreements()
 
 			if (duration > 20)
 			{
-				LogViolationEvent(foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS);
+				ViolateWithdrawal(foreignerId, false, "auto");
 			}
 		}
 
@@ -5660,8 +5695,8 @@ bool Diplomat::DesireWarWith(const PLAYER_INDEX foreignerId) const
 	// weren't refreshing it in time. Rather than keep chasing new callers
 	// (some of them, like pathfinding's per-tile checks, too hot to afford
 	// a refresh call anyway), always compute directly - ComputeDesireWarWith
-	// is O(num_players) (IsBestHotwarEnemy's own war-enemy scan), not a map
-	// or army scan, so this is cheap enough to not need caching at all.
+	// is O(1), not a map or army scan, so this is cheap enough to not need
+	// caching at all.
 	Assert(static_cast<size_t>(foreignerId) < m_foreigners.size());
 
 	return (foreignerId >= 0) &&
@@ -5681,11 +5716,6 @@ bool Diplomat::ComputeDesireWarWith(const PLAYER_INDEX foreignerId) const
 		g_player[m_playerId]->GetRelativeStrength(foreignerId);
 
 	sint32 last_hotwar_attack = GetLastHotwarAttack(foreignerId);
-
-	bool best_hotwar_enemy = IsBestHotwarEnemy(foreignerId);
-
-	if (!best_hotwar_enemy)
-		return false;
 
 	sint32 my_cities_at_risk =
 		MapAnalysis::GetMapAnalysis().AtRiskCitiesValue(m_playerId, foreignerId);
@@ -5771,12 +5801,6 @@ sint32 Diplomat::GetWeakestEnemy() const
 
 bool Diplomat::IsBestHotwarEnemy(const PLAYER_INDEX foreignerId) const
 {
-	// You can't be your own hotwar enemy. Without this, foreignerId ==
-	// m_playerId seeds the scan below with your own relative-strength-vs-
-	// yourself as the baseline and weakest_enemy == m_playerId - if you
-	// have no active wars at all (the common case), nothing in the loop
-	// ever has a chance to replace that placeholder, and the function
-	// returns true: "yes, I am my own best hotwar enemy."
 	if (foreignerId == m_playerId)
 		return false;
 
@@ -5785,6 +5809,15 @@ bool Diplomat::IsBestHotwarEnemy(const PLAYER_INDEX foreignerId) const
 		return false;
 
 	if (!foreigner_ptr->HasContactWith(m_playerId))
+		return false;
+
+	// Only an actual war enemy can be the weakest one. Without this,
+	// foreignerId seeded the scan below as its own candidate regardless
+	// of HasWarWith(), so any contacted player this player had never
+	// fought could win the title just by being weaker than every real
+	// war enemy - or, with no war at all, win it by default, since the
+	// loop below only ever looks at other players who HasWarWith().
+	if (!foreigner_ptr->HasWarWith(m_playerId))
 		return false;
 
 	DIPLOMATIC_STRENGTH lowest_relative_strength    = foreigner_ptr->GetRelativeStrength(m_playerId);

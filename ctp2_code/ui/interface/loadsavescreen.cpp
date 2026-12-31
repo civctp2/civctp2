@@ -44,6 +44,8 @@
 
 #include "c3.h"
 
+#include <string>
+
 #include "aui.h"
 #include "aui_ldl.h"
 #include "aui_stringtable.h"
@@ -68,6 +70,9 @@
 #endif // WIN32
 #include "gamefile.h"                   // SAVE_LEADER_NAME_SIZE
 #include "gameinit.h"
+#include "GameSettings.h"
+#include "network.h"
+#include "TurnCnt.h"
 #include "Globals.h"                    // allocated::reassign
 #include "hotseatlist.h"
 #include "initialplaywindow.h"
@@ -78,6 +83,7 @@
 #include "loadsavewindow.h"
 #include "MessageBoxDialog.h"
 #include "netshell.h"                   // g_gamesetup
+#include "network.h"
 #include "ns_gamesetup.h"
 #include "optionswindow.h"
 #include "player.h"                     // g_player
@@ -125,8 +131,44 @@ void loadsavescreen_deleteDialog( bool response, Cookie data )
 
 
 
-sint32	loadsavescreen_displayMyWindow(uint32 type)
+static bool CanExportHotseat()
 {
+	if (g_turn && g_network.IsActive() && g_network.IsHost() && g_network.IsMyTurn()
+	    && !g_turn->SimultaneousMode())
+	{
+		sint32 humans = 0;
+		for (PLAYER_INDEX p = 1; p < k_MAX_PLAYERS; ++p)
+		{
+			Player *player = g_player[p];
+			if (player && !player->m_isDead && (player->IsHuman() || player->IsNetwork()))
+				++humans;
+		}
+		if (humans >= 2) return true;
+	}
+	MessageBoxDialog::Information("str_ldl_lan_hotseat_requirements", "HotseatCopyRequirements");
+	return false;
+}
+
+sint32	loadsavescreen_displayMyWindow(uint32 type, bool exportAsHotseat)
+{
+	if (exportAsHotseat && (type != LSS_SAVE_GAME || !CanExportHotseat()))
+		return AUI_ERRCODE_INVALIDPARAM;
+	if (type == LSS_SAVE_MP && g_turn && g_turn->IsHotSeat() && !g_network.IsActive())
+	{
+		sint32 civilizations = 0;
+		sint32 humans = 0;
+		for (PLAYER_INDEX p = 1; p < k_MAX_PLAYERS; ++p)
+		{
+			if (!g_player[p] || g_player[p]->m_isDead) continue;
+			++civilizations;
+			if (g_player[p]->IsHuman()) ++humans;
+		}
+		if (humans < 2 || humans > k_NS_MAX_HUMANS || civilizations > k_NS_MAX_PLAYERS)
+		{
+			MessageBoxDialog::Information("str_ldl_HotseatNetworkSize", "HotseatNetworkSize");
+			return AUI_ERRCODE_INVALIDPARAM;
+		}
+	}
     AUI_ERRCODE retval = g_loadsaveWindow ? AUI_ERRCODE_OK : loadsavescreen_Initialize();
 
 	g_loadsaveWindow->CleanUpSaveInfo();
@@ -134,6 +176,8 @@ sint32	loadsavescreen_displayMyWindow(uint32 type)
 	if (retval == AUI_ERRCODE_OK)
     {
 		g_loadsaveWindow->SetType(type);
+		if (exportAsHotseat)
+			g_loadsaveWindow->GetSaveInfoToSave()->exportMode = SaveInfo::ExportMode::Hotseat;
 		g_c3ui->AddWindow(g_loadsaveWindow);
 		keypress_RegisterHandler(g_loadsaveWindow);
 	}
@@ -227,7 +271,7 @@ void LSCleanupAction::Execute(aui_Control *control, uint32 action, uint32 data)
 
 
 
-static MBCHAR s_tempPath[_MAX_PATH];
+static SavePath s_tempPath;
 static SaveInfo	*s_tempSaveInfo = NULL;
 
 
@@ -544,12 +588,10 @@ void loadsavescreen_PlayersScreenActionCallback(aui_Control *control, uint32 act
 	allocated::clear(s_tempSaveInfo);
 }
 
-void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *directoryPath)
+void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const SavePath &directoryPath)
 {
-	MBCHAR		path[_MAX_PATH];
-	sprintf(path, "%s%s%s", directoryPath, FILE_SEP, saveInfo->fileName);
-
-	if (saveInfo->startInfoType != STARTINFOTYPE_NONE)
+	// Older saves can still carry the template's start type.
+	if (saveInfo->isScenario && saveInfo->startInfoType != STARTINFOTYPE_NONE)
 	{
 		if (saveInfo->scenarioName != NULL && strlen(saveInfo->scenarioName) > 0) {
 
@@ -573,7 +615,7 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 			}
 		} else {
 
-			g_civPaths->SetCurScenarioPath(directoryPath);
+			g_civPaths->SetCurScenarioPath(directoryPath.SystemPath().c_str());
 			g_theProfileDB->SetIsScenario(TRUE);
 
 			g_isScenario = true;
@@ -582,12 +624,15 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 
 		BOOL wasScenario = saveInfo->scenarioName != NULL && strlen(saveInfo->scenarioName) > 0;
 
-
-
-
-
-
-
+		// Loading a scenario save against the regular unit database can
+		// leave the game with unit types that have no matching record.
+		if (!wasScenario && saveInfo->startInfoType != STARTINFOTYPE_NONE)
+		{
+			std::string message = g_theStringDB->GetNameStr("str_ERR_CANT_LOCATE_SCEN");
+			message += "?";
+			MessageBoxDialog::Information(message.c_str(), "CantLoadScenarioData", NULL, nullptr, "str_ldl_MB_OK", false);
+			return;
+		}
 
 		g_civPaths->ClearCurScenarioPath();
 		g_theProfileDB->SetIsScenario(FALSE);
@@ -608,8 +653,12 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 				return;
 			}
 
-			g_civApp->CleanupAppDB();
-			g_civApp->InitializeAppDB((*(CivArchive *)(NULL)));
+			// During play, LoadSavedGame reloads the databases after closing
+			// the old map. The map still needs them to draw the last frame.
+			if (!g_civApp->IsGameLoaded()) {
+				g_civApp->CleanupAppDB();
+				g_civApp->InitializeAppDB();
+			}
 		}
 	}
 
@@ -619,7 +668,7 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 		 saveInfo->startInfoType == STARTINFOTYPE_CIVSFIXED ||
 		 saveInfo->startInfoType == STARTINFOTYPE_NOLOCS)) {
 
-		strcpy(s_tempPath, path);
+		s_tempPath = saveInfo->pathName;
 		allocated::reassign(s_tempSaveInfo, new SaveInfo(saveInfo));
 
 		if (s_tempSaveInfo->numPositions <= 3 || saveInfo->startInfoType == STARTINFOTYPE_NOLOCS)
@@ -635,7 +684,7 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 		}
 	} else {
 
-		g_civApp->PostLoadSaveGameAction(path);
+		g_civApp->PostLoadSaveGameAction(saveInfo->pathName);
 	}
 }
 
@@ -661,29 +710,12 @@ void loadsavescreen_LoadGame(void)
 	}
 }
 
-void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
+static void SaveGame(SaveInfo *saveInfo)
 {
-
-	SaveInfo		*saveInfo = g_loadsaveWindow->GetSaveInfoToSave();
-
-	Assert( saveInfo != NULL );
-	if ( !saveInfo ) return;
-
-	if (!g_loadsaveWindow->GetGameName(saveInfo->gameName)) return;
-	if (!g_loadsaveWindow->GetSaveName(saveInfo->fileName)) return;
-	if (!g_loadsaveWindow->GetNote(saveInfo->note)) return;
+	// The host may have lost a player while the save dialog was open.
+	if (saveInfo->exportMode == SaveInfo::ExportMode::Hotseat && !CanExportHotseat()) return;
 
 	saveInfo->isScenario = g_isScenario;
-
-	if (strlen(saveInfo->gameName) == 0) {
-
-		if (g_loadsaveWindow->GetGameInfo() != NULL) {
-			strcpy(saveInfo->gameName, g_loadsaveWindow->GetGameInfo()->name);
-		} else {
-			g_loadsaveWindow->BuildDefaultSaveName(NULL, saveInfo->gameName);
-			saveInfo->gameName[SAVE_LEADER_NAME_SIZE] = '\0';
-		}
-	}
 
 	nf_GameSetup gs;
 
@@ -720,76 +752,6 @@ void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
 	}
 	saveInfo->gameSetup = gs;
 
-	MBCHAR	path[_MAX_PATH];
-	MBCHAR	fullPath[_MAX_PATH];
-
-	if(usePath) {
-		strcpy(path, usePath);
-	} else {
-		if (!g_civPaths->GetSavePath(C3SAVEDIR_GAME, path)) return;
-	}
-
-	if(!useName) {
-
-		const char *testchars="\\*\"/:|?<>";
-		bool charschanged=false;
-		for(i=0; i<strlen(saveInfo->gameName); i++)
-		{
-			if(strchr(testchars,saveInfo->gameName[i]))
-			{
-				saveInfo->gameName[i]='#';
-				charschanged=true;
-			}
-		}
-		if(charschanged)
-		{
-			MessageBoxDialog::Information("str_ldl_InvalidCharsFixed", "InfoInvalidCharsFixed");
-		}
-
-		sprintf(fullPath, "%s%s%s", path, FILE_SEP, saveInfo->gameName);
-
-		// Verify that this directory exists, and if it doesn't, create it
-		if (!c3files_PathIsValid(fullPath)) {
-			if (!c3files_CreateDirectory(fullPath)) {
-				Assert(FALSE);
-				// FIXME
-				// unable to create the directory for the game, should report
-				// to the user, here
-				return;
-			}
-		}
-
-		// Check for invalid characters in filename.
-		bool charschanged2=false;
-		size_t length = strlen(saveInfo->fileName);
-		for(i = 0; i < length; i++)
-		{
-			if(strchr(testchars, saveInfo->fileName[i]))
-			{
-				saveInfo->fileName[i]='#';
-				charschanged2=true;
-			}
-		}
-		if(charschanged2 && !charschanged)
-		{
-			MessageBoxDialog::Information("str_ldl_InvalidCharsFixed", "InfoInvalidCharsFixed");
-		}
-
-		// Remove a final dot as this is a makes the file invalid
-		// Windows removes that automatically, Linux does not
-		if(length > 0 && strchr(".", saveInfo->fileName[length - 1]))
-		{
-			saveInfo->fileName[length - 1] = '\0';
-		}
-
-		// Full path, including the save file's filename
-		sprintf(saveInfo->pathName, "%s%s%s", fullPath, FILE_SEP, saveInfo->fileName);
-	} else {
-		sprintf(fullPath, "%s", path);
-		strcpy(saveInfo->fileName, useName);
-		sprintf(saveInfo->pathName, "%s%s%s", fullPath, FILE_SEP, useName);
-	}
-
 	// Build a power graph from the UI
 	g_loadsaveWindow->GetPowerGraph(saveInfo);
 	g_loadsaveWindow->GetRadarMap(saveInfo);
@@ -797,7 +759,12 @@ void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
 	// SAM021899 changed to make a save request
 	allocated::reassign(g_savedGameRequest, new SaveInfo(saveInfo));
 
-//	GameFile::SaveGame(saveInfo->pathName, saveInfo);
+}
+
+void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
+{
+	if (SaveInfo *info = g_loadsaveWindow->PrepareSave(usePath, useName))
+		SaveGame(info);
 }
 
 /////////////////////////////////////////////////////////////
@@ -838,26 +805,13 @@ void loadsavescreen_LoadMPGame(void)
 	Assert(saveInfo);
 	if (!saveInfo) return;
 
-	MBCHAR		path[_MAX_PATH];
-
-	sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-	g_civApp->PostLoadSaveGameAction(path);
+	g_civApp->PostLoadSaveGameAction(saveInfo->pathName);
 }
 
 /////////////////////////////////////////////////////////////
 
-void loadsavescreen_SaveMPGame(void)
+static void SaveMPGame(SaveInfo *saveInfo)
 {
-	SaveInfo		*saveInfo = g_loadsaveWindow->GetSaveInfoToSave();
-
-	Assert( saveInfo != NULL );
-	if ( !saveInfo ) return;
-
-	if (!g_loadsaveWindow->GetGameName(saveInfo->gameName)) return;
-	if (!g_loadsaveWindow->GetSaveName(saveInfo->fileName)) return;
-	if (!g_loadsaveWindow->GetNote(saveInfo->note)) return;
-
-	// SAM050399
 	saveInfo->isScenario = g_isScenario;
 
 	if (strlen(saveInfo->gameName) == 0) {
@@ -870,7 +824,37 @@ void loadsavescreen_SaveMPGame(void)
 		}
 	}
 
-	saveInfo->gameSetup = g_gamesetup;
+	if (g_turn && g_turn->IsHotSeat() && !g_network.IsActive())
+	{
+		saveInfo->exportMode = SaveInfo::ExportMode::Network;
+		nf_GameSetup setup;
+		setup.Init();
+		setup.SetName(saveInfo->gameName);
+		setup.SetSavedId(nf_GameSetup::k_HotseatCopySavedId);
+		setup.SetPollution(g_theGameSettings->IsPollution());
+		setup.SetBloodlust(g_theGameSettings->IsGenocide());
+		setup.SetStartAge(static_cast<sint8>(g_theGameSettings->GetStartingAge()));
+		setup.SetEndAge(static_cast<sint8>(g_theGameSettings->GetEndingAge()));
+		setup.SetMapSize(static_cast<sint8>(g_theProfileDB->GetMapSize()));
+		setup.SetWorldShape(static_cast<sint8>(g_theProfileDB->GetWorldShape()));
+		setup.SetDifficulty1(static_cast<sint8>(g_theGameSettings->GetDifficulty()));
+		setup.SetDifficulty2(static_cast<sint8>(g_theGameSettings->GetRisk()));
+
+		sint32 slot = 0;
+		for (PLAYER_INDEX p = 1; p < k_MAX_PLAYERS; ++p)
+		{
+			Player *player = g_player[p];
+			if (!player || player->m_isDead) continue;
+			if (slot >= k_NS_MAX_PLAYERS) return;
+			setup.SetTribeSlot(slot++, player->m_civilisation->GetGender() == GENDER_FEMALE,
+			                   player->IsRobot(), 0, player->m_civilisation->GetCivilisation() + 1);
+		}
+		saveInfo->gameSetup = setup;
+	}
+	else
+	{
+		saveInfo->gameSetup = g_gamesetup;
+	}
 
 	memcpy(
 		saveInfo->gameSetup.GetSavedTribeSlots(),
@@ -881,25 +865,37 @@ void loadsavescreen_SaveMPGame(void)
 		0,
 		k_NS_MAX_PLAYERS * sizeof( TribeSlot ) );
 
-	MBCHAR	path[_MAX_PATH];
-	if (!g_civPaths->GetSavePath(C3SAVEDIR_MP, path)) return;
+	// Dynamic Join can replace an AI after the lobby has closed. Only
+	// change the save copy, and leave open seats available for reconnect.
+	if (g_network.IsHost())
+	{
+		for (sint32 i = 0; i < k_NS_MAX_PLAYERS; ++i)
+		{
+			TribeSlot &slot = saveInfo->gameSetup.GetSavedTribeSlots()[i];
+			if (!slot.isAI || slot.tribe <= 1)
+				continue;
 
-	MBCHAR	fullPath[_MAX_PATH];
-	sprintf(fullPath, "%s%s%s", path, FILE_SEP, saveInfo->gameName);
+			// Lobby order need not match player order. Match by civilisation.
+			const Player *owner = NULL;
+			for (sint32 p = 1; p < k_MAX_PLAYERS; ++p)
+			{
+				const Player *player = g_player[p];
+				if (!player || player->IsDead() || !player->GetCivilisation() ||
+				    player->GetCivilisation()->GetCivilisation() + 1 != slot.tribe)
+					continue;
 
-	// Verify that this directory exists, and if it doesn't, create it
-	if (!c3files_PathIsValid(fullPath)) {
-		if (!c3files_CreateDirectory(fullPath)) {
-			Assert(FALSE);
-			// FIXME
-			// unable to create the directory for the game, should report
-			// to the user, here
-			return;
+				if (owner)
+				{
+					owner = NULL; // Ambiguous civilisation.
+					break;
+				}
+				owner = player;
+			}
+
+			if (owner && !owner->m_openForNetwork && (owner->IsHuman() || owner->IsNetwork()))
+				slot.isAI = 0;
 		}
 	}
-
-	// Full path, including the save file's filename
-	sprintf(saveInfo->pathName, "%s%s%s", fullPath, FILE_SEP, saveInfo->fileName);
 
 	// Build a power graph from the UI
 	g_loadsaveWindow->GetPowerGraph(saveInfo);
@@ -908,7 +904,6 @@ void loadsavescreen_SaveMPGame(void)
 	// SAM021899 changed to make a save request
 	allocated::reassign(g_savedGameRequest, new SaveInfo(saveInfo));
 
-//	GameFile::SaveGame(saveInfo->pathName, saveInfo);
 
 }
 
@@ -930,41 +925,18 @@ void loadsavescreen_LoadSCENGame(void)
 	Assert(saveInfo);
 	if (!saveInfo) return;
 
-	MBCHAR		path[_MAX_PATH];
 
-	sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-//	g_civApp->PostLoadSaveGameAction(path);
-
-	g_civPaths->SetCurScenarioPath(gameInfo->path);
+	g_civPaths->SetCurScenarioPath(gameInfo->path.SystemPath().c_str());
 
 	g_theProfileDB->SetIsScenario(TRUE);
 
-	g_civApp->PostLoadScenarioGameAction(saveInfo->fileName);
+	g_civApp->PostLoadScenarioGameAction(saveInfo->pathName);
 }
 
 /////////////////////////////////////////////////////////////
 
-void loadsavescreen_SaveSCENGame(void)
+static void SaveSCENGame(SaveInfo *saveInfo)
 {
-	SaveInfo		*saveInfo = g_loadsaveWindow->GetSaveInfoToSave();
-
-	Assert( saveInfo != NULL );
-	if ( !saveInfo ) return;
-
-	if (!g_loadsaveWindow->GetGameName(saveInfo->gameName)) return;
-	if (!g_loadsaveWindow->GetSaveName(saveInfo->fileName)) return;
-	if (!g_loadsaveWindow->GetNote(saveInfo->note)) return;
-
-	if (strlen(saveInfo->gameName) == 0) {
-		// Empty game name in the save info, copy it over from the game info
-		if (g_loadsaveWindow->GetGameInfo() != NULL) {
-			strcpy(saveInfo->gameName, g_loadsaveWindow->GetGameInfo()->name);
-		} else {
-			g_loadsaveWindow->BuildDefaultSaveName(NULL, saveInfo->gameName);
-			saveInfo->gameName[SAVE_LEADER_NAME_SIZE] = '\0';
-		}
-	}
-
 	// Create a default gamesetup.
 	nf_GameSetup gs;
 
@@ -994,27 +966,6 @@ void loadsavescreen_SaveSCENGame(void)
 
 	saveInfo->gameSetup = gs;
 
-	MBCHAR	path[_MAX_PATH];
-
-	if (!g_civPaths->GetSavePath(C3SAVEDIR_SCEN, path)) return;
-
-	MBCHAR	fullPath[_MAX_PATH];
-	sprintf(fullPath, "%s%s%s", path, FILE_SEP, saveInfo->gameName);
-
-	// Verify that this directory exists, and if it doesn't, create it
-	if (!c3files_PathIsValid(fullPath)) {
-		if (!c3files_CreateDirectory(fullPath)) {
-			Assert(FALSE);
-			// FIXME
-			// unable to create the directory for the game, should report
-			// to the user, here
-			return;
-		}
-	}
-
-	// Full path, including the save file's filename
-	sprintf(saveInfo->pathName, "%s%s%s", fullPath, FILE_SEP, saveInfo->fileName);
-
 	// Build a power graph from the UI
 	g_loadsaveWindow->GetPowerGraph(saveInfo);
 	g_loadsaveWindow->GetRadarMap(saveInfo);
@@ -1022,53 +973,57 @@ void loadsavescreen_SaveSCENGame(void)
 	// SAM021899 changed to make a save request
 	allocated::reassign(g_savedGameRequest, new SaveInfo(saveInfo));
 
-//	GameFile::SaveGame(saveInfo->pathName, saveInfo);
 }
-
-BOOL loadsavescreen_CheckOverwrite( void );
 
 /////////////////////////////////////////////////////////////
 // CallBacks
 /////////////////////////////////////////////////////////////
 
-void loadsavescreen_executePress(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
+static void FinishLoadSave(bool response, Cookie cookie)
 {
-	// calling function should do what ever necessary to continue game state
-	// this is all this callback should do
-
-	// need to check for file overwrite before closing the window if we're saving
-
-	if ( action == (uint32)AUI_BUTTON_ACTION_EXECUTE ) {
-		switch ( g_loadsaveWindow->GetType() ) {
-		case LSS_SAVE_GAME:
-		case LSS_SAVE_MP:
-			if ( g_loadsaveWindow->NoName() ) return;
-			if ( loadsavescreen_CheckOverwrite() ) return;
-			break;
-		}
-	}
-
+	if (!response) return;
+	SaveInfo *info = static_cast<SaveInfo *>(cookie.m_voidPtr);
 	// remove window and do operation
-	if(loadsavescreen_removeMyWindow(action)) {
+	if (loadsavescreen_removeMyWindow(AUI_BUTTON_ACTION_EXECUTE)) {
 		switch(g_loadsaveWindow->GetType()) {
 			case LSS_LOAD_GAME:		loadsavescreen_LoadGame();			break;
-			case LSS_SAVE_GAME:		loadsavescreen_SaveGame();	break;
+			case LSS_SAVE_GAME:		SaveGame(info);						break;
 
 // EAS100698 - we don't want to immediately load when picking a saved game from w/i netshell.
 			case LSS_LOAD_MP:
 				/*loadsavescreen_LoadMPGame();*/
 				break;
-			case LSS_SAVE_MP:		loadsavescreen_SaveMPGame();		break;
+			case LSS_SAVE_MP:		SaveMPGame(info);					break;
 
 			case LSS_LOAD_SCEN:		loadsavescreen_LoadSCENGame();		break;
 			case LSS_LOAD_SCEN_MP:	break;	// in this case, do nothing here, LoadSCENGame() is called elsewhere
-			case LSS_SAVE_SCEN:		loadsavescreen_SaveSCENGame();		break;
+			case LSS_SAVE_SCEN:		SaveSCENGame(info);					break;
 			default:
 				Assert(0);
 				break;
 		}
 		loadsavescreen_PostCleanupAction();
 	}
+}
+
+void loadsavescreen_executePress(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
+{
+	if (action != AUI_BUTTON_ACTION_EXECUTE) return;
+
+	// Resolve once. The overwrite dialog and the queued save must refer to the same file.
+	SaveInfo *info = NULL;
+	if (!g_loadsaveWindow->IsLoadMode())
+	{
+		info = g_loadsaveWindow->PrepareSave();
+		if (!info) return;
+		if (info->pathName.Exists())
+		{
+			MessageBoxDialog::Query(g_theStringDB->GetNameStr("SAVE_OVERWRITE"),
+			                        "ConfirmSaveOverwrite", FinishLoadSave, info);
+			return;
+		}
+	}
+	FinishLoadSave(true, info);
 }
 
 /////////////////////////////////////////////////////////////
@@ -1098,15 +1053,7 @@ void loadsavescreen_delete( void )
 	SaveInfo	*saveInfo = g_loadsaveWindow->GetSaveInfo();
 	if(saveInfo)
 	{
-		MBCHAR		path[_MAX_PATH];
-
-		sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-
-#ifdef WIN32
-		if ( DeleteFile( path ) )
-#elif defined(HAVE_UNISTD_H)
-		if ( !unlink( path ) )
-#endif
+		if (saveInfo->pathName.Remove())
 		{
 			// FIXME ? Do we want to worry about deleting .gw files?
 
@@ -1160,24 +1107,7 @@ void loadsavescreen_delete( void )
 	else
 	{
 #ifdef WIN32
-		MBCHAR		path[_MAX_PATH];
-		sprintf(path, "%s%s*.*", gameInfo->path, FILE_SEP);
-
-		_finddata_t findData;
-		intptr_t fileHandle=_findfirst(path,&findData);
-		while(fileHandle)
-		{
-			sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, findData.name);
-			DeleteFile(path);
-			if(_findnext(fileHandle,&findData))
-			{
-				_findclose(fileHandle);
-				fileHandle=0;
-			}
-		}
-		sprintf(path, "%s", gameInfo->path);
-		int retval=_rmdir(path);
-		Assert(!retval);
+		if (!gameInfo->path.RemoveDirectoryContents()) return;
 		g_loadsaveWindow->FillListTwo(NULL);
 		g_loadsaveWindow->SetType(g_loadsaveWindow->GetType());
 #endif // WIN32
@@ -1223,7 +1153,13 @@ void loadsavescreen_ListOneHandler(aui_Control *control, uint32 action, uint32 d
 		// Set the current game info
 		g_loadsaveWindow->SetGameInfo(item->GetGameInfo());
 
-		g_loadsaveWindow->GetDeleteButton()->Enable( TRUE );
+#ifdef WIN32
+		// Deleting a whole campaign is supported only for flat directories.
+		g_loadsaveWindow->GetDeleteButton()->Enable(
+			item->GetGameInfo()->path.List(SavePath::Kind::FOLDERS).empty());
+#else
+		g_loadsaveWindow->GetDeleteButton()->Enable(FALSE);
+#endif
 	}
 
 	if ( !g_loadsaveWindow->GetListTwo()->GetSelectedItem() )
@@ -1250,8 +1186,12 @@ void loadsavescreen_ListOneHandler(aui_Control *control, uint32 action, uint32 d
 
 void loadsavescreen_ListTwoHandler(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
-	// We only care about select actions
-	if ( action != (uint32)AUI_LISTBOX_ACTION_SELECT ) return;
+	if (action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT)
+	{
+		g_loadsaveWindow->QueueFileActivation(static_cast<sint32>(data));
+		return;
+	}
+	if (action != AUI_LISTBOX_ACTION_SELECT) return;
 
 	c3_ListBox	*list = (c3_ListBox *)control;
 	if (list == NULL) return;
@@ -1321,65 +1261,4 @@ void loadsavescreen_CivListHandler(aui_Control *control, uint32 action, uint32 d
 {
 	if ( action != (uint32)AUI_LISTBOX_ACTION_SELECT )
 		return;
-}
-
-/////////////////////////////////////////////////////////////
-
-/////////////////////////////////////////////////////////////
-void loadsavescreen_OverwriteCallback( bool response, Cookie data )
-{
-	if ( response ) {
-
-		switch(g_loadsaveWindow->GetType()) {
-			case LSS_SAVE_GAME:		loadsavescreen_SaveGame();			break;
-			case LSS_SAVE_MP:		loadsavescreen_SaveMPGame();		break;
-		}
-
-		// FIXED EMPTY CONTROLLED STATEMENT
-		// ILD. 6/2000.
-	//	if(loadsavescreen_removeMyWindow((uint32)AUI_BUTTON_ACTION_EXECUTE)) ;
-		loadsavescreen_removeMyWindow((uint32)AUI_BUTTON_ACTION_EXECUTE) ;
-
-		loadsavescreen_PostCleanupAction();
-	}
-}
-
-/////////////////////////////////////////////////////////////
-
-BOOL loadsavescreen_CheckOverwrite( void )
-{
-	// EAS012199 - save the one we originally set out to save.
-	SaveInfo *  saveInfo = g_loadsaveWindow->GetSaveInfoToSave();
-
-	Assert( saveInfo != NULL );
-	if ( !saveInfo ) return FALSE;
-
-	if (!g_loadsaveWindow->GetGameName(saveInfo->gameName)) return FALSE;
-	if (!g_loadsaveWindow->GetSaveName(saveInfo->fileName)) return FALSE;
-	if (!g_loadsaveWindow->GetNote(saveInfo->note)) return FALSE;
-
-	GameInfo *  gameInfo = g_loadsaveWindow->GetGameInfo();
-	if (gameInfo)
-    {
-		for
-        (
-            PointerList<SaveInfo>::Walker walker = PointerList<SaveInfo>::Walker(gameInfo->files);
-            walker.IsValid();
-            walker.Next()
-        )
-        {
-			SaveInfo * info = walker.GetObj();
-			if ( !strcmp(info->fileName, saveInfo->fileName) )
-            {
-				//c3_TextMessage( s, k_UTILITY_TEXTMESSAGE_YESNO, loadsavescreen_OverwriteCallback );
-				MessageBoxDialog::Query(g_theStringDB->GetNameStr("SAVE_OVERWRITE"),
-                                        "ConfirmSaveOverwrite",
-                                        loadsavescreen_OverwriteCallback
-                                       );
-				return TRUE;
-			}
-		}
-	}
-
-	return FALSE;
 }

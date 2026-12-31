@@ -452,6 +452,8 @@ void SlicStructInstance::Serialize(CivArchive &archive)
 			}
 		}
 		archive >> haveData;
+		m_dataSymbolIndex = INDEX_INVALID;
+		m_createdData = false;
 		if(haveData) {
 			m_createdData = archive.GetUINT8() != 0;
 			if(m_createdData) {
@@ -464,10 +466,14 @@ void SlicStructInstance::Serialize(CivArchive &archive)
 			m_dataSymbol = NULL;
 		}
 
-		if(g_saveFileVersion >= 64) {
-			archive >> m_dataSymbolIndex;
-		} else {
-			m_dataSymbolIndex = INDEX_INVALID;
+		if (g_saveFileVersion >= 64) {
+			// The trailing index is for a reference that was still unresolved
+			// at save time. A bound parameter already supplied its index above.
+			sint32 pendingIndex;
+			archive >> pendingIndex;
+			if (!haveData) {
+				m_dataSymbolIndex = pendingIndex;
+			}
 		}
 
 		if (!m_dataSymbol && (m_dataSymbolIndex < 0))

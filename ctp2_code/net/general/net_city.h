@@ -5,6 +5,31 @@
 #define _NET_CITY_H_
 
 #include "net_packet.h"
+#include <cstdio>
+
+// Keep the first mismatch before later packet fields replace local values.
+// A formatting failure must never affect the decision to request a resync.
+class CitySyncCheck
+{
+public:
+	CitySyncCheck() : m_failed(false) {}
+	bool Failed() const { return m_failed; }
+	const char *Difference() const { return m_difference; }
+
+	template<typename... Args>
+	void Record(const char *format, Args... args)
+	{
+		if (!m_failed)
+		{
+			m_failed = true;
+			snprintf(m_difference, sizeof(m_difference), format, args...);
+		}
+	}
+
+private:
+	bool m_failed;
+	char m_difference[144];
+};
 
 class UnitData;
 class CityData;
@@ -19,7 +44,7 @@ public:
 	void Packetize(uint8* buf, uint16& size);
 	void Unpacketize(uint16 id, uint8* buf, uint16 size);
 	void PacketizeResources(const Resources &resources, uint8 *buf, uint16 &size);
-	void UnpacketizeResources(Resources &resources, uint8 *buf, sint32 &pos);
+	void UnpacketizeResources(Resources &resources, uint8 *buf, sint32 &pos, sint32 size);
 
 private:
 	UnitData* m_unitData;

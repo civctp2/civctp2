@@ -1,0 +1,490 @@
+#----------------------------------------------------------------------------
+#
+# Project      : Call To Power 2
+# File type    : String text file
+# Description  : Contains strings that were supposed to be cut (Russian)
+# Id           : $Id:$
+#
+#----------------------------------------------------------------------------
+#
+# Disclaimer
+#
+# THIS FILE IS NOT GENERATED OR SUPPORTED BY ACTIVISION.
+#
+# This material has been developed at apolyton.net by the Apolyton CtP2 
+# Source Code Project. Contact the authors at ctp2source@apolyton.net.
+#
+#----------------------------------------------------------------------------
+#
+# Remarks
+#
+# - This file contains strings that should have been removed.
+#   It contains nothing else.
+# - The order of the strings has been synchronized in the English, French, 
+#   German, Italian and Spanish version. This has not been done for the 
+#   Japanese version, since that file is missing from the CTP2 source 
+#   code project.
+# - If you add new strings make sure that you add them at the same location
+#   in every language version you have.
+# - For easy comparison between the languages make sure that the number
+#   of lines in each language file version is the same and that also the
+#   comments are at the same place.
+# - Keep also the indentation the same.
+# - You may add comments after the last line of strings that are specific to 
+#   one language only.
+#
+#----------------------------------------------------------------------------
+#
+# Modifications from the original Activision code:
+#
+# - Moved diplomacy message strings to info_str.txt and updated them
+#   to CTP2 format. - Mar. 25th 2005 Martin Guehmann 
+# 
+#----------------------------------------------------------------------------
+
+### Obsolete, irrelevant, inconsequential ###
+### or otherwise needless strings that we ###
+### should cut from the game with all speed. ###
+
+### Obsolete Instant Action Messages gleaned from INFO_STR.TXT ##
+IA_BREAK_NO_TRADING "{player[0].sir_cap}, открыв этот торговый путь, мы нарушим соглашение с державой [Player.2.civ]. Всё же открыть путь?"
+IA_TOO_MANY_TRADE_ROUTES "Город {city[0].name} исчерпал лимит торговых путей. Выберите другой город."
+IA_LAND_IN_OCEAN    "Командующий, наш десант угодит прямо в океан! Вы и вправду хотите утопить солдат?"
+IA_SEND_GOOD_TIP  "Чтобы отправить товар в другой свой город, дважды щёлкните по нему и выберите город назначения. Эта подсказка больше не появится."
+IA_BUY_GOOD_TIP  "Хотите купить товар у другой цивилизации? Дважды щёлкните по товару и укажите, сколько готовы заплатить. Эта подсказка больше не появится."
+IA_AIRPORT_TIP "Теперь в ваших городах можно строить аэропорты. Без них вы не сможете выпускать и заправлять самолёты. Эта подсказка больше не появится."
+IA_BREAK_ROUTE "Если прекратить сбор этого товара, торговый путь закроется."
+IA_SPACE_ENGINEER_TIP "Вывести космического инженера на орбиту можно двумя способами — на космоплане или с помощью рельсовой пусковой установки. Эта подсказка больше не появится."
+IA_SPACE_BOMBARDMENT_TIP  "Командиры докладывают, что враг бьёт по нашим позициям с убийственной точностью, хотя небо над нами чисто. Похоже, нас обстреливают с орбиты. Эта подсказка больше не появится."
+IA_LEFT_LANDS  "По условиям соглашения о выводе войск вашим отрядам приказано вернуться в ближайший город."
+IA_YOU_WILL_BREAK_ROUTE  "Вы перестали собирать товар «[good.name]» в городе {city[0].name}. Если не возобновить сбор, торговый путь в город [city.2.name] закроется. Завершить ход?"
+
+### Instant Action Messages that shouldn't be in the game anymore ###
+### If a programmer can verify that the code does not call them, they can delete them ###
+IA_BREAK_NO_TRADING "{player[0].sir_cap}, открыв этот торговый путь, мы нарушим соглашение с державой [Player.2.civ]. Всё же открыть путь?"
+IA_TOO_MANY_TRADE_ROUTES "Город {city[0].name} исчерпал лимит торговых путей. Выберите другой город."
+IA_LAND_IN_OCEAN    "Командующий, наш десант угодит прямо в океан! Вы и вправду хотите утопить солдат?"
+IA_SEND_GOOD_TIP  "Чтобы отправить товар в другой свой город, дважды щёлкните по нему и выберите город назначения. Эта подсказка больше не появится."
+IA_BUY_GOOD_TIP  "Хотите купить товар у другой цивилизации? Дважды щёлкните по товару и укажите, сколько готовы заплатить. Эта подсказка больше не появится."
+IA_AIRPORT_TIP "Теперь в ваших городах можно строить аэропорты. Без них вы не сможете выпускать и заправлять самолёты. Эта подсказка больше не появится."
+IA_BREAK_ROUTE "Если прекратить сбор этого товара, торговый путь закроется."
+IA_SPACE_ENGINEER_TIP "Вывести космического инженера на орбиту можно двумя способами — на космоплане или с помощью рельсовой пусковой установки. Эта подсказка больше не появится."
+IA_SPACE_BOMBARDMENT_TIP  "Командиры докладывают, что враг бьёт по нашим позициям с убийственной точностью, хотя небо над нами чисто. Похоже, нас обстреливают с орбиты. Эта подсказка больше не появится."
+IA_LEFT_LANDS  "По условиям соглашения о выводе войск вашим отрядам приказано вернуться в ближайший город."
+IA_YOU_WILL_BREAK_ROUTE  "Вы перестали собирать товар «[good.name]» в городе {city[0].name}. Если не возобновить сбор, торговый путь в город [city.2.name] закроется. Завершить ход?"
+
+### Instant Action Messages that seem a lot like they should be in the tutorial #
+IA_TILE_IMP_TIP     "Улучшить клетку можно в пределах трёх клеток от дружественного города или рядом с другим вашим улучшением. На это расходуются очки общественных работ. Эта подсказка больше не появится."
+IA_SPECIAL_INVASION_TIP   "Только морская пехота может атаковать противника при высадке с моря. Эта подсказка больше не появится."
+IA_NOMOUNTAIN_UNIT_TIP   "В горах артиллерия, танки и конница могут двигаться только по обычной дороге, железной дороге или маглеву. Эта подсказка больше не появится."
+IA_TRIREME_DEEPWATER_TIP  "Этот корабль может плавать только по мелководью. Держитесь ближе к берегу. Эта подсказка больше не появится."
+
+### Civ/City Related Strings that are no longer needed ###
+CITY_STARVING "Город {city[0].name} производит меньше продовольствия, чем нужно жителям."
+CRISIS_CITY_IS_STARVING "Люди едва держатся на ногах. Они хоронят умерших и молятся о лучших временах. В городе [city.name] свирепствует голод."
+SPACE_CITY_BUILDER "Теперь перед нами открыт космос. Благодаря достижениям нашей науки город {city[0].name} стал первой в истории человечества постоянной колонией на орбите."
+SPACE_CITY_OTHERS "Ходят слухи, что [player.1.civ_name_plural] основали первый город в космосе. "
+AI_ENTITY_REVOLT "Искусственный интеллект сверг власть людей! Возникла новая цивилизация, которой правят разумные машины."
+
+### Trade Messages that should be cut ###
+MONOPOLY_DETECTED "Берегитесь торговых магнатов! [player.leader_name] пытается захватить весь рынок сбыта товара «[good.name]» в городе [city.name]."
+TRADE_OFFER_ACCEPTED "Иностранцы по достоинству оценили вашу деловую хватку. [player.leader_name] принимает ваше предложение о поставках товара «[good.name]» по маршруту «{city[0].name} — [city.2.name]». Перевозку берёт на себя покупатель."
+RECEIVING_FROM_TRADE_ROUTE_AFFECTED "Поставки товара «[good.name]» из города [city.name] под угрозой. [player.1.civ_name_plural] распорядились остановить отгрузку. Если приказ не отменят, торговый путь закроется."
+ACCEPT_TRADE_OFFER "[player.1.civ_name_plural] откликнулись на ваше предложение. Продать им товар «[good.1.name]» из города {city[0].name}?"
+OFFER_REJECTED "[player.1.leader_name] отклоняет ваше предложение о покупке товаров."
+TRADE_PIRATED_UNKOWN "На торговом пути «{city[0].name} — [city.2.name]» пираты уничтожили наш караван."
+BID_ACCEPTED  "[player.1.civ_name_plural] приняли ваше предложение о покупке товаров. Торговый путь открыт."
+BID_REJECTED	  "[player.1.civ_name_plural] отклонили ваше предложение о покупке товаров."
+FOREIGN_ROUTE_BROKEN  "[player.1.civ_name_plural] прекратили поставки товара «[good.name]» в город {city[0].name}. Торговый путь закрыт."
+TRADER_GREETING	"Торговец к вашим услугам. Чем займёмся сегодня?"
+SELL_GOODS	" Советую продать наши товары."
+SEND_GOODS	" Советую отправить товары в другие наши города."
+BUY_GOODS	" Советую купить товары у другой цивилизации."
+RECOMMEND_SELECT_SEND	"Вот чем мы торгуем. Советую наладить поставки товара «[good.name]» по маршруту «{city[0].name} — [city.2.name]»."
+RECOMMEND_NO_SEND	"Вот чем мы торгуем. Пока советую ничего не отправлять."
+ROUTE_DETAILS_SEND_POP_UP	"Товар «[good.name]» отправят по маршруту «{city[0].name} — [city.2.name]»."
+VERIFICATION_TRADE_ROUTE_POP_UP	"Товар «[good.name]» отправлен по маршруту «{city[0].name} — [city.2.name]». Торговый путь открыт."
+NO_CARAVAN	"Открыть торговый путь не удалось. Для перевозки товаров нужен свободный караван!"
+RECOMMENDATION_SELL	"Вот чем мы торгуем. Советую продать на открытом рынке товар «[good.name]»."
+SELECT_CITY_SELL	"Из какого города вы хотите продавать товар «[good.name]»?"
+REJECTION_POP_UP	"Пока на наши товары нет спроса."
+BUY_OFFER_POP_UP	"[player.1.civ_name_plural] хотят купить предложенный вами товар «[good.name]». Открыть торговый путь?"
+TURN_DOWN_OFFER_POP_UP	"Отклонено предложение, с которым выступил [player.1.civ_name-singular] народ."
+RECOMMEND_BUY	"Вот что продаётся на открытом рынке. Советую купить товар «[good.name]» и доставить его в город {city[0].name}."
+RECOMMEND_NO_DEAL	"Вот что продаётся на открытом рынке. Ни одна сделка не сулит прибыли. Советую пока ничего не покупать."
+SELECT_BUY_DESTINATION	"В какой город доставить товар «[good.name]»?"
+SALE_REJECTION_POP_UP	"[player.1.civ_name_plural] отклонили ваше предложение купить их товары!"
+REVIEW_TRADE	"Мы собрали для вас последние сведения о торговле."
+MAX_TRADE_DEALS_POP_UP	"Наши купцы выбились из сил. Новых предложений от нас [player.1.civ_name_plural] пока не получат."
+MULTI_REJECTION_POP_UP	"Мы разослали ваше предложение всем державам мира. Вам сообщат, как только найдётся покупатель."
+REDUNDANT_OFFER_POP_UP	"Вы уже предлагаете этот товар по другой цене. Заменить прежнее предложение?"
+MULTI_PURCHASE_OFFER_SENT	"Ваше предложение получат [player.1.civ_name_plural]."
+CANCEL_OFFER	"Вы отозвали своё предложение."
+TRADE_BID_SET_PRICE "Ваше предложение получит [player.1.leader_name] ([player.1.civ_name_plural]). Вы предлагаете каждый ход платить по [gold.1.amount] ед. золота за поставки товара «[good.1.name]» по маршруту «{city[0].name} — [city.2.name]»."
+TRADE_BID "[player.1.leader_name] ([player.1.civ_name_plural]) предлагает каждый ход платить вам по [gold.1.amount] ед. золота за поставки товара «[good.1.name]» по маршруту «{city[0].name} — [city.2.name]»."
+TRADE_BID_ACCEPTED "[player.1.leader_name] ([player.1.civ_name_plural]) принимает ваши условия. Каждый ход вы будете платить по [gold.1.amount] ед. золота за поставки товара «[good.1.name]». Торговый путь «{city[0].name} — [city.2.name]» открыт."
+TRADE_BID_REJECTED "[player.1.leader_name] отклоняет ваше предложение каждый ход платить по [gold.1.amount] ед. золота за поставки товара «[good.1.name]» по маршруту «{city[0].name} — [city.2.name]»."
+BUILD_CARAVANS	" Советую снарядить ещё несколько караванов."
+RESEARCH_TRADE " Советую изучить технологию «Торговля»."
+BREAK_ROUTE_WARNING_POP_UP "Если мы закроем этот торговый путь, отношения с другой державой могут ухудшиться. Всё же закрыть путь?"
+BROKEN_ROUTE_POP_UP	"Торговый путь закрыт. Освободился ещё один караван."
+RECOMMEND_SEND_CITY "Советую отправить товар «[good.name]» в город {city[0].name}."
+NO_TRADERS "Нет свободных караванов. Чтобы открыть новый торговый путь, снарядите ещё один караван или закройте один из действующих путей."
+RECOMMEND_SEND_CITY "Советую отправить товар «[good.name]» в город {city[0].name}."
+RECOMMENDATION_NO_SELL "Пока советую ничего не продавать."
+OFFER_ACCEPTED "[player.1.civ_name_plural] готовы принять наше предложение о поставках товара «[good.name]». Открыть торговый путь?"
+
+### Advances - what the hell do these mean? ###
+SPECIAL_DISCOVERY_PLAYER "Ваше открытие навсегда изменило представления людей о жизни. Вы овладели особой технологией."
+SPECIAL_DISCOVERY_OTHER "При всём вашем таланте правителя другие державы опередили нас в развитии культуры. Один из соперников открыл особую технологию."
+IMPROVEMENT_OBSOLETE_CIVWIDE "С открытием технологии «{advance[0].name}» постройка «[Improvement.name]» устарела."
+DISCOVERY_FOUND "Ваша поддержка науки принесла плоды. Мы открыли новую технологию, и наша культура достигла новых высот."
+
+## Assassination ##
+ASSASSINATION_FAILED_VICTIM "Иноземные псы заложили бомбу в здании правительства! К счастью, ваша бдительная охрана вовремя нашла и обезвредила её."
+ASSASSINATION_FAILED_AGRESSOR "Вражеские агенты сорвали покушение на членов своего правительства. Поговаривают, что за этим стоите вы."
+ASSASSINATION_COMPLETE_VICTIM "В столице взорвалась бомба. Погибли многие министры. Работа правительства парализована, в стране царит хаос."
+ASSASSINATION_COMPLETE_AGGRESSOR "Какая трагедия... Террористы взорвали [player.1.civ_name_singular] правительственный комплекс. Лишившись правительства, [player.1.civ_name_plural] погрузились в анархию."
+
+#Terror Hack#
+TERRORHACK_COMPLETE_ATTACKER "Мы вывели из строя сеть передачи данных в городе {city[0].name}. Среди жителей вражеского города паника и смятение."
+TERRORHACK_COMPLETE_VICTIM "В городе {city[0].name} отказали все сети связи. Жителей охватила паника. Наши шпионы подозревают, что это дело рук киберниндзя."
+TERRORHACK_FAILED_ATTACKER "Наш киберниндзя сделал всё, что мог, но так и не пробился сквозь защиту вражеской сети. Атака сорвалась."
+TERRORHACK_FAILED_VICTIM "Ваша система защиты сработала безупречно. Кибератаку на город {city[0].name} удалось предотвратить."
+
+### Alien Endgame stuff that don't apply no mo' ###
+ALIEN_ALMOST_DONE "Начался последний этап развития инопланетного эмбриона. Скоро весь мир склонится перед вами. Если, конечно, соперники не успеют вас опередить... или убить. "
+ALIEN_ALMOST_DONE_OTHERS "По сведениям нашей разведки, [player.1.civ_name_plural] почти завершили проект «Внеземная жизнь». Надо действовать немедленно, иначе всё пропало!"
+EMBRYO_STAGE_2 "Начался второй этап развития инопланетного эмбриона. Учёные заметили у существа первые проблески разума. Оно уже проявляет способности, которые наука пока не в силах объяснить."
+EMBRYO_STAGE_3 "Начался третий этап развития инопланетного эмбриона. Учёные встревожены. Психическая энергия существа растёт, и силовые поля едва её сдерживают."
+NEED_ECD "Чтобы продолжить работу над проектом «Внеземная жизнь», учёные советуют построить ещё несколько станций связи с пришельцами."
+NEED_FIELD "Без защиты человеческий разум не выдерживает напора психической энергии пришельца. У сотрудников лаборатории начались приступы безумия. Учёные отказываются продолжать проект «Внеземная жизнь», пока мы не установим ещё одно сдерживающее поле. "
+SHOULD_BUILD_SPLICER "Учёные советуют построить генный сплайсер. Он ускорит развитие инопланетного эмбриона. "
+CAN_DISCOVER_ALIENLIFE	"В истории нашей науки началась новая эпоха. Теперь вам доступна технология «Инопланетная археология»."
+MUST_DISCOVER_ALIENLIFE	"Чтобы эмбрион достиг зрелости, нужно больше узнать о его сородичах. Пора заняться инопланетной археологией."
+END_GAME_RECOVERED_PROBE  "Зонд вернулся с данными, которые раскрывают тайну древней расы пришельцев. Теперь можно строить лабораторию ксеноформ."
+END_GAME_PROBE_RETURNED "Наш зонд вышел из червоточины. Нужно укрыть его в безопасном месте, пока враг не нанёс удар."
+END_GAME_CATACLYSM_OTHER_CIV "Разведка сообщает, что чудовищный взрыв погубил [player.1.civ_name_singular] проект «Внеземная жизнь»."
+END_GAME_CATACLYSM "Катастрофа! Сдерживающее поле отказало, и сотрудники лаборатории ксеноформ начали сходить с ума. Научный руководитель запустил механизм самоуничтожения. Вся наша работа пошла прахом."
+END_GAME_X_LAB_CAPTURED  "Как стало известно, [player.1.civ_name_singular] отряд захватил и уничтожил [player.2.civ_name_singular] центр изучения ксеноформ в городе {city[0].name}."
+END_GAME_OTHER_CIV_BUILT_LAB "По сведениям разведки, [player.1.civ_name_plural] приступили к работе над проектом «Внеземная жизнь». Местонахождение лаборатории держится в тайне."
+END_GAME_OTHER_CIV_STARTED_SEQUENCE "Ходят слухи, что [player.1.civ_name_plural] сумели вырастить живой эмбрион пришельца."
+END_GAME_YOU_CAPTURED_X_LAB "Во время атаки на город {city[0].name} наши войска обнаружили тайную лабораторию. Там враг ставил жуткие опыты над каким-то инопланетным существом. Мы уничтожили и лабораторию, и само существо."
+END_GAME_FINISHED_X_LAB  "Строительство секретной лаборатории ксеноформ завершено! Теперь нам нужен резервуар для эмбриона. В него мы поместим пришельца."
+ALIEN_SCRAPPED_OWNER "Ходят слухи, что [player.1.civ_name_plural] приступили ко второму этапу проекта «Внеземная жизнь»."
+
+### Advances messages that are cut ###
+EDISON_DISCOVERY "В лаборатории Эдисона совершили научный прорыв. Открыта технология «[advance.name]»."
+INTERNET_DISCOVERY "Наши учёные нашли в интернете описание технологии «[advance.name]» и скачали его."
+
+### Time ###
+NEW_AGE_FIRST "Вы открыли новую эпоху в истории мировой науки и культуры. Наш народ восхищается чудесами эпохи «[age.name]»."
+NEW_AGE_OTHERS "[player.1.civ_name_plural] открыли новую эпоху в истории мировой науки и культуры. Наш народ восхищается чудесами эпохи «[age.name]»."
+
+
+### Obsolete Throne Room Messages from INFO_STR.TXT ###
+##	Age 1##
+MONUMENT_AGE_1_REGION_1_ROMAN_BUILDING  "Под вашей властью страна процветает. В честь вашего славного правления лучшие мастера возвели этот дворец."
+MONUMENT_AGE_1_REGION_2_ARENA  "Слава вам, [player.leader_nocolor]! В честь ваших побед и в знак вашего могущества мы устраиваем Олимпийские игры."
+MONUMENT_AGE_1_REGION_3_FOUNTAIN  "В честь вашего славного правления мы воздвигли этот дивный фонтан. Пусть его воды струятся ещё тысячу лет!"
+MONUMENT_AGE_1_REGION_4_ROMAN_STATUE "Пусть эта статуя из лучшего мрамора возвестит миру о вашем полководческом даре!  	"
+MONUMENT_AGE_1_REGION_5_ROMAN_TEMPLE "Вашему взору открыты тайны Вселенной. Пусть новый храм станет источником мудрости для всей страны! 	"
+#	Age 2##
+MONUMENT_AGE_2_REGION_1_CASTLE	"Пусть каждый камень в стенах этого замка свидетельствует о вашем величии! "
+MONUMENT_AGE_2_REGION_2_CONCERT_HALL 	"Великий Моцарт посвящает вам свою лучшую симфонию. Пусть её первые звуки в этом зале возвестят начало блистательной эпохи! "
+MONUMENT_AGE_2_REGION_3_BETTER_FOUNTAIN	"Под вашей щедрой защитой мы прожили немало счастливых лет. Пусть слава нашей империи бьёт ключом, как воды этого фонтана! "
+MONUMENT_AGE_2_REGION_4_BETTER_STATUE  "В честь ваших побед мы заказали это творение гениальному итальянскому мастеру. Примите его в знак преклонения перед вашим полководческим даром! "
+MONUMENT_AGE_2_REGION_5_CATHEDRAL 	"Как щедры к нам небеса, вверившие страну вашей мудрой власти! В благодарность за этот дар мы освящаем собор. "
+##	Age 3##
+MONUMENT_AGE_3_REGION_1_STATE_HOUSE  "Для государственных дел вам нужна резиденция, достойная вашего изысканного вкуса. Взгляните на эту башню —
+подлинное чудо нашего времени! "
+MONUMENT_AGE_3_REGION_MOVIE_THEATRE  "При вас наша империя достигла небывалого расцвета. Легендарный Чарли Чаплин посвящает вам этот театр! 	"
+MONUMENT_AGE_3_REGION_3_TRIUMPH	"Теперь весь мир знает, как искусно правит [player.leader_nocolor]. Эта арка знаменует путь к процветанию, который вы нам открыли. "
+MONUMENT_AGE_3_REGION_4_COOL_CAR  "Мы возвели Статую Свободы в честь ваших побед, даровавших нам свободу и благополучие! "
+MONUMENT_AGE_3_REGION_5_UNKNOWN	"Этот великолепный мост — воплощение трудолюбия и инженерного таланта, которыми славится [player.leader_nocolor]."
+##	Age 4##
+MONUMENT_AGE_4_REGION_1_ARCOLOGICAL  "Благодаря вашей мудрости богатеет наша держава. Примите в дар этот летний дворец! "
+MONUMENT_AGE_4_REGION_2_ZOO "Поддержав исследования, вы открыли перед генетикой новые горизонты. В честь этих достижений мы создали научный центр, открытый для всех. "
+MONUMENT_AGE_4_REGION_3_HOLOGRAPHIC	"Ваш гений оберегает народ и даёт ему силы. Пусть этот голографический фонтан навеки сохранит память о вашем правлении! 	"
+MONUMENT_AGE_4_REGION_4_COOLER_CAR	"О несравненный гений военного искусства! В честь ваших побед мы изваяли эту статую из чистейшего синтетического рубина. 	"
+MONUMENT_AGE_4_REGION_5_CLONING_CENTER  "На наших глазах рождались, старели и уходили из жизни великие учёные. Теперь у нас есть центр клонирования, и нам больше не придётся расставаться с лучшими умами человечества!"
+##	Age 5##
+MONUMENT_AGE_5_REGION_1_SPACE_CASTLE	"Ваша мудрость не знает равных. В знак благодарности народ дарит вам этот космический замок! "
+MONUMENT_AGE_5_REGION_2_SPACE_HOLODECK  "Ваше просвещённое правление подарило нам второе Возрождение. Примите в дар личную голопалубу. Здесь воплотятся в жизнь ваши самые смелые фантазии! "
+MONUMENT_AGE_5_REGION_3_DNA		"Ваше величие затмевает даже вспышку новой звезды. Чтобы уберечь наше будущее, мы сохраним вашу ДНК в этой скульптуре из живой энергии."
+MONUMENT_AGE_5_REGION_4_SPACE_CRAFT   "Покорив космос, [player.1.civ_name_singular_nocolor] народ достигнет новых высот. Этот памятник посвящён всем, кто жил и умер во имя вашей славы. "
+MONUMENT_AGE_5_REGION_5_WE_LOVE_YOU  "Космос ждёт вашей просвещённой власти. Нарекаем этот корабль «[player.leader_nocolor]»! Пусть он несёт ваш свет во все уголки Галактики."
+
+
+#### Cut from gl_str.txt ####
+#### OLD STRINGS (TO BE CUT) ####
+X_LAB                       "Лаборатория ксеноформ"
+EMBRYO_TANK                 "Резервуар для эмбриона"
+CONTAINMENT_FIELD           "Сдерживающее поле"
+GENE_SEQUENCER              "Генный сплайсер"
+ET_COMMUNICATION_DEVICE     "Станция связи"
+
+#### THRONE STRINGS (TO BE CUT) ####
+THRONE_CASTLE_STONEAGE              "Замок каменного века"
+THRONE_ENTERTAINMENT_STONEAGE       "Зрелища каменного века"
+THRONE_FOUNTAIN_STONEAGE            "Фонтан каменного века"
+THRONE_STATUE_STONEAGE              "Статуя каменного века"
+THRONE_RELIGIOUS_STONEAGE           "Святилище каменного века"
+THRONE_CASTLE_ANCIENT               "Древний замок"
+THRONE_ENTERTAINMENT_ANCIENT        "Зрелища Древнего мира"
+THRONE_FOUNTAIN_ANCIENT             "Древний фонтан"
+THRONE_STATUE_ANCIENT               "Древняя статуя"
+THRONE_RELIGIOUS_ANCIENT            "Древнее святилище"
+THRONE_CASTLE_RENAISSANCE           "Замок эпохи Возрождения"
+THRONE_ENTERTAINMENT_RENAISSANCE    "Зрелища эпохи Возрождения"
+THRONE_FOUNTAIN_RENAISSANCE         "Фонтан эпохи Возрождения"
+THRONE_STATUE_RENAISSANCE           "Статуя эпохи Возрождения"
+THRONE_RELIGIOUS_RENAISSANCE        "Святилище эпохи Возрождения"
+THRONE_CASTLE_MODERN                "Современный замок"
+THRONE_ENTERTAINMENT_MODERN         "Современные зрелища"
+THRONE_FOUNTAIN_MODERN              "Современный фонтан"
+THRONE_STATUE_MODERN                "Современная статуя"
+THRONE_RELIGIOUS_MODERN             "Современное святилище"
+THRONE_CASTLE_GENETIC               "Замок века генетики"
+THRONE_ENTERTAINMENT_GENETIC        "Зрелища века генетики"
+THRONE_FOUNTAIN_GENETIC             "Фонтан века генетики"
+THRONE_STATUE_GENETIC               "Статуя века генетики"
+THRONE_RELIGIOUS_GENETIC            "Святилище века генетики"
+THRONE_CASTLE_DIAMOND               "Замок алмазного века"
+THRONE_ENTERTAINMENT_DIAMOND        "Зрелища алмазного века"
+THRONE_FOUNTAIN_DIAMOND             "Фонтан алмазного века"
+THRONE_STATUE_DIAMOND               "Статуя алмазного века"
+THRONE_RELIGIOUS_DIAMOND            "Святилище алмазного века"
+
+### Cut from tips_str.txt ###
+
+## Control Panel Strings That Have Been Cut (and should be deleted eventually)
+##STATUSBAR_ZOOM_IN_BUTTON	"Zoom in on the main view to see more detail."
+##TOOLTIP_ZOOM_IN_BUTTON		"Zoom In"
+##STATUSBAR_ZOOM_OUT_BUTTON	"Zoom out on the main view to see a larger area."
+##TOOLTIP_ZOOM_OUT_BUTTON		"Zoom Out"
+
+## Civ Tab Strings That Have Been Cut (and should be deleted at some point)
+##STATUSBAR_CIV_GOTO_SCIENCE_BUTTON	"Click to consult the Science Advisor."
+##TOOLTIP_CIV_GOTO_SCIENCE_BUTTON		"Go to Science Screen"
+
+# City Tab Strings That Have Been Cut
+##STATUSBAR_CITY_HAPPINESS_DISPLAY	"The citizens of [CityNameVariable] begrudgingly tolerate your government."
+##TOOLTIP_CITY_HAPPINESS_DISPLAY		"City-wide happiness"
+##STATUSBAR_CITY_RIOT_BUTTON		"The citizens of City3 are extremely unhappy!!  Click here to open the City Management Screen."
+##TOOLTIP_CITY_RIOT_BUTTON		"Open City Manager"
+
+## Helm Strings that are most likely cut
+##STATUSBAR_SHORTCUTPAD_GOTO_RANKINGSCR_BUTTON	"Click to access the game ranking screen."
+##TOOLTIP_SHORTCUTPAD_GOTO_RANKINGSCR_BUTTON	"Ranking Screen"
+
+## Minimap Strings that are most likely cut
+##STATUSBAR_MINIMAP_ZOOM_TOGGLE_BUTTON		"Click to zoom in and out of the map."
+##TOOLTIP_MINIMAP_ZOOM_TOGGLE_BUTTON		"Zoom In/Out"
+
+## Should be cut ##
+STATUSBAR_SCIADV_MAIN_TREE_INTEL_TOGGLE_BUTTON	"Переключиться между деревом технологий и докладом разведки о научных достижениях соперников."
+TOOLTIP_SCIADV_MAIN_TREE_INTEL_TOGGLE_BUTTON	"Технологии / Разведка"
+
+### These strings are redundant ###
+#	Create Queue Window
+STATUSBAR_CITYMAN_ADDQ_SHOW_UNIT_BUTTON		"Показать отряды, которые можно подготовить в этом городе."
+TOOLTIP_CITYMAN_ADDQ_SHOW_UNIT_BUTTON		"Доступные отряды"
+STATUSBAR_CITYMAN_ADDQ_SHOW_IMP_BUTTON		"Показать здания, которые можно построить в этом городе."
+TOOLTIP_CITYMAN_ADDQ_SHOW_IMP_BUTTON		"Доступные здания"
+STATUSBAR_CITYMAN_ADDQ_SHOW_WOND_BUTTON		"Показать чудеса света, которые можно возвести в этом городе."
+TOOLTIP_CITYMAN_ADDQ_SHOW_WOND_BUTTON		"Доступные чудеса"
+STATUSBAR_CITYMAN_ADDQ_ALL_ITEMS_DISPLAY		"Чтобы добавить объект в очередь строительства, дважды щёлкните по нему или перетащите его в правый столбец."
+TOOLTIP_CITYMAN_ADDQ_ALL_ITEMS_DISPLAY		"Доступные объекты"
+STATUSBAR_CITYMAN_ADDQ_ADD_BUTTON			"Выберите объект слева и нажмите эту кнопку, чтобы добавить его в очередь строительства."
+TOOLTIP_CITYMAN_ADDQ_ADD_BUTTON			"В очередь"
+STATUSBAR_CITYMAN_ADDQ_MOVEUP_BUTTON		"Выберите объект справа и нажмите эту кнопку, чтобы переместить его выше в очереди."
+TOOLTIP_CITYMAN_ADDQ_MOVEUP_BUTTON			"Выше в очереди"
+STATUSBAR_CITYMAN_ADDQ_MOVEDN_BUTTON		"Выберите объект справа и нажмите эту кнопку, чтобы переместить его ниже в очереди."
+TOOLTIP_CITYMAN_ADDQ_MOVEDN_BUTTON			"Ниже в очереди"
+STATUSBAR_CITYMAN_ADDQ_REM_BUTTON			"Выберите объект справа и нажмите эту кнопку, чтобы убрать его из очереди строительства."
+TOOLTIP_CITYMAN_ADDQ_REM_BUTTON			"Убрать из очереди"
+STATUSBAR_CITYMAN_ADDQ_CLEAR_BUTTON			"Очистить очередь строительства в этом городе."
+TOOLTIP_CITYMAN_ADDQ_CLEAR_BUTTON			"Очистить очередь"
+STATUSBAR_CITYMAN_ADDQ_DELETE_BUTTON		"Удалить очередь."
+TOOLTIP_CITYMAN_ADDQ_DELETE_BUTTON			"Удалить очередь"
+STATUSBAR_CITYMAN_ADDQ_SAVE_BUTTON			"Сохранить очередь."
+TOOLTIP_CITYMAN_ADDQ_SAVE_BUTTON			"Сохранить очередь"
+STATUSBAR_CITYMAN_ADDQ_CLOSE_BUTTON			"Закрыть редактор очереди строительства."
+TOOLTIP_CITYMAN_ADDQ_CLOSE_BUTTON			"Закрыть"
+
+#### Cut from dip2_str.txt ####
+
+EXPLAIN_TRADE_CITY_FOR_PEACE "EXPLAIN_TRADE_CITY_FOR_PEACE"
+NEWS_TRADE_CITY_FOR_PEACE "NEWS_TRADE_CITY_FOR_PEACE"
+EXPLAIN_BUY_SAFETY_COUNTER "Мы охотно выведем войска, если в знак уважения к нашей могучей державе вы согласитесь ежегодно платить нам дань — {gold[0].value} ед. золота."
+NEWS_BUY_SAFETY_COUNTER "Войска державы {player[0].country_name} покинули страну {player[1].country_name}. По чистому совпадению держава {player[1].country_name} отныне платит ежегодную дань стране {player[0].country_name} в знак уважения."
+EXPLAIN_ACCEPT_PAY_FOR_ADVANCE "Мы с радостью передадим вам технологию «{advance[0].name}». Благодарим за согласие возместить часть наших расходов на исследования — {gold[0].value} ед. золота."
+NEWS_ACCEPT_PAY_FOR_ADVANCE "{player[1].civ_name_plural} предложили продать часть своих передовых технологий. {player[0].civ_name_plural} согласились на сделку."
+EXPLAIN_PAY_FOR_ADVANCE_COUNTER "Мы с радостью передадим вам технологию «{advance[0].name}», если вы возместите часть наших расходов на исследования. Мы просим {gold[0].value} ед. золота."
+NEWS_PAY_FOR_ADVANCE_COUNTER "{player[1].civ_name_plural} нашли покупателя на свои передовые технологии. Приобрести их согласились {player[0].civ_name_plural}."
+EXPLAIN_ADVANCE_FOR_GOLD_COUNTER "Мы готовы заплатить вам {gold[0].value} ед. золота, если вы поделитесь с нами технологией «{advance[0].name}»."
+NEWS_ADVANCE_FOR_GOLD_COUNTER "{player[1].civ_name_plural} нашли поставщика передовых технологий. Продать их согласились {player[0].civ_name_plural}."
+EXPLAIN_ADVANCE_SWAP_COUNTER "Мы охотно передадим вам технологию «{advance[0].name}» в обмен на технологию «{advance[1].name}»."
+NEWS_ADVANCE_SWAP_COUNTER "{player[1].civ_name_plural} предложили обменяться передовыми технологиями. {player[0].civ_name_plural} приняли предложение."
+
+EXPLAIN_THREATEN_ATTACK_CITY "EXPLAIN_THREATEN_ATTACK_CITY"
+NEWS_THREATEN_ATTACK_CITY "NEWS_THREATEN_ATTACK_CITY"
+EXPLAIN_THREATEN_ATTACK_CITY2 "Напоминаем, что мы готовы атаковать город {city[0].name}, если вы отвергнете наше предложение."
+NEWS_THREATEN_ATTACK_CITY2 "По сведениям из дипломатических кругов, [player.1.name_plural] пригрозили войной и вынудили державу [player.2.name] уступить."
+EXPLAIN_NO_THREAT "EXPLAIN_NO_THREAT"
+NEWS_NO_THREAT "NEWS_NO_THREAT"
+EXPLAIN_SCENARIO_FORCE_PEACE "EXPLAIN_SCENARIO_FORCE_PEACE"
+NEWS_SCENARIO_FORCE_PEACE "NEWS_SCENARIO_FORCE_PEACE"
+
+EXPLAIN_CAVE_IN_TO_THREAT "Судя по вашим угрозам, вы превратно истолковали наши намерения. Ради сохранения мира мы принимаем ваше предложение."
+NEWS_CAVE_IN_TO_THREAT "Войны удалось избежать. Дипломаты страны [player.2.name] поспешили снять свои требования. [player.1.name_plural] предложили им [proposal.description], и они согласились."
+EXPLAIN_REJECT_THREAT "EXPLAIN_REJECT_THREAT"
+NEWS_REJECT_THREAT "NEWS_REJECT_THREAT"
+
+
+##
+## Strategic States
+##
+
+SPY_FULL_ATTACK_SS ""
+ADVICE_FULL_ATTACK_SS ""
+NEWS_FULL_ATTACK_SS ""
+SPY_REGROUP_SS ""
+ADVICE_REGROUP_SS ""
+NEWS_REGROUP_SS ""
+
+##
+## Diplomatic States
+##
+
+SPY_PROVOKE_WAR_DS ""
+ADVICE_PROVOKE_WAR_DS ""
+NEWS_PROVOKE_WAR_DS ""
+
+SPY_MAKE_FRIEND_DS ""
+ADVICE_MAKE_FRIEND_DS ""
+NEWS_MAKE_FRIEND_DS ""
+
+SPY_STAY_AT_WAR_DS ""
+ADVICE_STAY_AT_WAR_DS ""
+NEWS_STAY_AT_WAR_DS ""
+
+##
+## For Assesment Demo
+##
+
+ACTION_STRING "{action[0].text}"
+
+#### We will use these later.  Just not now.  ####
+## 
+## Diplomacy Advice
+##
+
+ADVICE_TRADE_CITY_FOR_PEACE "Стоит предложить "
+ADVICE_BUY_SAFETY_COUNTER "Прежде чем выводить войска, потребуйте от слабого соседа ежегодную дань — {gold[0].value} ед. золота."
+ADVICE_ACCEPT_PAY_FOR_ADVANCE "Держава {player[1].country_name} вправе запросить за вашу технологию {gold[0].value} ед. золота. Будет справедливо, если эту сумму заплатят {player[0].civ_name_plural}."
+ADVICE_PAY_FOR_ADVANCE_COUNTER "Запросите за свою технологию {gold[0].value} ед. золота. Это справедливая цена, и заплатить её должны {player[0].civ_name_plural}."
+ADVICE_ADVANCE_FOR_GOLD_COUNTER "Попросите за это золото технологию «{advance[0].name}». Пусть {player[0].civ_name_plural} поделятся ею с вами."
+ADVICE_ADVANCE_SWAP_COUNTER "В обмен на вашу технологию попросите технологию «{advance[0].name}». Если {player[0].civ_name_plural} согласятся, обмен будет справедливым."
+ADVICE_CEASEFIRE_FOR_GOLD_COUNTER "Настоятельно советую выплатить дань, которую они требуют. Взамен предложите заключить перемирие."
+ADVICE_THREATEN_ATTACK_CITY "Советники предлагают пригрозить нападением на их город."
+ADVICE_THREATEN_ATTACK_CITY2 "Державе {player[0].country_name} война с нами не по силам. Возможно, угроза нападения на город {city[0].name} заставит её принять наше предложение."
+ADVICE_NO_THREAT "Советники не рекомендуют угрожать этой державе."
+ADVICE_SCENARIO_FORCE_PEACE "Советники предлагают вынудить их заключить мирный договор."
+ADVICE_CAVE_IN_TO_THREAT "{player[0].civ_name_plural} слишком сильны. Если уступки помогут избежать войны, лучше принять их требования."
+ADVICE_REJECT_THREAT "Советники рекомендуют не поддаваться на угрозы."
+
+##DIP_OFFER_STAND_DOWN "Offer to stand down"
+##DIP_REQUEST_STAND_DOWN "Request they stand down"
+##DIP_OFFER_MASS_TROOPS "Offer to mass troops..."
+##DIP_REQUEST_MASS_TROOPS "Request they mass troops..."
+
+##DIP_DETAILS_OFFER_STAND_DOWN_0 "We will swiftly remove our troops from your nation's border.  We do not want to provoke you."
+##DIP_DETAILS_OFFER_STAND_DOWN_1 "We will remove our troops massed at your borders, in the interest of preserving peace."
+##DIP_DETAILS_OFFER_STAND_DOWN_2 "We will stand down immediately.  We hope that we have not upset you."
+##DIP_DETAILS_OFFER_STAND_DOWN_3 "We offer to stand down by withdrawing our troops from your nation's border."
+##DIP_DETAILS_OFFER_STAND_DOWN_4 "We are willing to pull our forces back from your borders without delay."
+##DIP_DETAILS_OFFER_STAND_DOWN_EX_0 "In exchange, we will stand down from your borders, withdrawing all of our troops amassed there."
+##DIP_DETAILS_OFFER_STAND_DOWN_EX_1 "In exchange, we will stand down from your borders, as long as it preserves the goodwill between our nations."
+##DIP_DETAILS_OFFER_STAND_DOWN_EX_2 "In exchange, we will stand down from your border.  We do not want to anger a nation as powerful as yours!"
+##DIP_DETAILS_OFFER_STAND_DOWN_EX_3 "In exchange, we're willing to withdraw our troops from your borders if it makes you feel safer."
+##DIP_DETAILS_OFFER_STAND_DOWN_EX_4 "In exchange, we will stand down from your borders."
+##DIP_DETAILS_REQUEST_STAND_DOWN_0 "Please withdraw your forces from our border as soon as possible."
+##DIP_DETAILS_REQUEST_STAND_DOWN_1 "Friendship is a precious commodity in times like these.  Withdraw your troops from our border and preserve our good relations."
+##DIP_DETAILS_REQUEST_STAND_DOWN_2 "We hope that you will withdraw your forces massed at our border soon."
+##DIP_DETAILS_REQUEST_STAND_DOWN_3 "Although it may not seem immediately apparent to one as dim-witted as you, your best course of action is to withdraw your troops from our border at once."
+##DIP_DETAILS_REQUEST_STAND_DOWN_4 "Your forces massed at my border have sparked the ire of my people!!  Withdraw them at once!!"
+##DIP_DETAILS_REQUEST_STAND_DOWN_EX_0 "In exchange, we recommend that you take the high road.  Withdraw your troops from our border and put an end to the threat they represent."
+##DIP_DETAILS_REQUEST_STAND_DOWN_EX_1 "In exchange, we strongly urge you to preserve the peace and goodwill that our nations share.  Withdraw your troops from our border."
+##DIP_DETAILS_REQUEST_STAND_DOWN_EX_2 "In exchange, we implore you:  withdraw your troops from our border.   We ask only for peace."
+##DIP_DETAILS_REQUEST_STAND_DOWN_EX_3 "In exchange, we emphatically request that you call off your forces from our border.  This is not a time to test our patience!"
+##DIP_DETAILS_REQUEST_STAND_DOWN_EX_4 "In exchange, we demand that you remove your forces from our border at once!!"
+##DIP_DETAILS_OFFER_MASS_TROOPS_0 "We are willing to send our troops to the border between our empire and {player[2].country_name}."
+##DIP_DETAILS_OFFER_MASS_TROOPS_1 "As a favor to you, we will mass our troops at the border of {player[2].country_name}."
+##DIP_DETAILS_OFFER_MASS_TROOPS_2 "We offer to place our troops at our border with {player[2].country_name}.  We hope this pleases you."
+##DIP_DETAILS_OFFER_MASS_TROOPS_3 "We offer to mass forces at our border with {player[2].country_name}, so that they may gaze in awe at our armed forces."
+##DIP_DETAILS_OFFER_MASS_TROOPS_4 "We will mass troops at our border with {player[2].country_name} as a show of force."
+##DIP_DETAILS_OFFER_MASS_TROOPS_EX_0 "In exchange, we will aid you in a show-of-force by massing troops at the {player[2].country_name} border."
+##DIP_DETAILS_OFFER_MASS_TROOPS_EX_1 "In exchange, we offer to mass armed forces at our border with {player[2].country_name}."
+##DIP_DETAILS_OFFER_MASS_TROOPS_EX_2 "In exchange, we will quickly mass our troops on our border with {player[2].country_name}."
+##DIP_DETAILS_OFFER_MASS_TROOPS_EX_3 "In exchange, we will mass our troops on our border with {player[2].country_name}.  All will bask in the glory of our fearsome armies!"
+##DIP_DETAILS_OFFER_MASS_TROOPS_EX_4 "In exchange, we will mass our troops on our border with {player[2].country_name}.  We hope you will recognize the selflessness of this gesture."
+##DIP_DETAILS_REQUEST_MASS_TROOPS_0 "We require your empire's strength in our time of need.  Mass your forces at your border with {player[2].country_name} and force them to face our combined might."
+##DIP_DETAILS_REQUEST_MASS_TROOPS_1 "We call upon a fellow empire to aid us in a show of force.  Please mass your forces at your border with {player[2].country_name}.  We would be eternally grateful."
+##DIP_DETAILS_REQUEST_MASS_TROOPS_2 "We need a strong ally in times such as these.  Would you be so kind as to mass your armed forces at your border with {player[2].country_name}?"
+##DIP_DETAILS_REQUEST_MASS_TROOPS_3 "We are having trouble influencing the leaders of {player[2].country_name}.  We ask that you mass your troops at your border with them.  We feel that it will help them make up their minds."
+##DIP_DETAILS_REQUEST_MASS_TROOPS_4 "We demand a show of force to help sway an errant empire.  Mass your troops at your border with {player[2].country_name} at our behest."
+##DIP_DETAILS_REQUEST_MASS_TROOPS_EX_0 "In exchange, we find it necessary to request a show of force.  Mass your troops at your border with {player[2].country_name}."
+##DIP_DETAILS_REQUEST_MASS_TROOPS_EX_1 "In exchange, we ask for a display of armed forces at your border with {player[2].country_name}."
+##DIP_DETAILS_REQUEST_MASS_TROOPS_EX_2 "In exchange, we beg you to aid us in our time of dire need.  Please mass your troops at your border with {player[2].country_name}.  Thank you."
+##DIP_DETAILS_REQUEST_MASS_TROOPS_EX_3 "In exchange, we strongly urge you to mass your troops at the border between {player[2].country_name} and your own nation.  A show of force is imperative to our diplomatic efforts."
+##DIP_DETAILS_REQUEST_MASS_TROOPS_EX_4 "In exchange, we must insist that you mass forces at your border with {player[2].country_name}."
+
+
+#### CONCEPT STRINGS ####
+#CONCEPT_DIAMONDS				"Diamonds"
+#CONCEPT_RUBIES					"Rubies"
+#CONCEPT_OIL					"Oil"
+#CONCEPT_BEAVER					"Beaver"
+#CONCEPT_TOBACCO				"Tobacco"
+#CONCEPT_POPPIES				"Poppies"
+#CONCEPT_COFFEE					"Coffee"
+#CONCEPT_COCOA					"Grapes"
+#CONCEPT_SUGAR					"Sugar"
+#CONCEPT_JADE					"Jade"
+#CONCEPT_ELEPHANT				"Elephant"
+#CONCEPT_ALLIGATOR				"Alligator"
+#CONCEPT_CARIBOU				"Caribou"
+#CONCEPT_CRABS					"Crab"
+#CONCEPT_PEARLS					"Pearls"
+#CONCEPT_WHALES					"Whale"
+#CONCEPT_GIANT_SQUID				"Giant Squid"
+#CONCEPT_WORMHOLE				"Wormhole"
+#CONCEPT_ATTACK_ENEMY				"Attack Enemy"
+#CONCEPT_CAPTURE_CITY				"000"
+#CONCEPT_CEASE_FIRE				"Peace Treaty"
+#CONCEPT_CIV_POINTS				"Civilization Points"
+#CONCEPT_C_FIELD				"Containment Field"
+#CONCEPT_DEMANDS				"Demand"
+#CONCEPT_ECD					"ECD"
+#CONCEPT_ECO_PACT				"Eco Pact"
+#CONCEPT_ENTERTAINER				"Entertainer"
+#CONCEPT_EXCHANGES				"Exchange"
+#CONCEPT_E_TANK					"Embyro Tank"
+#CONCEPT_GIFTS					"Gifts"
+#CONCEPT_G_SPLICER				"Gene Splicer"
+#CONCEPT_INCITE					"Incite"
+#CONCEPT_LARORER				"Laborer"
+#CONCEPT_LEAVE_MY_LANDS				"Stop Trespass"
+#CONCEPT_MAINTENANCE_COST			"Maintenance Cost"
+#CONCEPT_MERCHANT				"Merchant"
+#CONCEPT_MONUMENT_SCREEN			"Monument Screen"
+#CONCEPT_NO_PIRACY				"Stop Piracy"
+#CONCEPT_REDUCE_POLLUTION			"Reduce Pollution"
+#CONCEPT_RUSTLE					"r77"
+#CONCEPT_SCIENTIST				"Scientist"
+#CONCEPT_SPACE_COLONIES				"Space	Colony"
+#CONCEPT_STOP_TRADE				"Stop Trade"
+#CONCEPT_TRADE_UNITS				"Stealth Units"
+#CONCEPT_X_LAB					"X-Lab"

@@ -886,25 +886,20 @@ sint32 victorywin_LoadScoreData( void )
 	label = new InfoScoreLabelListItem(&retval, s_stringTable->GetString(2), NULL, ldlBlock);
 	s_scoreList->AddItem((ctp2_ListItem *)label);
 
-	item = new InfoScoreListItem(&retval, curPlayer, SCORE_CAT_ADVANCES, ldlBlock);
-	s_scoreList->AddItem((ctp2_ListItem *)item);
-	posValue += item->GetValue();
-
-	item = new InfoScoreListItem(&retval, curPlayer, SCORE_CAT_WONDERS, ldlBlock);
-	s_scoreList->AddItem((ctp2_ListItem *)item);
-	posValue += item->GetValue();
-
-	item = new InfoScoreListItem(&retval, curPlayer, SCORE_CAT_POPULATION, ldlBlock);
-	s_scoreList->AddItem((ctp2_ListItem *)item);
-	posValue += item->GetValue();
-
-	item = new InfoScoreListItem(&retval, curPlayer, SCORE_CAT_FEATS, ldlBlock);
-	s_scoreList->AddItem((ctp2_ListItem *)item);
-	posValue += item->GetValue();
-
-	item = new InfoScoreListItem(&retval, curPlayer, SCORE_CAT_TYPE_OF_VICTORY, ldlBlock);
-	s_scoreList->AddItem((c3_ListItem *)item);
-	posValue += item->GetValue();
+	// Include every positive component counted by Score::GetTotalScore.
+	static const SCORE_CATEGORY positiveCategories[] =
+	{
+		SCORE_CAT_ADVANCES, SCORE_CAT_WONDERS, SCORE_CAT_POPULATION, SCORE_CAT_FEATS,
+		SCORE_CAT_CITIES0TO30, SCORE_CAT_CITIES30TO100, SCORE_CAT_CITIES100TO500,
+		SCORE_CAT_CITIES500PLUS, SCORE_CAT_CITIES_RECAPTURED,
+		SCORE_CAT_OPPONENTS_CONQUERED, SCORE_CAT_RANK, SCORE_CAT_TYPE_OF_VICTORY
+	};
+	for (SCORE_CATEGORY category : positiveCategories)
+	{
+		item = new InfoScoreListItem(&retval, curPlayer, category, ldlBlock);
+		s_scoreList->AddItem((ctp2_ListItem *)item);
+		posValue += item->GetValue();
+	}
 
 	sprintf(strbuf,"%d",posValue);
 	label = new InfoScoreLabelListItem(&retval, s_stringTable->GetString(3), strbuf, ldlBlock);

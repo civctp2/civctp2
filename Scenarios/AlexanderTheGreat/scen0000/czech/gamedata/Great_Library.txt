@@ -2999,6 +2999,25 @@ Alligators are found in <L:DATABASE_TERRAIN,TERRAIN_SWAMP>Swamps<e>.  They are a
 [TERRAIN_SWAMP_GOOD_ONE_HISTORICAL]
 [END]
 
+[TERRAIN_FOREST_GOOD_THREE_PREREQ]
+V bìné høe:
+
+<L:DATABASE_TERRAIN,TERRAIN_FOREST>Les<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_STATISTICS]
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
+V <L:DATABASE_TERRAIN,TERRAIN_FOREST>lesích<e> roste mnoho druhù hub. Jedlé houby se prodávají èerstvé, nakládané i sušené. Za vzácné druhy jsou kupci ochotni zaplatit vysokou cenu.
+[END]
+
+[TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
+Houby, které sbíráme v lese, jsou zpravidla jen plodnice. V pùdì nebo ve døevì se rozrùstá podhoubí, sí jemnıch vláken. Plodnice mnoha druhù mají tøeò a klobouk. Na lupenech nebo v rourkách na spodní stranì klobouku vznikají drobné vıtrusy, jimi se houba šíøí. U pıchavek vıtrusy dozrávají uvnitø plodnice.
+[END]
+
 [TERRAIN_FOREST_GOOD_TWO_GAMEPLAY]
 Found exclusively in <L:DATABASE_TERRAIN,TERRAIN_FOREST>Forest<e> areas, Bears are hunted for their pelts, their claws and even their internal organs, which have medicinal value.
 [END]
@@ -3025,6 +3044,26 @@ Cotton is planted in <L:DATABASE_TERRAIN,TERRAIN_GRASSLAND>Grassland<e> areas.  
 [END]
 
 [TERRAIN_GRASSLAND_GOOD_ONE_HISTORICAL]
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
+V bìné høe:
+
+<L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Kontinentální šelf<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>Chaluhovı porost<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Jídlo<e>
++5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Obchod<e>
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
+Nad <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>kontinentálním šelfem<e> a v <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>chaluhovıch porostech<e> se medúzy shlukují tam, kde je dostatek planktonu. Ve vıchodní Asii jsou solené a sušené medúzy vyhledávanou pochoutkou.
+[END]
+
+[TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
+Medúzy obıvají moøe u více ne 500 milionù let. Jejich tìlo tvoøí témìø vıhradnì voda. Nemají srdce, mozek ani kosti. Koøist loví pomocí ahavıch bunìk na chapadlech. V Èínì se medúzy jedí u pøes 1 700 let. Také v Japonsku a Koreji se z nich pøipravuje salát nakrájenı na tenké køupavé nudlièky. Velká hejna medúz mohou ucpat rybáøské sítì i pøívody chladicí vody do elektráren.
 [END]
 
 [TERRAIN_WATER_SHALLOW_GOOD_ONE_GAMEPLAY]

@@ -43,6 +43,7 @@
 #include "Advances.h"
 #include "SlicFrame.h"
 #include "MessageData.h"
+#include "SlicEyePoint.h"
 #include "MessagePool.h"
 #include "player.h"             // g_player
 #include "SelItem.h"            // g_selected_item
@@ -318,7 +319,7 @@ sint32 SlicObject::GetRecipient(const PLAYER_INDEX recip) const
 	return m_recipientList[recip];
 }
 
-void SlicObject::Execute()
+void SlicObject::Execute(const MapPoint *defaultEyePoint)
 {
 	Assert(!g_slicEngine->AtBreak());
 	if(g_slicEngine->AtBreak())
@@ -340,6 +341,28 @@ void SlicObject::Execute()
 	}
 
 	m_frame->Run();
+
+	MessageData * const messageData = m_frame->GetMessageData();
+	if (messageData && messageData->GetNumEyePoints() == 0)
+	{
+		// Older saves may lack EyePoint(city[0]). Keep the live city link
+		// unless the sender specified a different event location.
+		if (m_segment->GetType() == SLIC_OBJECT_MESSAGEBOX && GetNumCities() > 0)
+		{
+			const Unit city = GetCity(0);
+			if (city.IsValid() && (!defaultEyePoint || city.RetPos() == *defaultEyePoint))
+			{
+				AddEyePoint(new SlicEyePoint(city.RetPos(), NULL, 0,
+				                            EYE_POINT_TYPE_CITY, city, 0, NULL));
+			}
+		}
+
+		if (defaultEyePoint && GetNumRecipients() == 1 && messageData->GetNumEyePoints() == 0)
+		{
+			AddEyePoint(new SlicEyePoint(*defaultEyePoint, NULL, 0,
+			                            EYE_POINT_TYPE_GENERIC, Unit(), 0, NULL));
+		}
+	}
 
 	if (!g_slicEngine->AtBreak())
     {
@@ -429,11 +452,14 @@ void SlicObject::Finish()
 						messageData->SetIsHelpBox();
 					}
 
-					if(m_segment->IsAlert()) {
+					// Show a find right away, but let the player keep moving.
+					const bool ruin = m_segment->IsAlert() && !m_closeDisabled
+					               && messageData->IsRuinNotification();
+					if (m_segment->IsAlert() && !ruin) {
 						messageData->SetIsAlertBox();
 					}
 
-					if(m_instantMessage) {
+					if (m_instantMessage || ruin) {
 						messageData->SetIsInstantMessage();
 					}
 
@@ -458,8 +484,21 @@ void SlicObject::Finish()
 														messageData->GetMsgText(),
 														m_segment);
 					}
+					const PLAYER_INDEX recipient = m_recipientList[i];
+					uint32 ownerOnlyCity = m_ownerOnlyEyePointCity;
+					// A revolt is announced worldwide. Both parties know the city,
+					// but outsiders should only get a link when they can see it.
+					if (GetNumCities() > 0 && GetNumPlayers() >= 2 &&
+					    m_segment->GetName() && strcmp(m_segment->GetName(), "010NewCiv") == 0 &&
+					    recipient != GetPlayer(0) && recipient != GetPlayer(1))
+					{
+						const Unit city = GetCity(0);
+						if (city.IsValid() && !g_player[recipient]->IsVisible(city.RetPos()))
+							ownerOnlyCity = city.m_id;
+					}
+
 					Message realMessage = g_theMessagePool->
-						Create(m_recipientList[i], m_frame->GetMessageData());
+						Create(recipient, messageData, ownerOnlyCity);
 
 					if(GetNumTradeBids() > 0) {
 						g_theTradeBids->SetMessage(GetTradeBid(0), realMessage);
@@ -629,6 +668,11 @@ void SlicObject::AddButton(SlicButton *button)
     {
     	m_frame->GetMessageData()->AddButton(button);
     }
+}
+
+void SlicObject::RestrictCityEyePointToOwner(const Unit &city)
+{
+	m_ownerOnlyEyePointCity = city.m_id;
 }
 
 void SlicObject::AddEyePoint(SlicEyePoint *eyepoint)

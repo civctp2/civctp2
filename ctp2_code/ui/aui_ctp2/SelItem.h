@@ -108,6 +108,13 @@ private:
 	Unit m_selected_city[k_MAX_PLAYERS];
 	// End of serialied members
 
+	// Keep each player's two most recent armies out of the save and turn cycle.
+	struct
+	{
+		Army last;
+		Army previous;
+	} m_recentArmies[k_MAX_PLAYERS];
+
 	DynamicArray<Army> m_select_cycle;
 
 	bool         m_is_pathing;
@@ -140,6 +147,14 @@ private:
 	MapPoint     m_rightPressPos;
 	PLAYER_INDEX m_rightPressPlayer;
 	ClickFunctionPtr m_rightContextFunc;
+
+	// Box selection (Shift + left drag on the map, TiledMap::EndBoxSelect):
+	// several of the visible player's armies at once. Interface state only,
+	// not serialized. While it is active nothing is selected the usual way;
+	// a right click orders every army of it to the clicked tile.
+	DynamicArray<Army> m_groupSelection;
+	PLAYER_INDEX       m_groupPlayer;
+	uint32             m_groupVersion;   // changes whenever the group does
 
 	ClickFunctionPtr m_clickFunc[SELECT_TYPE_MAX][SELECT_TYPE_MAX][SELECT_BUTTON_MAX][SELECT_MODE_MAX];
 
@@ -179,7 +194,7 @@ public:
 
 	void Refresh();
 	void SetSelectCity(const Unit &u, bool all = true, bool isDoubleClick = false);
-	void SetSelectUnit(const Unit &u, bool all = true, bool isDoubleClick = false);
+	void SetSelectUnit(const Unit &u, bool all = true, bool isDoubleClick = false, bool centerCity = true);
 	void SetSelectGood(const MapPoint &pos);
 
 	SELECT_TYPE GetState() { return m_select_state[GetVisiblePlayer()]; }
@@ -191,6 +206,7 @@ public:
 
 	void ClipCurrentItem();
 	void NextItem();
+	void SelectPreviousArmy();
 
 	void ClearWaypoints();
 	void RefreshPlaneSelection(const Army &army);
@@ -364,6 +380,40 @@ public:
 
 	OrderRecord *GetMoveOrder() { return m_moveOrder; }
 	OrderRecord *GetTransportOrder() {return m_transportOrder;}
+
+	// Box selection, see m_groupSelection. SelectArmies takes the armies
+	// found in a box: none clears the group, one is selected the usual way,
+	// more become the group.
+	bool CanBoxSelect() const;
+	void SelectArmies(const DynamicArray<Army> &armies);
+	bool HasGroupSelection() const;
+	bool IsInGroupSelection(const Army &army) const;
+	// Returns whether there was a group to clear.
+	bool ClearGroupSelection();
+	// Every army of the group toward dest, each with its own path and the
+	// usual move order (GEV_MoveOrder), as a single army's move.
+	void GroupMoveTo(const MapPoint &dest);
+
+	// Group commands: while a box selection is active the unit commands of
+	// the keyboard (Entrench, Sleep, Settle, Pillage, Descend, EndUnitTurn,
+	// the direction keys, group and ungroup) and the untargeted orders of
+	// the unit control panel apply to every army of it, each army getting
+	// the order a single selected army would get.
+	bool   GetGroupSelection(DynamicArray<Army> &armies) const;
+	uint32 GetGroupSelectionVersion() const { return m_groupVersion; }
+	// An order the control panel gives to a whole group: one that needs no
+	// target (range 0, no move, attack or transport target) and has an event.
+	static bool IsGroupOrder(const OrderRecord *rec);
+	// The armies of the group the order can be given to now, tested as the
+	// control panel tests a single army (ArmyData::TestOrder).
+	void   GetGroupOrderArmies(const OrderRecord *rec, DynamicArray<Army> &armies) const;
+	void   GroupKeyboardMove(WORLD_DIRECTION d);
+
+private:
+	// The move order event for an army and its path, see EnterArmyMove.
+	void SendMoveOrder(PLAYER_INDEX player, Army &army, Path *goodPath);
+	// Ends the group after an order that ends the armies' turn.
+	void EndGroupAfterOrder();
 };
 
 bool CanAutoSelect(const Army &army);

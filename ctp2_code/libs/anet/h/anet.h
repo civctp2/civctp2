@@ -862,6 +862,17 @@ DP_API dp_result_t DP_APIX dpResolveHostname(
 	char *hostname,
 	char adrbuf[dp_MAX_ADR_LEN]);
 
+/*--------------------------------------------------------------------------
+ Print this node's own transport address into buf, for IP drivers in the
+ form "host:port". Games that let players connect to a host directly show
+ this to the host so he can pass it on.
+ Returns dp_RES_EMPTY if the address is not known (yet).
+--------------------------------------------------------------------------*/
+DP_API dp_result_t DP_APIX dpGetMyAddressString(
+	dp_t *dp,
+	char *buf,
+	size_t buflen);
+
 /*------------------------------------------------------------------------
  When using an Internet driver, call this function with the ascii name of
  the server, and explicit requests for sessions will be sent to that server.
@@ -1133,6 +1144,17 @@ DP_API dp_result_t DP_APIX dpEnumSessions(
 	sint32 timeout,				/* How long in milliseconds to wait. */
 	dpEnumSessionsCallback_t cb,
 	void *context);
+
+/*------------------------------------------------------------------------
+ Request a LAN peer's own sessions over a reliable unicast connection.
+ Existing session enumeration/object-delta callbacks report the results.
+ address must include a port when it differs from the transport default.
+ Call with start == 0 to stop the subscription; it does not close the
+ connection, which may now be carrying a joined game. No game server or
+ account login is involved. dpDestroy also releases the subscription.
+----------------------------------------------------------------------*/
+DP_API dp_result_t DP_APIX dpRequestSessionsAt(
+	dp_t *dp, char *address, sint32 start);
 
 /*------------------------------------------------------------------------
  Start or stop monitoring the given object table for changes.

@@ -396,6 +396,8 @@ str_code_CantInitiateDiplomacyNow "自分のターンでない場合､あるいは前の提案の返事
 
 # Status text for minimize button on radar map
 STATUSBAR_MINIMAP_MINIMIZE "ウィンドウの最小化/最大化はここをクリック"
+STATUSBAR_MINIMAP_ZOOM_OUT "ミニマップを縮小する場合､ここをクリックします｡"
+STATUSBAR_MINIMAP_ZOOM_IN "ミニマップを拡大する場合､ここをクリックします｡"
 str_player_choice "プレイヤーの選択"
 
 # Entry on right click menu for the cargo view

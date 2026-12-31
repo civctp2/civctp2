@@ -29,6 +29,8 @@
 
 #include "c3.h"             // Pre-compiled header
 #include "net_happy.h"      // Own declarations: consistency check
+#include "net_city.h"
+#include <iterator>
 
 #include "network.h"
 #include "net_util.h"
@@ -124,54 +126,65 @@ NetHappy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLBYTE(m_isInitialPacket);
 
     bool const  isCheck = !m_isInitialPacket && (cd->GetOwner() == g_network.GetPlayerIndex());
-	bool        resync  = false;
+	CitySyncCheck check;
 
 	m_data = cd->m_happy;
-#define PDCHK(x) {double tmp = x; PULLDOUBLE(x); if (isCheck) { Assert((tmp >= (x - 0.00000001)) && (tmp <= (x + 0.000000001))); if((tmp < (x - 0.000000001)) || (tmp > (x + 0.000000001))) resync = true; }}
+#define PDCHK(x, name) \
+	{ \
+		const double local = x; \
+		PULLDOUBLE(x); \
+		if (isCheck) \
+		{ \
+			Assert((local >= (x - 0.00000001)) && (local <= (x + 0.000000001))); \
+			if ((local < (x - 0.000000001)) || (local > (x + 0.000000001))) \
+				check.Record(name " local=%.15g received=%.15g", local, x); \
+		} \
+	}
 
-	PDCHK(m_data->m_happiness);
+	PDCHK(m_data->m_happiness, "happiness");
 
-	PDCHK(m_data->m_last_captured);
+	PDCHK(m_data->m_last_captured, "last_captured");
 
-	PDCHK(m_data->m_base);
-	PDCHK(m_data->m_size);
-	PDCHK(m_data->m_pollution);
-	PDCHK(m_data->m_conquest_distress);
-	PDCHK(m_data->m_empire_dist);
-	PDCHK(m_data->m_enemy_action);
-	PDCHK(m_data->m_peace);
+	PDCHK(m_data->m_base, "base");
+	PDCHK(m_data->m_size, "size");
+	PDCHK(m_data->m_pollution, "pollution");
+	PDCHK(m_data->m_conquest_distress, "conquest_distress");
+	PDCHK(m_data->m_empire_dist, "empire_dist");
+	PDCHK(m_data->m_enemy_action, "enemy_action");
+	PDCHK(m_data->m_peace, "peace");
 
-	PDCHK(m_data->m_workday);
-	PDCHK(m_data->m_wages);
-	PDCHK(m_data->m_rations);
+	PDCHK(m_data->m_workday, "workday");
+	PDCHK(m_data->m_wages, "wages");
+	PDCHK(m_data->m_rations, "rations");
 
-	PDCHK(m_data->m_martial_law);
+	PDCHK(m_data->m_martial_law, "martial_law");
 
-	PDCHK(m_data->m_pop_ent);
-	PDCHK(m_data->m_improvement);
-	PDCHK(m_data->m_wonders);
+	PDCHK(m_data->m_pop_ent, "pop_ent");
+	PDCHK(m_data->m_improvement, "improvement");
+	PDCHK(m_data->m_wonders, "wonders");
 
-	PDCHK(m_data->m_dist_to_capitol);
-	PDCHK(m_data->m_too_many_cities);
+	PDCHK(m_data->m_dist_to_capitol, "dist_to_capitol");
+	PDCHK(m_data->m_too_many_cities, "too_many_cities");
 
-	PDCHK(m_data->m_crime);
+	PDCHK(m_data->m_crime, "crime");
 	sint32 oldCost = m_data->m_cost_to_capitol;
 	PULLLONG(m_data->m_cost_to_capitol);
 	if (isCheck)
     {
 		Assert(oldCost == m_data->m_cost_to_capitol);
 		if(oldCost != m_data->m_cost_to_capitol)
-			resync = true;
+			check.Record("distanceCost local=%d received=%d", oldCost, m_data->m_cost_to_capitol);
 	}
 
-	PDCHK(m_data->m_dist_to_capitol);
+	PDCHK(m_data->m_dist_to_capitol, "dist_to_capitol.repeat");
+#undef PDCHK
 	sint32 oldFullHappiness = m_data->m_fullHappinessTurns;
 	PULLLONG(m_data->m_fullHappinessTurns);
 	if (isCheck)
     {
 		Assert(oldFullHappiness == m_data->m_fullHappinessTurns);
 		if(oldFullHappiness != m_data->m_fullHappinessTurns)
-			resync = true;
+			check.Record("fullTurns local=%d received=%d", oldFullHappiness, m_data->m_fullHappinessTurns);
 	}
 
 	PULLDOUBLE(m_data->m_timed);
@@ -190,7 +203,7 @@ NetHappy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
         }
         else
         {
-			resync = true;
+			check.Record("timers local=%zu received=%d", m_data->m_timedChanges.size(), n);
 		}
 	}
 	else
@@ -198,9 +211,10 @@ NetHappy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		m_data->m_timedChanges.clear();
 	}
 
-	if (!resync)
+	if (!check.Failed())
     {
         std::list<HappyTimer>::iterator     p   = m_data->m_timedChanges.begin();
+		const auto localIndex = [&]() { return static_cast<int>(std::distance(m_data->m_timedChanges.begin(), p)); };
 		for (uint8 i = 0; i < n; i++)
         {
 			HappyTimer ins;
@@ -212,15 +226,18 @@ NetHappy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
             {
 				Assert(p->m_turnsRemaining == ins.m_turnsRemaining);
 				if (p->m_turnsRemaining != ins.m_turnsRemaining)
-					resync = true;
+					check.Record("timer.turns local[%d]=%d received[%d]=%d",
+						localIndex(), p->m_turnsRemaining, i, ins.m_turnsRemaining);
 
 				Assert(p->m_adjustment == ins.m_adjustment);
 				if (p->m_adjustment != ins.m_adjustment)
-					resync = true;
+					check.Record("timer.adjustment local[%d]=%.17g received[%d]=%.17g",
+						localIndex(), p->m_adjustment, i, ins.m_adjustment);
 
 				Assert(p->m_reason == ins.m_reason);
 				if (p->m_reason != ins.m_reason)
-					resync = true;
+					check.Record("timer.reason local[%d]=%d received[%d]=%d",
+						localIndex(), p->m_reason, i, ins.m_reason);
 			}
             else
             {
@@ -230,9 +247,9 @@ NetHappy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		Assert(pos == size);
 	}
 
-	if (resync)
+	if (check.Failed())
     {
-		g_network.RequestResync(RESYNC_CITY_STATS);
+		g_network.RequestResync(RESYNC_CITY_STATS, "happy.stats city=%08x %s", unitid, check.Difference());
 	}
 }
 
@@ -273,6 +290,7 @@ NetPlayerHappy::Packetize(uint8 *buf, uint16 &size)
     PUSHDOUBLE(m_playerHappiness->m_dist_overseas);
     PUSHDOUBLE(m_playerHappiness->m_overseas);
     PUSHDOUBLE(m_playerHappiness->m_warDiscontent);
+    PUSHLONG(m_playerHappiness->m_fullHappinessTurns);
 }
 
 void
@@ -282,7 +300,7 @@ NetPlayerHappy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 	sint32 pos = 2;
 	PULLBYTE(m_owner);
-	m_playerHappiness = g_player[m_owner]->m_global_happiness;
+	m_playerHappiness = g_player[NET_PLAYER(m_owner)]->m_global_happiness;
 	PULLBYTE(m_isInitialPacket);
 
 #define PDCHK2(x) {double tmp = x; PULLDOUBLE(x); if((m_owner == g_network.GetPlayerIndex()) && !m_isInitialPacket) { Assert(tmp == x); }}
@@ -309,5 +327,14 @@ NetPlayerHappy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
     if (size - pos >= static_cast<sint32>(sizeof(double)))
     {
         PULLDOUBLE(m_playerHappiness->m_warDiscontent);
+
+        // Hosts predating empire celebrations omit this final field.
+        if (size - pos >= static_cast<sint32>(sizeof(sint32)))
+        {
+            sint32 turns;
+            PULLLONG(turns);
+            if (!g_network.IsHost() && turns >= 0 && turns != m_playerHappiness->GetFullHappinessTurns())
+                g_player[m_owner]->SetFullHappinessTurns(turns);
+        }
     }
 }

@@ -98,7 +98,7 @@ template <class T> void SimpleDynamicArray<T>::Insert(const T &val)
 template <class T> void SimpleDynamicArray<T>::DelIndex(sint32 i)
 {
 	Assert((0 <= i) && (i < m_nElements));
-	memmove(&m_array[i], &m_array[i+1], m_nElements - i - 1);
+	memmove(&m_array[i], &m_array[i+1], (m_nElements - i - 1) * sizeof(T));
 	m_nElements--;
 }
 

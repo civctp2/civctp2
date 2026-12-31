@@ -74,6 +74,17 @@ allinonewindow:nswindow {
 
 
 
+		hostaddress:nsstatictext {
+			int xpix 150
+			int ypix 297
+			int widthpix 320
+			int heightpix 21
+			int srcxpix 150
+			int srcypix 297
+			int srcwidthpix 320
+			int srcheightpix 21
+		}
+
 		gamenametextfield {
 
 			int	xpix	81

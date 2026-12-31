@@ -65,6 +65,25 @@ static sint32                   s_minRound = 0;
 namespace
 {
 
+void CalculateShares(const std::vector<LineGraphData *> &lines, sint32 numSamples)
+{
+	for (sint32 sample = 0; sample < numSamples; ++sample)
+	{
+		double total = 0.0;
+		for (const auto *line : lines)
+			total += line->array[sample] + 1.0;
+
+		double edge = 0.0;
+		for (auto *line : lines)
+		{
+			line->bottomArray[sample] = edge;
+			// Close the last visible band at the frame regardless of rounding.
+			edge = line == lines.back() ? 1.0 : edge + (line->array[sample] + 1.0) / total;
+			line->topArray[sample] = edge;
+		}
+	}
+}
+
 /// Evaluate a combined "strength" value at a given turn
 /// @param  a_Strengths Information per category and turn
 /// @param  a_Turn      The turn
@@ -321,26 +340,39 @@ void LineGraph::LabelAxes(void)
 {
 	MBCHAR		s[80];
 
+	const sint32 axisY = m_graphRect.bottom + (m_events ? 20 : 0);
+#ifdef __AUI_USE_DIRECTX__
+	const sint32 numberY = axisY;
+	const sint32 labelY = axisY + 2;
+	const sint32 len = m_enableXLabel ? textutils_GetWidth(m_surface, m_xAxisName) : 0;
+#else
+	// SDL DrawText centers vertically on y. Keep the whole line below the axis.
+	aui_BitmapFont *font = getBitmapFont();
+	const sint32 numberY = axisY + 2 + (font->GetLineSkip() + 1) / 2;
+	const sint32 labelY = numberY;
+	const sint32 len = m_enableXLabel ? font->GetStringWidth(m_xAxisName) : 0;
+	freeBitmapFont(font);
+#endif
+
 	if (m_enableXNumber)
 	{
 		if (m_enablePrecision) sprintf(s, "%#.3f", m_xmin);
 		else sprintf(s, "%d", (sint32)m_xmin);
 
-		primitives_DrawText(m_surface, m_graphRect.left, m_graphRect.bottom + (m_events?20:0),
+		primitives_DrawText(m_surface, m_graphRect.left, numberY,
 								s, g_colorSet->GetColorRef(COLOR_WHITE), TRUE);
 
 		if (m_enablePrecision) sprintf(s, "%#.3f", m_xmax);
 		else sprintf(s, "%d", (sint32)m_xmax);
 
-		primitives_DrawText(m_surface, std::max(0L, m_graphRect.right-35L), m_graphRect.bottom + (m_events?20:0),
+		primitives_DrawText(m_surface, std::max(0L, m_graphRect.right-35L), numberY,
 								s, g_colorSet->GetColorRef(COLOR_WHITE), TRUE);
 	}
 
 	if (m_enableXLabel)
 	{
-		sint32 len = textutils_GetWidth(m_surface, m_xAxisName);
 		sint32 xpos = m_graphRect.left + (m_graphRect.right - m_graphRect.left) / 2 - len / 2;
-		primitives_DrawText(m_surface, xpos, m_graphRect.bottom + 2 + (m_events?20:0), m_xAxisName,	g_colorSet->GetColorRef(COLOR_WHITE), TRUE);
+		primitives_DrawText(m_surface, xpos, labelY, m_xAxisName,	g_colorSet->GetColorRef(COLOR_WHITE), TRUE);
 	}
 
 	if (m_enableYNumber)
@@ -386,6 +418,22 @@ void LineGraph::DrawIndicator(void)
 	primitives_DrawText(m_surface, xpos - (len/2), m_graphRect.top+15, s, g_colorSet->GetColorRef(COLOR_YELLOW), TRUE);
 }
 
+void LineGraph::SetLineHidden(sint32 line, bool hidden)
+{
+	if (line < 0 || line >= m_numLines)
+		return;
+
+	m_hiddenLines.resize(m_numLines);
+	m_hiddenLines[line] = hidden;
+	RenderGraph();
+	ShouldDraw();
+}
+
+bool LineGraph::IsLineHidden(sint32 line) const
+{
+	return line >= 0 && static_cast<size_t>(line) < m_hiddenLines.size() && m_hiddenLines[line];
+}
+
 void LineGraph::DrawLines(int eventsOfset)
 {
 	sint32		color = (sint32)COLOR_RED;
@@ -405,6 +453,9 @@ void LineGraph::DrawLines(int eventsOfset)
 			return;
 
 		for (i=0; i<m_numLines; i++) {
+			if (IsLineHidden(i))
+				continue;
+
 			bool first = true;
 			for (j=0; j<m_numSamples; j++)
             {
@@ -439,30 +490,31 @@ void LineGraph::DrawLines(int eventsOfset)
 	}
 	else if(m_graphType==GRAPH_TYPE_ZEROSUM)
 	{
-		double		top,bottom;
-		sint32		width,height,ypos2;
-
-		width=m_graphRect.right-m_graphRect.left;
-		height=m_graphRect.bottom-m_graphRect.top;
-		for (i=0; i<m_numLines; i++)
+		std::vector<LineGraphData *> visible;
+		visible.reserve(m_numLines);
+		for (i = 0; i < m_numLines; ++i)
 		{
-			for(j=0; j<width; j++)
+			if (!IsLineHidden(i))
+				visible.push_back(&m_data[i]);
+		}
+		if (visible.empty() || m_numSamples == 0)
+			return;
+
+		CalculateShares(visible, m_numSamples);
+
+		const sint32 width = m_graphRect.right - m_graphRect.left;
+		const sint32 height = m_graphRect.bottom - m_graphRect.top;
+		for (const auto *line : visible)
+		{
+			for (j = 0; j < width; ++j)
 			{
-
-				bottom = m_data[i].bottomArray[j*m_numSamples/width];
-				top = m_data[i].topArray[j*m_numSamples/width];
-
-				sint32 num = m_numSamples-1;
-				if (num == 0) num = 1;
-
+				const sint32 sample = j * m_numSamples / width;
 				xpos = m_graphRect.left + j;
-				ypos = (sint32)(m_graphRect.top + top * height);
-				ypos2 = (sint32)(m_graphRect.top + bottom * height);
+				ypos = static_cast<sint32>(m_graphRect.top + line->topArray[sample] * height);
+				const sint32 ypos2 = static_cast<sint32>(m_graphRect.top + line->bottomArray[sample] * height);
 
-				primitives_DrawLine16(m_surface, xpos, ypos, xpos, ypos2, g_colorSet->GetColor((COLOR)m_data[i].color));
+				primitives_DrawLine16(m_surface, xpos, ypos, xpos, ypos2, g_colorSet->GetColor((COLOR)line->color));
 			}
-
-			color++;
 		}
 
 		if (m_events)
@@ -513,8 +565,7 @@ void LineGraph::RenderGraph(int eventsOfset)
 
 void LineGraph::SetLineData(sint32 numLines, sint32 numSamples, double **data, sint32 *color)
 {
-	sint32		i,j;
-	double		sum,curYPos;
+	sint32		i;
 
 	if (m_lineData)
 	{
@@ -547,27 +598,6 @@ void LineGraph::SetLineData(sint32 numLines, sint32 numSamples, double **data, s
 		memcpy(m_lineData[i], data[i], sizeof(double) * numSamples);
 	}
 
-	for(i=0; i<numSamples; i++)
-	{
-		sum=0.0;
-		for(j=0; j<numLines; j++)
-		{
-			sum+=m_data[j].array[i]+1.0;
-		}
-		curYPos=0.0;
-		for(j=0; j<numLines; j++)
-		{
-			m_data[j].bottomArray[i]=curYPos;
-			if(j==(numLines-1))
-			{
-				curYPos=m_data[j].topArray[i]=1.0;
-			}
-			else
-			{
-				curYPos=m_data[j].topArray[i]=curYPos+((m_data[j].array[i]+1.0)/sum);
-			}
-		}
-	}
 	m_numSamples = numSamples;
 }
 

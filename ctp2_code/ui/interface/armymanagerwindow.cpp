@@ -41,6 +41,7 @@
 #include "c3ui.h"
 
 #include "Army.h"
+#include "UIUtils.h"
 #include "ArmyData.h"
 #include "ArmyPool.h"
 
@@ -438,14 +439,7 @@ void ArmyManagerWindow::UpdateArmyItem(ctp2_ListItem * item)
 	}
 
 	ctp2_Static * name = (ctp2_Static *)box->GetChildByIndex(0);
-	MBCHAR truncatedString[100];
-	strncpy(truncatedString, node->m_army.IsValid() ? node->m_army->GetName() : "---", 99);
-	truncatedString[99] = 0;
-	if (!name->GetTextFont()) {
-		name->TextReloadFont();
-	}
-	name->GetTextFont()->TruncateString(truncatedString, name->Width());
-	name->SetText(truncatedString);
+	ui_TruncateString(name, node->m_army.IsValid() ? node->m_army->GetName() : "---");
 
 	ctp2_Static * numberOfUnits = (ctp2_Static *)box->GetChildByIndex(1);
 	MBCHAR numberOfUnitsText[20];
@@ -736,7 +730,8 @@ void ArmyManagerWindow::AddSelectedUnits()
 		if(node->m_army.m_id != 0) {
 			Assert(node->m_army.IsValid());
 			if(!node->m_army.IsValid()) {
-				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER);
+				g_network.RequestResync(RESYNC_INVALID_ARMY_OTHER, "army-window.invalid-army army=%08x selected=%d",
+					node->m_army.m_id, units.Num());
 			} else {
 				g_network.SendGroupRequest(units, node->m_army);
 			}

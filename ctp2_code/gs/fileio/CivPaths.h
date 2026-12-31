@@ -41,6 +41,7 @@
 #define __CIVPATHS_H__ 1
 
 #include "c3files.h"
+#include "TextEncoding.h"
 #include <vector>	// list did not work: crashes on begin() for empty list
 
 class LanguageRecord;
@@ -53,6 +54,7 @@ private:
 #endif // USE_SDL
 	MBCHAR *m_defaultPath;
 	MBCHAR *m_localizedPath;
+	TextEncoding m_languageEncoding;
 
 	MBCHAR *m_dataPath;			                    // original data path (...\ctp2_data)
 	std::vector<MBCHAR const *> m_extraDataPaths;   // searched before m_dataPath
@@ -112,6 +114,13 @@ public:
 	MBCHAR *    GetSavePathString(void) const { return m_savePath; }
 
 	MBCHAR *    GetDesktopPath(void);
+	MBCHAR const * GetDataPath(void) const { return m_dataPath; }
+	MBCHAR const * GetLocalizedPath(void) const { return m_localizedPath; }
+	// ctp2-redux: the folder of the upscaled files, <data>/redux_hires/<scale>x,
+	// with the base directory in front like every other data file
+	MBCHAR *    GetHiResPath(MBCHAR * path, size_t size, sint32 scale) const;
+	// Search active scenario, scenario pack, then base ctp2_data redux_hires/<scale>x/
+	bool        FindHiResFile(const MBCHAR * relPath, sint32 scale, MBCHAR * outPath, size_t size) const;
 
 	std::vector<MBCHAR const *> const &
 	            GetExtraDataPaths(void) const;
@@ -125,10 +134,12 @@ public:
 	void SetLocalizedPath(const MBCHAR *path);
 
 	void SetLocaleFromLanguage();
+	const TextEncoding &GetLanguageEncoding() const { return m_languageEncoding; }
 
 private:
 
 	bool CompareLocals(const MBCHAR *locale1, const wchar_t* locale2) const;
+	bool HasOwnMedia(const MBCHAR *languageDir) const;
 
 	MBCHAR *    MakeAssetPath
 	(

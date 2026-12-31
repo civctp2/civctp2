@@ -104,6 +104,7 @@ class Army;
 class aui_BitmapFont;
 class aui_DirtyList;
 class aui_Surface;
+class ChatText;
 class BaseTile;
 class CellUnitList;
 class CivArchive;
@@ -268,6 +269,8 @@ public:
     );
 
 	void            DrawChatText();
+	sint32          DrawChatLine(aui_Surface *surface, const ChatText &line, sint32 x, sint32 y,
+	                             COLORREF color);
 	void            AddChatDirtyRectToMap();
 
 #ifdef _DEBUG
@@ -380,6 +383,9 @@ public:
 
 	sint32			DrawTileBorder(aui_Surface *surface, sint32 x, sint32 y, Pixel16 color);
 	void			DrawTileBorderScaled(aui_Surface *surface, const MapPoint &pos, sint32 x, sint32 y, sint32 destWidth, sint32 destHeight,Pixel16 color);
+	// Darkens what is already drawn in a tile's diamond by percent (0..100),
+	// at the current zoom, on the surface locked with LockThisSurface.
+	void			DarkenTileScaled(sint32 x, sint32 y, sint32 destWidth, sint32 destHeight, sint32 percent);
 
 	Pixel16			average(Pixel16 pixel1, Pixel16 pixel2, Pixel16 pixel3, Pixel16 pixel4);
 
@@ -428,6 +434,20 @@ public:
 
 	bool		GetMousePos(POINT &pos) const;
 	bool		GetMouseTilePos(MapPoint &pt) const;
+
+	// Box selection of armies: Shift + left drag on the map (Background).
+	// The points are the mouse in logical pixels relative to the background
+	// window, as in Click. The box is drawn into the mix while dragging
+	// (DrawSelectionBox); at the end the visible player's armies whose tile
+	// centre lies in it go to SelectedItem::SelectArmies. A box no larger
+	// than a few pixels (a Shift click) takes the armies on that tile.
+	bool		CanBoxSelect() const;
+	void		BeginBoxSelect(POINT logicalPoint);
+	void		EndBoxSelect(POINT logicalPoint);
+	void		EndBoxSelectAtMouse();
+	void		CancelBoxSelect();
+	bool		IsBoxSelecting() const { return m_boxSelecting; }
+	void		DrawSelectionBox(aui_Surface *surface);
 
 	void		DrawTransitionTile(aui_Surface *surface, const MapPoint &pos, sint32 x, sint32 y);
 	void		DrawTransitionTileScaled(aui_Surface *surface, const MapPoint &pos, sint32 x, sint32 y, sint32 destWidth, sint32 destHeight);
@@ -560,7 +580,7 @@ protected:
 				sint32 bioInfectedOnwer, sint32 nanoInfectedOwner, sint32 convertedOwner, sint32 convertedLoss,
 				sint32 franchiseOwner, sint32 franchiseLoss, sint32 injoinedOwner, sint32 happinessAttackOwner,
 				bool hasAirport, bool isPollutionRisk, uint8 alpha);
-	RECT     DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, sint32 owner, uint32 slaveBits,
+	RECT     DrawCityEnslaved(aui_Surface & surf, const RECT & outerCityRect, uint32 slaveBits, bool unknown,
 				uint8 alpha);
 	//EMOD to add Civ4 Style Icons
 	RECT     DrawCityReligionIcons(aui_Surface & surf, const MapPoint & pos, sint32 owner, const RECT & rect,
@@ -631,7 +651,7 @@ protected:
 	MapPoint					m_overlayPos;
 	Pixel16						m_overlayColor;
 
-	TILEHITMASK		m_tileHitMask[k_TILE_GRID_HEIGHT];
+	TILEHITMASK		m_tileHitMask[k_TILE_GRID_HEIGHT_1X * k_TILE_SCALE_MAX];
 
 	TileSet			*m_tileSet;
 	TileSet			*m_planeTileSets[k_MAX_MAP_PLANES];
@@ -662,6 +682,11 @@ protected:
 	GridRect		**m_gridRects;
 
 	RECT m_chatRect;
+
+	// Box selection in progress (BeginBoxSelect): its start in logical
+	// pixels relative to the background window.
+	bool                  m_boxSelecting;
+	POINT                 m_boxStart;
 
 private:
 	std::vector<const UnitActor *> m_unitShields;

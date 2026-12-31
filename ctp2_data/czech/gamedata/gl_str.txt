@@ -2,7 +2,7 @@
 #
 # Project      : Call To Power 2
 # File type    : String text file
-# Description  : Contains the records localized names (English)
+# Description  : Contains the records localized names (Czech)
 # Id           : $Id:$
 #
 #----------------------------------------------------------------------------
@@ -817,4 +817,5 @@ LANGUAGE_GERMAN					"Nìmèina"
 LANGUAGE_ITALIAN				"Italština"
 LANGUAGE_JAPANESE				"Japonština"
 LANGUAGE_POLISH					"Polština"
+LANGUAGE_RUSSIAN					"Ruština"
 LANGUAGE_SPANISH				"Španìlština"

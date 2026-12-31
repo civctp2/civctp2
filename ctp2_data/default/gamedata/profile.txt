@@ -68,6 +68,8 @@ AutoSelectFirstUnit= Yes
 #Automatically cycle turns after moving last unit
 AutoTurnCycle= Yes
 CombatLog= No
+LogSizeKB=64
+LogFormat=TXT
 
 UseLeftClick= Yes
 ShowZoomedCombat= Yes

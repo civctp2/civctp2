@@ -449,7 +449,7 @@ CityData::CityData(PLAYER_INDEX owner, Unit hc, const MapPoint &center_point)
     m_pos                               (center_point),
     m_home_city                         (hc),
     m_owner                             (owner),
-    m_slaveBits                         (0),
+    m_legacySlaveBits                   (0),
 
     m_accumulated_food                  (0),
     m_shieldstore                       (0),
@@ -656,7 +656,7 @@ void CityData::Serialize(CivArchive &archive)
 		sint32 tmp   = 0;
 
 		archive.PutSINT32(m_owner);
-		archive.PutUINT32(m_slaveBits);
+		archive.PutUINT32(GetSlaveBits());
 		archive.PutSINT32(m_accumulated_food);
 		archive.PutSINT32(m_shieldstore);
 		archive.PutSINT32(m_shieldstore_at_begin_turn);
@@ -817,7 +817,7 @@ void CityData::Serialize(CivArchive &archive)
 		sint8 empty = 0; // Needed
 
 		m_owner                          = archive.GetSINT32();
-		m_slaveBits                      = archive.GetUINT32();
+		const uint32 slaveBits           = archive.GetUINT32();
 		m_accumulated_food               = archive.GetSINT32();
 		m_shieldstore                    = archive.GetSINT32();
 		m_shieldstore_at_begin_turn      = archive.GetSINT32();
@@ -893,6 +893,7 @@ void CityData::Serialize(CivArchive &archive)
 		m_partialPopulation              = archive.GetSINT32();
 
 		archive.LoadChunk((uint8 *)&m_numSpecialists, ((uint8 *)&m_numSpecialists) + sizeof(m_numSpecialists));
+		RestoreSlaveBits(slaveBits);
 		empty                            = archive.GetUINT8();// pad
 		empty                            = archive.GetUINT8();// pad
 
@@ -1405,7 +1406,8 @@ void CityData::Copy(CityData *copy)
 	}
 
 	m_owner                              = copy->m_owner;
-	m_slaveBits                          = copy->m_slaveBits;
+	m_legacySlaveBits                    = copy->m_legacySlaveBits;
+	m_slaveOrigins                       = copy->m_slaveOrigins;
 	m_accumulated_food                   = copy->m_accumulated_food;
 	m_shieldstore                        = copy->m_shieldstore;
 	m_shieldstore_at_begin_turn          = copy->m_shieldstore_at_begin_turn;
@@ -1817,7 +1819,8 @@ void CityData::Revolt(sint32 &playerToJoin, bool causeIsExternal)
 			so->AddCivilisation(orgowner);
 			so->AddCivilisation(newowner);
 			so->AddCity(m_home_city);
-			g_slicEngine->Execute(so);
+			// The incoming city has not changed hands yet.
+			g_slicEngine->Execute(so, &city_pos);
 		}
 		else
 		{
@@ -2500,6 +2503,123 @@ double CityData::GetUtilisationRatio(uint32 const squaredDistance) const
 	       ? 0.0
 	       : static_cast<double>(partialRingWorkers) /
 	         static_cast<double>(maxRingWorkers - fullRingWorkers);
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : CityData::GetTileUtilisation
+//
+// Description: Get the share of a tile's food, production and gold that the
+//              city collects, for display (city window resource map, tile
+//              info).
+//
+// Parameters : pos : the tile
+//
+// Globals    : g_theCitySizeDB
+//
+// Returns    : double : 1.0 in the fully worked rings, the outer ring's
+//                       utilisation ratio in the partly worked ring, 0.0
+//                       outside the city radius and in rings without workers.
+//
+// Remark(s)  : Follows CollectResourcesFinally: rings up to
+//              m_workerFullUtilizationIndex are collected fully, the ring
+//              m_workerPartialUtilizationIndex by GetUtilisationRatio.
+//              Goods are collected anywhere in the city radius regardless.
+//
+//----------------------------------------------------------------------------
+double CityData::GetTileUtilisation(MapPoint const & pos) const
+{
+	if (m_sizeIndex < 0 || m_sizeIndex >= g_theCitySizeDB->NumRecords())
+		return 0.0;
+
+	MapPoint const cityPos = m_home_city.RetPos();
+	if (MapPoint::GetSquaredDistance(cityPos, pos) >
+	    g_theCitySizeDB->Get(m_sizeIndex)->GetSquaredRadius())
+	{
+		return 0.0; // Outside the city radius
+	}
+
+	sint32 const ring = GetRing(pos);
+	if (ring < 0)
+		return 0.0;
+
+	if (ring <= m_workerFullUtilizationIndex)
+		return 1.0;
+
+	if (ring == m_workerPartialUtilizationIndex)
+	{
+		sint32 fullSquaredRadius;
+		sint32 partSquaredRadius;
+		GetFullAndPartialRadii(fullSquaredRadius, partSquaredRadius);
+		return GetUtilisationRatio(partSquaredRadius);
+	}
+
+	return 0.0;
+}
+
+//----------------------------------------------------------------------------
+//
+// Name       : CityData::GetTileYields
+//
+// Description: Get the food, production and gold the city collects from its
+//              tiles, and what it would collect if every tile in its radius
+//              were worked, for display.
+//
+// Parameters : food, prod, gold          : collected from the tiles
+//              maxFood, maxProd, maxGold : from all tiles in the radius
+//
+// Globals    : g_theCitySizeDB
+//
+// Returns    : -
+//
+// Remark(s)  : Same computation as the terrain part of
+//              CollectResourcesFinally, from the ring totals of the last
+//              CollectResources.
+//
+//----------------------------------------------------------------------------
+void CityData::GetTileYields(sint32 & food, sint32 & prod, sint32 & gold,
+                             sint32 & maxFood, sint32 & maxProd, sint32 & maxGold) const
+{
+	sint32 const numRings = g_theCitySizeDB->NumRecords();
+
+	sint32 fullFood = 0;
+	sint32 fullProd = 0;
+	sint32 fullGold = 0;
+	for (sint32 i = 0; i <= m_workerFullUtilizationIndex && i < numRings; ++i)
+	{
+		fullFood += m_ringFood[i];
+		fullProd += m_ringProd[i];
+		fullGold += m_ringGold[i];
+	}
+
+	sint32 partFood = 0;
+	sint32 partProd = 0;
+	sint32 partGold = 0;
+	if (m_workerPartialUtilizationIndex >= 0 && m_workerPartialUtilizationIndex < numRings)
+	{
+		partFood = m_ringFood[m_workerPartialUtilizationIndex];
+		partProd = m_ringProd[m_workerPartialUtilizationIndex];
+		partGold = m_ringGold[m_workerPartialUtilizationIndex];
+	}
+
+	if (m_is_rioting)
+	{
+		fullGold = 0;
+		partGold = 0;
+	}
+
+	sint32 fullSquaredRadius;
+	sint32 partSquaredRadius;
+	GetFullAndPartialRadii(fullSquaredRadius, partSquaredRadius);
+	double const ratio = GetUtilisationRatio(partSquaredRadius);
+
+	food = fullFood + static_cast<sint32>(ceil(ratio * double(partFood)));
+	prod = fullProd + static_cast<sint32>(ceil(ratio * double(partProd)));
+	gold = fullGold + static_cast<sint32>(ceil(ratio * double(partGold)));
+
+	maxFood = GetFoodFromRing(-1);
+	maxProd = GetProdFromRing(-1);
+	maxGold = GetGoldFromRing(-1);
 }
 
 //----------------------------------------------------------------------------
@@ -4397,7 +4517,7 @@ bool CityData::GrowOrStarve()
 					so->AddRecipient(GetOwner()) ;
 					so->AddCity(m_home_city) ;
 					so->AddPlayer(m_owner);
-					g_slicEngine->Execute(so) ;
+					g_slicEngine->ExecuteAt(so, m_home_city) ;
 				}
 				else if (m_starvation_turns == (sint32)(GetStarvationProtection()/2))
 				{
@@ -4405,7 +4525,7 @@ bool CityData::GrowOrStarve()
 					so->AddRecipient(GetOwner()) ;
 					so->AddCity(m_home_city) ;
 					so->AddPlayer(m_owner);
-					g_slicEngine->Execute(so) ;
+					g_slicEngine->ExecuteAt(so, m_home_city) ;
 				}
 
 				m_starvation_turns--;
@@ -4565,7 +4685,8 @@ void CityData::CalculateTradeRoutes(bool projectedOnly)
 		{
 			if(g_network.IsClient())
 			{
-				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE);
+				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE, "outgoing.invalid-route city=%08x route=%08x",
+					m_home_city.m_id, route.m_id);
 			}
 			continue;
 		}
@@ -4615,7 +4736,8 @@ void CityData::CalculateTradeRoutes(bool projectedOnly)
 		{
 			if(g_network.IsClient())
 			{
-				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE);
+				g_network.RequestResync(RESYNC_BAD_TRADE_ROUTE, "incoming.invalid-route city=%08x route=%08x",
+					m_home_city.m_id, route.m_id);
 			}
 			continue;
 		}
@@ -4784,7 +4906,7 @@ sint32 CityData::SupportBuildings(bool projectedOnly)
 					so->AddRecipient(GetOwner());
 					so->AddCity(m_home_city);
 					so->AddBuilding(cheapBuilding);
-					g_slicEngine->Execute(so);
+					g_slicEngine->ExecuteAt(so, m_home_city);
 				}
 			}
 
@@ -4937,15 +5059,12 @@ bool CityData::PayWages(bool projectedOnly)
 
 		if (m_net_gold < 0)
 		{
-			if (IsBankrupting())
-			{
-				g_player[m_owner]->m_gold->SubIncome(g_player[m_owner]->GetGold());
-				return false;
-			}
-			else
-			{
-				g_player[m_owner]->m_gold->SubIncome(-m_net_gold);
-			}
+			// SupportBuildings processes any remaining deficit next.
+			// Leave only wages the treasury could not cover on the bill.
+			const sint32 payment = std::min<sint32>(-m_net_gold, g_player[m_owner]->GetGold());
+			g_player[m_owner]->m_gold->SubIncome(payment);
+			m_net_gold += payment;
+			return m_net_gold == 0;
 		}
 	}
 
@@ -5326,7 +5445,7 @@ bool CityData::BeginTurn()
 			so->AddCity(m_home_city);
 			so->AddRecipient(m_owner);
 			so->AddPlayer(m_owner);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, m_home_city);
 			m_lastCelebrationMsg = sint16(g_turn->GetRound());
 		}
 
@@ -5910,10 +6029,8 @@ void CityData::NewGovernment(sint32 government_type)
 {
 	m_build_queue.RemoveIllegalItems(true);
 
-	if (government_type == g_player[m_owner]->m_government_type)
-		return;
-
-	// Recalculation of resources?
+	// The owner can still be using the old government while its cities update.
+	buildingutil_GetDefendersBonus(GetEffectiveBuildings(), m_defensiveBonus, m_owner, government_type);
 }
 
 double CityData::GetDefendersBonus() const
@@ -6398,7 +6515,7 @@ void CityData::RemoveOneSlave(PLAYER_INDEX p)
 {
 	if (SlaveCount() > 0)
 	{
-		ChangeSpecialists(POP_SLAVE, -1);
+		ChangeSpecialists(POP_SLAVE, -1, p);
 		g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_KillPop,
 		                       GEA_City,        m_home_city.m_id,
 		                       GEA_End
@@ -6525,7 +6642,7 @@ void CityData::FinishUprising(Army sa, UPRISING_CAUSE cause)
 		SlicObject *so = new SlicObject("206CrisisSlaveRevolt");
 		so->AddCity(m_home_city);
 		so->AddRecipient(m_owner);
-		g_slicEngine->Execute(so);
+		g_slicEngine->ExecuteAt(so, m_home_city);
 	}
 
 	if (startedBattle) // battle in case city has units
@@ -7014,7 +7131,9 @@ void CityData::ResetCityOwner(sint32 owner)
 	// reclaim pass: the captured city has not been added to its new owner's
 	// city list yet, so run the reclaim only after the owner switch and the
 	// city's own GenerateBorders below, letting it place its claim first.
+	g_network.Block(owner);
 	RemoveBorders(false);
+	g_network.Unblock(owner);
 
 	if (m_owner != owner)
 	{
@@ -7238,63 +7357,27 @@ sint32 CityData::HowMuchLonger() const
 	if(m_build_queue.GetLen() < 1)
 		return 0x7fffffff;
 
-	sint32 prod_remaining = m_build_queue.GetProductionRemaining(m_shieldstore);
-
-	sint32 prod = GetNetCityProduction();
-
-	if(m_contribute_military)
-	{
-		sint32 mil = (sint32)ceil((double)prod * g_player[m_owner]->m_readiness->GetPecentLastTurn());
-		prod -= mil;
-	}
-
-	if(m_contribute_materials)
-	{
-		sint32 mat = (sint32)ceil((double)prod * g_player[m_owner]->m_materialsTax);
-		prod -= mat;
-	}
-
-	if (prod <= 0)
-		return 0x7fffffff;
-
-	sint32 turns_remaining = (sint32)ceil((double)prod_remaining / prod);
-
-	if ( turns_remaining < 1 )
-	{
+	const sint32 turns = HowMuchLonger(m_build_queue.GetProductionRemaining(m_shieldstore));
+	if (turns != 0x7fffffff && m_buyFront && m_paidForBuyFront)
 		return 1;
-	}
 
-	if(m_buyFront && m_paidForBuyFront)
-	{
-		return 1;
-	}
-
-	return turns_remaining;
+	return turns;
 }
 
 // Used? - Yes.
 sint32 CityData::HowMuchLonger(sint32 productionRemaining) const
 {
-	sint32 prod_remaining = productionRemaining;
-
-	sint32 prod = GetNetCityProduction();
-
-	if(m_contribute_military)
-	{
-		sint32 mil = (sint32)ceil((double)prod * g_player[m_owner]->m_readiness->GetPecentLastTurn());
-		prod -= mil;
-	}
-
-	if(m_contribute_materials)
-	{
-		sint32 mat = (sint32)ceil((double)prod * g_player[m_owner]->m_materialsTax);
-		prod -= mat;
-	}
+	const sint32 militaryPaid = m_contribute_military
+		? g_player[m_owner]->GetProjectedMilitaryPaid(m_home_city)
+		: 0;
+	// Public works take whole shields from the production left after upkeep.
+	const sint32 prod = GetNetCityProduction() - militaryPaid
+		- ComputeMaterialsPaid(g_player[m_owner]->m_materialsTax, militaryPaid);
 
 	if (prod <= 0)
 		return 0x7fffffff;
 
-	sint32 turns_remaining = (sint32)ceil((double)prod_remaining / prod);
+	sint32 turns_remaining = (sint32)ceil((double)productionRemaining / prod);
 
 	if ( turns_remaining < 1 )
 	{
@@ -7338,7 +7421,16 @@ void CityData::SellBuilding(sint32 which, bool byChoice)
 			g_player[m_owner]->m_gold->AddGold(gold);
 		else
 			m_net_gold += gold;
-		m_built_improvements &= ~((uint64)1 << uint64(which));
+		const uint64 building = uint64(1) << which;
+		m_built_improvements &= ~building;
+
+		// Upkeep and obsolescence can sell buildings without a SellBuilding event.
+		if (GaiaController::sm_endgameBuildings & building)
+		{
+			GaiaController *gaia = g_player[m_owner]->GetGaiaController();
+			if (gaia)
+				gaia->HandleBuildingChange(which, m_home_city, -1);
+		}
 
 //		g_player[m_owner]->RegisterLostBuilding(m_home_city, which); Maybe worth of reimplementation
 		m_build_queue.RemoveIllegalItems(true);
@@ -8676,27 +8768,6 @@ void CityData::EliminateNukes()
 	m_build_queue.RemoveIllegalItems();
 }
 
-bool CityData::BreakOneSourceRoute(ROUTE_TYPE type, sint32 resource)
-{
-	for (sint32 i = 0; i < m_tradeSourceList.Num(); i++)
-	{
-		ROUTE_TYPE t;
-		sint32 r;
-		m_tradeSourceList[i].GetSourceResource(t, r);
-
-		if(t == type && r == resource)
-		{
-			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_KillTradeRoute,
-			                       GEA_TradeRoute, m_tradeSourceList[i],
-			                       GEA_Int, (sint32)CAUSE_KILL_TRADE_ROUTE_CHANGED_DESTINATION,
-			                       GEA_End);
-			return true;
-		}
-	}
-
-	return false;
-}
-
 void CityData::KillAllTradeRoutes()
 {
 	sint32 i;
@@ -8819,16 +8890,107 @@ void CityData::Disband()
 	// crash the KillCity execution.
 }
 
-void CityData::AddSlaveBit(sint32 player)
+static uint32 SlaveOriginBits(const CityData::SlaveOrigins &origins)
 {
-	if(player >= 0 && player < k_MAX_PLAYERS) {
-		m_slaveBits |= (1 << player);
-	}
+	uint32 bits = 0;
+	for (sint32 i = 0; i < k_MAX_PLAYERS; ++i)
+		if (origins[i])
+			bits |= uint32(1) << i;
+	return bits;
 }
 
-uint32 CityData::GetSlaveBits()
+uint32 CityData::GetSlaveBits() const
 {
-	return (m_numSpecialists[POP_SLAVE] > 0) ? m_slaveBits : 0;
+	if (SlaveCount() <= 0)
+		return 0;
+	return m_legacySlaveBits ? m_legacySlaveBits : SlaveOriginBits(m_slaveOrigins);
+}
+
+sint32 CityData::UnknownSlaveCount() const
+{
+	sint32 count = SlaveCount();
+	for (uint16 known : m_slaveOrigins)
+		count -= known;
+	return count;
+}
+
+bool CityData::HasUnknownSlaves() const
+{
+	return SlaveCount() > 0 && !m_legacySlaveBits && UnknownSlaveCount() > 0;
+}
+
+void CityData::RestoreSlaveBits(uint32 bits)
+{
+	m_slaveOrigins.fill(0);
+	m_legacySlaveBits = SlaveCount() > 0 ? bits : 0;
+	if (!m_legacySlaveBits)
+		return;
+
+	// With one colour, assume all slaves came from that player unless
+	// the optional counts say otherwise. Never guess a split for old saves.
+	for (sint32 i = 0; i < k_MAX_PLAYERS; ++i)
+		if (bits == (uint32(1) << i))
+		{
+			m_slaveOrigins[i] = static_cast<uint16>(SlaveCount());
+			m_legacySlaveBits = 0;
+			break;
+		}
+}
+
+bool CityData::NeedsSlaveOrigins() const
+{
+	// Only mixed populations need more than the standard total and colour mask.
+	if (SlaveCount() > 0)
+		for (uint16 count : m_slaveOrigins)
+			if (count)
+				return count != SlaveCount();
+	return false;
+}
+
+bool CityData::RestoreSlaveOrigins(const SlaveOrigins &origins)
+{
+	sint32 total = 0;
+	for (uint16 count : origins)
+		total += count;
+	if (total > SlaveCount() || SlaveOriginBits(origins) != GetSlaveBits())
+		return false;
+
+	m_slaveOrigins = origins;
+	m_legacySlaveBits = 0;
+	return true;
+}
+
+// Called before updating POP_SLAVE. The difference between the total and the
+// known counts includes unrecorded origins and slaves created by buildings.
+void CityData::ChangeSlaveOrigins(sint32 delta, PLAYER_INDEX origin)
+{
+	m_legacySlaveBits = 0;
+	const bool known = origin >= 0 && origin < k_MAX_PLAYERS;
+	if (delta > 0)
+	{
+		if (known)
+			m_slaveOrigins[origin] += static_cast<uint16>(delta);
+		return;
+	}
+
+	// Free a compatriot first. Otherwise take an unknown origin, then use
+	// player order for deterministic losses (including starvation).
+	if (known)
+	{
+		const sint32 freed = std::min<sint32>(-delta, m_slaveOrigins[origin]);
+		m_slaveOrigins[origin] -= static_cast<uint16>(freed);
+	}
+
+	// Remove only the known counts that would exceed the new total.
+	sint32 excess = -delta - UnknownSlaveCount();
+	for (uint16 &count : m_slaveOrigins)
+	{
+		if (excess <= 0)
+			break;
+		const sint32 lost = std::min<sint32>(excess, count);
+		count -= static_cast<uint16>(lost);
+		excess -= lost;
+	}
 }
 
 void CityData::AddGoods(SlicObject *obj)
@@ -9006,6 +9168,9 @@ sint32 CityData::LaborerCount() const
 
 sint32 CityData::SpecialistCount(POP_TYPE type) const
 {
+	if(type < 0 || type >= POP_MAX)   // ctp2-redux: the type comes from the network too
+		return 0;
+
 	return m_numSpecialists[type];
 }
 
@@ -9038,10 +9203,10 @@ void CityData::SendSpecialistUpdate()
 	g_network.Unblock(m_owner);
 }
 
-void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta)
+void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta, PLAYER_INDEX origin)
 {
 	Assert(type != POP_WORKER);
-	if(type == POP_WORKER)
+	if(type == POP_WORKER || type < 0 || type >= POP_MAX)   // ctp2-redux: range
 		return;
 
 	if(delta > 0)
@@ -9057,14 +9222,11 @@ void CityData::ChangeSpecialists(POP_TYPE type, sint32 delta)
 			return;
 	}
 
+	if (type == POP_SLAVE && delta != 0)
+		ChangeSlaveOrigins(delta, origin);
+
 	m_numSpecialists[POP_WORKER] -= (sint16)delta;
 	m_numSpecialists[type] += (sint16)delta;
-
-	if(type == POP_SLAVE)
-	{
-		if(m_numSpecialists[POP_SLAVE] <= 0)
-			m_slaveBits = 0;
-	}
 
 	AdjustSizeIndices();
 
@@ -9265,6 +9427,8 @@ void CityData::ChangePopulation(sint32 delta)
 		{
 			sint16 convertCount = std::min<sint16>
 			                          (m_numSpecialists[i], -m_numSpecialists[POP_WORKER]);
+			if (i == POP_SLAVE)
+				ChangeSlaveOrigins(-convertCount, PLAYER_INDEX_INVALID);
 			m_numSpecialists[i]          -= convertCount;
 			m_numSpecialists[POP_WORKER] += convertCount;
 		}
@@ -9575,6 +9739,9 @@ void CityData::AddSellBuilding(sint32 building)
 //----------------------------------------------------------------------------
 bool CityData::PayForBuyFront()
 {
+	if (!m_build_queue.GetHead())
+		return false;
+
 	Player *		player	= g_player[m_owner];
 	sint32 const	cost	= GetOvertimeCost();
 
@@ -10050,8 +10217,13 @@ void CityData::SplitScience(bool projectedOnly, sint32 &gold, sint32 &science, s
 //----------------------------------------------------------------------------
 void CityData::CollectOtherGold(const bool projectedOnly)
 {
+	// During a real turn SupportBuildings draws a shortfall directly
+	// from the treasury. Only the remaining income gets gold modifiers.
+	const sint32 deficit = projectedOnly && m_net_gold < 0 ? m_net_gold : 0;
+	m_net_gold -= deficit;
 	ProcessGold(m_net_gold);
 	CalcGoldLoss(projectedOnly, m_net_gold, m_convertedGold, m_gold_lost_to_crime);
+	m_net_gold += deficit;
 
 	if(!projectedOnly)
 	{
@@ -10225,6 +10397,9 @@ void CityData::CalcGoldLoss(const bool projectedOnly, sint32 &gold, sint32 &conv
 //----------------------------------------------------------------------------
 sint32 CityData::GetProjectedScience()
 {
+	if (m_population <= 0)
+		return 0;
+
 	// Resource bonuses are derived and are not restored from a save or NetCity.
 	PreResourceCalculation();
 #if defined(NEW_RESOURCE_PROCESS)
@@ -11905,7 +12080,7 @@ void CityData::InsurgentSpawn()
 				SlicObject *so = new SlicObject("999InsurgentSpawn");
 				so->AddRecipient(m_owner);
 				so->AddCity(m_home_city);
-				g_slicEngine->Execute(so);  //forgot this?
+				g_slicEngine->ExecuteAt(so, m_home_city);  //forgot this?
 			}
 		}
 }
@@ -11934,7 +12109,7 @@ void CityData::RiotCasualties()
 			so->AddRecipient(m_owner);
 			so->AddCity(m_home_city);
 			so->AddGold(casualties);
-			g_slicEngine->Execute(so);
+			g_slicEngine->ExecuteAt(so, m_home_city);
 		}
 	}
 
@@ -12157,7 +12332,7 @@ void CityData::GiveTradeRouteGold()
 						so->AddCity(toCity);
 						so->AddCivilisation(fromCity.GetOwner());
 						so->AddCivilisation(route->GetPiratingArmy().GetOwner());
-						g_slicEngine->Execute(so);
+						g_slicEngine->ExecuteAt(so, m_home_city);
 					}
 				}
 			}

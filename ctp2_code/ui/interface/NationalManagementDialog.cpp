@@ -55,7 +55,15 @@
 #include "c3.h"
 #include "NationalManagementDialog.h"
 
+#include <climits>
+
 #include "aui_ldl.h"
+#include "aui_bitmapfont.h"
+#include <algorithm>
+#include <cwctype>
+#if defined(__AUI_USE_SDL__)
+#include <SDL2/SDL.h>
+#endif
 #include "BuildingRecord.h"
 #include "BuildListSequenceRecord.h"
 #include "c3ui.h"
@@ -116,6 +124,8 @@ static const sint32 k_NMD_STAT_MAYOR        = 1;
 static const sint32 k_NMD_STAT_PRIORITY     = 2;
 static const sint32 k_NMD_STAT_BUILDING     = 3;
 static const sint32 k_NMD_STAT_TIME         = 4;
+static const sint32 k_NMD_STAT_RUSH_COST    = 5;
+static const sint32 k_NMD_STAT_DEPTH        = 6;
 static const sint32 k_NMD_SPEC_CITY_NAME    = 0;
 static const sint32 k_NMD_SPEC_POPULATION   = 1;
 static const sint32 k_NMD_SPEC_WORKER       = 2;
@@ -136,6 +146,27 @@ static CityData *GetOwnedCityData(const Unit &city)
 		return NULL;
 	}
 	return city.GetCityData();
+}
+
+static sint32 GetQueueDepth(CityData &city)
+{
+	sint32 const count = city.GetBuildQueue()->GetLen();
+	// These orders run indefinitely only while there is no order behind them.
+	if (count == 1 && (city.IsBuildingCapitalization() || city.IsBuildingInfrastructure()))
+		return INT_MAX;
+
+	return count;
+}
+
+static sint32 GetRushBuyCost(const Unit &city)
+{
+	CityData *data = GetOwnedCityData(city);
+	if (!data || !data->GetBuildQueue()->GetHead() || data->AlreadyBoughtFront()
+	    || data->IsBuildingCapitalization() || data->IsBuildingInfrastructure())
+		return 0;
+
+	sint32 const cost = data->GetOvertimeCost();
+	return cost > 0 ? cost : 0;
 }
 
 void NationalManagementDialog::Open()
@@ -248,7 +279,10 @@ m_statusTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 m_resourceTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 	"CityStatusWin.TabGroup.Tab1"))),
 m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
-	"CityStatusWin.TabGroup.Tab3")))
+	"CityStatusWin.TabGroup.Tab3"))),
+m_searchButton(static_cast<ctp2_Button*>(aui_Ldl::GetObject("CityStatusWin.SearchButton"))),
+m_titleBar(static_cast<ctp2_Static*>(aui_Ldl::GetObject("CityStatusWin.Background.TitleBar"))),
+m_searching(false)
 {
 	g_c3ui->AddWindow(m_window);
 
@@ -260,11 +294,23 @@ m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 
 	Assert(m_rushBuyButton);
 	Assert(m_rushBuyValue);
+	m_rushBuyColor = m_rushBuyValue->GetTextColor();
 	Assert(m_buildQueueButton);
 	Assert(m_disbandButton);
 
+	m_resourceList->SetFollowSelectionOnSort(true);
+	m_statusList->SetFollowSelectionOnSort(true);
 	m_resourceList->SetMultiSelect(true);       // Allow the selection of multiple
 	m_statusList->SetMultiSelect(true);         // items in the lists
+
+	m_resourceList->RestoreSortPreference("SortCityResources");
+	m_statusList->RestoreSortPreference("SortCityStatus");
+
+	if (m_searchButton && m_titleBar)
+	{
+		m_searchButton->TextReloadFont();
+		m_searchButton->SetActionFuncAndCookie(SearchCallback, this);
+	}
 
 	m_closeButton->SetActionFuncAndCookie(CloseButtonActionCallback, this);
 	m_statusList->SetActionFuncAndCookie(StatusListSelectActionCallback, this);
@@ -285,7 +331,9 @@ m_specialistTab(static_cast<ctp2_Tab*>(aui_Ldl::GetObject(
 	// The new specialist Tab may not be present in Mods.
 	if (m_specialistList)
 	{
+		m_specialistList->SetFollowSelectionOnSort(true);
 		m_specialistList->SetMultiSelect(true);
+		m_specialistList->RestoreSortPreference("SortCitySpecialists");
 		m_specialistList->SetActionFuncAndCookie(SpecialistListSelectActionCallback, this);
 	}
 
@@ -338,6 +386,13 @@ void NationalManagementDialog::Show()
 
 void NationalManagementDialog::Hide()
 {
+	if (m_searching)
+	{
+		m_searching = false;
+		m_search.clear();
+		m_originalSelection.clear();
+		UpdateSearchTitle();
+	}
 	m_window->Hide();
 	g_c3ui->RemoveWindow(m_window->Id());
 }
@@ -358,6 +413,33 @@ void NationalManagementDialog::UpdateCity(const Unit & city)
 	}
 }
 
+void NationalManagementDialog::RefreshBuildQueues()
+{
+	if (!IsShown() || !g_selected_item)
+		return;
+
+	// The Build Manager can edit several cities before returning to this list.
+	// Keep the rows so the selected cities survive the refresh.
+	NationalManagementDialog *dialog = g_nationalManagementDialog;
+	ctp2_ListBox *list = dialog->m_statusList;
+	for (sint32 i = 0; i < list->NumItems(); ++i)
+	{
+		Unit const city = GetCityAtIndex(list, i);
+		if (!GetOwnedCityData(city))
+			return;
+
+		dialog->UpdateStatusItem(static_cast<ctp2_ListItem *>(list->GetItemByIndex(i)), city);
+	}
+
+	if (list->GetSortColumn() == k_NMD_STAT_DEPTH)
+	{
+		list->SortByColumn(k_NMD_STAT_DEPTH, list->GetSortAscending());
+		if (list->GetSelectedList()->L() == 1)
+			list->EnsureItemVisible(list->GetSelectedItemIndex());
+	}
+	dialog->UpdateRushBuy();
+}
+
 void NationalManagementDialog::Update()
 {
 	UpdateResourceList();
@@ -366,12 +448,234 @@ void NationalManagementDialog::Update()
 
 }
 
+ctp2_ListBox *NationalManagementDialog::VisibleCityList() const
+{
+	if (!m_resourceList->IsHidden()) return m_resourceList;
+	if (!m_statusList->IsHidden()) return m_statusList;
+	return m_specialistList && !m_specialistList->IsHidden() ? m_specialistList : NULL;
+}
+
+std::vector<uint32> NationalManagementDialog::SelectedCities() const
+{
+	std::vector<uint32> cities;
+	ctp2_ListBox *list = VisibleCityList();
+	if (list)
+	{
+		tech_WLList<sint32> *selection = list->GetSelectedList();
+		for (uint32 i = 0; i < selection->L(); ++i)
+			cities.push_back(GetCityAtIndex(list, selection->GetAtIndex(i)).m_id);
+	}
+	return cities;
+}
+
+static wchar_t FoldCityLetter(wchar_t letter)
+{
+#ifdef WIN32
+	CharLowerBuffW(&letter, 1);
+	return letter;
+#else
+	return std::towlower(letter);
+#endif
+}
+
+bool NationalManagementDialog::MatchesSearch(const Unit &city) const
+{
+	if (m_search.empty()) return true;
+	const MBCHAR *name = city.GetCityData()->GetName();
+	const MBCHAR *end = name + strlen(name);
+	aui_BitmapFont *font = m_searchButton->GetTextFont();
+	return std::search(name, end, m_search.begin(), m_search.end(),
+		[font](uint8 a, uint8 b) {
+			return FoldCityLetter(font->GetCharacterCode(a)) == FoldCityLetter(font->GetCharacterCode(b));
+		}) != end;
+}
+
+void NationalManagementDialog::SearchCallback(aui_Control *, uint32 action, uint32, Cookie cookie)
+{
+	NationalManagementDialog *dialog = static_cast<NationalManagementDialog *>(cookie.m_voidPtr);
+	if (action == AUI_BUTTON_ACTION_EXECUTE && dialog->m_searchButton->GetTextFont())
+		dialog->ToggleSearch();
+}
+
+void NationalManagementDialog::ToggleSearch()
+{
+	if (!m_searching)
+	{
+		m_originalSelection = SelectedCities();
+		m_searching = true;
+		UpdateSearchTitle();
+	}
+	else
+	{
+		m_searching = false;
+		m_search.clear();
+		UpdateSearch();
+		m_originalSelection.clear();
+	}
+}
+
+void NationalManagementDialog::UpdateSearchTitle()
+{
+	const MBCHAR *label = g_theStringDB->GetNameStr("str_ldl_Search");
+	m_searchButton->SetText(m_searching ? g_theStringDB->GetNameStr("str_ldl_Clear") : label);
+	if (m_searching)
+	{
+		char count[48];
+		snprintf(count, sizeof(count), "|   (%d / %d)", m_resourceList->NumItems(),
+		         g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList()->Num());
+		std::string text = std::string(label) + "   " + m_search + count;
+		aui_BitmapFont *font = m_titleBar->GetTextFont();
+		for (size_t start = 1; font && start < m_search.size()
+		     && font->GetStringWidth(text.c_str()) > m_titleBar->Width() - 32; ++start)
+			text = std::string(label) + "   ..." + m_search.substr(start) + count;
+		m_titleBar->SetText(text.c_str());
+	}
+	else
+		m_titleBar->SetText(g_theStringDB->GetNameStr("str_ldl_NATIONAL_DIALOG_TITLE"));
+
+	// The title is transparent. Repaint the marble underneath the previous query.
+	m_window->ShouldDraw();
+}
+
+void NationalManagementDialog::UpdateSearch()
+{
+	// Row numbers change with each edit and each tab has its own sort order.
+	const std::vector<uint32> selection = m_search.empty() ? m_originalSelection : SelectedCities();
+	m_mirroring = true;
+	Update();
+	ctp2_ListBox *list = VisibleCityList();
+	if (list)
+	{
+		for (sint32 i = 0; i < list->NumItems(); ++i)
+		{
+			const uint32 id = GetCityAtIndex(list, i).m_id;
+			if (std::find(selection.begin(), selection.end(), id) != selection.end())
+				list->SelectItem(i);
+		}
+		if (!list->GetSelectedItem() && !m_search.empty() && list->NumItems())
+			list->SelectItem(static_cast<sint32>(0));
+	}
+	m_mirroring = false;
+	if (list)
+	{
+		if (list->GetSelectedItem())
+		{
+			list->EnsureItemVisible(list->GetSelectedItemIndex());
+			MirrorSelectedCities();
+		}
+		UpdateMainButtons(list);
+	}
+	UpdateGovernor();
+	UpdateBuildQueue();
+	UpdateRushBuy();
+	UpdateSearchTitle();
+}
+
+void NationalManagementDialog::SelectResult(sint32 index)
+{
+	ctp2_ListBox *list = VisibleCityList();
+	if (!list || index < 0 || index >= list->NumItems())
+		return;
+
+	m_mirroring = true;
+	const BOOL force = list->SetForceSelect(FALSE);
+	while (list->GetSelectedList()->L())
+		list->DeselectItem(list->GetSelectedItemIndex());
+	list->SetForceSelect(force);
+	m_mirroring = false;
+	list->SelectItem(index);
+	list->EnsureItemVisible(index);
+	UpdateGovernor();
+	UpdateBuildQueue();
+	UpdateRushBuy();
+}
+
+bool NationalManagementDialog::HandleSearchKey(const aui_Window *window, uint32 key, bool textInput)
+{
+	NationalManagementDialog *dialog = g_nationalManagementDialog;
+	// Older layouts need not have the optional search control.
+	if (!dialog || !window || window != dialog->m_window || window->IsHidden() || window->IsDisabled()
+	    || !dialog->m_searchButton || !dialog->m_titleBar || !dialog->m_searchButton->GetTextFont())
+		return false;
+
+	// Rebuilding a list while a row owns the mouse would delete the active row.
+	if (aui_Control::GetMouseOwnership())
+		return dialog->m_searching;
+
+	if ((!textInput && key == '\t' + 128) || (dialog->m_searching && key == VK_ESCAPE))
+	{
+		dialog->ToggleSearch();
+		return true;
+	}
+	if (!dialog->m_searching)
+		return false;
+
+	ctp2_ListBox *list = dialog->VisibleCityList();
+	if (!list) return true;
+	if (!textInput)
+	{
+#if defined(__AUI_USE_SDL__)
+		if (key == SDLK_UP + 256) key = VK_UP + 256;
+		if (key == SDLK_DOWN + 256) key = VK_DOWN + 256;
+#endif
+		if (key == VK_UP + 256 || key == VK_DOWN + 256)
+		{
+			const sint32 current = list->GetSelectedItemIndex();
+			const sint32 step = key == VK_UP + 256 ? -1 : 1;
+			dialog->SelectResult(current < 0 ? (step < 0 ? list->NumItems() - 1 : 0) : current + step);
+			return true;
+		}
+		if (key == '\r' + 128)
+		{
+			if (list->GetSelectedList()->L() == 1 && !(g_network.IsClient() && g_network.GetSensitiveUIBlocked()))
+			{
+				Unit city = GetSelectedCity();
+				if (city.IsValid() && city.IsCity() && city.GetOwner() == g_selected_item->GetVisiblePlayer())
+					CityWindow::Display(city);
+			}
+			return true;
+		}
+		if (key == VK_BACK || key == VK_BACK + 128)
+		{
+			if (!dialog->m_search.empty())
+			{
+				dialog->m_search.pop_back();
+				dialog->UpdateSearch();
+			}
+			return true;
+		}
+		// SDL sends digits on key down when text input is inactive.
+		if (key < '0' || key > '9') return true;
+	}
+
+	if (key < ' ' || key == 127 || dialog->m_search.size() >= 32)
+		return true;
+#if defined(__AUI_USE_DIRECTX__)
+	const char byte = static_cast<char>(key);
+	wchar_t ch;
+	if (MultiByteToWideChar(CP_ACP, 0, &byte, 1, &ch, 1) != 1)
+		return true;
+	key = ch;
+#endif
+	// SDL delivers Unicode. Match the bytes the player actually sees in this language.
+	aui_BitmapFont *font = dialog->m_searchButton->GetTextFont();
+	for (uint32 i = 32; i < 256; ++i)
+	{
+		if (font->GetCharacterCode(static_cast<uint8>(i)) == key)
+		{
+			dialog->m_search.push_back(static_cast<char>(i));
+			dialog->UpdateSearch();
+			break;
+		}
+	}
+	return true;
+}
+
 void NationalManagementDialog::UpdateResourceList()
 {
 
-	m_resourceList->BuildListStart();
-
 	m_resourceList->Clear();
+	m_resourceList->BuildListStart();
 
 	UnitDynamicArray *cityList =
 		g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList();
@@ -380,7 +684,8 @@ void NationalManagementDialog::UpdateResourceList()
 
 		Unit city = cityList->Get(cityIndex);
 
-		m_resourceList->AddItem(CreateResourceItem(city));
+		if (MatchesSearch(city))
+			m_resourceList->AddItem(CreateResourceItem(city));
 	}
 
 	m_resourceList->BuildListEnd();
@@ -389,9 +694,8 @@ void NationalManagementDialog::UpdateResourceList()
 void NationalManagementDialog::UpdateStatusList()
 {
 
-	m_statusList->BuildListStart();
-
 	m_statusList->Clear();
+	m_statusList->BuildListStart();
 
 	UnitDynamicArray *cityList =
 		g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList();
@@ -400,7 +704,8 @@ void NationalManagementDialog::UpdateStatusList()
 
 		Unit city = cityList->Get(cityIndex);
 
-		m_statusList->AddItem(CreateStatusItem(city));
+		if (MatchesSearch(city))
+			m_statusList->AddItem(CreateStatusItem(city));
 	}
 
 	m_statusList->BuildListEnd();
@@ -425,8 +730,8 @@ void NationalManagementDialog::UpdateSpecialistList()
 {
 	if (m_specialistList)
 	{
-		m_specialistList->BuildListStart();
 		m_specialistList->Clear();
+		m_specialistList->BuildListStart();
 
 		UnitDynamicArray * cityList =
 			g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList();
@@ -434,7 +739,8 @@ void NationalManagementDialog::UpdateSpecialistList()
 		for (sint32 cityIndex = 0; cityIndex < cityList->Num(); cityIndex++)
 		{
 			Unit city = cityList->Get(cityIndex);
-			m_specialistList->AddItem(CreateSpecialistItem(city));
+			if (MatchesSearch(city))
+				m_specialistList->AddItem(CreateSpecialistItem(city));
 		}
 
 		m_specialistList->BuildListEnd();
@@ -569,24 +875,7 @@ void NationalManagementDialog::UpdateRushBuy()
 	for(uint32 selectIndex = 0; selectIndex < selectedList->L(); selectIndex++)
 	{
 		Unit city = GetCityAtIndex(m_statusList, selectedList->GetAtIndex(selectIndex));
-		CityData *cityData = GetOwnedCityData(city);
-		if (!cityData) {
-			continue;
-		}
-		sint32 const cost = cityData->GetOvertimeCost();
-		if ((cost <= 0) ||
-		    (cityData->GetBuildQueue()->GetLen() == 0) ||
-		    cityData->AlreadyBoughtFront() ||
-		    cityData->IsBuildingCapitalization() ||
-		    cityData->IsBuildingInfrastructure()
-		   )
-		{
-			// No action: nothing to rush buy in this city
-		}
-		else
-		{
-			rushBuyTotal += cost;
-		}
+		rushBuyTotal += GetRushBuyCost(city);
 	}
 
 	// Extra conditions to prevent buying out of turn.
@@ -597,6 +886,8 @@ void NationalManagementDialog::UpdateRushBuy()
 			&& (rushBuyTotal <= g_player[player]->GetGold())
 			&& (player == g_selected_item->GetCurPlayer()));
 
+	m_rushBuyValue->SetTextColor(rushBuyTotal > 0 && rushBuyTotal > g_player[player]->GetGold()
+		? g_colorSet->GetColorRef(COLOR_RED) : m_rushBuyColor);
 	if (rushBuyTotal <= 0)
 	{
 		m_rushBuyValue->SetText("---");
@@ -819,6 +1110,14 @@ void NationalManagementDialog::UpdateStatusItem(ctp2_ListItem *item, const Unit 
 
 	BuildQueue *queue = cityData->GetBuildQueue();
 
+	if (ctp2_Static *column = GetListItemColumn(item, k_NMD_STAT_DEPTH))
+	{
+		sint32 const depth = GetQueueDepth(*cityData);
+		column->SetImage(depth == INT_MAX ? "queueinf.tga" : NULL);
+		column->SetText(depth == INT_MAX ? "" : std::to_string(depth).c_str());
+		column->SetTextColor(g_colorSet->GetColorRef(depth ? COLOR_BLACK : COLOR_RED));
+	}
+
 	if(ctp2_Static *column = GetListItemColumn(item, k_NMD_STAT_BUILDING)) {
 		column->SetText(queue->GetLen() ?
 			CityControlPanel::GetBuildName(queue->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY"));
@@ -840,6 +1139,16 @@ void NationalManagementDialog::UpdateStatusItem(ctp2_ListItem *item, const Unit 
 			column->SetText(stringBuffer);
 		} else
 			column->SetText(g_theStringDB->GetNameStr("str_ldl_ND_NA"));
+	}
+	if (ctp2_Static *column = GetListItemColumn(item, k_NMD_STAT_RUSH_COST)) {
+		sint32 const cost = GetRushBuyCost(city);
+		if (cost > 0) {
+			MBCHAR price[16];
+			sprintf(price, "%d", cost);
+			column->SetText(price);
+		} else {
+			column->SetText("---");
+		}
 	}
 	m_statusList->ShouldDraw();
 }
@@ -1140,9 +1449,33 @@ sint32 NationalManagementDialog::CompareStatus(ctp2_ListItem *item1,
 				CityControlPanel::GetBuildName(queue1->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY"),
 				queue2->GetLen() ?
 				CityControlPanel::GetBuildName(queue2->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY")));
+		case k_NMD_STAT_DEPTH:
+			return GetQueueDepth(*cityData1) - GetQueueDepth(*cityData2);
+		case k_NMD_STAT_RUSH_COST:
+		{
+			// Compare the displayed prices without recalculating production during sorting.
+			ctp2_Static *left = GetListItemColumn(item1, column);
+			ctp2_Static *right = GetListItemColumn(item2, column);
+			if (!left || !right)
+				return 0;
+
+			sint32 const a = atoi(left->GetText());
+			sint32 const b = atoi(right->GetText());
+			if (!a || !b) {
+				// Keep unavailable orders below prices in either direction.
+				bool const descending = g_nationalManagementDialog
+					&& !g_nationalManagementDialog->m_statusList->GetSortAscending();
+				return descending ? (b == 0) - (a == 0) : (a == 0) - (b == 0);
+			}
+			return a - b;
+		}
 		case k_NMD_STAT_TIME:
-			return((queue1->GetLen() ? cityData1->HowMuchLonger() : -1) -
-				(queue2->GetLen() ? cityData2->HowMuchLonger() : -1));
+		{
+			// Empty queues use -1 and stalled orders use INT_MAX.
+			const sint32 turns1 = queue1->GetLen() ? cityData1->HowMuchLonger() : -1;
+			const sint32 turns2 = queue2->GetLen() ? cityData2->HowMuchLonger() : -1;
+			return (turns1 > turns2) - (turns1 < turns2);
+		}
 		default:
 			Assert(false);
 			return(0);
@@ -1539,14 +1872,22 @@ void NationalManagementDialog::TabActionCallback(aui_Control *control,
 
 	NationalManagementDialog *dialog = static_cast<NationalManagementDialog*>(cookie.m_voidPtr);
 
-	if(dialog->m_resourceTab == (ctp2_Tab *)control) {
-		dialog->UpdateMainButtons(dialog->m_resourceList);
-	} else if(dialog->m_statusTab == (ctp2_Tab *)control)
-	{
+	ctp2_ListBox *list = NULL;
+	if (control == dialog->m_resourceTab) {
+		list = dialog->m_resourceList;
+	} else if (control == dialog->m_statusTab) {
 		dialog->UpdateRushBuy();
-		dialog->UpdateMainButtons(dialog->m_statusList);
-	} else if(dialog->m_specialistTab == (ctp2_Tab *)control) {
-		dialog->UpdateMainButtons(dialog->m_specialistList);
+		list = dialog->m_statusList;
+	} else if (control == dialog->m_specialistTab) {
+		list = dialog->m_specialistList;
+	}
+
+	if (list) {
+		dialog->UpdateMainButtons(list);
+		// Each tab can place the same city on a different page.
+		if (list->GetSelectedList()->L() == 1) {
+			list->EnsureItemVisible(list->GetSelectedItemIndex());
+		}
 	}
 }
 
@@ -1554,21 +1895,7 @@ Unit NationalManagementDialog::GetSelectedCity()
 {
 	Unit city;
 	if(!g_nationalManagementDialog) return city;
-	ctp2_ListBox *visList;
-
-	if(!g_nationalManagementDialog->m_resourceList->IsHidden()) {
-		visList = g_nationalManagementDialog->m_resourceList;
-	} else if (!g_nationalManagementDialog->m_statusList->IsHidden()) {
-		visList = g_nationalManagementDialog->m_statusList;
-	} else if (g_nationalManagementDialog->m_specialistList &&
-	           !g_nationalManagementDialog->m_specialistList->IsHidden()
-	          )
-	{
-		visList = g_nationalManagementDialog->m_specialistList;
-	} else {
-		Assert(false);
-		return city;
-	}
+	ctp2_ListBox *visList = g_nationalManagementDialog->VisibleCityList();
 	Assert(visList);
 	if(!visList) return city;
 

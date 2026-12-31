@@ -113,6 +113,8 @@
 #include "greatlibrary.h"
 
 #include "resourcemap.h"
+#include "CityInfluenceIterator.h"
+#include "aui_tipwindow.h"
 extern ResourceMap                  *g_resourceMap;
 
 #include "workwin.h"
@@ -137,6 +139,7 @@ extern ResourceMap                  *g_resourceMap;
 #include <algorithm>    // std::fill
 #include "ArmyPool.h"	// g_armyPool
 #include "buildingutil.h"
+#include "wonderutil.h"
 
 #include "Timer.h"
 
@@ -395,6 +398,8 @@ CityWindow::CityWindow(AUI_ERRCODE *err)
 	m_happinessList->SetAbsorbancy(FALSE);
 
 	m_rushBuyButton = (ctp2_Button *)aui_Ldl::GetObject(s_cityWindowBlock, "ProductionSection.RushBuyButton");
+	m_rushBuyColor = static_cast<ctp2_Static *>(aui_Ldl::GetObject(
+		s_cityWindowBlock, "ProductionSection.CostsValue"))->GetTextColor();
 	m_sellButton = (ctp2_Button *)aui_Ldl::GetObject(s_cityWindowBlock, "InventorySection.SellButton");
 
 	aui_Ldl::SetActionFuncAndCookie(s_cityWindowBlock, "GarrisonSection", BuildTabCallback, (void *)CW_PANEL_GARRISON);
@@ -952,6 +957,9 @@ void CityWindow::UpdateBuildTabs()
 					if(box) {
 						ctp2_Static *label = (ctp2_Static *)box->GetChildByIndex(0);
 						label->SetText(g_theWonderDB->Get(i)->GetNameText());
+						if (wonderutil_IsObsolete(i)) {
+							label->SetTextColor(g_colorSet->GetColorRef(COLOR_GRAY));
+						}
 
 						label = (ctp2_Static *)box->GetChildByIndex(1);
 
@@ -992,7 +1000,7 @@ void CityWindow::UpdateBuildTabButtons()
 {
 	CityData * cityData = m_city.GetCityData();
 	sint32 const	visiblePlayer	= g_selected_item->GetVisiblePlayer();
-	sint32 const	cost			= cityData->GetOvertimeCost();
+	sint32 const	cost			= cityData->GetBuildQueue()->GetHead() ? cityData->GetOvertimeCost() : 0;
 
 	if ((cost <= 0)									||
 		(cost > g_player[visiblePlayer]->GetGold())	||
@@ -1042,6 +1050,7 @@ void CityWindow::UpdateCostsGives()
 	ctp2_Static *costsValue = (ctp2_Static *)aui_Ldl::GetObject(s_cityWindowBlock, "ProductionSection.CostsValue");
 	ctp2_Static *givesValue = (ctp2_Static *)aui_Ldl::GetObject(s_cityWindowBlock, "InventorySection.GivesValue");
 	Assert(costsValue);
+	costsValue->SetTextColor(m_rushBuyColor);
 	Assert(givesValue);
 
 	if(cityData->GetBuildQueue()->GetLen() < 1
@@ -1055,7 +1064,10 @@ void CityWindow::UpdateCostsGives()
 		costsValue->SetText("---");
 	} else {
 		MBCHAR buf[20];
-		sprintf(buf, "%d", cityData->GetOvertimeCost());
+		sint32 const cost = cityData->GetOvertimeCost();
+		if (cost > g_player[g_selected_item->GetVisiblePlayer()]->GetGold())
+			costsValue->SetTextColor(g_colorSet->GetColorRef(COLOR_RED));
+		sprintf(buf, "%d", cost);
 		costsValue->SetText(buf);
 	}
 
@@ -1104,6 +1116,16 @@ void CityWindow::Close(aui_Control * control, uint32 action, uint32 data, Cookie
 	}
 
 	Hide();
+}
+
+void CityWindow::PageCity(const aui_Window *window, bool next)
+{
+	if (!s_cityWindow || (window != s_cityWindow->m_window && window != s_cityWindow->m_statsWindow)
+	    || !g_selected_item || !s_cityWindow->m_city.IsValid()
+	    || s_cityWindow->m_city.GetOwner() != g_selected_item->GetVisiblePlayer())
+		return;
+
+	(next ? NextCity : PreviousCity)(nullptr, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
 }
 
 void CityWindow::NextCity(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
@@ -1972,6 +1994,63 @@ void CityWindow::UpdateResourceMap()
 	if(mapStatic) {
 		mapStatic->ShouldDraw(TRUE);
 	}
+
+	UpdateWorkedTilesTips();
+}
+
+// The resource map shades the tiles the city doesn't work fully (issue #247);
+// its tooltip says what the shading means, the status bar what the tiles yield.
+void CityWindow::UpdateWorkedTilesTips()
+{
+	ctp2_Static * mapStatic = (ctp2_Static *)aui_Ldl::GetObject(s_cityWindowBlock, "Globals.ResourceMap");
+	if (!mapStatic || !m_city.IsValid() || !m_city.CD())
+		return;
+
+	CityData const * cityData = m_city.CD();
+
+	// The share of the partly worked ring, and whether any tile isn't worked.
+	double partShare  = -1.0;
+	bool   anyIdle    = false;
+	CityInfluenceIterator it(m_city.RetPos(), cityData->GetSizeIndex());
+	for (it.Start(); !it.End(); it.Next())
+	{
+		double const share = cityData->GetTileUtilisation(it.Pos());
+		if (share <= 0.0)
+		{
+			anyIdle = true;
+		}
+		else if (share < 1.0)
+		{
+			partShare = share;
+		}
+	}
+
+	MBCHAR text[1024];
+	if (partShare > 0.0)
+	{
+		sint32 const percent = std::min<sint32>(99, std::max<sint32>(1, static_cast<sint32>(partShare * 100.0 + 0.5)));
+		sprintf(text, g_theStringDB->GetNameStr("str_ldl_CityWinWorkedFormat"), percent);
+	}
+	else if (anyIdle)
+	{
+		strcpy(text, g_theStringDB->GetNameStr("str_ldl_CityWinWorkedSome"));
+	}
+	else
+	{
+		strcpy(text, g_theStringDB->GetNameStr("str_ldl_CityWinWorkedAll"));
+	}
+
+	aui_TipWindow * tip = (aui_TipWindow *)mapStatic->GetTipWindow();
+	if (tip)
+	{
+		tip->SetTipText(text);
+	}
+
+	sint32 food, prod, gold, maxFood, maxProd, maxGold;
+	cityData->GetTileYields(food, prod, gold, maxFood, maxProd, maxGold);
+	sprintf(text, g_theStringDB->GetNameStr("str_ldl_CityWinTileYieldFormat"),
+	        food, prod, gold, maxFood, maxProd, maxGold);
+	mapStatic->SetStatusTextCopy(text);
 }
 
 void CityWindow::UpdateAdviceText()
@@ -2230,14 +2309,14 @@ AUI_ERRCODE CityWindow::DrawUnhappyIcons(ctp2_Static *control,
 	if(numIcons <= 0)
 		numIcons = 1;
 
-	sint32 w = (rect.right - im->TheSurface()->Width() - rect.left) / numIcons;
-	if(w > im->TheSurface()->Width())
-		w = im->TheSurface()->Width();
+	sint32 w = (rect.right - im->TheSurface()->LogicalWidth() - rect.left) / numIcons;
+	if(w > im->TheSurface()->LogicalWidth())
+		w = im->TheSurface()->LogicalWidth();
 
 	RECT srcRect = {
 		0, 0,
-		im->TheSurface()->Width(),
-		im->TheSurface()->Height()
+		im->TheSurface()->LogicalWidth(),
+		im->TheSurface()->LogicalHeight()
 	};
 	im->SetChromakey(255,0,255);
 
@@ -2271,14 +2350,14 @@ AUI_ERRCODE CityWindow::DrawHappyIcons(ctp2_Static *control,
 	if(numIcons <= 0)
 		numIcons = 1;
 
-	sint32 w = (rect.right - im->TheSurface()->Width() - rect.left) / numIcons;
-	if(w > im->TheSurface()->Width())
-		w = im->TheSurface()->Width();
+	sint32 w = (rect.right - im->TheSurface()->LogicalWidth() - rect.left) / numIcons;
+	if(w > im->TheSurface()->LogicalWidth())
+		w = im->TheSurface()->LogicalWidth();
 
 	RECT srcRect = {
 		0, 0,
-		im->TheSurface()->Width(),
-		im->TheSurface()->Height()
+		im->TheSurface()->LogicalWidth(),
+		im->TheSurface()->LogicalHeight()
 	};
 	im->SetChromakey(255,0,255);
 

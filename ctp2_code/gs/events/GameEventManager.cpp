@@ -48,6 +48,9 @@
 #include "Army.h"
 #include "Unit.h"
 
+#include "message.h"
+#include "MessagePool.h"
+#include "SlicButton.h"
 #include "SlicEngine.h"
 #include "TerrImprove.h"
 #include "TradeRoute.h"
@@ -106,6 +109,7 @@ GameEventManager::GameEventManager()
 
 GameEventManager::~GameEventManager()
 {
+	m_deferredEndTurnEvents.DeleteAll();
 	if (m_eventList)
 	{
 		m_eventList->DeleteAll();
@@ -934,22 +938,108 @@ void GameEventManager::Resume()
 void GameEventManager::NotifyResync()
 {
 	m_eventList->DeleteAll();
+	m_deferredEndTurnEvents.DeleteAll();
 	m_needUserInput = false;
 	m_endTurnRequested = false;
+	if (m_endTurnInterrupted)
+	{
+		m_endTurnInterrupted = false;
+		m_lastTurnPlayer = -1;
+	}
 }
 
-void GameEventManager::EndTurnRequest()
+bool GameEventManager::EndTurnInterrupted() const
+{
+	return m_endTurnInterrupted &&
+	       m_lastTurnPlayer == g_selected_item->GetCurPlayer() &&
+	       g_player[m_lastTurnPlayer] &&
+	       g_player[m_lastTurnPlayer]->m_current_round == m_lastTurnProcessed;
+}
+
+void GameEventManager::InterruptEndTurn()
+{
+	if (!m_endTurnRequested || m_lastTurnPlayer != g_selected_item->GetCurPlayer())
+		return;
+
+	m_endTurnRequested = false;
+	m_endTurnInterrupted = true;
+
+	// Only the events queued together by EndTurnRequest belong to this
+	// pass. Leave the current move and unrelated orders in the live queue.
+	PointerList<GameEvent>::Walker it(m_eventList);
+	while (it.IsValid())
+	{
+		GameEvent *event = it.GetObj();
+		if ((!m_processing || event != GetHeadEvent()) && event->GetType() == GEV_BeginTurnExecute &&
+		    event->GetSerial() >= m_firstEndTurnEvent && event->GetSerial() < m_afterEndTurnEvent)
+			m_deferredEndTurnEvents.AddTail(it.Remove());
+		else
+			it.Next();
+	}
+}
+
+void GameEventManager::EndTurnOnTimeout()
+{
+	const PLAYER_INDEX owner = g_selected_item->GetCurPlayer();
+	Player *player = g_player[owner];
+	if (!player)
+		return;
+
+	// An alert may still be waiting for the director to display it.
+	// Use the same No action as the dialog before handing over the turn.
+	DynamicArray<Message> *messages = player->GetMessages();
+	const SlicSegment *border = g_slicEngine->GetSegment("13IAEnteringLands");
+	for (sint32 i = messages->Num() - 1; border && i >= 0; --i)
+	{
+		Message message = messages->Access(i);
+		if (!g_theMessagePool->IsValid(message) || !message.IsAlertBox())
+			continue;
+
+		MessageData *data = message.AccessData();
+		if (data->GetSlicSegment() != border)
+			continue;
+
+		SlicButton *decline = data->GetButton(0);
+		if (decline)
+			decline->Callback();
+
+		// Expiry ends this pass. Other armies keep their orders for next turn.
+		m_lastTurnPlayer = owner;
+		m_lastTurnProcessed = player->m_current_round;
+		m_endTurnInterrupted = false;
+		m_deferredEndTurnEvents.DeleteAll();
+	}
+
+	EndTurnRequest();
+}
+
+void GameEventManager::EndTurnRequest(bool skipArmyOrders)
 {
 	const PLAYER_INDEX currentPlayer = g_selected_item->GetCurPlayer();
 	if (currentPlayer == g_selected_item->GetVisiblePlayer())
 	{
 		Player *player = g_player[currentPlayer];
-		if (m_lastTurnPlayer != currentPlayer || m_lastTurnProcessed != player->m_current_round)
+		if (skipArmyOrders)
+		{
+			// The LAN timer can expire before the next player takes over.
+			// Don't let it restart the orders skipped by Ctrl+Enter.
+			if (g_network.IsActive() && g_network.IsSpeedStyle())
+			{
+				m_lastTurnPlayer = currentPlayer;
+				m_lastTurnProcessed = player->m_current_round;
+				m_endTurnInterrupted = false;
+				m_deferredEndTurnEvents.DeleteAll();
+			}
+		}
+		else if (m_lastTurnPlayer != currentPlayer || m_lastTurnProcessed != player->m_current_round)
 		{
 			m_lastTurnPlayer = currentPlayer;
 			m_lastTurnProcessed = player->m_current_round;
+			m_endTurnInterrupted = false;
+			m_deferredEndTurnEvents.DeleteAll();
 
 			Pause();
+			m_firstEndTurnEvent = m_serial;
 
 			player->m_endingTurn = TRUE;
 			for (sint32 i = 0; i < player->m_all_armies->Num(); i++) {
@@ -958,8 +1048,15 @@ void GameEventManager::EndTurnRequest()
 									   GEA_End);
 			}
 			player->m_endingTurn = FALSE;
+			m_afterEndTurnEvent = m_serial;
 
 			Resume();
+		}
+		else if (m_endTurnInterrupted)
+		{
+			m_endTurnInterrupted = false;
+			while (!m_deferredEndTurnEvents.IsEmpty())
+				m_eventList->AddTail(m_deferredEndTurnEvents.RemoveHead());
 		}
 	}
 
@@ -984,7 +1081,8 @@ void GameEventManager::RemoveHead()
 			if (player && (!g_network.IsActive() || g_network.IsLocalPlayer(g_selected_item->GetCurPlayer())))
 			{
 				m_endTurnRequested = false;
-				EndTurnRequest();
+				// The initial request already scheduled or deliberately skipped army orders.
+				EndTurnRequest(true);
 			}
 		}
 	}

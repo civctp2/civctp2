@@ -205,10 +205,12 @@ public:
 		return m_blitter->ColorBlt(m_secondary, destRect, color, flags);
 	};
 
-	sint32 PrimaryHeight()  { return m_primary->Height(); };
-	sint32 PrimaryWidth()   { return m_primary->Width(); };
-	sint32 SecondaryHeight(){ return m_secondary->Height(); };
-	sint32 SecondaryWidth() { return m_secondary->Width(); };
+	sint32 PrimaryHeight()  { return m_primary->LogicalHeight(); };
+	sint32 PrimaryWidth()   { return m_primary->LogicalWidth(); };
+	sint32 SecondaryHeight(){ return m_secondary->LogicalHeight(); };
+	sint32 SecondaryWidth() { return m_secondary->LogicalWidth(); };
+	// ctp2-redux: monitor pixels per game pixel of the frame (see aui_Surface)
+	sint32 Scale()          { return m_primary ? m_primary->Scale() : 1; };
 	bool HasPrimary()       { return m_primary   != NULL; };
 	bool HasSecondary()     { return m_secondary != NULL; };
 
@@ -286,8 +288,17 @@ public:
 
 
 
-	aui_BitmapFont	*LoadBitmapFont( const MBCHAR *name, uint32 size = 0 )
-		{ return m_bitmapFontResource->Load( name, C3DIR_DIRECT, size ); }
+	aui_BitmapFont *LoadBitmapFont(const MBCHAR *descriptor)
+		{ return m_bitmapFontResource->Load(descriptor, C3DIR_DIRECT); }
+
+	// A bare filename needs the same cache key as a font from a text control.
+	aui_BitmapFont *LoadBitmapFont(const MBCHAR *filename, uint32 size,
+	                              uint32 codePage = TextEncoding::Language().CodePage())
+	{
+		MBCHAR descriptor[k_AUI_BITMAPFONT_MAXDESCLEN + 1];
+		aui_BitmapFont::AttributesToDescriptor(descriptor, filename, size, 0, 0, codePage);
+		return LoadBitmapFont(descriptor);
+	}
 
 	AUI_ERRCODE	UnloadBitmapFont( aui_BitmapFont *resource )
 		{ return m_bitmapFontResource->Unload( resource ); }
@@ -358,7 +369,7 @@ public:
 	AUI_ERRCODE AddDirtyRect( sint32 left, sint32 top, sint32 right, sint32 bottom );
 
 	// Returns an unhandled window only when its own background was hit.
-	aui_Window *HandleMouseWheel(sint32 deltaY);
+	aui_Window *HandleMouseWheel(sint32 delta, bool horizontalOnly = false);
 
 	AUI_ERRCODE HandleMouseEvents(
 		sint32 numEvents = 0,
