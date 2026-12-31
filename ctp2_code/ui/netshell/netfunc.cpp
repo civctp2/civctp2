@@ -39,6 +39,8 @@
 
 #include "c3.h"
 #include "netfunc.h"
+
+#include "anet.h"
 #include "c3files.h"
 #include "profileDB.h"
 #include "StrDB.h"
