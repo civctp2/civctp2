@@ -2421,12 +2421,15 @@ void UnitData::Serialize(CivArchive &archive)
 		m_greater = (hasOld) ? new UnitData(archive) : NULL;
 	}
 
-#if USE_FORMAT_67
+	// Format 68 (USE_FORMAT_68): per-unit battles-won counter.
+	// Kept out of format 67 so pre-existing CTP0067 saves (e.g. from #537)
+	// remain readable without shifting the archive by 4 bytes.
+#if USE_FORMAT_68
 	if (archive.IsStoring())
 	{
 		archive << m_battlesWon;
 	}
-	else if (g_saveFileVersion < 0 || g_saveFileVersion >= 67)
+	else if (g_saveFileVersion < 0 || g_saveFileVersion >= 68)
 	{
 		archive >> m_battlesWon;
 	}
@@ -2437,7 +2440,7 @@ void UnitData::Serialize(CivArchive &archive)
 #else
 	if (!archive.IsStoring())
 	{
-		if (g_saveFileVersion >= 67)
+		if (g_saveFileVersion >= 68)
 		{
 			archive >> m_battlesWon;
 		}
