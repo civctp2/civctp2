@@ -47,6 +47,7 @@
 #include "aui.h"
 #include "c3ui.h"
 #include "aui_window.h"
+#include "aui_textfield.h"
 #include "radarwindow.h"
 #include "statuswindow.h"
 #include "primitives.h"
@@ -79,6 +80,7 @@
 
 #include "km_screen.h"
 #include "screenutils.h"
+#include "scenarioeditor.h"
 #include "optionswindow.h"
 #include "resourcemap.h"
 
@@ -116,12 +118,16 @@
 
 #include "dipwizard.h"
 #include "keypress.h"
+#if defined(__AUI_USE_SDL__)
+#include "aui_sdl.h"
+#endif
 #include "sciencevictorydialog.h"
 #include "citywindow.h"
 #include "infowindow.h"
 #include "cityespionage.h"
 #include "trademanager.h"
 #include "EditQueue.h"
+#include "NationalManagementDialog.h"
 #include "soundscreen.h"
 // music added by ahenobarb
 #include "musicscreen.h"
@@ -271,6 +277,58 @@ sint32 g_keypress_stop_player;
 
 BOOL	commandMode = FALSE;
 
+static bool EditingText()
+{
+	return commandMode || (g_chatBox && g_chatBox->IsActive())
+	    || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus());
+}
+
+static bool HandleCitySearch(uint32 key, bool textInput)
+{
+	if (!g_c3ui || g_isKMScreen || g_modalMessage || g_utilityTextMessage || EditingText()
+	    || !NationalManagementDialog::IsShown())
+		return false;
+
+	aui_Window *top = g_c3ui->TopWindow();
+	if (top && top->Type() == AUI_WINDOW_TYPE_TIP)
+		g_ui->RemoveWindow(top->Id());
+	return NationalManagementDialog::HandleSearchKey(g_c3ui->TopWindow(), key, textInput);
+}
+
+void ui_HandleTextKey(uint32 ch, uint32 scan, bool shift, LPARAM flags)
+{
+	// Search needs the typed character before shortcut translation.
+	if (HandleCitySearch(ch, true))
+		return;
+
+	// A non-ASCII character cannot round-trip through the single-key file
+	// format. Use the same physical key for assignment and play.
+	if (ch >= 128 && !EditingText())
+		ch = Shortcut::SingleKey(scan, shift);
+	if (ch) ui_HandleKeypress(ch, flags);
+}
+
+uint32 ui_GetShortcut(uint32 scan, uint32 modifiers)
+{
+	if (!modifiers || !theKeyMap) return 0;
+
+	const uint32 code = Shortcut::FromScan(scan, modifiers);
+	if (g_isKMScreen) return code;
+
+	// Unbound Shift+= still produces '+' for zoom. An explicit binding
+	// consumes the keystroke so zoom does not fire as a second action.
+	// Once rebound, an unused Ctrl+Enter must not fall through to a normal Enter.
+	static const uint32 ctrlEnter = Shortcut::Parse("Ctrl+Enter");
+	if (!code || (code != ctrlEnter && theKeyMap->get_function(code) == KEY_FUNCTION_NOOP
+	              && !EditQueue::GetQueueMove(code))) return 0;
+
+	// Leave editing shortcuts and text composition to the focused control.
+	if (EditingText())
+		return 0;
+
+	return code;
+}
+
 sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 {
 	WORLD_DIRECTION d;
@@ -300,6 +358,12 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		}
 	}
 
+	// A text field would insert the non-printing page key codes as characters.
+	if ((wParam == k_KEYCODE_PAGE_UP || wParam == k_KEYCODE_PAGE_DOWN)
+	    && (!g_c3ui || commandMode || (g_chatBox && g_chatBox->IsActive())
+	        || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus())))
+		return TRUE;
+
 #ifdef _PLAYTEST
 	if(commandMode)
 	{
@@ -316,8 +380,33 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 #endif
 
 	// If a tooltip is shown, close it to prevent keyboard events being sent to it.
-	if (g_c3ui->TopWindow() && g_c3ui->TopWindow()->Type() == AUI_WINDOW_TYPE_TIP) {
+	if (g_c3ui && g_c3ui->TopWindow() && g_c3ui->TopWindow()->Type() == AUI_WINDOW_TYPE_TIP) {
 		g_ui->RemoveWindow(g_c3ui->TopWindow()->Id());
+	}
+
+	if (HandleCitySearch(static_cast<uint32>(wParam), false))
+		return TRUE;
+
+	// Give the active editor first refusal, including keys bound to fullscreen.
+	if (g_c3ui && !g_modalMessage && !g_utilityTextMessage && !(g_chatBox && g_chatBox->IsActive())
+	    && EditQueue::HandleQueueKey(g_c3ui->TopWindow(), static_cast<uint32>(wParam), lParam))
+		return 0;
+
+	// Fullscreen also works before a game is loaded. Defer resizing to the
+	// main loop just like Alt+Enter, outside SDL's keyboard event watch.
+	if (theKeyMap && theKeyMap->get_function(static_cast<uint32>(wParam)) == KEY_FUNCTION_TOGGLE_FULLSCREEN
+	    && !EditingText())
+	{
+#if defined(__AUI_USE_SDL__)
+		if (!(lParam & (1L << 30)))
+		{
+			SDL_Event request = {};
+			request.type = SDL_USEREVENT;
+			request.user.code = aui_SDL::k_ToggleFullscreen;
+			SDL_PeepEvents(&request, 1, SDL_ADDEVENT, 0, 0);
+		}
+#endif
+		return TRUE;
 	}
 
 	if (wParam == VK_ESCAPE)
@@ -403,7 +492,8 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		topWindow = g_modalMessage;
 	if(topWindow && (!g_controlPanel || topWindow != g_controlPanel->GetWindow()) && topWindow != g_statusWindow)
 	{
-		if(topWindow->HandleKey(static_cast<uint32>(wParam)))
+		const uint32 key = static_cast<uint32>(wParam);
+		if (EditQueue::HandleKey(topWindow, key) || topWindow->HandleKey(key))
 			return 0;
 	}
 
@@ -430,7 +520,8 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 
 	if (!theKeyMap) return 0;
 
-	if (g_slicEngine && g_slicEngine->RunKeyboardTrigger(static_cast<char>(wParam)))
+	if (!Shortcut::IsShortcut(static_cast<uint32>(wParam)) && g_slicEngine
+	    && g_slicEngine->RunKeyboardTrigger(static_cast<char>(wParam)))
 	{
 		return 0;
 	}
@@ -441,6 +532,21 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	}
 
 	KEY_FUNCTION	kf = theKeyMap->get_function(static_cast<uint32>(wParam));
+	if (kf == KEY_FUNCTION_PREVIOUS_CITY || kf == KEY_FUNCTION_NEXT_CITY)
+	{
+		// Follow the active window's arrows once per press, even after rebinding.
+		if (!(lParam & (1L << 30)) && topWindow && !topWindow->IsHidden() && !topWindow->IsDisabled()
+		    && !g_modalMessage && !g_utilityTextMessage && !commandMode
+		    && !(g_chatBox && g_chatBox->IsActive()) && !aui_Control::GetMouseOwnership()
+		    && !dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus()))
+		{
+			const bool next = kf == KEY_FUNCTION_NEXT_CITY;
+			CityWindow::PageCity(topWindow, next);
+			EditQueue::PageCity(topWindow, next);
+		}
+		return TRUE;
+	}
+
 	if (kf != KEY_FUNCTION_NOOP)
 	{
 		g_selected_item->RegisterUIClick();
@@ -573,6 +679,18 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			g_selected_item->Sleep();
 		}
 		break;
+	case KEY_FUNCTION_PREVIOUS_ARMY:
+		if (isMyTurn && g_controlPanel && g_tiledMap && g_radarMap
+		    && !g_modalWindow && !g_modalMessage && !g_utilityTextMessage
+		    && !(g_chatBox && g_chatBox->IsActive()) && !aui_Control::GetMouseOwnership()
+		    && g_controlPanel->GetTargetingMode() == CP_TARGETING_MODE_OFF
+		    && (topWindow == g_background || topWindow == g_controlPanel->GetWindow()
+		        || topWindow == g_radarWindow || topWindow == g_statusWindow))
+		{
+			g_selected_item->SelectPreviousArmy();
+		}
+		break;
+
 	case KEY_FUNCTION_NEXT_ITEM:
 		g_selected_item->NextItem();
 		move = FALSE;
@@ -774,11 +892,18 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 
 	case KEY_FUNCTION_OPEN_SCENARIO_EDITOR:
-		if(!g_modalWindow
-		&& !g_turn->IsEmail()
-		){
-			close_AllScreens();
-			optionsscreen_mapeditorPress(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
+		if (!g_modalWindow && !g_turn->IsEmail() && !g_network.IsActive())
+		{
+			if (ScenarioEditor::IsShown())
+			{
+				// Follow the editor's Exit button, including any player handover.
+				ScenarioEditor::Hide(true);
+			}
+			else
+			{
+				close_AllScreens();
+				optionsscreen_mapeditorPress(NULL, AUI_BUTTON_ACTION_EXECUTE, 0, nullptr);
+			}
 		}
 		break;
 
@@ -887,6 +1012,9 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 #endif
 	case KEY_FUNCTION_ENDTURN:
 #ifdef _PLAYTEST
+		if (g_loadsaveWindow && topWindow == g_loadsaveWindow)
+			break;
+
 		if (g_selected_item->GetCurPlayer() != g_selected_item->GetVisiblePlayer())
 			break;
 
@@ -910,7 +1038,12 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		break;
 #endif
 
+	case KEY_FUNCTION_FORCE_END_TURN:
 	case KEY_FUNCTION_NEXT_ROUND:
+		if (kf == KEY_FUNCTION_FORCE_END_TURN
+		    && ((lParam & (1L << 30)) || !isMyTurn || g_modalMessage || g_utilityTextMessage))
+			break;
+
 		if(g_modalMessage)
 		{
 			Message *msg = g_modalMessage->GetMessage();
@@ -929,13 +1062,14 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			g_utilityTextMessage->m_callback(FALSE);
 			g_utilityTextMessage->RemoveWindow();
 		}
-		else
+		// An unused Enter in Load or Save must not end the turn behind the dialog.
+		else if (!g_loadsaveWindow || topWindow != g_loadsaveWindow)
 		{
 			if(g_selected_item->GetVisiblePlayer() == g_selected_item->GetCurPlayer())
 			{
 				DPRINTF(k_DBG_GAMESTATE, ("Keypress end turn, %d\n", g_selected_item->GetCurPlayer()));
 				g_selected_item->RegisterManualEndTurn();
-				g_gevManager->EndTurnRequest();
+				g_gevManager->EndTurnRequest(kf == KEY_FUNCTION_FORCE_END_TURN);
 			}
 			else
 			{
@@ -1665,6 +1799,7 @@ bool keypress_IsGameFunction(KEY_FUNCTION kf)
 		case KEY_FUNCTION_EXPEL:
 		case KEY_FUNCTION_SLEEP:
 		case KEY_FUNCTION_END_UNIT_TURN:
+		case KEY_FUNCTION_FORCE_END_TURN:
 		case KEY_FUNCTION_NEXT_ROUND:
 		case KEY_FUNCTION_ENDTURN:
 		case KEY_FUNCTION_PARADROP:

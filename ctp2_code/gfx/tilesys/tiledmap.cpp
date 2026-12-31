@@ -3818,7 +3818,12 @@ void TiledMap::ScrollPixels(sint32 deltaX, sint32 deltaY, aui_Surface *surf)
 
 	sint32		slop;
 
-	if (deltaX)
+	if (dx >= w || dy >= h)
+	{
+		// No overlap remains when the scroll spans the entire surface.
+		memset(buffer, 0, static_cast<size_t>(pitch) * h);
+	}
+	else if (deltaX)
 	{
 
 		if (deltaX<0)

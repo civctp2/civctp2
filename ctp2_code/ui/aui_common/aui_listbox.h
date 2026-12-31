@@ -208,6 +208,10 @@ public:
 
 	void SetIgnoreOutsideDrops(bool ignore) { m_ignoreOutsideDrops = ignore; }
 	void SetIgnoreEmptyLeftClicks(bool ignore) { m_ignoreEmptyLeftClicks = ignore; }
+	void SetQuietEmptyClicks(bool quiet) { m_quietEmptyClicks = quiet; }
+
+	typedef void (EmptyDoubleClickCallback)(aui_ListBox *list, bool ctrl);
+	void SetEmptyDoubleClickCallback(EmptyDoubleClickCallback *callback) { m_emptyDoubleClickCallback = callback; }
 
 	// Called with action 0 on every pointer move inside the list box (the
 	// regular action callback only fires when the pointer enters an inactive
@@ -224,6 +228,12 @@ public:
 	virtual bool HandleKey(uint32 wParam);
 
 	void SetKeyboardActionControl(aui_Control *control);
+	void SetHorizontalScrollButtons(aui_Control *left, aui_Control *right)
+	{
+		m_scrollLeft = left;
+		m_scrollRight = right;
+	}
+	bool ScrollHorizontal(sint32 direction);
 
 
 
@@ -311,8 +321,13 @@ protected:
 	BOOL		m_savedForceSelect;
 	bool        m_ignoreOutsideDrops;
 	bool        m_ignoreEmptyLeftClicks;
+	bool        m_quietEmptyClicks = false;
+	bool        m_emptyClickPending = false;
+	EmptyDoubleClickCallback *m_emptyDoubleClickCallback = nullptr;
 
 	aui_Control *m_keyboardActionControl;
+	aui_Control *m_scrollLeft = nullptr;
+	aui_Control *m_scrollRight = nullptr;
 
 	bool        m_sendRightClicks;
 
@@ -348,6 +363,8 @@ private:
 		return (relativeY > 0 ? relativeY : 0);
 	}
 
+	sint32 VisibleRowsHeight() const;
+	void PlayClickSound(const aui_MouseEvent *mouseData);
 	bool IsClickableItem(sint32 index);
 
 	sint32 CalculateItemIndexByRelativeY(sint32 relativeY) const {

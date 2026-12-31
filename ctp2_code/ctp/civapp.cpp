@@ -2445,6 +2445,7 @@ void CivApp::CleanupGame(bool keepScenInfo)
 #endif
 
 	m_gameLoaded            = false;
+	m_loadedGamePath[0] = '\0';
 
 	g_launchIntoCheatMode   = FALSE;
 	g_god                   = FALSE;
@@ -2841,7 +2842,15 @@ sint32 CivApp::LoadSavedGame(const SavePath &name)
 
 	g_theProgressWindow->StartCountingTo( 1280 );
 
+	// The folder on disk can differ from the name stored inside a copied save.
+	MBCHAR source[_MAX_PATH];
+	if (!_fullpath(source, name, _MAX_PATH))
+		source[0] = '\0';
+
 	GameFile::RestoreGame(name);
+
+	if (m_gameLoaded)
+		strcpy(m_loadedGamePath, source);
 
 	g_theProgressWindow->StartCountingTo( 1290 );
 

@@ -106,6 +106,12 @@ public:
 		sint32 *bold,
 		sint32 *italic,
 		uint32 *codePage = NULL );
+	// Map a byte in the current font to the same character used for rendering.
+	uint16 GetCharacterCode(uint8 ch) const { return m_charCodes[ch]; }
+	static uint32 GetSingleByteAnsiCodePage();
+	// Looks up the single-byte code page for the language directory in the
+	// language database; used for fonts without an explicit code page.
+	static void SetDefaultCodePageForLanguage( const MBCHAR * languageDir );
 
 protected:
 	aui_BitmapFont() : aui_Base() {}

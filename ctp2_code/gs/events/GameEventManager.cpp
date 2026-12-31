@@ -1013,13 +1013,25 @@ void GameEventManager::EndTurnOnTimeout()
 	EndTurnRequest();
 }
 
-void GameEventManager::EndTurnRequest()
+void GameEventManager::EndTurnRequest(bool skipArmyOrders)
 {
 	const PLAYER_INDEX currentPlayer = g_selected_item->GetCurPlayer();
 	if (currentPlayer == g_selected_item->GetVisiblePlayer())
 	{
 		Player *player = g_player[currentPlayer];
-		if (m_lastTurnPlayer != currentPlayer || m_lastTurnProcessed != player->m_current_round)
+		if (skipArmyOrders)
+		{
+			// The LAN timer can expire before the next player takes over.
+			// Don't let it restart the orders skipped by Ctrl+Enter.
+			if (g_network.IsActive() && g_network.IsSpeedStyle())
+			{
+				m_lastTurnPlayer = currentPlayer;
+				m_lastTurnProcessed = player->m_current_round;
+				m_endTurnInterrupted = false;
+				m_deferredEndTurnEvents.DeleteAll();
+			}
+		}
+		else if (m_lastTurnPlayer != currentPlayer || m_lastTurnProcessed != player->m_current_round)
 		{
 			m_lastTurnPlayer = currentPlayer;
 			m_lastTurnProcessed = player->m_current_round;
@@ -1069,7 +1081,8 @@ void GameEventManager::RemoveHead()
 			if (player && (!g_network.IsActive() || g_network.IsLocalPlayer(g_selected_item->GetCurPlayer())))
 			{
 				m_endTurnRequested = false;
-				EndTurnRequest();
+				// The initial request already scheduled or deliberately skipped army orders.
+				EndTurnRequest(true);
 			}
 		}
 	}

@@ -193,6 +193,17 @@ public:
 	};
 
 private:
+	void PreChildrenCallback(aui_MouseEvent *event) override;
+	void CenterOnClick(POINT position);
+
+	struct
+	{
+		sint32 player = -1;
+		sint32 plane, zoom;
+		sint32 xOffset, yOffset;
+		RECT   original, preview;
+	} m_peek;
+
 	Player * GetVisiblePlayerToRender();
 	void     UpdateMap(aui_Surface & surface, sint32 x, sint32 y);
 	void     RenderViewRect(aui_Surface & surface, sint32 x, sint32 y);

@@ -246,9 +246,9 @@ sint32 BuildQueue::Load(const MBCHAR *file)
 	char buf[k_MAX_NAME_LEN];
 	sint32 category = 0;
 	sint32 type = 0;
-	sint32 cost = 0;
 	while(!c3files_feof(fpQueue))
 	{
+		sint32 cost = 0;
 
 		if(!c3files_fgets(buf, k_MAX_NAME_LEN, fpQueue))
 			continue;
@@ -352,6 +352,12 @@ sint32 BuildQueue::Save(const MBCHAR *file)
 				break;
 			case k_GAME_OBJ_TYPE_WONDER:
 				c3files_fprintf(fpQueue, "W %s\n", g_theWonderDB->Get(walk.GetObj()->m_type)->GetIDText());
+				break;
+			case k_GAME_OBJ_TYPE_CAPITALIZATION:
+				c3files_fprintf(fpQueue, "CAP\n");
+				break;
+			case k_GAME_OBJ_TYPE_INFRASTRUCTURE:
+				c3files_fprintf(fpQueue, "INF\n");
 				break;
 		}
 		walk.Next();

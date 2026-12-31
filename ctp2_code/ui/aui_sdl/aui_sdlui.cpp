@@ -403,6 +403,27 @@ AUI_ERRCODE aui_SDLUI::SDLDrawScreen( void )
 	// in case something drew past us.
 	static const Uint32 k_REFRESH_TICKS = 1000;
 	Uint32 now = SDL_GetTicks();
+#ifdef SDL_VIDEO_DRIVER_X11
+	// X11 window managers restore decorations asynchronously. Moving the
+	// client too soon can shift or shrink it by the size of the frame.
+	if (m_restoreWindow) {
+		int top, left, bottom, right;
+		if (SDL_GetWindowBordersSize(m_SDLWindow, &top, &left, &bottom, &right) < 0 ||
+		    top || left || bottom || right || now - m_restoreStart >= 250) {
+			m_restoreWindow = false;
+			const SDL_Rect &bounds = m_windowedBounds;
+			if (bounds.w > 0 && bounds.h > 0) {
+				int w, h;
+				SDL_GetWindowSize(m_SDLWindow, &w, &h);
+				if (w != bounds.w || h != bounds.h)
+					SDL_SetWindowSize(m_SDLWindow, bounds.w, bounds.h);
+				SDL_SetWindowPosition(m_SDLWindow, bounds.x, bounds.y);
+			}
+			FitWindowToDesktop(m_SDLWindow);
+			ScreenChanged();
+		}
+	}
+#endif
 	if (!m_screenChanged && now - m_lastPresent < k_REFRESH_TICKS)
 	{
 		return AUI_ERRCODE_OK;
@@ -745,6 +766,50 @@ bool aui_SDLUI::DrawMapLayer()
 	SDL_RenderCopyF(m_SDLRenderer, m_mapTexture, NULL, &mapRect);
 	SDL_RenderCopy(m_SDLRenderer, m_uiTexture, NULL, NULL);
 	return true;
+}
+
+void aui_SDLUI::ToggleFullscreen(Uint32 windowId)
+{
+	if (!m_SDLWindow || (windowId && SDL_GetWindowID(m_SDLWindow) != windowId))
+		return;
+
+	// Use the current window state, leaving the startup preference and logical
+	// resolution alone. SDL restores the windowed size.
+	const bool fullscreen = (SDL_GetWindowFlags(m_SDLWindow) & SDL_WINDOW_FULLSCREEN) != 0;
+#ifdef SDL_VIDEO_DRIVER_X11
+	const char *driver = SDL_GetCurrentVideoDriver();
+	const bool x11 = driver && SDL_strcmp(driver, "x11") == 0;
+	if (x11 && !fullscreen && !m_restoreWindow) {
+		SDL_GetWindowPosition(m_SDLWindow, &m_windowedBounds.x, &m_windowedBounds.y);
+		SDL_GetWindowSize(m_SDLWindow, &m_windowedBounds.w, &m_windowedBounds.h);
+	} else if (x11 && fullscreen && !m_windowedBounds.w) {
+		// Mutter treats a desktop-sized window as a legacy fullscreen request.
+		// On the first exit, leave room for the frame before fitting it below.
+		SDL_Rect screen;
+		const int display = SDL_GetWindowDisplayIndex(m_SDLWindow);
+		if (display >= 0 && SDL_GetDisplayBounds(display, &screen) == 0 &&
+		    m_width == screen.w && m_height == screen.h)
+			SDL_SetWindowSize(m_SDLWindow, m_width, m_height - 1);
+	}
+#endif
+	if (SDL_SetWindowFullscreen(m_SDLWindow, fullscreen ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP) < 0) {
+		SDL_LogWarn(SDL_LOG_CATEGORY_VIDEO, "Could not switch fullscreen mode: %s", SDL_GetError());
+		return;
+	}
+
+#ifdef SDL_VIDEO_DRIVER_X11
+	if (x11) {
+		m_restoreWindow = fullscreen;
+		m_restoreStart = SDL_GetTicks();
+	} else
+#endif
+	if (fullscreen) {
+		FitWindowToDesktop(m_SDLWindow);
+	}
+
+	m_mapShadowStale = true;
+	Invalidate(NULL);
+	ScreenChanged();
 }
 
 AUI_ERRCODE aui_SDLUI::ChangeSize(sint32 width, sint32 height)

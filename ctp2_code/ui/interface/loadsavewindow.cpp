@@ -42,6 +42,8 @@
 #include "aui_ldl.h"
 #include "ldl_data.hpp"
 #include "aui_control.h"
+#include "aui_mouse.h"
+#include "aui_ranger.h"
 #include "aui_surface.h"
 #include "aui_uniqueid.h"
 #include "aui_imagebase.h"
@@ -58,6 +60,12 @@
 #include "texttab.h"
 #include "pointerlist.h"
 #include "c3textfield.h"
+#include "CivPaths.h"
+#include "civapp.h"
+#include "MessageBoxDialog.h"
+#ifndef WIN32
+#include <sys/stat.h>
+#endif
 #include "colorset.h"               // g_colorSet
 #include "player.h"                 // g_player
 #include "StrDB.h"                  // g_theStringDB
@@ -72,6 +80,8 @@
 #include "TurnYearStatus.h"
 
 #include <memory>
+
+extern CivApp *g_civApp;
 
 extern C3UI							*g_c3ui;
 extern sint32						g_is565Format;
@@ -340,21 +350,71 @@ void LoadSaveWindow::FillCivList(SaveInfo *info)
 	}
 }
 
+// Match only a direct child of the configured games directory. Other save
+// roots may contain a folder with the same name.
+static bool GetLoadedGameFolder(MBCHAR *folder)
+{
+	const MBCHAR *file = g_civApp ? g_civApp->GetLoadedGamePath() : NULL;
+	MBCHAR root[_MAX_PATH];
+	if (!file || !*file || !g_civPaths->GetSavePath(C3SAVEDIR_GAME, root))
+		return false;
+
+	// GetSavePath includes the trailing separator. Some paths add a second one.
+	const size_t length = strlen(root);
+#ifdef WIN32
+	if (strnicmp(file, root, length) != 0)
+#else
+	if (strncmp(file, root, length) != 0)
+#endif
+		return false;
+
+	const MBCHAR *first = file + length;
+	while (*first == FILE_SEPC)
+		++first;
+	const MBCHAR *end = strchr(first, FILE_SEPC);
+	if (!end || end == first || strchr(end + 1, FILE_SEPC))
+		return false;
+
+	memcpy(folder, first, end - first);
+	folder[end - first] = '\0';
+	return true;
+}
+
 void LoadSaveWindow::SelectCurrentGame(void)
 {
 	if (!m_listOne) return;
 
-	MBCHAR currentGame[k_MAX_NAME_LEN] = {0};
-	if (GetGameName(currentGame))
+	MBCHAR currentGame[_MAX_PATH] = {0};
+	const bool fromFile = m_type == LSS_LOAD_GAME && GetLoadedGameFolder(currentGame);
+	if (fromFile || GetGameName(currentGame))
 	{
 		for (sint32 i = 0; i < m_listOne->NumItems(); i++)
 		{
 			LSGamesListItem	*   item = (LSGamesListItem *) m_listOne->GetItemByIndex(i);
 			GameInfo *          info = item ? item->GetGameInfo() : NULL;
 
-			if (info && (0 == strcmp(info->name, currentGame)))
+			if (!info)
+				continue;
+#ifdef WIN32
+			const bool match = fromFile ? stricmp(info->name, currentGame) == 0 : strcmp(info->name, currentGame) == 0;
+#else
+			const bool match = strcmp(info->name, currentGame) == 0;
+#endif
+			if (match)
 			{
 				m_listOne->SelectItem(i);
+				if (fromFile)
+				{
+					// The folder was picked by the game. Wait for an explicit selection
+					// before offering deletion, and let the first arrow pick a file.
+					GetDeleteButton()->Enable(FALSE);
+					if (m_listTwo->NumItems())
+						m_listTwo->SetKeyboardFocus();
+
+					aui_Ranger *ranger = m_listOne->GetVerticalRanger();
+					if (ranger && (i < ranger->GetValueY() || i >= ranger->GetValueY() + ranger->GetPageY()))
+						ranger->SetValue(ranger->GetValueX(), std::min(i, ranger->GetMaximumY()));
+				}
 				return;
 			}
 		}
@@ -823,6 +883,7 @@ void LoadSaveWindow::SetGameInfo(GameInfo *info)
 
 void LoadSaveWindow::SetSaveInfo(SaveInfo *info)
 {
+	m_doubleClickedFile = -1;
 	m_saveInfo = info;
 	MBCHAR text[32] = "";
 	if (IsLoadMode() && info && info->fileId[0])
@@ -1202,4 +1263,72 @@ LSSavesListItem::~LSSavesListItem()
 sint32 LSSavesListItem::Compare(c3_ListItem *item2, uint32 column)
 {
 	return 0;
+}
+
+void LoadSaveWindow::PostChildrenCallback(aui_MouseEvent *mouseData)
+{
+	c3_PopupWindow::PostChildrenCallback(mouseData);
+
+	// A list reports the double-click on button down. Wait for release so
+	// the same click cannot press OK in the overwrite prompt under the pointer.
+	if (m_doubleClickedFile < 0 || mouseData->lbutton)
+		return;
+
+	const sint32 index = m_doubleClickedFile;
+	m_doubleClickedFile = -1;
+	if (m_listTwo->IsInside(mouseData->position.x - X(), mouseData->position.y - Y()))
+		ActivateFile(index);
+}
+
+void LoadSaveWindow::ActivateFile(sint32 index)
+{
+	m_doubleClickedFile = -1;
+	if (index < 0 || index != m_listTwo->GetSelectedItemIndex() || !m_saveInfo)
+		return;
+	if (!m_listTwo->IsDisabled() && !m_listTwo->IsHidden() && !Ok()->IsDisabled() && !Ok()->IsHidden())
+		Ok()->SendKeyboardAction();
+}
+
+bool LoadSaveWindow::HandleKey(uint32 wParam)
+{
+	if (wParam == '\r' + 128 && aui_Control::GetKeyboardFocus() == m_listTwo)
+	{
+		ActivateFile(m_listTwo->GetSelectedItemIndex());
+		return true;
+	}
+	if (wParam == '\t' + 128)
+	{
+		c3_ListBox *list = aui_Control::GetKeyboardFocus() == m_listOne ? m_listTwo : m_listOne;
+		if (!list->IsDisabled() && !list->IsHidden()) list->SetKeyboardFocus();
+		return true;
+	}
+#if defined(__AUI_USE_SDL__)
+	if (wParam == SDLK_UP + 256) wParam = VK_UP + 256;
+	if (wParam == SDLK_DOWN + 256) wParam = VK_DOWN + 256;
+#endif
+	if (wParam == VK_UP + 256 || wParam == VK_DOWN + 256)
+	{
+		aui_Control *focus = aui_Control::GetKeyboardFocus();
+		c3_ListBox *list = focus == m_listOne ? m_listOne :
+			focus == m_listTwo ? m_listTwo : NULL;
+		if (list && !list->IsDisabled() && !list->IsHidden())
+		{
+			if (!list->NumItems()) return true;
+			sint32 index = list->GetSelectedItemIndex();
+			if (index < 0) index = 0;
+			else index += wParam == VK_UP + 256 ? -1 : 1;
+			index = std::max<sint32>(0, std::min<sint32>(index, list->NumItems() - 1));
+			if (index != list->GetSelectedItemIndex()) list->SelectItem(index);
+			aui_Ranger *ranger = list->GetVerticalRanger();
+			if (ranger)
+			{
+				sint32 top = ranger->GetValueY();
+				sint32 page = std::max<sint32>(1, ranger->GetPageY());
+				if (index < top) ranger->SetValue(ranger->GetValueX(), index);
+				else if (index >= top + page) ranger->SetValue(ranger->GetValueX(), index - page + 1);
+			}
+			return true;
+		}
+	}
+	return c3_PopupWindow::HandleKey(wParam);
 }
