@@ -68,7 +68,7 @@ MADLIB_REQUEST_GREETINGS_N "Prinásím pozdravy od [player.1.civ_name_singular] li
 MADLIB_REQUEST_GREETINGS_SF "Pozdravuji. Zdravím velkolepého vudce, [player.1.leader_name] [player.1.country_name]."
 MADLIB_REQUEST_GREETINGS_SH "Velkolepý vudce [player.1.country_name] se pozastavil k uznání vás  posláním jeho pozdravu. Más tu cest, tohle je pro tvou bezcennou existenci velká historická událost."
 MADLIB_REQUEST_GREETINGS_WF "Prinásím pozdravy od [player.1.leader_name], vudce [player.1.civ_name_singular] ríse. Jiz jsme slyseli o vasí veliké moudrosti a síle. "
-MADLIB_REQUEST_GREETINGS_WH "Posílám vám prátelské pozdravy, [player.2.leader_name], s nadejemi zalozit dobàe vztahy mezi vasím národem a [player.1.country_name]."
+MADLIB_REQUEST_GREETINGS_WH "Posílám vám prátelské pozdravy, [player.2.leader_name], s nadejemi zalozit dobré vztahy mezi vasím národem a [player.1.country_name]."
 
 MADLIB_ACKNOWLEDGE_GREETINGS_N "[madlib.address_head.attitude] [player.1.civ_name_plural], my,  [player.2.civ_name_plural], vítáme prílezitot se s vámi setkat."
 MADLIB_ACKNOWLEDGE_GREETINGS_SF "[madlib.address_head.attitude] [player.1.civ_name_plural], jsem rád, ze te vidím príteli. Prosím, rekni o cem chces pohovorit s velkým [player.2.leader_name] z [player.2.country_name]."

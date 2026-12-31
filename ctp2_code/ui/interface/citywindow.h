@@ -48,6 +48,7 @@ class InventoryItemInfo;
 
 class ctp2_Window;
 class aui_Control;
+class aui_Window;
 class ctp2_Spinner;
 class ctp2_ListBox;
 class ctp2_Static;
@@ -100,6 +101,7 @@ public:
 	static AUI_ERRCODE Hide();
 
 	static void SelectCity(const Unit & city);
+	static void PageCity(const aui_Window *window, bool next);
 	static void UpdateCity(const Unit & city);
 	static void NotifyCityCaptured(const Unit & city);
 	static void NotifyUnitChange();
@@ -200,6 +202,7 @@ private:
 	ctp2_ListBox *m_happinessList, *m_pollutionList;
 
 	ctp2_Button *m_rushBuyButton;
+	COLORREF m_rushBuyColor;
 	ctp2_Button *m_sellButton;
 
 	aui_Image *m_happyIcon, *m_unhappyIcon;

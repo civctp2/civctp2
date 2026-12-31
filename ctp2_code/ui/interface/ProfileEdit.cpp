@@ -41,12 +41,14 @@
 #include "ctp2_button.h"
 #include "ctp2_textfield.h"
 #include "ctp2_Switch.h"
-#include "aui_mouse.h"
 
 #include "profileDB.h"
 #include "MessageBoxDialog.h"
 #include "ProfileEdit.h"
 #include "StrDB.h"
+
+#include <cerrno>
+#include <climits>
 
 #include "CriticalMessagesPrefs.h"
 
@@ -192,6 +194,10 @@ void ProfileEdit::FillList()
 			Assert(label);
 			if(!label) break;
 
+			// Cover the gap between the caption and its control.
+			aui_Region *editor = box->GetChildByIndex(1);
+			if (editor && editor->X() > label->X())
+				label->Resize(editor->X() - label->X(), label->Height());
 			label->SetActionFuncAndCookie(RowAction, walk.GetObj());
 
 			char localId[k_MAX_NAME_LEN];
@@ -261,20 +267,33 @@ void ProfileEdit::ListCallback(aui_Control *control, uint32 action, uint32 data,
 
 static bool s_rowActionBusy = false;
 
-// AUI clears/sets Active on hover but can also call MouseMoveAway while the
-// pointer is still over the control (another control claims the mouse for an
-// event). Only treat it as a real leave when the pointer is outside the rect.
-static bool pe_PointerOverControl(aui_Control *control)
+void ProfileEdit::UpdateRowHover(aui_Control *control, ProfileVar *var)
 {
-	if(!control || !g_ui || !g_ui->TheMouse())
-		return false;
+	aui_Region *box = control->GetParent();
+	if (!box || !var)
+		return;
 
-	RECT rect = { 0, 0, control->Width(), control->Height() };
-	control->ToScreen(&rect);
+	aui_Control *label = static_cast<aui_Control *>(box->GetChildByIndex(0));
+	aui_Control *editor = static_cast<aui_Control *>(box->GetChildByIndex(1));
+	if (!label || !editor)
+		return;
 
-	POINT p = { g_ui->TheMouse()->X(), g_ui->TheMouse()->Y() };
-	return p.x >= rect.left && p.x < rect.right
-	    && p.y >= rect.top  && p.y < rect.bottom;
+	// Use the bounds AUI tested for this event. A label starts below the
+	// top of its row, so leaving it upwards must also clear the frame.
+	const bool hovered = label->IsMouseInside() || editor->IsMouseInside();
+	if (var->m_type == PV_BOOL)
+		static_cast<ctp2_Button *>(editor)->Highlight(hovered);
+	else if (var->m_type == PV_NUM)
+		static_cast<ctp2_TextField *>(editor)->SetHoverFrame(hovered);
+
+	// A late leave from the previous row must not dismiss the current help.
+	if (hovered) {
+		s_helpOwner = editor->IsMouseInside() ? editor : label;
+		ShowOptionInfo(var);
+	} else if (s_helpOwner == label || s_helpOwner == editor) {
+		s_helpOwner = NULL;
+		ShowOptionInfo(NULL);
+	}
 }
 
 void ProfileEdit::RowAction(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
@@ -283,17 +302,7 @@ void ProfileEdit::RowAction(aui_Control *control, uint32 action, uint32 data, Co
 		return;
 
 	if(action == 0) {
-		// Pointer entered or left the label: aui_Control clears/sets Active before
-		// calling us, and the leave also arrives for rows that were hovered
-		// earlier, long after another row took over. So decide from the pointer
-		// position and keep track of which row owns the help text.
-		if(control->IsActive() || pe_PointerOverControl(control)) {
-			s_helpOwner = control;
-			ShowOptionInfo((ProfileVar *)cookie.m_voidPtr);
-		} else if(s_helpOwner == control) {
-			s_helpOwner = NULL;
-			ShowOptionInfo(NULL);
-		}
+		UpdateRowHover(control, (ProfileVar *)cookie.m_voidPtr);
 		return;
 	}
 
@@ -308,14 +317,11 @@ void ProfileEdit::RowAction(aui_Control *control, uint32 action, uint32 data, Co
 	ProfileVar *var = (ProfileVar *)cookie.m_voidPtr;
 	ctp2_Static *box = (ctp2_Static *)control->GetParent();
 
-	if(var->m_type == PV_BOOL) {
-		// Toggle: the switch is kept in its off state below, so every click arrives as ON.
-		*var->m_numValue = *var->m_numValue ? 0 : 1;
-		if(box) {
-			ctp2_Button *toggle = (ctp2_Button *)box->GetChildByIndex(1);
-			if(toggle) {
-				toggle->SetText(*var->m_numValue ? "X" : " ");
-			}
+	if(var->m_type == PV_BOOL && box) {
+		ctp2_Button *toggle = (ctp2_Button *)box->GetChildByIndex(1);
+		if (toggle && !toggle->IsDisabled()) {
+			toggle->SetKeyboardFocus();
+			ToggleBoolVar(toggle, AUI_BUTTON_ACTION_EXECUTE, data, cookie);
 		}
 	} else if(var->m_type == PV_NUM && box) {
 		ctp2_TextField *field = (ctp2_TextField *)box->GetChildByIndex(1);
@@ -366,7 +372,18 @@ void ProfileEdit::ShowOptionInfo(ProfileVar *var)
 
 void ProfileEdit::ToggleBoolVar(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if (action == 0) {
+		UpdateRowHover(control, (ProfileVar *)cookie.m_voidPtr);
+		return;
+	}
+
 	if(action != AUI_BUTTON_ACTION_EXECUTE) return;
+
+	// A button clears Active before executing, so a direct click may have no leave event.
+	if (s_helpOwner == control) {
+		s_helpOwner = NULL;
+		ShowOptionInfo(NULL);
+	}
 
 	ProfileVar *var = (ProfileVar *)cookie.m_voidPtr;
 	Assert(g_theProfileDB);
@@ -383,12 +400,31 @@ void ProfileEdit::ToggleBoolVar(aui_Control *control, uint32 action, uint32 data
 
 void ProfileEdit::SetNumVar(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
+	if (action == 0) {
+		UpdateRowHover(control, (ProfileVar *)cookie.m_voidPtr);
+		return;
+	}
+
 	if(action == AUI_TEXTFIELD_ACTION_EXECUTE || action == AUI_TEXTFIELD_ACTION_DISMISS) {
 		ctp2_TextField *field = (ctp2_TextField *)control;
 		char buf[50];
 		field->GetFieldText(buf, 50);
 		ProfileVar *var = (ProfileVar *)cookie.m_voidPtr;
-		*var->m_numValue = atoi(buf);
+		if (strcmp(var->m_name, "KeyboardScrollSteps") == 0) {
+			char *end;
+			errno = 0;
+			long value = strtol(buf, &end, 10);
+			if (end != buf && *end == '\0' && errno != ERANGE &&
+			    value > 0 && value <= INT_MAX) {
+				*var->m_numValue = static_cast<sint32>(value);
+			}
+
+			*var->m_numValue = g_theProfileDB->GetKeyboardScrollSteps();
+			sprintf(buf, "%d", *var->m_numValue);
+			field->SetFieldText(buf);
+		} else {
+			*var->m_numValue = atoi(buf);
+		}
 	}
 }
 

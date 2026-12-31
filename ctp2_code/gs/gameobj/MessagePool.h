@@ -32,7 +32,7 @@ public:
 
 		Message Create(PLAYER_INDEX owner, PLAYER_INDEX sender, MESSAGE_TYPE type, MBCHAR *msg) ;
 		Message Create(PLAYER_INDEX owner, MBCHAR *msg) ;
-		Message Create(PLAYER_INDEX owner, MessageData *copy);
+		Message Create(PLAYER_INDEX owner, MessageData *copy, uint32 ownerOnlyCity = 0);
 		Message Recreate(PLAYER_INDEX owner, MBCHAR *msg, MBCHAR *title);
 		Message ServerCreate();
 		void Serialize(CivArchive &archive) ;

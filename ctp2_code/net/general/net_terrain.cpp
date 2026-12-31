@@ -36,6 +36,7 @@
 #include "net_util.h"
 #include "TerrImprove.h"
 #include "TerrImprovePool.h"
+#include "Cell.h"
 #include "World.h"              // g_theWorld
 #include "player.h"             // g_player
 #include "tiledmap.h"           // g_tiledMap
@@ -89,6 +90,8 @@ void NetTerrainImprovement::Packetize(uint8 *buf, uint16 &size)
 	PUSHSHORT((uint16)m_data->m_turnsToComplete);
 	PUSHBYTE((unsigned char) m_data->m_transformType);
 	PUSHLONG(m_data->m_materialCost);
+	// Append the flag so older clients can still read the original fields.
+	PUSHBYTE(m_data->m_isBuilding);
 }
 
 //----------------------------------------------------------------------------
@@ -120,7 +123,8 @@ void NetTerrainImprovement::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 	g_network.CheckReceivedObject((uint32)imp);
 
-	if(!g_theUnfinishedImprovementPool->IsValid(imp)) {
+	bool const isNew = !g_theUnfinishedImprovementPool->IsValid(imp);
+	if (isNew) {
 		m_data = new TerrainImprovementData(imp);
 	} else {
 		m_data = g_theUnfinishedImprovementPool->AccessTerrainImprovement(imp);
@@ -137,10 +141,32 @@ void NetTerrainImprovement::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLBYTETYPE(m_data->m_transformType,TERRAIN_TYPES);
 	PULLLONG(m_data->m_materialCost);
 
-	if(!g_theUnfinishedImprovementPool->IsValid(imp)) {
+	if (pos < size) {
+		m_data->m_isBuilding = buf[pos] != 0;
+	}
+
+	if (isNew) {
+		// A map snapshot already lists the improvement before its data arrives.
+		Cell *cell = g_theWorld->GetCell(m_data->m_point);
+		bool onMap = false;
+		for (sint32 i = 0; i < cell->GetNumObjects(); ++i) {
+			if (cell->GetObject(i).m_id == imp.m_id) {
+				onMap = true;
+				break;
+			}
+		}
+
+		// Legacy hosts omit the flag. Restored regular orders have already
+		// been paid for, whereas a newly placed order still needs to start.
+		if (pos == size) {
+			m_data->m_isBuilding = onMap;
+		}
+
 		g_theUnfinishedImprovementPool->HackSetKey(((uint32)imp & k_ID_KEY_MASK) + 1);
 		g_theUnfinishedImprovementPool->Insert(m_data);
-		g_theWorld->InsertUnfinishedImprovement(imp, m_data->m_point);
+		if (!onMap) {
+			g_theWorld->InsertUnfinishedImprovement(imp, m_data->m_point);
+		}
 		g_tiledMap->RedrawTile(&m_data->m_point);
 		g_player[m_data->m_owner]->AddImprovement(imp);
 	} else {

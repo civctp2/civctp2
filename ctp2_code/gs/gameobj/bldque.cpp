@@ -246,9 +246,9 @@ sint32 BuildQueue::Load(const MBCHAR *file)
 	char buf[k_MAX_NAME_LEN];
 	sint32 category = 0;
 	sint32 type = 0;
-	sint32 cost = 0;
 	while(!c3files_feof(fpQueue))
 	{
+		sint32 cost = 0;
 
 		if(!c3files_fgets(buf, k_MAX_NAME_LEN, fpQueue))
 			continue;
@@ -352,6 +352,12 @@ sint32 BuildQueue::Save(const MBCHAR *file)
 				break;
 			case k_GAME_OBJ_TYPE_WONDER:
 				c3files_fprintf(fpQueue, "W %s\n", g_theWonderDB->Get(walk.GetObj()->m_type)->GetIDText());
+				break;
+			case k_GAME_OBJ_TYPE_CAPITALIZATION:
+				c3files_fprintf(fpQueue, "CAP\n");
+				break;
+			case k_GAME_OBJ_TYPE_INFRASTRUCTURE:
+				c3files_fprintf(fpQueue, "INF\n");
 				break;
 		}
 		walk.Next();
@@ -542,6 +548,7 @@ bool BuildQueue::BuildFrontWonder()
 			so->AddWonder(m_list->GetHead()->m_type);
 			so->AddCivilisation(m_owner);
 			so->AddCity(m_city);
+			so->RestrictCityEyePointToOwner(m_city);
 			g_slicEngine->Execute(so);
 		}
 		return false;
@@ -984,7 +991,7 @@ void BuildQueue::SendMsgWonderCompleteOwner(CityData *cd, sint32 wonder)
 	so->AddWonder(wonder) ;
 	so->AddCity(cd->GetHomeCity()) ;
 	so->AddRecipient(m_owner) ;
-	g_slicEngine->Execute(so) ;
+	g_slicEngine->ExecuteAt(so, cd->GetHomeCity()) ;
 }
 
 void BuildQueue::SendMsgWonderCompleteEveryone(CityData *cd, sint32 wonder)
@@ -993,6 +1000,9 @@ void BuildQueue::SendMsgWonderCompleteEveryone(CityData *cd, sint32 wonder)
 	so->AddCivilisation(m_owner) ;
 	so->AddWonder(wonder) ;
 	so->AddCity(cd->GetHomeCity()) ;
+	// Preserve the city for scripts, but a public announcement must
+	// not point rivals to the wonder's location.
+	so->RestrictCityEyePointToOwner(cd->GetHomeCity());
 	so->AddAllRecipientsBut(m_owner);
 	g_slicEngine->Execute(so) ;
 }
@@ -1509,9 +1519,11 @@ bool BuildQueue::RemoveNodeByIndex(sint32 index,
 
 	if(!found) {
 		if(g_network.IsHost() && !g_network.IsLocalPlayer(m_owner)) {
-			g_network.Resync(m_owner);
+			g_network.Resync(m_owner, "queue.missing-node city=%08x index=%d count=%d cause=%d",
+				m_city.m_id, index, count, static_cast<int>(cause));
 		} else if(g_network.IsClient()) {
-			g_network.RequestResync(RESYNC_BAD_BUILD_NODE);
+			g_network.RequestResync(RESYNC_BAD_BUILD_NODE, "queue.missing-node city=%08x index=%d count=%d cause=%d",
+				m_city.m_id, index, count, static_cast<int>(cause));
 		}
 		return false;
 	}

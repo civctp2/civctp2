@@ -59,6 +59,7 @@ public:
 							 MessageModal *window );
 
 	virtual ~MessageEyePointStandard();
+	void SetVisible(bool visible);
 
 	virtual AUI_ERRCODE InitCommon( MBCHAR const *ldlBlock, MessageWindow *window );
 	virtual AUI_ERRCODE InitCommon( MBCHAR const *ldlBlock, MessageModal *window );

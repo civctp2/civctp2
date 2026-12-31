@@ -14,14 +14,13 @@ class KeyListItem;
 class KeyListItem : public c3_ListItem
 {
 public:
-	KeyListItem(AUI_ERRCODE *retval, sint32 index, uint32 keycode, const MBCHAR *ldlBlock);
+	KeyListItem(AUI_ERRCODE *retval, sint32 index, uint32 keycode, const MBCHAR *ldlBlock, const MBCHAR *name);
 
 	virtual void    Update(void);
 	void            UpdateKey(uint32 keycode);
 
 	sint32	        GetKey(void) const      { return m_index; };
 	sint32	        GetKeycode(void) const  { return m_keycode; };
-	const MBCHAR *  GetName(void) const     { return m_name; };
 
 	virtual sint32  Compare(c3_ListItem *item2, uint32 column);
 

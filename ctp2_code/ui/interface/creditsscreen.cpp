@@ -1360,14 +1360,13 @@ bool c3_CreditsText::ParseFontDef(MBCHAR *pToken)
 	}
 
 	m_fonts[m_currFontNumber] = g_c3ui->LoadBitmapFont(pToken, m_currFontSize);
-	Assert(m_fonts);
-
-	m_fonts[m_currFontNumber]->SetPointSize(m_currFontSize);
+	Assert(m_fonts[m_currFontNumber]);
+	if (!m_fonts[m_currFontNumber]) return false;
 
 	if ((m_currFontNumber + 1)> m_numFonts)
 		m_numFonts = m_currFontNumber + 1;
 
-	return (m_fonts[m_currFontNumber] != NULL);
+	return true;
 }
 
 

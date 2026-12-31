@@ -33,8 +33,8 @@ public:
 
 	~Translation()
 	{
-		delete m_data;
-		delete m_key;
+		delete[] m_data;
+		delete[] m_key;
 	}
 };
 

@@ -34,6 +34,7 @@ public:
 		Cookie cookie = nullptr );
 	virtual ~ctp2_TextField() {}
 
+	void SetHoverFrame(bool show);
 	void SetBevelWidth(uint32 w) { m_bevelWidth = w; };
 
 protected:
@@ -48,6 +49,7 @@ public:
 
 private:
 	sint32	m_bevelWidth;
+	bool	m_hoverFrame = false;
 };
 
 #endif

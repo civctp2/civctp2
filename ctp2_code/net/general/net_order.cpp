@@ -173,10 +173,12 @@ void NetOrder::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	if(!g_theArmyPool->IsValid(m_army)) {
 		DPRINTF(k_DBG_NET, ("Received order for invalid army %lx\n", m_army.m_id));
 		if(g_network.IsHost()) {
-			g_network.Resync(g_network.IdToIndex(id));
+			g_network.Resync(g_network.IdToIndex(id), "order.invalid-army army=%08x owner=%d order=%d event=%d",
+				m_army.m_id, m_owner, static_cast<int>(m_order), static_cast<int>(m_event));
 			return;
 		} else {
-			g_network.RequestResync(RESYNC_INVALID_ARMY_ORDER);
+			g_network.RequestResync(RESYNC_INVALID_ARMY_ORDER, "order.invalid-army army=%08x owner=%d order=%d event=%d",
+				m_army.m_id, m_owner, static_cast<int>(m_order), static_cast<int>(m_event));
 			return;
 		}
 	}
@@ -208,6 +210,22 @@ void NetOrder::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 			path->m_step.Insert((WORLD_DIRECTION)(twodirs & 0xf));
 		}
 	}
+	// A path carries directions relative to its current tile. Replaying
+	// them from another tile can move a different stack into combat.
+	if (g_network.IsHost() && path && !path->IsEndDir() &&
+	    (m_order == UNIT_ORDER_MOVE || m_order == UNIT_ORDER_MOVE_THEN_UNLOAD))
+	{
+		const MapPoint &actual = m_army->RetPos();
+		if (actual.x != path->m_current.x || actual.y != path->m_current.y)
+		{
+			const MapPoint received = path->m_current;
+			delete path;
+			g_network.Resync(g_network.IdToIndex(id), "order.origin army=%08x order=%d local=%d,%d received=%d,%d",
+			                 m_army.m_id, static_cast<int>(m_order), actual.x, actual.y, received.x, received.y);
+			return;
+		}
+	}
+
 	PULLLONG(m_argument);
 
 	// Older selected unload orders ended after m_argument.

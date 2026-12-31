@@ -2,7 +2,7 @@
 #
 # Project      : Call To Power 2
 # File type    : String text file
-# Description  : Contains diplomacy and advisor strings (English)
+# Description  : Contains diplomacy and advisor strings (Czech)
 # Id           : $Id:$
 #
 #----------------------------------------------------------------------------

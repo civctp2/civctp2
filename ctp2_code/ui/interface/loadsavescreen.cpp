@@ -80,6 +80,7 @@
 #include "loadsavewindow.h"
 #include "MessageBoxDialog.h"
 #include "netshell.h"                   // g_gamesetup
+#include "network.h"
 #include "ns_gamesetup.h"
 #include "optionswindow.h"
 #include "player.h"                     // g_player
@@ -229,7 +230,7 @@ void LSCleanupAction::Execute(aui_Control *control, uint32 action, uint32 data)
 
 
 
-static MBCHAR s_tempPath[_MAX_PATH];
+static SavePath s_tempPath;
 static SaveInfo	*s_tempSaveInfo = NULL;
 
 
@@ -546,11 +547,8 @@ void loadsavescreen_PlayersScreenActionCallback(aui_Control *control, uint32 act
 	allocated::clear(s_tempSaveInfo);
 }
 
-void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *directoryPath)
+void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const SavePath &directoryPath)
 {
-	MBCHAR		path[_MAX_PATH];
-	sprintf(path, "%s%s%s", directoryPath, FILE_SEP, saveInfo->fileName);
-
 	// Older saves can still carry the template's start type.
 	if (saveInfo->isScenario && saveInfo->startInfoType != STARTINFOTYPE_NONE)
 	{
@@ -576,7 +574,7 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 			}
 		} else {
 
-			g_civPaths->SetCurScenarioPath(directoryPath);
+			g_civPaths->SetCurScenarioPath(directoryPath.SystemPath().c_str());
 			g_theProfileDB->SetIsScenario(TRUE);
 
 			g_isScenario = true;
@@ -629,7 +627,7 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 		 saveInfo->startInfoType == STARTINFOTYPE_CIVSFIXED ||
 		 saveInfo->startInfoType == STARTINFOTYPE_NOLOCS)) {
 
-		strcpy(s_tempPath, path);
+		s_tempPath = saveInfo->pathName;
 		allocated::reassign(s_tempSaveInfo, new SaveInfo(saveInfo));
 
 		if (s_tempSaveInfo->numPositions <= 3 || saveInfo->startInfoType == STARTINFOTYPE_NOLOCS)
@@ -645,7 +643,7 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo,  const MBCHAR *director
 		}
 	} else {
 
-		g_civApp->PostLoadSaveGameAction(path);
+		g_civApp->PostLoadSaveGameAction(saveInfo->pathName);
 	}
 }
 
@@ -721,8 +719,7 @@ static void SaveGame(SaveInfo *saveInfo)
 
 void loadsavescreen_SaveGame(const MBCHAR *usePath, const MBCHAR *useName)
 {
-	bool unused;
-	if (SaveInfo *info = g_loadsaveWindow->PrepareSave(unused, usePath, useName))
+	if (SaveInfo *info = g_loadsaveWindow->PrepareSave(usePath, useName))
 		SaveGame(info);
 }
 
@@ -764,10 +761,7 @@ void loadsavescreen_LoadMPGame(void)
 	Assert(saveInfo);
 	if (!saveInfo) return;
 
-	MBCHAR		path[_MAX_PATH];
-
-	sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-	g_civApp->PostLoadSaveGameAction(path);
+	g_civApp->PostLoadSaveGameAction(saveInfo->pathName);
 }
 
 /////////////////////////////////////////////////////////////
@@ -786,6 +780,38 @@ static void SaveMPGame(SaveInfo *saveInfo)
 		saveInfo->gameSetup.GetTribeSlots(),
 		0,
 		k_NS_MAX_PLAYERS * sizeof( TribeSlot ) );
+
+	// Dynamic Join can replace an AI after the lobby has closed. Only
+	// change the save copy, and leave open seats available for reconnect.
+	if (g_network.IsHost())
+	{
+		for (sint32 i = 0; i < k_NS_MAX_PLAYERS; ++i)
+		{
+			TribeSlot &slot = saveInfo->gameSetup.GetSavedTribeSlots()[i];
+			if (!slot.isAI || slot.tribe <= 1)
+				continue;
+
+			// Lobby order need not match player order. Match by civilisation.
+			const Player *owner = NULL;
+			for (sint32 p = 1; p < k_MAX_PLAYERS; ++p)
+			{
+				const Player *player = g_player[p];
+				if (!player || player->IsDead() || !player->GetCivilisation() ||
+				    player->GetCivilisation()->GetCivilisation() + 1 != slot.tribe)
+					continue;
+
+				if (owner)
+				{
+					owner = NULL; // Ambiguous civilisation.
+					break;
+				}
+				owner = player;
+			}
+
+			if (owner && !owner->m_openForNetwork && (owner->IsHuman() || owner->IsNetwork()))
+				slot.isAI = 0;
+		}
+	}
 
 	// Build a power graph from the UI
 	g_loadsaveWindow->GetPowerGraph(saveInfo);
@@ -815,16 +841,12 @@ void loadsavescreen_LoadSCENGame(void)
 	Assert(saveInfo);
 	if (!saveInfo) return;
 
-	MBCHAR		path[_MAX_PATH];
 
-	sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-//	g_civApp->PostLoadSaveGameAction(path);
-
-	g_civPaths->SetCurScenarioPath(gameInfo->path);
+	g_civPaths->SetCurScenarioPath(gameInfo->path.SystemPath().c_str());
 
 	g_theProfileDB->SetIsScenario(TRUE);
 
-	g_civApp->PostLoadScenarioGameAction(saveInfo->fileName);
+	g_civApp->PostLoadScenarioGameAction(saveInfo->pathName);
 }
 
 /////////////////////////////////////////////////////////////
@@ -908,10 +930,9 @@ void loadsavescreen_executePress(aui_Control *control, uint32 action, uint32 dat
 	SaveInfo *info = NULL;
 	if (!g_loadsaveWindow->IsLoadMode())
 	{
-		bool overwrite;
-		info = g_loadsaveWindow->PrepareSave(overwrite);
+		info = g_loadsaveWindow->PrepareSave();
 		if (!info) return;
-		if (overwrite)
+		if (info->pathName.Exists())
 		{
 			MessageBoxDialog::Query(g_theStringDB->GetNameStr("SAVE_OVERWRITE"),
 			                        "ConfirmSaveOverwrite", FinishLoadSave, info);
@@ -948,15 +969,7 @@ void loadsavescreen_delete( void )
 	SaveInfo	*saveInfo = g_loadsaveWindow->GetSaveInfo();
 	if(saveInfo)
 	{
-		MBCHAR		path[_MAX_PATH];
-
-		sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, saveInfo->fileName);
-
-#ifdef WIN32
-		if ( DeleteFile( path ) )
-#elif defined(HAVE_UNISTD_H)
-		if ( !unlink( path ) )
-#endif
+		if (saveInfo->pathName.Remove())
 		{
 			// FIXME ? Do we want to worry about deleting .gw files?
 
@@ -1010,24 +1023,7 @@ void loadsavescreen_delete( void )
 	else
 	{
 #ifdef WIN32
-		MBCHAR		path[_MAX_PATH];
-		sprintf(path, "%s%s*.*", gameInfo->path, FILE_SEP);
-
-		_finddata_t findData;
-		intptr_t fileHandle=_findfirst(path,&findData);
-		while(fileHandle)
-		{
-			sprintf(path, "%s%s%s", gameInfo->path, FILE_SEP, findData.name);
-			DeleteFile(path);
-			if(_findnext(fileHandle,&findData))
-			{
-				_findclose(fileHandle);
-				fileHandle=0;
-			}
-		}
-		sprintf(path, "%s", gameInfo->path);
-		int retval=_rmdir(path);
-		Assert(!retval);
+		if (!gameInfo->path.RemoveDirectoryContents()) return;
 		g_loadsaveWindow->FillListTwo(NULL);
 		g_loadsaveWindow->SetType(g_loadsaveWindow->GetType());
 #endif // WIN32
@@ -1073,7 +1069,13 @@ void loadsavescreen_ListOneHandler(aui_Control *control, uint32 action, uint32 d
 		// Set the current game info
 		g_loadsaveWindow->SetGameInfo(item->GetGameInfo());
 
-		g_loadsaveWindow->GetDeleteButton()->Enable( TRUE );
+#ifdef WIN32
+		// Deleting a whole campaign is supported only for flat directories.
+		g_loadsaveWindow->GetDeleteButton()->Enable(
+			item->GetGameInfo()->path.List(SavePath::Kind::FOLDERS).empty());
+#else
+		g_loadsaveWindow->GetDeleteButton()->Enable(FALSE);
+#endif
 	}
 
 	if ( !g_loadsaveWindow->GetListTwo()->GetSelectedItem() )
@@ -1100,8 +1102,12 @@ void loadsavescreen_ListOneHandler(aui_Control *control, uint32 action, uint32 d
 
 void loadsavescreen_ListTwoHandler(aui_Control *control, uint32 action, uint32 data, Cookie cookie )
 {
-	// We only care about select actions
-	if ( action != (uint32)AUI_LISTBOX_ACTION_SELECT ) return;
+	if (action == AUI_LISTBOX_ACTION_DOUBLECLICKSELECT)
+	{
+		g_loadsaveWindow->QueueFileActivation(static_cast<sint32>(data));
+		return;
+	}
+	if (action != AUI_LISTBOX_ACTION_SELECT) return;
 
 	c3_ListBox	*list = (c3_ListBox *)control;
 	if (list == NULL) return;

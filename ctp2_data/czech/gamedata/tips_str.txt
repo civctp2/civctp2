@@ -2,7 +2,7 @@
 #
 # Project      : Call To Power 2
 # File type    : String text file
-# Description  : Tooltip and status bar strings (English)
+# Description  : Tooltip and status bar strings (Czech)
 # Id           : $Id:$
 #
 #----------------------------------------------------------------------------
@@ -259,7 +259,7 @@ STATUSBAR_TILEIMP_OCEANMTN_BUTTON			"Pøemìní jakékoli moøské políèko na støedooc
 TOOLTIP_TILEIMP_OCEANMTN_BUTTON				"Støedooceánské hory"
 
 # Messages Tab
-STATUSBAR_MESSAGES_MAINTAB				"Všechny zprávy ve høe jsou zde archivovány. Kliknìte pravým tlaèítkem pro popup menu."
+STATUSBAR_MESSAGES_MAINTAB				"Archiv zpráv. Pravým tlaèítkem otevøete nabídku."
 TOOLTIP_MESSAGES_MAINTAB				"Herní zprávy"
 STATUSBAR_MESSAGES_READMESSAGE_BUTTON			"Dvojklikem levým tlaèítkem pøejdìte na místo zprávy."
 TOOLTIP_MESSAGES_READMESSAGE_BUTTON			"Pøeèíst zprávu"

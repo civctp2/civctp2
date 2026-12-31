@@ -186,8 +186,11 @@ void MessageStandardEyePointAction::Execute( aui_Control *control, uint32 action
 	if (!message_EyeAction( &targetMessage ))
 		return;
 
+	// Minimizing a modal alert deletes it. A map preview must leave
+	// the player free to answer a question such as where to unload.
 	if (g_theProfileDB->GetValueByName("CloseOnEyepoint") &&
-	    g_theMessagePool->IsValid(targetMessage))
+	    g_theMessagePool->IsValid(targetMessage) &&
+	    (!targetMessage.IsAlertBox() || targetMessage.GetData()->GetNumButtons() <= 1))
 	{
 		targetMessage.Minimize();
 	}
@@ -205,20 +208,17 @@ bool message_EyeAction( Message *message )
 	case MESSAGE_EYE_ACTION_DIPLOMACY:
 		open_Diplomacy();
 		return true;
-	case MESSAGE_EYE_ACTION_TRADE:
-		open_TradeStatus();
-		return true;
+	/* would open the trade manager instead,
+	   however disabled because its the only way to report the source/target position
+	   while the trade-manager can be opened simply with F4: */
+	// case MESSAGE_EYE_ACTION_TRADE:
+	// 	open_TradeStatus();
+	// 	return true;
 	default:
 		break;
 	}
 
-	if (data->GetNumEyePoints() > 0)
-	{
-		data->EyePointCallback(0);
-		return true;
-	}
-
-	return false;
+	return data->EyePointCallback(0);
 }
 
 void MessageDropdownEyePointAction::Execute( aui_Control *control, uint32 action, uint32 data )

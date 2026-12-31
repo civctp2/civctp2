@@ -1047,7 +1047,7 @@ void SelectedItem::SelectCityClick(const MapPoint &pos, const aui_MouseEvent *da
 	{
 		Unit top;
 		GetTopUnitOrCity(pos, top);
-		SetSelectCity(top);
+		SetSelectUnit(top, true, false, false);
 		if(doubleClick)
 		{
 			if(top.IsCity())

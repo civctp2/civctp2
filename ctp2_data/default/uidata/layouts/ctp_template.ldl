@@ -837,6 +837,7 @@ template OLD_CTP2_PROGRESS_DISPLAY:CTP2_STATIC_GROUP {
 		string	image00				"upfg40.tga"
 
 		IconButton:CTP2_BUTTON_ICONIC_OVERLAY {
+			bool	nohighlight	true
 			# Location.
 			int		xpix		3
 			int		ypix		3
@@ -1502,6 +1503,7 @@ template CTP2_PLAIN_BUILD_BUTTON:CTP2_STATIC_GROUP {
 		string	image00				"upfg40.tga"
 
 		IconButton:CTP2_BUTTON_ICONIC_OVERLAY {
+			bool	nohighlight	true
 			# Location.
 			int		xpix		3
 			int		ypix		3

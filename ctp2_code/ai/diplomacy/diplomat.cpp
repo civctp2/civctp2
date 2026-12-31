@@ -116,6 +116,7 @@
 #include "OrderRecord.h"
 #include "gfx_options.h"
 #include "net_diplomacy.h"
+#include "net_info.h"
 #include "RandGen.h"            // g_rand
 #include "GameSettings.h"
 
@@ -1054,7 +1055,32 @@ void Diplomat::LogRegardEvent(const PLAYER_INDEX & foreignerId,
 	m_foreigners[foreignerId].LogRegardEvent(type, regardEvent);
 }
 
-void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_TYPE proposal_type)
+// Apply the same consequences on the host and every client before movement resumes.
+void Diplomat::ViolateWithdrawal(PLAYER_INDEX unitOwner, bool incursion, const char *cause)
+{
+	if (!AgreementMatrix::s_agreements.HasAgreement(m_playerId, unitOwner, PROPOSAL_REQUEST_WITHDRAW_TROOPS))
+		return;
+
+	if (g_network.IsHost())
+	{
+		const NET_INFO_CODE code = incursion ? NET_INFO_CODE_BORDER_INCURSION
+		                                    : NET_INFO_CODE_WITHDRAWAL_VIOLATION;
+		g_network.QueuePacketToAll(new NetInfo(code, unitOwner, m_playerId));
+	}
+
+	if (incursion)
+	{
+		sint32 cost;
+		StringId strId;
+		GetCurrentDiplomacy(unitOwner).GetIncursionRegardCost(cost);
+		g_theStringDB->GetStringID("REGARD_EVENT_PEACETIME_BORDER_INCURSION", strId);
+		LogRegardEvent(unitOwner, cost, REGARD_EVENT_MILITARY_SAFETY, strId);
+		SetBorderIncursionBy(unitOwner);
+	}
+	LogViolationEvent(unitOwner, PROPOSAL_REQUEST_WITHDRAW_TROOPS, incursion ? "auto" : cause);
+}
+
+void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_TYPE proposal_type, const char *cause)
 {
 	StringId strId = STRING_INDEX_INVALID;
 	REGARD_EVENT_TYPE regard_event_type = REGARD_EVENT_DIPLOMACY;
@@ -1113,7 +1139,7 @@ void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_
 		g_theStringDB->GetStringID("REGARD_EVENT_UNPROVOKED_ATTACK",strId);
 		regard_event_type = REGARD_EVENT_MILITARY_SAFETY;
 
-		LogViolationEvent(foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS);
+		LogViolationEvent(foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS, "ceasefire");
 
 		LogViolationEvent(foreignerId, PROPOSAL_TREATY_PEACE);
 
@@ -1221,8 +1247,8 @@ void Diplomat::LogViolationEvent(const PLAYER_INDEX foreignerId, const PROPOSAL_
 
 		UpdateRegard( foreignerId );
 
-		AgreementMatrix::s_agreements.CancelAgreement(m_playerId, foreignerId, proposal_type);
-		AgreementMatrix::s_agreements.CancelAgreement(foreignerId, m_playerId, proposal_type);
+		AgreementMatrix::s_agreements.CancelAgreement(m_playerId, foreignerId, proposal_type, cause);
+		AgreementMatrix::s_agreements.CancelAgreement(foreignerId, m_playerId, proposal_type, cause);
 	}
 
 	bool war_declared =
@@ -2156,7 +2182,7 @@ void Diplomat::DeclareWar(const PLAYER_INDEX foreignerId)
 	AgreementMatrix::s_agreements.SetAgreement(agreement);
 
 	AgreementMatrix::s_agreements.
-		CancelAgreement(m_playerId, foreignerId, PROPOSAL_OFFER_WITHDRAW_TROOPS);
+		CancelAgreement(m_playerId, foreignerId, PROPOSAL_OFFER_WITHDRAW_TROOPS, "war");
 
 	AgreementMatrix::s_agreements.
 		CancelAgreement(m_playerId, foreignerId, PROPOSAL_TREATY_PEACE);
@@ -4083,7 +4109,7 @@ void Diplomat::NextDiplomaticState( const PLAYER_INDEX & foreignerId )
 				if (duration == expiryTurn)
 				{
 					AgreementMatrix::s_agreements.CancelAgreement
-					    (m_playerId, foreignerId, prop_type);
+					    (m_playerId, foreignerId, prop_type, "expiry");
 				}
 				else if ((expiryTurn > 2 * WARN_EXPIRY_TURN_COUNT) &&
 				         (duration == expiryTurn - WARN_EXPIRY_TURN_COUNT)
@@ -5556,7 +5582,7 @@ void Diplomat::ExecutePersistantAgreements()
 		if (foreignerId == m_playerId)
 			continue;
 
-		if (    GetBorderIncursionBy(foreignerId)
+		if (    !g_network.IsClient() && GetBorderIncursionBy(foreignerId)
 		     &&	agreements.HasAgreement
 		            (m_playerId, foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS)
 		   )
@@ -5566,7 +5592,7 @@ void Diplomat::ExecutePersistantAgreements()
 
 			if (duration > 20)
 			{
-				LogViolationEvent(foreignerId, PROPOSAL_REQUEST_WITHDRAW_TROOPS);
+				ViolateWithdrawal(foreignerId, false, "auto");
 			}
 		}
 

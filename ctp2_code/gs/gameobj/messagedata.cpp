@@ -70,6 +70,21 @@ extern Player               **g_player;
 extern StringDB              *g_theStringDB;
 extern MessageModal          *g_modalMessage;
 
+// Saved games carry their own SLIC scripts. Recognize the original ruin
+// reports there too, without turning a scenario choice into a notification.
+bool MessageData::IsRuinNotification() const
+{
+	const char *name = m_slicSegment ? m_slicSegment->GetName() : nullptr;
+	return name && (strcmp(name, "79DiscoveredRemnantsOfAncientCivilisation") == 0
+	             || strcmp(name, "80RuinBecomesCity") == 0
+	             || strcmp(name, "81NomadsHaveJoinedYourCivilisation") == 0
+	             || strcmp(name, "82MercenariesHaveJoinedYourCivilisation") == 0
+	             || strcmp(name, "83DiscoveredAncientTreasure") == 0
+	             || strcmp(name, "84BesetByVandals") == 0
+	             || strcmp(name, "93BesetByNothing") == 0)
+	    && GetNumButtons() <= 1;
+}
+
 const SlicSegment *MessageData::GetEndTurnWarningSegment() const
 {
 	const SlicSegment *segment = m_slicSegment;
@@ -203,7 +218,7 @@ MessageData::MessageData(const ID id, const PLAYER_INDEX owner, const PLAYER_IND
 }
 
 /// @todo Replace with standard copy constructor
-MessageData::MessageData(const ID id, MessageData *copy)
+MessageData::MessageData(const ID id, MessageData *copy, uint32 excludedCity)
 :
     GameObj                 (id.m_id),
     m_owner                 (copy->m_owner),
@@ -252,6 +267,9 @@ MessageData::MessageData(const ID id, MessageData *copy)
 	PointerList<SlicEyePoint>::Walker ewalk(copy->m_eyePoints);
 	for ( ; ewalk.IsValid(); ewalk.Next())
 	{
+		if (excludedCity && ewalk.GetObj()->IsCity(excludedCity))
+			continue;
+
 		m_eyePoints->AddTail(new SlicEyePoint(ewalk.GetObj()));
 		m_eyePoints->GetTail()->SetMessage(Message(m_id));
 	}
@@ -544,14 +562,14 @@ const MBCHAR *MessageData::GetEyePointName( sint32 index )
 	return ep->GetName();
 }
 
-void MessageData::EyePointCallback(sint32 index)
+bool MessageData::EyePointCallback(sint32 index)
 {
 	SlicEyePoint *ep = GetEyePoint(index);
-	Assert(ep);
-	if (ep)
-	{
-		ep->Callback();
-	}
+	if (!ep || !ep->CanExecute(m_owner))
+		return false;
+
+	ep->Callback();
+	return true;
 }
 
 void MessageData::EyeDropdownCallback(sint32 index)
@@ -592,11 +610,17 @@ MESSAGE_EYEPOINT_STYLE MessageData::GetEyePointStyle( void )
 {
 	sint32 count = GetNumEyePoints();
 
-	if ( count == 0 )
-		return MESSAGE_EYEPOINT_STYLE_STANDARD;	// eye button on every message
-	else if ( count == 1 )
-		return MESSAGE_EYEPOINT_STYLE_STANDARD;
-	else if ( GetEyePointName( 0 ) )
+	// An eye needs a destination for this recipient. Trade and diplomacy
+	// can open a screen even when the message has no map location.
+	if (count <= 1)
+	{
+		if ((count == 1 && GetEyePoint(0)->CanExecute(m_owner)) ||
+		    GetEyeAction() != MESSAGE_EYE_ACTION_NONE)
+			return MESSAGE_EYEPOINT_STYLE_STANDARD;
+		return MESSAGE_EYEPOINT_STYLE_NONE;
+	}
+
+	if ( GetEyePointName( 0 ) )
 		return MESSAGE_EYEPOINT_STYLE_DROPDOWN;
 	else
 		return MESSAGE_EYEPOINT_STYLE_LIST;
@@ -604,11 +628,24 @@ MESSAGE_EYEPOINT_STYLE MessageData::GetEyePointStyle( void )
 
 MESSAGE_EYE_ACTION MessageData::GetEyeAction( void ) const
 {
+	// A manager opened behind a modal prompt cannot be used until the
+	// player answers. An explicit map target is still useful there.
+	if (IsAlertBox())
+		return MESSAGE_EYE_ACTION_NONE;
+
 	if (m_slicSegment)
 	{
 		const MBCHAR *name = m_slicSegment->GetName();
 		if (name)
 		{
+			// These notices describe a locked screen or a local event.
+			// Their icons alone would send the player to the wrong screen.
+			if (strcmp(name, "411DiplomacyStatusDisabled") == 0
+			 || strcmp(name, "411TradeStatusDisabled") == 0
+			 || strcmp(name, "402VictoryEnslavement") == 0
+			 || strcmp(name, "911ForbiddenCityPeace") == 0)
+				return MESSAGE_EYE_ACTION_NONE;
+
 			// War / peace messages whose icon type is not DIPLOMATIC.
 			if (strcmp(name, "128CivStartedWar") == 0
 			 || strcmp(name, "401WarOver") == 0

@@ -29,4 +29,5 @@ Language {
 	Bit Default
 	Bit Disabled
 	Bit Hidden
+	Int CodePage = 0
 }

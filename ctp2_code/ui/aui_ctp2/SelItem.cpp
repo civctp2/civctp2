@@ -438,6 +438,39 @@ void SelectedItem::ClipCurrentItem()
 	}
 }
 
+void SelectedItem::SelectPreviousArmy()
+{
+	const PLAYER_INDEX player = GetVisiblePlayer();
+	if (player < 0 || player >= k_MAX_PLAYERS || !g_player[player] || !g_player[player]->IsHuman()
+	    || m_isDragging || m_rightDrag != RIGHT_DRAG_NONE || m_waypoints.Num()
+	    || m_select_state[player] == SELECT_TYPE_LOCAL_ARMY_UNLOADING)
+		return;
+
+	const auto &recent = m_recentArmies[player];
+	const bool atLast = m_select_state[player] == SELECT_TYPE_LOCAL_ARMY && m_selected_army[player] == recent.last;
+	const Army target = atLast || !recent.last.IsValid() ? recent.previous : recent.last;
+	if (!target.IsValid() || target.GetOwner() != player || !target.Num())
+		return;
+
+	// Normal map picking hides sleeping and entrenched garrisons inside cities.
+	Unit unit = target.GetTopVisibleUnit(player);
+	if (!unit.IsValid())
+		unit = target[0];
+	if (!unit.IsValid() || unit.GetOwner() != player || unit.IsBeingTransported() || unit.Flag(k_UDF_IN_SPACE))
+		return;
+
+	MapPoint pos;
+	target.GetPos(pos);
+	if (pos.z != g_tiledMap->GetViewPlane())
+		return;
+
+	// Returning to a stack must not auto-group other units on its tile.
+	SetSelectUnit(unit, false);
+	g_radarMap->CenterMap(pos);
+	g_tiledMap->Refresh();
+	g_tiledMap->InvalidateMap();
+}
+
 void SelectedItem::NextItem()
 {
 	PLAYER_INDEX player = GetVisiblePlayer();
@@ -717,7 +750,7 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit, bool execu
 					}
 				}
 				// Loading selects an army without advancing its saved orders.
-				if(executeOrders && selectArmy.NumOrders() > 0)
+				if (executeOrders && selectArmy.NumOrders() > 0 && !g_gevManager->EndTurnInterrupted())
 				{
 //					g_director->IncrementPendingGameActions();
 					g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_BeginTurnExecute,
@@ -959,7 +992,7 @@ void SelectedItem::MaybeAutoEndTurn(bool isFirst)
 		}
 	}
 
-	if(g_player[player]->m_endingTurn)
+	if (g_player[player]->m_endingTurn || g_gevManager->EndTurnInterrupted())
 		return;
 
 	if(player != m_current_player)
@@ -1354,7 +1387,7 @@ void SelectedItem::SetSelectCity(const Unit& u, bool all, bool isDoubleClick)
 	SetSelectUnit(u, all, isDoubleClick);
 }
 
-void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
+void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick, bool centerCity)
 {
 	m_selected_something_since_director_select = true;
 
@@ -1401,7 +1434,7 @@ void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
 		g_c3ui->AddAction( new WorkWinUpdateAction );
 
 		// Focus on city if option is activated
-		if(IsAutoCenterOn())
+		if(centerCity && IsAutoCenterOn())
 		{
 			if(!g_director->TileWillBeCompletelyVisible(pos.x, pos.y))
 			{
@@ -1432,6 +1465,16 @@ void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
 		else
 		{
 			m_selected_army[o] = u.GetArmy();
+		}
+
+		if (m_select_state[o] == SELECT_TYPE_LOCAL_ARMY && m_selected_army[o].IsValid())
+		{
+			auto &recent = m_recentArmies[o];
+			if (recent.last != m_selected_army[o])
+			{
+				recent.previous = recent.last;
+				recent.last = m_selected_army[o];
+			}
 		}
 
 		m_select_cycle.Insert(u.GetArmy());
@@ -1970,6 +2013,13 @@ void SelectedItem::AddWaypoint(const MapPoint &pos)
 	m_waypoints.Insert(pos);
 }
 
+// A local LAN player may still have type NETWORK after loading a game.
+static bool UsePlayerPathfinding(PLAYER_INDEX player)
+{
+	return g_player[player]->IsHuman() ||
+	       (g_player[player]->IsNetwork() && g_network.IsLocalPlayer(player));
+}
+
 void SelectedItem::SetDrawablePathDest(MapPoint &dest, bool force)
 {
 	if (!g_theUnitAstar) return;
@@ -2010,7 +2060,7 @@ void SelectedItem::SetDrawablePathDest(MapPoint &dest, bool force)
 
 		float total_cost;
 		Assert(g_theUnitAstar);
-		if(g_player[player]->IsHuman())
+		if (UsePlayerPathfinding(player))
 		{
 			m_is_pathing = g_theUnitAstar->FindPath(a, start,
 												player, m_cur_mouse_tile,
@@ -2124,7 +2174,7 @@ void SelectedItem::ConstructPath(bool &isCircular, double &cost)
 	MapPoint start;
 	a.GetPos(start);
 	Assert(g_theUnitAstar);
-	if(g_player[player]->IsHuman())
+	if (UsePlayerPathfinding(player))
 	{
 		g_theUnitAstar->FindPath(a, start,
 								 player, m_waypoints[0],
@@ -2166,7 +2216,7 @@ void SelectedItem::ConstructPath(bool &isCircular, double &cost)
 	partialPath = new Path;
 	for(sint32 i = 1; i < m_waypoints.Num(); i++)
 	{
-		if(g_player[player]->IsHuman())
+		if (UsePlayerPathfinding(player))
 		{
 			g_theUnitAstar->FindPath(a, m_waypoints[i-1],
 									 player, m_waypoints[i],
@@ -2883,7 +2933,7 @@ void SelectedItem::EnterMovePath(sint32 owner, Army &army,
 	bool r = false;
 	Assert(g_theUnitAstar);
 	PLAYER_INDEX player = GetVisiblePlayer();
-	if(g_player[owner]->IsHuman())
+	if (UsePlayerPathfinding(owner))
 	{
 		r = g_theUnitAstar->FindPath(army, src,
 		                             owner, dest,

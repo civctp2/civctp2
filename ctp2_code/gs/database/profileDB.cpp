@@ -85,6 +85,7 @@ extern Diplomacy_Log *      g_theDiplomacyLog;
 
 namespace
 {
+sint32 const                DEFAULT_LOG_SIZE_KB         = 64;
 sint32 const                AUDIO_VOLUME_DEFAULT        = 8;
 sint32 const                PLAYER_COUNT_DEFAULT        = 3;
 sint32 const                PLAYER_COUNT_MAX_DEFAULT    = 16;
@@ -215,12 +216,15 @@ ProfileDB::ProfileDB()
     m_mapFullResolution                 (FALSE),
     m_mouseScrollIntervalMs             (k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS),
     m_keyboardScrollSteps              (k_DEFAULT_KEYBOARD_SCROLL_STEPS),
+    m_wheelScrollLines                  (1),
+    m_mapWheelScrollSteps               (1),
     m_recordReplay                      (FALSE),
     m_autoRenameCities                  (FALSE),
     m_autoOpenCityWindow                (TRUE),
     m_endTurnSound                      (TRUE),
     m_rightClickClose                   (TRUE),
     m_enableLogs                        (TRUE),
+	m_logSizeKB                         (DEFAULT_LOG_SIZE_KB),
     m_displayUnits                      (TRUE),
     m_displayCities                     (TRUE),
     m_displayBorders                    (TRUE),
@@ -440,7 +444,9 @@ ProfileDB::ProfileDB()
 	Var("FairStarts"                 , PV_BOOL  , &m_fairStarts                 , NULL);
 	Var("MapFullResolution"          , PV_BOOL  , &m_mapFullResolution          , NULL);
 	Var("MouseScrollIntervalMs"      , PV_NUM   , &m_mouseScrollIntervalMs      , NULL, false);
-	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL, false);
+	Var("KeyboardScrollSteps"        , PV_NUM   , &m_keyboardScrollSteps        , NULL);
+	Var("WheelScrollLines"           , PV_NUM   , &m_wheelScrollLines           , NULL, false);
+	Var("MapWheelScrollSteps"        , PV_NUM   , &m_mapWheelScrollSteps        , NULL, false);
 	Var("RecordReplay"               , PV_BOOL  , &m_recordReplay               , NULL);
 
 	Var("AutoSwitchTabs"             , PV_BOOL  , &m_autoSwitchTabs             , NULL);
@@ -457,6 +463,8 @@ ProfileDB::ProfileDB()
 	Var("EndTurnSound"               , PV_BOOL  , &m_endTurnSound               , NULL);
 	Var("RightClickClose"            , PV_BOOL  , &m_rightClickClose            , NULL);
 	Var("EnableLogs"                 , PV_BOOL  , &m_enableLogs                 , NULL, false);
+	Var("LogSizeKB"                  , PV_NUM   , &m_logSizeKB                  , NULL, false);
+	Var("LogFormat"                  , PV_STRING, NULL, m_logFormat                   , false);
 	Var("DisplayUnits"               , PV_BOOL  , &m_displayUnits               , NULL, false);
 	Var("DisplayCities"              , PV_BOOL  , &m_displayCities              , NULL, false);
 	Var("DisplayBorders"             , PV_BOOL  , &m_displayBorders             , NULL, false);
@@ -512,6 +520,7 @@ ProfileDB::ProfileDB()
 #else
 	Var("WindowedMode"               , PV_BOOL  , &m_windowedMode               , NULL, false);
 #endif
+
 
 	Var("SleepingUnitsBoard"          , PV_BOOL  , &m_sleepingUnitsBoard         , NULL);
 	// Play the intro movie at startup (the nointromovie command line option
@@ -598,6 +607,7 @@ BOOL ProfileDB::Init(BOOL forTutorial)
 BOOL ProfileDB::Parse(FILE *file)
 {
 	char line[k_MAX_NAME_LEN];
+	bool hasListSort = false;
 	sint32 linenum = 0;
 	while(!feof(file)) {
 		if(fgets(line, k_MAX_NAME_LEN, file) == NULL)
@@ -638,9 +648,22 @@ BOOL ProfileDB::Parse(FILE *file)
 			value++;
 		}
 
-
-
-
+		if (stricmp(name, "ListSort") == 0)
+		{
+			hasListSort = true;
+			for (auto &entry : m_listSort)
+			{
+				char *end;
+				const auto column = strtoll(value, &end, 10);
+				while (*end == ' ' || *end == '\t') ++end;
+				entry.value = (*end == ',' || !*end) && column >= INT_MIN && column <= INT_MAX
+				            ? static_cast<sint32>(column) : 0;
+				// Empty and missing fields keep their positions.
+				char *comma = strchr(value, ',');
+				value = comma ? comma + 1 : value + strlen(value);
+			}
+			continue;
+		}
 
 		PointerList<ProfileVar>::Walker walk(m_vars);
 		bool found = false;
@@ -668,6 +691,17 @@ BOOL ProfileDB::Parse(FILE *file)
 						}
 						break;
 					case PV_NUM:
+						if (var->m_numValue == &m_logSizeKB)
+						{
+							// Only an explicit zero disables this log. Avoid atoi overflow.
+							char *end;
+							const long kb = strtol(value, &end, 10);
+							if (end == value || *end != '\0' || kb < 0)
+								m_logSizeKB = DEFAULT_LOG_SIZE_KB;
+							else
+								m_logSizeKB = static_cast<sint32>(kb > 1024 ? 1024 : kb);
+							break;
+						}
 						if(*value == 0) {
 							c3errors_ErrorDialog("Profile", "Line %d: no value found", linenum);
 							return FALSE;
@@ -675,6 +709,11 @@ BOOL ProfileDB::Parse(FILE *file)
 						*var->m_numValue = atoi(value);
 						break;
 					case PV_STRING:
+						if (var->m_stringValue == m_logFormat)
+						{
+							strcpy(m_logFormat, stricmp(value, "CSV") == 0 ? "CSV" : "TXT");
+							break;
+						}
 						if(strlen(value) > k_MAX_NAME_LEN - 1) {
 							c3errors_ErrorDialog("Profile", "Line %d: string too long");
 							return FALSE;
@@ -687,6 +726,10 @@ BOOL ProfileDB::Parse(FILE *file)
 			}
 			walk.Next();
 		}
+
+		// Import older profiles only when the combined setting is absent.
+		if (!found && !hasListSort && strnicmp(name, "Sort", 4) == 0)
+			SetValueByName(name, atoi(value));
 	}
 
 	return TRUE;
@@ -925,6 +968,13 @@ void ProfileDB::Save()
 			}
 			walk.Next();
 		}
+		const char *separator = "ListSort=";
+		for (const auto &entry : m_listSort)
+		{
+			fprintf(file, "%s%d", separator, entry.value);
+			separator = ",";
+		}
+		fputc('\n', file);
 		fclose(file);
 	}
 }
@@ -953,6 +1003,10 @@ sint32 ProfileDB::GetValueByName(const char * name) const
 		}
 	}
 
+	for (const auto &entry : m_listSort)
+		if (stricmp(entry.name, name) == 0)
+			return entry.value;
+
 	return 0;
 }
 
@@ -971,4 +1025,8 @@ void ProfileDB::SetValueByName(const char *name, sint32 value)
 		}
 		walk.Next();
 	}
+
+	for (auto &entry : m_listSort)
+		if (stricmp(entry.name, name) == 0)
+			entry.value = value;
 }

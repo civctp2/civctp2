@@ -321,6 +321,8 @@ private:
     sint32 m_mapFullResolution;
     sint32 m_mouseScrollIntervalMs;
     sint32 m_keyboardScrollSteps;
+    sint32 m_wheelScrollLines;
+    sint32 m_mapWheelScrollSteps;
     sint32 m_recordReplay;
 
     static const sint32 k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS = 20;
@@ -335,6 +337,8 @@ private:
     sint32 m_rightClickClose;
 
     sint32 m_enableLogs;
+	sint32 m_logSizeKB;
+	MBCHAR m_logFormat[4] = "TXT";
 
     sint32 m_displayUnits;
     sint32 m_displayCities;
@@ -444,6 +448,20 @@ private:
 
     PointerList<ProfileVar> *m_vars;
     BOOL m_loadedFromTutorial;
+    // ListSort positions are persistent. Append new lists at the end.
+    struct ListSortEntry
+    {
+        const char *name;
+        sint32 value;
+    };
+    ListSortEntry m_listSort[15] = {
+        {"SortUnitStats", 0}, {"SortUnitTactical", 0}, {"SortUnitAdvice", 0},
+        {"SortCityResources", 0}, {"SortCityStatus", 0}, {"SortCitySpecialists", 0},
+        {"SortBuildUnits", 0}, {"SortBuildBuildings", 0}, {"SortBuildWonders", 0},
+        {"SortTradeMarket", 0}, {"SortTradeExport", 0}, {"SortTradeImport", 0},
+        {"SortWonders", 0}, {"SortAdvances", 0}, {"SortMainframes", 0},
+    };
+
     BOOL m_dontSave;
 
 	// Like strcpy, but skips copying when dst == src because
@@ -845,6 +863,14 @@ public:
     {
         return m_mouseScrollIntervalMs > 0 ? m_mouseScrollIntervalMs : k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS;
     }
+    sint32 GetWheelScrollLines() const
+    {
+        return m_wheelScrollLines >= 1 && m_wheelScrollLines <= 10 ? m_wheelScrollLines : 1;
+    }
+    sint32 GetMapWheelScrollSteps() const
+    {
+        return m_mapWheelScrollSteps >= 1 && m_mapWheelScrollSteps <= 10 ? m_mapWheelScrollSteps : 1;
+    }
     sint32 GetKeyboardScrollSteps() const
     {
         // Limit each batch so the UI can process key releases promptly.
@@ -872,6 +898,8 @@ public:
     BOOL GetDisplayCapitols()                   { return m_displayCapitols; }
     BOOL GetDisplayRelations()                  { return m_displayRelations; }
     BOOL GetEnableLogs()                        { return m_enableLogs; }
+	sint32 GetLogSizeKB() const                 { return m_logSizeKB; }
+	bool UseCsvLog() const                     { return m_logFormat[0] == 'C'; }
     MBCHAR const *  GetRuleSets(void) const     { return m_ruleSets; };
 
     void SetPercentForest(sint32 forest)        { m_forest = forest; }

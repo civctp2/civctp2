@@ -207,44 +207,35 @@ double Happy::CalcSize(CityData &cd, Player *p)
 	return m_size;
 }
 
+sint32 Happy::GetExcessCityCount(const Player &player)
+{
+	if (g_theGameSettings->IsNoCityLimit() ||
+	    (player.IsRobot() && g_theDifficultyDB->Get(g_theGameSettings->GetDifficulty())->GetAINoCityLimit()))
+		return 0;
+
+	sint32 numCities = 0;
+	for (sint32 i = 0; i < player.m_all_cities->Num(); ++i) {
+		const Unit &city = player.m_all_cities->Access(i);
+		if (!city.IsValid())
+			continue;
+
+		sint32 population;
+		city.GetPop(population);
+		if (population > 0)
+			++numCities;
+	}
+
+	const sint32 threshold = g_theGovernmentDB->Get(player.GetGovernmentType())->GetTooManyCitiesThreshold();
+	return std::max(0, std::max(1, numCities) - threshold);
+}
+
 double Happy::CalcTooManyCities(Player *p, bool showWarning)
 {
-	sint32 i;
-	sint32 gov_type = p->GetGovernmentType();
-
-	double t = double (g_theGovernmentDB->Get(gov_type)->GetTooManyCitiesThreshold());
-	double s = g_theGovernmentDB->Get(gov_type)->GetTooManyCitiesCoefficient();
-	double n = p->m_all_cities->Num();
-
-	sint32 num_cities = 0;
-	for (i=0; i<n; i++) {
-		Unit *city = &(p->m_all_cities->Access(i));
-		sint32 pop;
-		if (!city->IsValid())
-			continue;
-
-		city->GetPop(pop); //So city size 0 does not count against threshold
-		if (pop < 1)
-			continue;
-
-		num_cities++;
-	}
-
-	num_cities = std::max(1, num_cities);
-
-	double res;
-	if (num_cities <= t
-		|| g_theDifficultyDB->Get(g_theGameSettings->GetDifficulty())->GetAINoCityLimit() && p->IsRobot()
-		|| g_theGameSettings->IsNoCityLimit())
+	const sint32 excess = GetExcessCityCount(*p);
+	double res = 0.0;
+	if (excess > 0)
 	{
-		res = 0.0;
-		//add option for flexible city limits (set to map size?)
-		//add wonder that reduces coefficient?
-		//add wonder that increases threshold?
-	}
-	else
-	{
-		res = -s * (num_cities - t);
+		res = -g_theGovernmentDB->Get(p->GetGovernmentType())->GetTooManyCitiesCoefficient() * excess;
 
 		if (showWarning && g_slicEngine->GetSegment("28IAMaxCitiesReached")->TestLastShown(p->m_owner, 10)) {
 			SlicObject *so = new SlicObject("28IAMaxCitiesReached");

@@ -122,17 +122,6 @@ void aui_BitmapFont::DescriptorToAttributes(
 	if (codePage) *codePage = parsedCodePage;
 }
 
-uint32 aui_BitmapFont::GetSingleByteAnsiCodePage()
-{
-#ifdef WIN32
-	uint32 codePage = GetACP();
-	CPINFO info;
-	if (GetCPInfo(codePage, &info) && info.MaxCharSize == 1)
-		return codePage;
-#endif
-	return 0;
-}
-
 AUI_ERRCODE aui_BitmapFont::InitCommon( const MBCHAR *descriptor )
 {
 	AUI_ERRCODE errcode = SetFilename( descriptor );
@@ -153,22 +142,9 @@ AUI_ERRCODE aui_BitmapFont::InitCommon( const MBCHAR *descriptor )
 		&m_italic,
 		&codePage );
 
-	// Descriptors without a code page retain the original byte-to-glyph mapping.
-	for (uint16 i = 0; i < 256; ++i) m_charCodes[i] = i;
-#ifdef WIN32
-	CPINFO info;
-	if (codePage && GetCPInfo(codePage, &info) && info.MaxCharSize == 1)
-	{
-		for (uint16 i = 128; i < 256; ++i)
-		{
-			char byte = static_cast<char>(i);
-			WCHAR character;
-			if (MultiByteToWideChar(codePage, MB_ERR_INVALID_CHARS,
-				&byte, 1, &character, 1) == 1)
-				m_charCodes[i] = static_cast<uint16>(character);
-		}
-	}
-#endif
+	// Keep a snapshot with the cached glyphs, even if the language changes.
+	const TextEncoding &language = TextEncoding::Language();
+	m_encoding = codePage == language.CodePage() ? language : TextEncoding(codePage);
 
 #if defined(_MBCS)
     Assert(SUPPORT_MBCS);
@@ -391,7 +367,7 @@ AUI_ERRCODE aui_BitmapFont::SetPointSize( sint32 pointSize )
 		error = TT_Load_Glyph(
 			m_ttInstance,
 			ttGlyph,
-			TT_Char_Index( m_ttCharMap, m_charCodes[i] ),
+			TT_Char_Index( m_ttCharMap, m_encoding.DecodeByte(static_cast<uint8>(i)) ),
 			TTLOAD_DEFAULT );
 		Assert( error == 0 );
 		if ( error ) return AUI_ERRCODE_HACK;
@@ -487,6 +463,11 @@ sint32 aui_BitmapFont::SetBaseLine( sint32 baseLine )
 
 aui_BitmapFont::GlyphInfo *aui_BitmapFont::GetGlyphInfo( MBCHAR c )
 {
+	return GetGlyphInfo(c, m_encoding.DecodeByte(static_cast<uint8>(c)));
+}
+
+aui_BitmapFont::GlyphInfo *aui_BitmapFont::GetGlyphInfo(MBCHAR c, uint32 codePoint)
+{
 	if ( !IsCached( c ) )
 	{
 		AUI_ERRCODE errcode = AUI_ERRCODE_OK;
@@ -535,7 +516,7 @@ aui_BitmapFont::GlyphInfo *aui_BitmapFont::GetGlyphInfo( MBCHAR c )
 		error = TT_Load_Glyph(
 			m_ttInstance,
 			ttGlyph,
-			TT_Char_Index( m_ttCharMap, m_charCodes[uint8(c)] ),
+			TT_Char_Index( m_ttCharMap, static_cast<uint16>(codePoint) ),
 			TTLOAD_DEFAULT );
 		Assert( error == 0 );
 		if ( error ) goto Error;
@@ -1083,10 +1064,12 @@ AUI_ERRCODE aui_BitmapFont::RenderLine(
 
 		sint32 prevPenPos = penPos->x;
 
-		switch ( *ptr )
+		const MBCHAR *next = ptr;
+		const uint32 codePoint = m_encoding.Next(next, stop);
+		switch (codePoint)
 		{
 		case '\n':
-			*start = ptr + 1;
+			*start = next;
 			return AUI_ERRCODE_OK;
 
 		case '\b':
@@ -1121,7 +1104,7 @@ AUI_ERRCODE aui_BitmapFont::RenderLine(
 		case ' ':
 			if ( wrap && !midWordBreaksOnly )
 			{
-				lastBreakPtr = ptr;
+				lastBreakPtr = next;
 				lastBreakPos = penPos->x;
 			}
 
@@ -1129,15 +1112,15 @@ AUI_ERRCODE aui_BitmapFont::RenderLine(
 			if ( !gi )
 			{
 #if !defined(_JAPANESE)
-				gi = GetGlyphInfo( *ptr );
+				gi = GetGlyphInfo(*ptr, codePoint);
 #else
 				 // japanese sjis-code
-				if ( ptr < stop
+				if ( next < stop
 					&& IS_SJIS_1ST( *ptr )
 					&& IS_SJIS_2ND( *(ptr+1) ) ) {
 					gi = GetGlyphInfo( ptr );
-					ptr++;
-					lastBreakPtr = ptr;
+					++next;
+					lastBreakPtr = next;
 					lastBreakPos = penPos->x;
 				} else {
 					gi = GetGlyphInfo( *ptr );
@@ -1199,7 +1182,7 @@ AUI_ERRCODE aui_BitmapFont::RenderLine(
 		{
 			if ( lastBreakPtr )
 			{
-				*start = lastBreakPtr + 1;
+				*start = lastBreakPtr;
 				penPos->x = lastBreakPos;
 				return AUI_ERRCODE_OK;
 			}
@@ -1211,7 +1194,7 @@ AUI_ERRCODE aui_BitmapFont::RenderLine(
 			}
 		}
 
-		ptr++;
+		ptr = next;
 	}
 
 	*start = stop;

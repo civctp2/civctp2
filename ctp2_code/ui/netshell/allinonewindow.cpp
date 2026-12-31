@@ -3332,6 +3332,11 @@ void AllinoneWindow::OKButtonAction::Execute(
 		{
 			ls->GetAction()->Execute( ls, AUI_SWITCH_ACTION_ON, 0 );
 		}
+
+		// Late joiners receive the cached setup after the lobby closes.
+		// Send pending seat changes now so a new host can save the full roster.
+		if (w->m_shouldUpdateGame)
+			w->ReallyUpdateGameSetup();
 	}
 
 	agesscreen_setStartAge( g_gamesetup.GetStartAge() );
