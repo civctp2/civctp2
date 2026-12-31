@@ -124,7 +124,13 @@ extern sint32                       g_isGridOn;
 extern ProgressWindow *             g_theProgressWindow;
 extern PointerList<Player> *        g_deadPlayer;
 
-#if USE_FORMAT_67
+#if USE_FORMAT_68 && !USE_FORMAT_67
+#error "USE_FORMAT_68 requires USE_FORMAT_67"
+#endif
+
+#if USE_FORMAT_68
+#define k_GAME_MAGIC_VALUE		"CTP0068"
+#elif USE_FORMAT_67
 #define k_GAME_MAGIC_VALUE		"CTP0067"
 #else
 #define k_GAME_MAGIC_VALUE		"CTP0066"
@@ -136,7 +142,9 @@ struct MagicValue
 	sint32 version;
 };
 
-#if USE_FORMAT_67
+#if USE_FORMAT_68
+#define k_NUM_MAGIC_VALUES 20
+#elif USE_FORMAT_67
 #define k_NUM_MAGIC_VALUES 19
 #else
 #define k_NUM_MAGIC_VALUES 18
@@ -160,7 +168,11 @@ MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 	{ "CTP0063", 63},   // Activision Alexander the Great scenario
 	{ "CTP0064", 64},
 	{ "CTP0065", 65},   // Activision CTP2 unpatched
-#if USE_FORMAT_67
+#if USE_FORMAT_68
+	{ "CTP0066", 66},   // Activision CTP2 patched
+	{ "CTP0067", 67},   // Apolyton
+	{ "CTP0068", 68}    // City SLIC flat bonus modifiers
+#elif USE_FORMAT_67
 	{ "CTP0066", 66},   // Activision CTP2 patched
 	{ "CTP0067", 67},   // Apolyton
 #else

@@ -1063,16 +1063,17 @@ void CityData::Serialize(CivArchive &archive)
 #endif
 	}
 
-	// Format 67 (USE_FORMAT_67): flat per-city SLIC modifiers.
-	// Matches Player::Serialize's USE_FORMAT_67 save/load contract.
-#if USE_FORMAT_67
+	// Format 68 (USE_FORMAT_68): flat per-city SLIC modifiers.
+	// Kept out of format 67 so pre-existing CTP0067 saves (e.g. from #537)
+	// remain readable without shifting the archive by 12 bytes.
+#if USE_FORMAT_68
 	if (archive.IsStoring())
 	{
 		archive.PutSINT32(m_slicProdMod);
 		archive.PutSINT32(m_slicGoldMod);
 		archive.PutSINT32(m_slicHappyMod);
 	}
-	else if (g_saveFileVersion < 0 || g_saveFileVersion >= 67)
+	else if (g_saveFileVersion < 0 || g_saveFileVersion >= 68)
 	{
 		m_slicProdMod  = archive.GetSINT32();
 		m_slicGoldMod  = archive.GetSINT32();
@@ -1087,7 +1088,7 @@ void CityData::Serialize(CivArchive &archive)
 #else
 	if (!archive.IsStoring())
 	{
-		if (g_saveFileVersion >= 67)
+		if (g_saveFileVersion >= 68)
 		{
 			m_slicProdMod  = archive.GetSINT32();
 			m_slicGoldMod  = archive.GetSINT32();
