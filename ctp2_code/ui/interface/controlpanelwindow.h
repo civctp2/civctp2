@@ -228,6 +228,10 @@ public:
 	void    DeActivateSelectedInfo();
 	void    ShowMessageLogContextMenu();
 	bool    DismissMessageLogContextMenu();
+	// Left drag movement: the menu opened when a left drag ends on the
+	// destination tile; the chosen item is the MOVE_STOP_FOR_* option.
+	void    ShowMoveStopForMenu(const MapPoint &pos);
+	void    MoveStopForSelected(sint32 stopFor);
 	void    ClearAllMessages();
 	void    MarkAllMessagesRead();
 
@@ -370,6 +374,7 @@ private:
 
 	ctp2_Menu       *m_contextMenu;
 	bool            m_contextMenuForMessages = false;
+	MapPoint         m_moveStopForPos;
 
 	float   m_widthRatio;
 

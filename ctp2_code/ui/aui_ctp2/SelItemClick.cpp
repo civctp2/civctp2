@@ -1315,6 +1315,11 @@ void SelectedItem::MoveArmyClick(const MapPoint &pos, const aui_MouseEvent *data
 {
 	sint32 player = GetVisiblePlayer();
 
+	// MoveStopForSelected sets the stop-for option of this move; any other
+	// move is a plain one (the default: stop for every revealed unit).
+	const sint32 stopFor = m_moveStopFor;
+	m_moveStopFor = MOVE_STOP_FOR_DEFAULT;
+
 	MapPoint army_pos;
 	m_selected_army[player].GetPos(army_pos);
 
@@ -1370,16 +1375,18 @@ void SelectedItem::MoveArmyClick(const MapPoint &pos, const aui_MouseEvent *data
 			}
 		}
 
-		EnterArmyMove(player, pos);
+		EnterArmyMove(player, pos, stopFor);
 	}
 }
 
-void SelectedItem::RightMoveClick(const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick)
+void SelectedItem::RightMoveClick(const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick,
+                                  sint32 stopFor)
 {
 	// CTP2 mode only finds a path while an order is pending, so find it
 	// here; MoveArmyClick checks it before moving cargo onto land or sea.
 	MapPoint dest = pos;
 	SetDrawablePathDest(dest, true);
+	m_moveStopFor = stopFor;
 	MoveArmyClick(pos, data, doubleClick);
 }
 
@@ -1419,6 +1426,27 @@ namespace
 	{
 		return (uint32)(GetTickCount() - pressTick) >= k_RIGHT_CLICK_LONG_PRESS_MS;
 	}
+
+	// LeftDragMove: opens the move stop-for menu when a left drag of the
+	// selected army ends on its destination. Deferred: the release that
+	// ended the drag must not cancel (or select from) the menu it opened.
+	class LeftDragMoveStopMenuAction : public aui_Action
+	{
+	public:
+		LeftDragMoveStopMenuAction(const MapPoint &pos)
+		:	aui_Action(),
+			m_pos (pos)
+		{ }
+
+		virtual void Execute(aui_Control *, uint32, uint32)
+		{
+			if (g_controlPanel)
+				g_controlPanel->ShowMoveStopForMenu(m_pos);
+		}
+
+	private:
+		MapPoint m_pos;
+	};
 
 	// RightClickMove long press: opens the context menu for the pressed tile.
 	// Deferred until the release event has finished dispatching, so that the
@@ -1620,6 +1648,16 @@ void SelectedItem::MoveDrop(const MapPoint &pos, const aui_MouseEvent *data, boo
 		if(GetIsPathing())
 		{
 			m_isDragging = false;
+			if(g_theProfileDB->IsMoveStopForMenu())
+			{
+				// The drag ended on a destination: let the player pick what
+				// this move stops for. The preview is hidden while the menu
+				// is up; the choice gives the order (MoveStopForSelected).
+				m_is_pathing = false;
+				if(g_ui)
+					g_ui->AddAction(new LeftDragMoveStopMenuAction(pos));
+				return;
+			}
 			ActionClick(pos, data, doubleClick);
 			return;
 		}

@@ -9148,6 +9148,31 @@ void ArmyData::MoveActors(const MapPoint &pos, bool teleport)
 	}
 }
 
+// Whether the move order's stop-for option stops the army for the units
+// revealed during this move (see MOVE_STOP_FOR in Order.h). The default
+// keeps the original behaviour: stop for any newly revealed unit.
+static bool MoveStopsForRevealed(sint32 stopFor, const UnitDynamicArray &revealed)
+{
+	switch (stopFor)
+	{
+		case MOVE_STOP_FOR_NOTHING:
+			return false;
+
+		case MOVE_STOP_FOR_MILITARY:
+		case MOVE_STOP_FOR_CIVILIAN:
+			for (sint32 i = 0; i < revealed.Num(); ++i)
+			{
+				const bool civilian = revealed[i].GetDBRec()->GetCivilian();
+				if (civilian == (stopFor == MOVE_STOP_FOR_CIVILIAN))
+					return true;
+			}
+			return false;
+
+		default:
+			return true;
+	}
+}
+
 //----------------------------------------------------------------------------
 //
 // Name       : ArmyData::MoveUnits
@@ -9178,6 +9203,13 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 #if defined(_DEBUG) || defined(USE_LOGGING)
 	bool notReported = true;
 #endif
+
+	// The stop-for option of the move order being executed (a teleport is
+	// not a move order: it keeps the default, see MOVE_STOP_FOR in Order.h).
+	const Order *headOrder = m_orders ? m_orders->GetHead() : NULL;
+	const sint32 stopFor = (headOrder && headOrder->m_order == UNIT_ORDER_MOVE)
+		? (headOrder->m_argument & k_MOVE_ORDER_STOP_FOR_MASK) >> k_MOVE_ORDER_STOP_FOR_SHIFT
+		: MOVE_STOP_FOR_DEFAULT;
 
 	MapPoint oldPos = m_pos;
 	bool const changesPlane = oldPos.z != pos.z;
@@ -9258,6 +9290,7 @@ void ArmyData::MoveUnits(const MapPoint &pos, bool skipRemoval)
 
 			if( revealedUnits.Num() > 0
 			&& !m_array[i].GetDBRec()->GetSingleUse()
+			&& MoveStopsForRevealed(stopFor, revealedUnits)
 			){
 #if defined(_DEBUG) || defined(USE_LOGGING)
 				if(notReported)

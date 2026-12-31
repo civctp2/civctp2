@@ -315,6 +315,7 @@ private:
     sint32 m_dragScroll;
     sint32 m_wheelZoom;
     sint32 m_rightClickMove;
+    sint32 m_moveStopForMenu;
     sint32 m_continentsMap;
     sint32 m_showTileYields;
     sint32 m_spreadStarts;
@@ -868,6 +869,7 @@ public:
     BOOL   IsDragScroll() const                 { return m_dragScroll; }
     BOOL   IsWheelZoom() const                  { return m_wheelZoom; }
     BOOL   IsRightClickMove() const             { return m_rightClickMove; }
+    BOOL   IsMoveStopForMenu() const            { return m_moveStopForMenu; }
     BOOL   IsContinentsMap() const              { return m_continentsMap; }
     BOOL   IsShowTileYields() const             { return m_showTileYields; }
     void   SetShowTileYields(BOOL on)           { m_showTileYields = on; }

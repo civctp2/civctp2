@@ -147,6 +147,9 @@ private:
 	MapPoint     m_rightPressPos;
 	PLAYER_INDEX m_rightPressPlayer;
 	ClickFunctionPtr m_rightContextFunc;
+	// The MOVE_STOP_FOR_* choice for the next move, set by the left-drag
+	// move menu (MoveStopForSelected) and consumed by MoveArmyClick.
+	sint32       m_moveStopFor;
 
 	// Box selection (Shift + left drag on the map, TiledMap::EndBoxSelect):
 	// several of the visible player's armies at once. Interface state only,
@@ -170,7 +173,8 @@ public:
 
 	void Deselect(PLAYER_INDEX player);
 
-	void EnterArmyMove(PLAYER_INDEX player, const MapPoint &pos);
+	void EnterArmyMove(PLAYER_INDEX player, const MapPoint &pos,
+	                   sint32 stopFor = MOVE_STOP_FOR_DEFAULT);
 
 	void SetAutoUnload(bool a) { m_auto_unload = a; }
 	bool GetAutoUnload() { return(m_auto_unload); }
@@ -365,7 +369,8 @@ public:
 	void SendGoodClick            (const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick);
 
 	void MoveArmyClick            (const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick);
-	void RightMoveClick           (const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick);
+	void RightMoveClick           (const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick,
+	                               sint32 stopFor = MOVE_STOP_FOR_DEFAULT);
 
 	void StartMoveClick           (const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick);
 	void MoveDrag                 (const MapPoint &pos, const aui_MouseEvent *data, bool doubleClick);
@@ -411,7 +416,8 @@ public:
 
 private:
 	// The move order event for an army and its path, see EnterArmyMove.
-	void SendMoveOrder(PLAYER_INDEX player, Army &army, Path *goodPath);
+	void SendMoveOrder(PLAYER_INDEX player, Army &army, Path *goodPath,
+	                   sint32 stopFor = MOVE_STOP_FOR_DEFAULT);
 	// Ends the group after an order that ends the armies' turn.
 	void EndGroupAfterOrder();
 };

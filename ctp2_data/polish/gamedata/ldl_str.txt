@@ -3230,6 +3230,7 @@ str_profile_WASDScroll 			"Klawisze W/A/S/D przewijaj¹ mapê"  # Replaces their k
 str_profile_DragScroll 			"Przeci¹ganie œrodkowym przyciskiem przewija mapê"
 str_profile_WheelZoom 			"Kó³ko myszy powiêksza/pomniejsza mapê"
 str_profile_RightClickMove 			"Prawy przycisk przesuwa wybran¹ armiê"
+str_profile_MoveStopForMenu 			"Left Drag: Choose What A Move Stops For"
 str_profile_ContinentsMap 			"Generuje mape z kontynentami"                                   # New maps: continents parted by deep ocean, mountain ranges, rain shadows, goods of their own
 str_profile_ShowTileYields 			"Pokazuj wydajnosc pol na mapie"
 str_profile_SpreadStarts 			"Nie zaczynaj cywilizacji tu¿ obok twojej"
@@ -3558,3 +3559,8 @@ str_ldl_BV_RETREAT_LOSS			"Odwrót: %d darmowych strza³ów, ~%.1f HP, ~%.1f jednos
 str_ldl_BV_RETREAT_LOSS_TIP			"Odwrót koñczy bitwê: obroñca dostaje jeden darmowy strza³ (jednostki strzelaj¹ce i pierwsza linia), zanim zd¹¿ysz uciec. Twoje jednostki zostaj¹ na miejscu i nie posuwaj¹ siê."
 str_ldl_BV_COUNTER			"Kontratak"
 str_ldl_BV_COUNTER_TIP			"Wartoœæ kontrataku (nowy system walki): wartoœæ obrony jednostki z premiami kontrataku, u¿ywana podczas obrony przed atakiem napastnika."
+str_ldl_MoveStopForNothing	"Przesuñ i nie zatrzymuj siê przed niczym"
+str_ldl_MoveStopForMilitary	"Przesuñ i zatrzymuj siê tylko przed jednostkami wojskowymi"
+str_ldl_MoveStopForCivilian	"Przesuñ i zatrzymuj siê tylko przed jednostkami cywilnymi"
+str_ldl_MoveStopForNormal	"Ruch normalny"
+str_profilehelp_MoveStopForMenu	"Left-dragging a selected army to a destination opens this menu when the button is released: normal move, or move and stop only for nothing / military units / civilian units. The three \"stop for\" choices change what the move stops for when it reveals a new unit; \"Normal move\" stops as the game always does. Off: the left drag gives the move order at once."

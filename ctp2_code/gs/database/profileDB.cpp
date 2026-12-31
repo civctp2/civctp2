@@ -230,6 +230,7 @@ ProfileDB::ProfileDB()
     m_dragScroll                        (TRUE),
     m_wheelZoom                         (FALSE),
     m_rightClickMove                    (FALSE),
+    m_moveStopForMenu                   (FALSE),
     m_continentsMap                     (FALSE),
     m_showTileYields                    (FALSE),
     m_spreadStarts                      (FALSE),
@@ -465,6 +466,7 @@ ProfileDB::ProfileDB()
 	Var("DragScroll"                 , PV_BOOL  , &m_dragScroll                 , NULL);
 	Var("WheelZoom"                  , PV_BOOL  , &m_wheelZoom                  , NULL);
 	Var("RightClickMove"             , PV_BOOL  , &m_rightClickMove             , NULL);
+	Var("MoveStopForMenu"            , PV_BOOL  , &m_moveStopForMenu            , NULL);
 	Var("ContinentsMap"              , PV_BOOL  , &m_continentsMap              , NULL);
 	Var("ShowTileYields"             , PV_BOOL  , &m_showTileYields             , NULL);
 	Var("SpreadStarts"               , PV_BOOL  , &m_spreadStarts               , NULL);

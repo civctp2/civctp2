@@ -14,6 +14,25 @@ enum ORDER_RESULT {
 	ORDER_RESULT_SUCCEEDED_INCOMPLETE,
 };
 
+// What a move order (UNIT_ORDER_MOVE) does when the moving army reveals
+// new units. Stored in the argument (m_argument) of the order, see the
+// k_MOVE_ORDER_* constants below.
+enum MOVE_STOP_FOR {
+	MOVE_STOP_FOR_DEFAULT = 0,	// stop for every unit revealed
+	MOVE_STOP_FOR_NOTHING,		// stop for nothing revealed
+	MOVE_STOP_FOR_MILITARY,		// stop only for military units revealed
+	MOVE_STOP_FOR_CIVILIAN		// stop only for civilian units revealed
+};
+
+// The bits of the argument (m_argument) of an order:
+//   bit 0        - a move order that includes an attack at the destination
+//   bits 4 and 5 - the MOVE_STOP_FOR_* option of a move order
+enum {
+	k_MOVE_ORDER_ARG_INCLUDES_ATTACK = 0x01,
+	k_MOVE_ORDER_STOP_FOR_MASK       = 0x30,
+	k_MOVE_ORDER_STOP_FOR_SHIFT      = 4
+};
+
 #include "Unit.h"       // UNIT_ORDER_TYPE
 
 struct OrderInfo {
