@@ -484,6 +484,11 @@ commInit(
 		resp->status = comm_STATUS_BUG;
 		return FALSE;
 	}
+	/* Two Linux hosts may both resolve their own names to 127.0.1.1 and
+	 * bind the same port. Avoid giving both peers the same ANet identity.
+	 * Keep explicit overrides and the loopback fallback for offline play. */
+	if (!comm->lan && (ntohl(addr.addr) >> 24) == 127 && !getenv("UUDP_HOSTNAME"))
+		getLanAddress(&addr, port);
 	addr.port = htons(port);
 	DPRINT(("commInit: Address of new self handle %d: ", comm->uudp_myHdl));
 	printAdr(&addr);
