@@ -76,9 +76,9 @@ HelpTileWindow {
 	}
 	GoodN:CTP2_STANDARD_FONT{
 		string pattern "uptg20e.tga"
-		int 	xpix		370
+		int 	xpix		360
 		int 	ypix		90
-		int widthpix	70
+		int widthpix	78
 		int heightpix	15
 		string textblttype "fill"
 		string text	"str_ldl_Goods_COLON"
@@ -110,9 +110,9 @@ HelpTileWindow {
 	}	
 	GoldN:CTP2_STANDARD_FONT{
 		string pattern "uptg20e.tga"
-		int 	xpix		370
+		int 	xpix		360
 		int 	ypix		70
-		int widthpix	70
+		int widthpix	78
 		int heightpix	15
 		string textblttype "fill"
 		string text	"str_ldl_Gold_COLON"

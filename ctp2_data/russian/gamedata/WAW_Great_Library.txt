@@ -3558,7 +3558,7 @@ PT — быстроходный торпедный катер, состоявший в первой половине XX века на воору
 
 [GOVERNMENT_CORPORATE_REPUBLIC_PREREQ]
 Требуется:
-<L:DATABASE_ADVANCES,ADVANCE_CORPORATE_REPUBLIC>Республика корпораций<e>
+<L:DATABASE_ADVANCES,ADVANCE_CORPORATE_REPUBLIC>Корпоративная республика<e>
 
 Лимит городов: {GovernmentDB(Government[0]).TooManyCitiesThreshold}
 Предел расходов на <L:DATABASE_CONCEPTS,CONCEPT_SCIENCE_SETTING>науку<e>: {GovernmentDB(Government[0]).MaxScienceRate}
@@ -3577,7 +3577,7 @@ PT — быстроходный торпедный катер, состоявший в первой половине XX века на воору
 [END]
 
 [GOVERNMENT_CORPORATE_REPUBLIC_GAMEPLAY]
-Республики корпораций — современные, эффективно управляемые державы, в которых созданы благоприятные условия для <L:DATABASE_CONCEPTS,CONCEPT_GROWTH>роста<e>. Благодаря бурному развитию экономики в стране кипит научная жизнь. Граждане, как правило, <L:DATABASE_CONCEPTS,CONCEPT_HAPPINESS>счастливы<e>, <L:DATABASE_CONCEPTS,CONCEPT_MILITARY_READINESS>армия<e> сильна, а <L:DATABASE_CONCEPTS,CONCEPT_CITY>города<e> отличаются высоким уровнем <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>производства<e>.
+Корпоративные республики — современные, эффективно управляемые державы, в которых созданы благоприятные условия для <L:DATABASE_CONCEPTS,CONCEPT_GROWTH>роста<e>. Благодаря бурному развитию экономики в стране кипит научная жизнь. Граждане, как правило, <L:DATABASE_CONCEPTS,CONCEPT_HAPPINESS>счастливы<e>, <L:DATABASE_CONCEPTS,CONCEPT_MILITARY_READINESS>армия<e> сильна, а <L:DATABASE_CONCEPTS,CONCEPT_CITY>города<e> отличаются высоким уровнем <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>производства<e>.
 [END]
 
 [GOVERNMENT_CORPORATE_REPUBLIC_HISTORICAL]

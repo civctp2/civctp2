@@ -1018,3 +1018,7 @@ STATUSBAR_RANKSCRN_CLOSE_BUTTON				"Нажмите, чтобы закрыть окно рейтинга и верну
 TOOLTIP_RANKSCRN_CLOSE_BUTTON				"Выход"
 # ctp2-redux: diplomatic advisor (diplomacy window)
 STATUSBAR_DIPMAN_ADVICE_DISPLAY	"Здесь советник-дипломат даёт общие рекомендации и советы по отношениям с выбранной державой."
+STATUSBAR_MINIMAP_ZOOM_OUT		"Щёлкните, чтобы уменьшить масштаб карты."
+STATUSBAR_MINIMAP_ZOOM_IN		"Щёлкните, чтобы увеличить масштаб карты."
+STATUSBAR_DOMADV_PROD_FRANCHISES		"Продукция, которую вам поставляют ваши франшизы в чужих городах. Сначала она идёт на содержание отрядов, а остаток — на общественные работы."
+STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON		"Щёлкните, чтобы переключаться между полным списком технологий и списком тех, что ещё нужны для достижения цели. Они показаны в порядке изучения."
