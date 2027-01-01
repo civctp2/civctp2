@@ -3029,7 +3029,12 @@ static bool DirectIPAddress(const char *address, char *endpoint, size_t size)
 
 NETFunc::STATUS NETFunc::RequestHost(const char *address, bool start)
 {
-	if (!SupportsDirectIP() || !s_dp || (start && s_status != OK)) return ERR;
+	if (!s_dp || (start && s_status != OK)) return ERR;
+	// The Internet transport has already resolved its host (including IPv6).
+	// Only the LAN address prompt takes a dotted IPv4 address and NetPort.
+	if (s_directAddress[0])
+		return dpRequestSessionsAt(s_dp, s_directAddress, start) == dp_RES_OK ? OK : ERR;
+	if (!SupportsDirectIP()) return ERR;
 	char endpoint[32];
 	if (!DirectIPAddress(address, endpoint, sizeof(endpoint))) return BADSETUP;
 	return dpRequestSessionsAt(s_dp, endpoint, start) == dp_RES_OK ? OK : ERR;
@@ -3495,24 +3500,10 @@ void NETFunc::Execute(void) {
 			dpSetGameServerEx(s_dp, s_servername, s_GameType);
 			if(dpOpen(s_dp, 0, SessionCallBack, this) != dp_RES_OK)
 				s_status = OPENLOBBY;
-		} else if(s_directAddress[0]) {
-			// Direct connection: join the lobby hosted at the given address.
-			// The host answers with its session list, so games created by
-			// the host show up like in a LAN.
-			dp_session_t sess;
-			memset(&sess, 0, sizeof(sess));
-			sess.dwSize = sizeof(dp_session_t);
-			if(dpResolveHostname(s_dp, s_directAddress, (char *)sess.adrMaster) != dp_RES_OK) {
-				s_status = OPENLOBBY;
-			} else {
-				sess.sessionType = s_GameType;
-				sess.flags = dp_SESSION_FLAGS_ISLOBBY;
-				if(dpOpen(s_dp, &sess, SessionCallBack, this) != dp_RES_OK)
-					s_status = OPENLOBBY;
-			}
 		} else {
-
-			Lobby *l = s_lobbies.FindBest();
+			// A direct host leaves its lobby when it creates a game. Open
+			// our own lobby and subscribe to the host's rooms from there.
+			Lobby *l = IsDirect() ? nullptr : s_lobbies.FindBest();
 			if(l) {
 
 				if(dpOpen(s_dp, &l->m_session, SessionCallBack, this) != dp_RES_OK) {

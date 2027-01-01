@@ -366,6 +366,7 @@ commInit(
 	addr_t addr;
 	uudps_peer2_t addr2;
 	uint16 port;	/* in host byte ordering */
+	int bindResult;
 	comm_t	*comm = (comm_t *) commPtr;
 
 	DPRINT(("commInit: uudps\n"));
@@ -431,7 +432,15 @@ commInit(
 	sockAddr.sin_family = AF_INET;
 	sockAddr.sin_addr.s_addr = INADDR_ANY;
 	sockAddr.sin_port = htons(port);
-	if (bind(comm->uudp_sock, (const sockaddr *)&sockAddr, sizeof(sockAddr))) {
+	bindResult = bind(comm->uudp_sock, (const sockaddr *)&sockAddr, sizeof(sockAddr));
+	/* Like the Windows Internet transport, let a second instance join
+	 * as a client. LAN participants must keep the same broadcast port. */
+	if (bindResult && errno == EADDRINUSE && !comm->lan && port == UUDP_SOCKET_DEFAULT) {
+		port = UUDP_SOCKET_ANY;
+		sockAddr.sin_port = htons(port);
+		bindResult = bind(comm->uudp_sock, (const sockaddr *)&sockAddr, sizeof(sockAddr));
+	}
+	if (bindResult) {
 		DPRINT(("commInit: bind failure\n"));
 		dcstDestroy(comm->uudp_handles);
 		dcstDestroy(comm->uudp_secondary);
@@ -475,6 +484,11 @@ commInit(
 		resp->status = comm_STATUS_BUG;
 		return FALSE;
 	}
+	/* Two Linux hosts may both resolve their own names to 127.0.1.1 and
+	 * bind the same port. Avoid giving both peers the same ANet identity.
+	 * Keep explicit overrides and the loopback fallback for offline play. */
+	if (!comm->lan && (ntohl(addr.addr) >> 24) == 127 && !getenv("UUDP_HOSTNAME"))
+		getLanAddress(&addr, port);
 	addr.port = htons(port);
 	DPRINT(("commInit: Address of new self handle %d: ", comm->uudp_myHdl));
 	printAdr(&addr);
@@ -934,7 +948,8 @@ commScanAddr(
 	commScanAddrResp_t respDummy;
 	uint32 adr;
 	uint32 port = UUDP_SOCKET_DEFAULT;
-	char *pc;
+	char hostname[256];
+	size_t len;
 
 	/* Protect against invalid arguments */
 	assert(validateComm(comm));
@@ -953,24 +968,24 @@ commScanAddr(
 
 	DPRINT(("commScanAddr(%s):\n", req->printable));
 
-	/* Strip port from req's string */
-	for(pc = req->printable; *pc != '\0'; pc++) {
-		if(':' == *pc) {
-			*pc = '\0';
-			*pc++;
-			if(*pc != '\0')
-				port = (uint16) atoi(pc);
-			break;
-		}
+	/* Room discovery and join reuse the caller's full host:port string. */
+	len = strcspn(req->printable, ":");
+	if (!len || len >= sizeof(hostname)) {
+		resp->status = comm_STATUS_BAD;
+		return FALSE;
 	}
+	memcpy(hostname, req->printable, len);
+	hostname[len] = '\0';
+	if (req->printable[len] == ':' && req->printable[len + 1])
+		port = (uint16) atoi(req->printable + len + 1);
 
 	/* Convert address if it's in numeric format (e.g., 255.255.255.255) */
-	adr = inet_addr(req->printable);
+	adr = inet_addr(hostname);
 
 	/* Get address from name if not numeric */
 	if (adr == INADDR_NONE) {
 		struct hostent *he;
-		he = gethostbyname(req->printable);
+		he = gethostbyname(hostname);
 		if (NULL == he) {
 			resp->status = comm_STATUS_BAD;
 			return FALSE;

@@ -182,8 +182,11 @@ extern ControlPanelWindow     *g_controlPanel;
 #include "CTP2Combat.h"
 #include "Strengths.h"
 
+#include <memory>
+
 extern C3UI *g_c3ui;
 
+static constexpr sint32 k_MAX_GAME_PACKET_SIZE = 0xffff;
 #define k_CHUNK_HEAD '>'
 #define k_CHUNK_BODY 'C'
 
@@ -1047,7 +1050,7 @@ void Network::PacketReady(sint32 from,
 		return;
 	// ctp2-redux: a packet has at least its two id bytes and fits the
 	// 16 bit sizes of the handlers; anything else is thrown away
-	if(!buf || size < 2 || size > 0xffff) {
+	if(!buf || size < 2 || size > k_MAX_GAME_PACKET_SIZE) {
 		DPRINTF(k_DBG_NET, ("ctp2-redux: packet of size %d from %d thrown away\n", (int)size, (int)from));
 		autotest_Log("net: packet of size %d from %d thrown away", (int)size, (int)from);
 		return;
@@ -4056,37 +4059,40 @@ void Network::ChunkList(uint16 id, PointerList<Packetizer> * a_List)
 	if(!a_List)
 		return;
 
-	sint32 mapBufSize = a_List->GetCount() * 258 + 16384;
-	uint8 *mapBuf = new uint8[mapBufSize];
-
-	mapBuf[0] = k_CHUNK_HEAD;
-	mapBuf[1] = k_CHUNK_BODY;
-	sint32 size = 2;
-
-	while(a_List->GetHead()) {
+	// The receiver limits the entire chunk to a 16-bit packet size. Large
+	// maps and saved games need several chunks. Always split between records.
+	std::unique_ptr<uint8[]> record(new uint8[k_MAX_GAME_PACKET_SIZE]);
+	std::unique_ptr<uint8[]> chunk;
+	sint32 size = 0;
+	while (a_List->GetHead())
+	{
+		std::unique_ptr<Packetizer> packet(a_List->RemoveHead());
 		uint16 len = 0;
-		Packetizer *packet = a_List->RemoveHead();
-		packet->Packetize(&mapBuf[size + 2], len);
-		Assert(len < 16384);
+		packet->Packetize(record.get(), len);
 
-		putshort(&mapBuf[size], len);
-		size += len + 2;
+		if (chunk && size + 2 + len > k_MAX_GAME_PACKET_SIZE)
+			QueuePacket(id, new Packetizer(chunk.release(), size));
 
-		if(len >= 256) {
-
-			uint8* newMapBuf = new uint8[mapBufSize + len - 256];
-			memcpy(newMapBuf, mapBuf, size);
-			delete [] mapBuf;
-			mapBuf = newMapBuf;
-			mapBufSize += len - 256;
+		// A full-size game packet fits on its own without the chunk header.
+		if (len + 4 > k_MAX_GAME_PACKET_SIZE)
+		{
+			QueuePacket(id, new Packetizer(record.release(), len));
+			record.reset(new uint8[k_MAX_GAME_PACKET_SIZE]);
+			continue;
 		}
-
-		delete packet;
+		if (!chunk)
+		{
+			chunk.reset(new uint8[k_MAX_GAME_PACKET_SIZE]);
+			chunk[0] = k_CHUNK_HEAD;
+			chunk[1] = k_CHUNK_BODY;
+			size = 2;
+		}
+		putshort(&chunk[size], len);
+		memcpy(&chunk[size + 2], record.get(), len);
+		size += 2 + len;
 	}
-
-	Packetizer *chunk = new Packetizer(mapBuf, size);
-	QueuePacket(id, chunk);
-
+	if (chunk)
+		QueuePacket(id, new Packetizer(chunk.release(), size));
 }
 
 void Network::DechunkList(sint32 from, uint8 *buf, sint32 len)
