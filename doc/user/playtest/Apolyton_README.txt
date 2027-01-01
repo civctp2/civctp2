@@ -186,6 +186,10 @@ Fixed:    An idle game no longer keeps the CPU and GPU busy for no
           the frame cap never held and the main loop ran flat out; on
           top of that, every frame was redrawn and presented in full
           even when nothing on screen had changed.
+Fixed:    A black screen in windowed mode with Direct3D 9: the game no
+          longer shrinks the SDL window to fit the desktop, which could
+          conflict with integer scaling. An oversized window may have
+          an inaccessible title bar until that is addressed separately.
 ::End SDL specific changes::
 
 ::Start save format CTP0067 changes::
@@ -227,6 +231,19 @@ Added:    Connect directly to another player by IP address (IPv4 or
 Fixed:    The Join/Host Game buttons on the direct-connection screen no
           longer clip or leave blank space with longer translated
           button text (e.g. German).
+Added:    A direct IP client can ask the host for its available games
+          even after the host has left the lobby.
+Fixed:    Two players behind different routers but sharing the same
+          local IP address and port are no longer confused with each
+          other; they are now distinguished by packet source and their
+          existing join ID.
+Fixed:    On Linux, a direct connection keeps the port you entered,
+          uses a real network interface address when the host name
+          resolves to loopback, and lets a second game instance use a
+          free port if the default one is already taken.
+Fixed:    Large map and game-state transfers are now split across
+          multiple records so that no single network packet exceeds
+          the 65,535-byte receive limit.
 Added:    Configure the LAN port via NetPort in userprofile.txt or a
           command-line override.
 Added:    LAN join failures now give a specific, localized reason
@@ -411,6 +428,11 @@ Fixed:    The Czech, Polish, and Japanese "Empty" build queue label
           added, in 2009.
 Fixed:    The headers of eleven localization files now correctly
           identify their language, for modders and translators.
+Changed:  Clarified that up to 12 units can fight per side in a
+          battle, not 12 in total.
+Changed:  Widened several shared layouts (the Great Library, Science
+          Manager, and tile and victory info screens) to fit full-
+          length Russian names and labels.
 Fixed:    Magnificent Samurai and Nuclear Detente now show the correct
           barbarian envoy portrait.
 Fixed:    Italian nation names in messages now use their proper
