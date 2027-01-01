@@ -279,7 +279,7 @@ Fixed:    Deactivate user profile options in MP that can be considered as cheats
              - SectarianHappiness
              - AIMilitiaUnit
              - CityLeavesRuins
-Added:    The special rules screen to the MP rules screen and the scenario editor.
+Added:    The special rules screen to the MP rules screen.
 Fixed:    Some memory corruption on BeginTurn in MP. Unclear whether this has
           an effect, but the debug version did not like that.
 Fixed.    Display the correct ping in the MP chat screen
@@ -288,6 +288,30 @@ Fixed:    Replace the boot server list for MP games so that the game looks for
 Fixed:    Crash in multiplayer civ selection screen when no civ is selected.
 
 ::End multiplayer changes::
+
+Fixed:    Speed up the game. An automatic AI only test now needs one hour
+          instead of three for 800 turn. This accelerates development and
+          helps the one-more-turn feeling.
+
+::Start game speed up::
+
+Changed:  The AI scheduler now gives and executes each goal's orders
+          right away instead of collecting every goal's orders in one
+          pass before executing any of them; this fixes rendezvous
+          problems where a transport and its cargo, or a rally point's
+          units, were each navigating toward where the other used to
+          be, and makes turns noticeably faster with smoother rallying.
+          This way it does not do six passes of calculating the paths for
+          all units but just one saving a lot of time.
+Changed:  Sped up trade-route calculations for empires with many
+          cities.
+Changed:  An empire's center point (used to judge how close an enemy
+          unit is to home territory, and by the Gaia Controller for
+          Processing Tower placement) is now computed as a straight-
+          line average instead of by pathfinding to every city, for
+          the same result with far less computation.
+
+::End game speed up::
 
 ::Other fixes, changes, additions
 Added:    The special rules screen is now reachable from scenario editor to edit
@@ -599,6 +623,9 @@ Fixed:    Several crashes and hangs in AI unit movement and rallying:
           units endlessly re-issued no-op move orders, froze waiting
           for move points or cargo space, or got permanently stuck
           wanting a transporter that no longer existed.
+Fixed:    A newly-ordered army, such as one just given a siege attack
+          order, could still be ungrouped or disbanded as obsolete the
+          same turn, disrupting the siege.
 Fixed:    A delivered transport's cargo could endlessly shuttle back
           and forth instead of settling (the long-standing transport
           "ping-pong" bug).
@@ -616,8 +643,6 @@ Fixed:    Several SIGSEGVs from the AI reading a unit or goal that had
 Changed:  A fully-loaded AI transport can depart the same turn it finishes
           loading, and a rally point's armies can group and act the
           same turn they arrive, instead of waiting a turn.
-Changed:  Sped up trade-route calculations for empires with many
-          cities.
 Fixed:    AI difficulty cost adjustments now use a consistent ratio
           per difficulty level.
 Fixed:    A city that never finishes its build queue no longer jumps
