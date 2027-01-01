@@ -2232,6 +2232,7 @@ static int dpio_adrPortMatches(dpio_t *dpio, const char *a, const char *b)
 --------------------------------------------------------------------------*/
 static playerHdl_t dpio_findHdlByPacketAdr(dpio_t *dpio, const char *a1, const char *a2)
 {
+	playerHdl_t alternate = PLAYER_NONE;
 	sint32 i;
 	for (i = 0; i < dpio->conns->n_used; i++) {
 		assoctab_item_t *pe = assoctab_getkey(dpio->conns, i);
@@ -2248,21 +2249,21 @@ static playerHdl_t dpio_findHdlByPacketAdr(dpio_t *dpio, const char *a1, const c
 			continue;
 		if (len != (size_t)dpio->myAdrLen)
 			continue;
-		if (a1 && (!memcmp(adr, a1, len) || !memcmp(adr2, a1, len)))
+		/* A primary endpoint wins over all aliases. In particular two
+		 * different peers can have the same secondary LAN address. */
+		if (a1 && !memcmp(adr, a1, len))
 			return (playerHdl_t)pe->key;
-		if (a2 && (!memcmp(adr, a2, len) || !memcmp(adr2, a2, len)))
-			return (playerHdl_t)pe->key;
-		{
+		if ((a2 && !memcmp(adr, a2, len)) || (a1 && !memcmp(adr2, a1, len)))
+			alternate = (playerHdl_t)pe->key;
+		if (a1) {
 			sint32 k;
 			for (k = 0; k < pc->nalias && k < 2; k++) {
-				if (a1 && !memcmp(pc->alias[k], a1, len))
-					return (playerHdl_t)pe->key;
-				if (a2 && !memcmp(pc->alias[k], a2, len))
-					return (playerHdl_t)pe->key;
+				if (!memcmp(pc->alias[k], a1, len))
+					alternate = (playerHdl_t)pe->key;
 			}
 		}
 	}
-	return PLAYER_NONE;
+	return alternate;
 }
 
 /* ctp2-redux: remember an address a node announced for itself. */
@@ -3668,11 +3669,20 @@ dp_result_t dpio_get(
 				}
 			}
 
+			/* Behind different routers two peers can advertise the same LAN
+			 * endpoint. The observed sender is still reachable. Do not pass an
+			 * ambiguous second address to the driver or reuse its connection. */
+			if (h == PLAYER_NONE && srcAdr == (char *)rxPktResp.adr && srcAdr2
+			&&  (dpio_adrIsMe(dpio, srcAdr2)
+			  || dpio_findHdlByPacketAdr(dpio, (const char *)srcAdr2, NULL) != PLAYER_NONE)) {
+				srcAdr2 = NULL;
+			}
+
 			/* ctp2-redux: a SYN from a node we already talk to via another
 			 * address is a repeat SYN for that handle, not a new node. */
 			if (!pc) {
-				playerHdl_t hx = dpio_findHdlByPacketAdr(dpio, (const char *)(pDat->data + 2), (const char *)srcAdr2);
-				if (hx == PLAYER_NONE) {
+				playerHdl_t hx = dpio_findHdlByPacketAdr(dpio, (const char *)srcAdr, (const char *)srcAdr2);
+				if (hx == PLAYER_NONE && srcAdr != (char *)rxPktResp.adr) {
 					/* Same SYN (same packet number) seen a moment ago on a
 					 * handle we already have? Then it is the same node. */
 					sint32 synPktnum = (sint32)SwapBytes2(pDat->pktnum);

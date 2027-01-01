@@ -1522,7 +1522,12 @@ TCPWIN_GetPacket(
 	{
 		uint8	*pkt = bufptr;
 
-		if (((*(dp_packetType_t *)bufptr) == (dpio_SYN_PACKET_ID)) && memcmp(&addr, pkt + 7, sizeof (TCPPEER)))
+		/* The embedded address can be our own LAN address on a different
+		 * network. Let dpio resolve such a SYN from its actual sender. */
+		if (*pLen >= 7 + sizeof(TCPPEER)
+		&&  *(dp_packetType_t *)bufptr == dpio_SYN_PACKET_ID
+		&&  memcmp(&addr, pkt + 7, sizeof(TCPPEER))
+		&&  dcstFindKey(tcp->handles, pkt + 7) != tcp->myHandle)
 		{
 			TCPPEER	peer;
 

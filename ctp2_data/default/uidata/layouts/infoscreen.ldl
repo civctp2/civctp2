@@ -46,7 +46,7 @@ template SCORE_GRAPHIC:CTP2_STATIC_GROUP {
 	}
 
 	Value:CTP2_GENERIC_TEXT_DISPLAY_14 {
-		int		xpix		70
+		int		xpix		81
 		int		widthpix	70
 	}
 }
@@ -150,14 +150,14 @@ InfoDialog:CTP2_3TAB_DIALOG_WINDOW {
 					}
 				}
 				Rank:SCORE_GRAPHIC {
-					int xpix 190
+					int xpix 179
 					int ypix 5
 					Label {
 						string text "str_ldl_SCORE_YOUR_RANK"
 					}
 				}
 				Total:SCORE_GRAPHIC {
-					int xpix 351
+					int xpix 340
 					int ypix 5
 					Label {
 						string text "str_ldl_SCORE_YOUR_SCORE"

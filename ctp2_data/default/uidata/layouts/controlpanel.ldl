@@ -870,6 +870,10 @@ ControlPanelWindow:CTP2_WINDOW {
 # Start Domestic Tab Panel
 ################################################################################
 					AdvanceProgress:CTP2_PROGRESS_DISPLAY {
+						int widthpix 184
+						Title {
+							int widthpix 184
+						}
 						# Location.
 						int		xpix			9
 						int		ypix			5
@@ -881,7 +885,7 @@ ControlPanelWindow:CTP2_WINDOW {
 					# Cities Label
 					CitiesLabel:CTP2_STATIC_BACKGROUND {
 						# Location.
-						int		xpix	130
+						int		xpix	205
 						int		ypix	10
 						# Name.
 						string	just	"left"
@@ -901,7 +905,7 @@ ControlPanelWindow:CTP2_WINDOW {
 					# Population Label
 					PopulationLabel:CTP2_STATIC_BACKGROUND {
 						# Location.
-						int		xpix	130
+						int		xpix	124
 						int		ypix	26
 						# Name.
 						string	just	"left"
@@ -923,7 +927,7 @@ ControlPanelWindow:CTP2_WINDOW {
 					# Public Works Label
 					PublicWorksLabel:CTP2_STATIC_BACKGROUND {
 						# Location.
-						int		xpix	130
+						int		xpix	124
 						int		ypix	42
 						# Name.
 						string	just	"left"
@@ -945,7 +949,7 @@ ControlPanelWindow:CTP2_WINDOW {
 					# Government Label
 					GovernmentLabel:CTP2_STATIC_BACKGROUND {
 						# Location.
-						int		xpix	130
+						int		xpix	124
 						int		ypix	58
 						# Name.
 						string	just	"left"
@@ -967,7 +971,7 @@ ControlPanelWindow:CTP2_WINDOW {
 					# Science Label
 					ScienceLabel:CTP2_STATIC_BACKGROUND {
 						# Location.
-						int		xpix	130
+						int		xpix	124
 						int		ypix	74
 						# Name.
 						string	just	"left"
@@ -989,7 +993,7 @@ ControlPanelWindow:CTP2_WINDOW {
 					# Pollution Label
 					PollutionLabel:CTP2_STATIC_BACKGROUND {
 						# Location.
-						int		xpix	130
+						int		xpix	124
 						int		ypix	90
 						# Name.
 						string	just	"left"

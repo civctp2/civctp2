@@ -483,23 +483,6 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 			b->GetAction()->Execute( b, AUI_BUTTON_ACTION_EXECUTE, 0 );
 			return AUI_ERRCODE_OK;
 		}
-		if (NETFunc::GetDirectAuto() == NETFunc::DIRECT_AUTO_JOIN)
-		{
-			aui_ListBox *games = (aui_ListBox *)FindControl( CONTROL_GAMESLISTBOX );
-			if (games && games->NumItems() > 0)
-			{
-				NETFunc::SetDirectAuto(NETFunc::DIRECT_AUTO_OFF);
-				if ( s_dbw )
-				{
-					DialogBoxWindow::PopDown( s_dbw );
-					s_dbw = NULL;
-				}
-				games->SelectItem( (sint32)0 );
-				aui_Control *b = FindControl( CONTROL_JOINBUTTON );
-				b->GetAction()->Execute( b, AUI_BUTTON_ACTION_EXECUTE, 0 );
-				return AUI_ERRCODE_OK;
-			}
-		}
 	}
 
 	if(m_wait)
@@ -608,7 +591,18 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 		UpdatePlayerButtons();
 
 
-		if ( s_dbw && NETFunc::GetDirectAuto() != NETFunc::DIRECT_AUTO_JOIN )
+		if (NETFunc::GetDirectAuto() == NETFunc::DIRECT_AUTO_JOIN)
+		{
+			m_directStarted = GetTickCount();
+			m_directPending = g_netfunc->RequestHost(m_directAddress, true) == NETFunc::OK;
+			if (!m_directPending)
+			{
+				NETFunc::SetDirectAuto(NETFunc::DIRECT_AUTO_OFF);
+				m_joinError = "str_ldl_lan_unavailable";
+			}
+		}
+
+		if ( s_dbw && !m_directPending )
 		{
 			DialogBoxWindow::PopDown( s_dbw );
 			s_dbw = NULL;
@@ -641,7 +635,10 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 			{
 				ns_GameItem *item = static_cast<ns_GameItem *>(list->GetItemByIndex(i));
 				NETFunc::Game *game = item->GetNetShellObject()->GetNETFuncObject();
-				if (!game->IsMine() && game->IsAtAddress(m_directAddress))
+				// Direct Internet discovery only lists the requested host. Its
+				// advertised address can differ from the one used to reach it.
+				if (!game->IsMine() && (NETFunc::GetDirectAuto() == NETFunc::DIRECT_AUTO_JOIN
+				                        || game->IsAtAddress(m_directAddress)))
 				{
 					CancelDirectIP();
 					list->SelectItem(i);
@@ -749,6 +746,15 @@ void LobbyWindow::CancelDirectIP()
 	if (!m_directPending) return;
 	m_directPending = false;
 	g_netfunc->RequestHost(m_directAddress, false);
+	if (NETFunc::GetDirectAuto() == NETFunc::DIRECT_AUTO_JOIN)
+	{
+		NETFunc::SetDirectAuto(NETFunc::DIRECT_AUTO_OFF);
+		if (s_dbw)
+		{
+			DialogBoxWindow::PopDown(s_dbw);
+			s_dbw = NULL;
+		}
+	}
 	m_controls[CONTROL_IPBUTTON]->Enable(g_netfunc->SupportsDirectIP());
 }
 

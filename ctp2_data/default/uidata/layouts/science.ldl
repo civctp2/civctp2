@@ -227,7 +227,7 @@ ScienceManagementDialog:CTP2_DIALOG_WINDOW {
 		# Group title.
 		Title:CTP2_STATIC_BACKGROUND {
 			# Size.
-			int		widthpix		484
+			int		widthpix		180
 			int		heightpix		25
 			# Label
 			string	text	"str_ldl_SD_CURRENT_RESEARCH_GROUP"
@@ -257,7 +257,15 @@ ScienceManagementDialog:CTP2_DIALOG_WINDOW {
 		AdvanceProgress:CTP2_PROGRESS_DISPLAY {
 			# Location.
 			int		xpix			190
-			int		ypix			25
+			int		ypix			3
+			int widthpix 275
+			int heightpix 120
+			Title {
+				int widthpix 275
+			}
+			IconBorder {
+				int ypix 27
+			}
 		}
 
 		# Turns
