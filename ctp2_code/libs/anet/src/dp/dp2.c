@@ -1718,12 +1718,9 @@ dp_hosts_cb(
 	id = (dpid_t) dpMAKESHORT(subkey[0], subkey[1]);
 	dp_unpack_host(id, dp->dpio->myAdrLen, buf, &host, total);
 
-	/* To tell whether a host record refers to us, it is sufficient to check
-	 * the global address.
-	 */
-	/* ctp2-redux: our own record may carry an address we announced earlier
-	 * (before dpio learned an externally seen one), so ask dpio. */
-	itsMe = dpio_adrIsMe(dp->dpio, host.iadr);
+	/* A host can advertise an earlier address, including a LAN address
+	 * identical to ours. Match the join before assigning the local ID. */
+	itsMe = host.joinKarma == dp->joinKarma && dpio_adrIsMe(dp->dpio, host.iadr);
 
 	if ((status == dp_RES_CREATED) || (status == dp_RES_CHANGED)) {
 #if 1
@@ -1739,9 +1736,10 @@ dp_hosts_cb(
 		DPRINT(("dp_hosts_cb: id:%d itsMe:%d; Opening ", id, itsMe));
 		printAdr(dp->dpio->myAdrLen, host.iadr);
 
-		if (!memcmp(host.iadr, host.iadr2, dp->dpio->myAdrLen)
-		||  (!memcmp(dp->dpio->myAdr2, host.iadr2, dp->dpio->myAdrLen)
-			 && !itsMe)) {
+		if (itsMe) {
+			h = PLAYER_ME;
+		} else if (!memcmp(host.iadr, host.iadr2, dp->dpio->myAdrLen)
+		||  dpio_adrIsMe(dp->dpio, host.iadr2)) {
 			DPRINT(("\n"));
 			h = dpio_openHdl2(dp->dpio, host.iadr, NULL);
 		} else {
@@ -1787,10 +1785,6 @@ dp_hosts_cb(
 
 	/* If a host was added, and it was us, call dpOpen's callback. */
 	if (itsMe) {
-		if (host.joinKarma != dp->joinKarma) {
-			DPRINT(("dp_hosts_cb: host.joinKarma:%d != dp->joinKarma:%d, ignoring\n", host.joinKarma, dp->joinKarma));
-			return 0;
-		}
 		if (status == dp_RES_CREATED) {
 			dp->firstId = host.firstId;
 			dp->nextId = host.firstId;
