@@ -733,6 +733,7 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_GetMessageClass);
 	m_functionHash->Add(new Slic_SetPlayer);
 	m_functionHash->Add(new Slic_CityCollectingGood);
+	m_functionHash->Add(new Slic_CityHasGood);
 	m_functionHash->Add(new Slic_GetNearestWater);
 	m_functionHash->Add(new Slic_IsPlayerAlive);
 	m_functionHash->Add(new Slic_GameOver);

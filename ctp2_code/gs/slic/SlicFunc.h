@@ -437,6 +437,7 @@ SLICFUNC(SFR_VOID, GetMessageClass)
 SLICFUNC(SFR_VOID, SetPlayer)
 
 SLICFUNC(SFR_INT,  CityCollectingGood)
+SLICFUNC(SFR_INT,  CityHasGood)
 SLICFUNC(SFR_INT,  GetNearestWater)
 
 SLICFUNC(SFR_INT,  IsPlayerAlive)
