@@ -52,23 +52,30 @@
 <font1>      Martin Guehmann     
 <font3> 
 <font0> œ–Œ√–¿ÃÃ»–Œ¬¿Õ»≈
-<font1>       ahenobarb   Andrii Kmit
-<font1>            atsb   ctplinuxfan
-<font1>             "E"   Fromafar   
-<font1>     henshall828   J Bytheway 
-<font1>    Jacob Gruber   jonwil     
-<font1>            kaan   LynxAbraxas
-<font1>  Martin Guehmann   MrBaggins
-<font1> NelsonAndBronte   Peter Triggs
-<font1>         ptitSeb   William Deurwaarder
+<font1>       ahenobarb   Aleksander Kwiatkowski
+<font1>     Andrii Kmit   atsb
+<font1>    Brian Malley   claw-333
+<font1>     ctplinuxfan   cue4u
+<font1>             "E"   Fromafar
+<font1>     henshall828   J Bytheway
+<font1>    Jacob Gruber   jonwil
+<font1>            kaan   Kramolnikk
+<font1>     LynxAbraxas   Martin Guehmann
+<font1>       MrBaggins   NelsonAndBronte
+<font1>     nemonesciat   Peter Triggs
+<font1>         ptitSeb   Rin0h
+<font1>     thistleknot   William Deurwaarder
 ;
 <page>
 <font1> 
 <font1> 
 <font0> √–¿‘» ¿
+<font1> BureauBert
 <font1> Gemini (Darryl)
 <font1> Harlan Thompson
+<font1> Kramolnikk
 <font1> Kull
+<font1> Kyriakos Chalkopoulos (Varwnos)
 <font1> LynxAbraxas
 <font1> Martin Guehmann
 <font1> Nordicus
@@ -93,7 +100,8 @@
 <font1>         4thmoon   Gilgamensch    
 <font1>      J Bytheway   Martin Guehmann 
 <font1>        Tamerlin   sandro         
-<font1>               Solver             
+<font1>          Solver   Kramolnikk
+<font1>               Rin0h
 <font3>
 <font0> –” Œ¬Œƒ—“¬Œ, ‘Œ–”Ã » —¿…“
 <font1>   child of Thor   Gilgamensch    
@@ -139,6 +147,7 @@
 <font1> drulius
 <font1> epeterson
 <font1> EPW
+<font1> Kramolnikk
 <font1> Maquiladora
 <font3>
 <font0> “≈—“»–Œ¬¿Õ»≈ »√–€
