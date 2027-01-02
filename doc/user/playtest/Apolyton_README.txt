@@ -339,11 +339,6 @@ Added:    On maps with two linked planes, units, installations,
           switching the view follows a selected army across planes.
           No save-format change: this is rebuilt from each plane's own
           data on load.
-Added:    Balkan and African city styles (for the Slavs, Poles, Russians,
-          Macedonians, Byzantines, Zulus, Nigerians, Ethiopians, Nubians,
-          Bantu, Malians, and Kushites), created by BureauBert using
-          artwork by Kyriakos Chalkopoulos (Varwnos). Both styles keep a
-          distinct look from the Ancient to the Information Age.
 Added:    Russian fan translation, covering the interface, Great
           Library, diplomacy, and scenario text. The translation is
           complete.
