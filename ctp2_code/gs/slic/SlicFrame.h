@@ -31,6 +31,8 @@
 #ifndef __SLIC_FRAME_H__
 #define __SLIC_FRAME_H__
 
+#include <vector>
+
 #include "SlicError.h"
 
 #include "slicif.h"
@@ -58,9 +60,13 @@ private:
 	SlicSegment *m_segment;
 	SlicStack   *m_stack;
 	SlicArgList  m_argListArray[k_ARGLIST_STACK_SIZE];
+	std::vector<SlicSymbolData *> m_argOwnedSymbols[k_ARGLIST_STACK_SIZE];
 	SlicArgList *m_argList;
 	SlicObject  *m_resultObject;
 	MessageData *m_messageData;
+
+	void ClearArgOwnedSymbols(sint32 stackIndex);
+	void AddSnapshotArg(SlicSymbolData *sym);
 
 public:
 	SlicFrame(SlicSegment *segment, sint32 offset = 0);
