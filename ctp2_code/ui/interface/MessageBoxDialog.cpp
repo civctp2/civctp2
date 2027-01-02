@@ -1,5 +1,6 @@
 #include "c3.h"
 #include "aui_action.h"
+#include "aui_bitmapfont.h"
 
 #include "MessageBoxDialog.h"
 
@@ -32,7 +33,7 @@ void MessageBoxDialog::Information(const MBCHAR *message,
 		g_theCriticalMessagesPrefs=new CriticalMessagesPrefs;
 	}
 
-	if(g_theCriticalMessagesPrefs->IsEnabled(id))
+	if(!id || g_theCriticalMessagesPrefs->IsEnabled(id))
 	{
 		s_messageBoxDialog = new MessageBoxDialog(message, id, (void*)callback, userData, okText, NULL);
 		s_messageBoxDialog->m_leftButton->Hide();
@@ -59,7 +60,7 @@ void MessageBoxDialog::Query(const MBCHAR *message,
 	{
 		g_theCriticalMessagesPrefs=new CriticalMessagesPrefs;
 	}
-	if(g_theCriticalMessagesPrefs->IsEnabled(id))
+	if(!id || g_theCriticalMessagesPrefs->IsEnabled(id))
 	{
 		s_messageBoxDialog = new MessageBoxDialog(message, id, (void*)callback, userData, okText, cancelText);
 	}
@@ -81,6 +82,7 @@ void MessageBoxDialog::TextQuery(const MBCHAR *message,
 {
 	s_messageBoxDialog = new MessageBoxDialog(message, NULL, (void*)callback, userData, okText, cancelText);
 	s_messageBoxDialog->m_isTextQuery = true;
+	s_messageBoxDialog->m_textField->SetMaxFieldLen(256);
 	s_messageBoxDialog->m_textField->SetFieldText(defaultText);
 	s_messageBoxDialog->m_textField->Show();
 	s_messageBoxDialog->m_textField->SetKeyboardFocus();
@@ -123,10 +125,31 @@ m_userData(userData)
 
 
 	const MBCHAR *str = g_theStringDB->GetNameStr(message);
-	if(str) {
-		m_messageDisplay->SetText(str);
-	} else {
-		m_messageDisplay->SetText(message);
+	m_messageDisplay->SetText(str ? str : message);
+
+	// Size the modal to the actual wrapped text before it becomes visible.
+	// Short prompts retain the positions from the language layout.
+	m_messageDisplay->TextReloadFont();
+	aui_BitmapFont *font = m_messageDisplay->GetTextFont();
+	std::vector<size_t> ends;
+	if (font && m_messageDisplay->GetText() &&
+	    AUI_SUCCESS(font->GetLineBreaks(m_messageDisplay->GetText(), m_messageDisplay->Width(), ends)))
+	{
+		const sint32 height = static_cast<sint32>(ends.size()) * font->GetLineSkip();
+		const sint32 grow = std::min(height - m_messageDisplay->Height(),
+		                             g_c3ui->Height() - m_window->Height());
+		if (grow > 0)
+		{
+			aui_Region *background = m_messageDisplay->GetParent();
+			m_window->Move(m_window->X(), std::max<sint32>(0, m_window->Y() - grow / 2));
+			m_window->Resize(m_window->Width(), m_window->Height() + grow);
+			background->Resize(background->Width(), background->Height() + grow);
+			m_messageDisplay->Resize(m_messageDisplay->Width(), m_messageDisplay->Height() + grow);
+			m_leftButton->Offset(0, grow);
+			m_rightButton->Offset(0, grow);
+			m_dontShowButton->Offset(0, grow);
+			m_textField->Offset(0, grow);
+		}
 	}
 
 	if(cancelText) {
@@ -227,14 +250,13 @@ void MessageBoxDialog::ButtonActionCallback(bool response, aui_Control * control
 
 	g_c3ui->AddAction(new DismissMessageBoxAction(dialog));
 
-	static char text[256];
 	if (dialog->m_callback)
 	{
 		if (dialog->m_isTextQuery)
 		{
-			dialog->m_textField->GetFieldText(text, 255);
+			const std::string text = dialog->m_textField->GetFieldText();
 			MessageTextCallback callback = (MessageTextCallback)dialog->m_callback;
-			callback(response, text, dialog->m_userData);
+			callback(response, text.c_str(), dialog->m_userData);
 		}
 		else
 		{
@@ -265,15 +287,13 @@ void MessageBoxDialog::TextFieldActionCallback(aui_Control *control,
 
 	dialog->m_closing = true;
 
-	char text[256];
-
 	g_c3ui->AddAction(new DismissMessageBoxAction(dialog));
 
 	if(dialog->m_callback) {
 		if(dialog->m_isTextQuery) {
-			dialog->m_textField->GetFieldText(text, 255);
+			const std::string text = dialog->m_textField->GetFieldText();
 			MessageTextCallback cb = (MessageTextCallback)dialog->m_callback;
-			cb(true, text, dialog->m_userData);
+			cb(true, text.c_str(), dialog->m_userData);
 		} else {
 			MessageCallback cb = (MessageCallback)dialog->m_callback;
 			cb(true, dialog->m_userData);

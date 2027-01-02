@@ -30,6 +30,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "DisplayText.h"
 
 #include "aui.h"
 #include "aui_uniqueid.h"
@@ -976,7 +977,7 @@ sint32 AdvanceListItem::Compare(c3_ListItem *item2, uint32 column)
 		i1 = (c3_Static *)this->GetChildByIndex(column);
 		i2 = (c3_Static *)item2->GetChildByIndex(column);
 
-		return strcmp(i1->GetText(), i2->GetText());
+		return DisplayText::Compare(i1->GetText(), i2->GetText());
 
 		break;
 	case 3:

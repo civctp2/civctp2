@@ -35,6 +35,7 @@
 #include <limits.h>
 #endif
 #include <stdio.h>
+#include "TextResource.h"
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
@@ -83,7 +84,7 @@ name		[a-zA-Z]+[a-zA-Z0-9_]*
 				include_filename_stack[include_stack_ptr] = malloc(strlen(buf)+1);
 				strcpy(include_filename_stack[include_stack_ptr],
 					   buf);
-			    yyin = fopen( buf, "r" );
+			    yyin = c3files_OpenText(buf);
 
 			    if ( ! yyin ) {
 				    slic_parse_error = SLIC_ERROR_CANT_OPEN_FILE;
@@ -222,7 +223,7 @@ int slicif_open_first_file(char *file)
 	include_filename_stack[0] = malloc(strlen(buf) + 1);
 	strcpy(include_filename_stack[0], buf);
 
-	yyin = fopen(buf, "r");
+	yyin = c3files_OpenText(buf);
 	if(!yyin) {
 		return 0;
 	}

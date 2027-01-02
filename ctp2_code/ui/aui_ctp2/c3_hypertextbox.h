@@ -100,6 +100,7 @@ protected:
 	virtual void	MouseLGrabInside(aui_MouseEvent * mouseData);
 	void            RemoveHyperLinks(void);
 
+	AUI_ERRCODE LayoutText(const MBCHAR *text, bool literal);
 	virtual AUI_ERRCODE AddHyperStatics( const MBCHAR *hyperText );
 
 	tech_WLList<c3_HyperLink *>	*m_hyperLinkList;

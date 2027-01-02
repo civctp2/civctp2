@@ -100,9 +100,9 @@ DipWizard:CTP2_DIALOG_WINDOW {
 		}
 
 		Year:CTP2_STATIC_BASE {
-			int xpix 57
-			int ypix 172
-			int widthpix 140
+			int xpix 20
+			int ypix 175
+			int widthpix 210
 			int heightpix 20
 			string text "str_ldl_DipWizYear"
 		}
@@ -115,9 +115,9 @@ DipWizard:CTP2_DIALOG_WINDOW {
 		}
 
 		Recipient:CTP2_STATIC_BASE {
-			int xpix 70
-			int ypix 191
-			int widthpix 170
+			int xpix 15
+			int ypix 224
+			int widthpix 222
 			int heightpix 32
 			string text "str_ldl_DipWizRecipient"
 
@@ -129,7 +129,7 @@ DipWizard:CTP2_DIALOG_WINDOW {
 		#Proposal:CTP2_HEADER_FONT:CTP2_STATIC_BASE {
 		Proposal:CTP2_PARCHMENT_FONT:CTP2_STATIC_BASE {
 			int xpix 15
-			int ypix 245
+			int ypix 260
 			int widthpix 222
 			int heightpix 80
 		
@@ -142,7 +142,7 @@ DipWizard:CTP2_DIALOG_WINDOW {
 		#Exchange:CTP2_HEADER_FONT:CTP2_STATIC_BASE {
 		Exchange:CTP2_PARCHMENT_FONT:CTP2_STATIC_BASE {
 			int xpix 15
-			int ypix 329
+			int ypix 342
 			int widthpix 222
 			int heightpix 80
 		
@@ -155,7 +155,7 @@ DipWizard:CTP2_DIALOG_WINDOW {
 		#Response:CTP2_HEADER_FONT:CTP2_STATIC_BASE {
 		Response:CTP2_PARCHMENT_FONT:CTP2_STATIC_BASE {
 			int xpix 15
-			int ypix 413
+			int ypix 424
 			int widthpix 222
 			int heightpix 50
 			bool wordwrap TRUE

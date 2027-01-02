@@ -170,7 +170,8 @@
 #include "FeatRecord.h"
 #include "filenamedb.h"
 #include "GameEventManager.h"
-#include "gamefile.h"                   // SAVE_LEADER_NAME_SIZE
+#include "gamefile.h"
+#include "c3errors.h"
 #include "gameinit.h"
 #include "gameplayoptions.h"
 #include "GameSettings.h"
@@ -485,7 +486,7 @@ void AddSearchPacks
 // Returns    : -
 //
 // Remark(s)  : The top directories (ctp2_data-style) are read from a
-//              semicolon-separated string 'Rulesets' in userprofile.txt.
+//              semicolon-separated string 'Rulesets' in userprofile-utf8.txt.
 //
 //----------------------------------------------------------------------------
 void InitDataIncludePath(void)
@@ -1569,33 +1570,10 @@ sint32 CivApp::InitializeApp(HINSTANCE hInstance, int iCmdShow)
 	CivScenarios::Initialize();
 
 	{
-		// Maintain consistency between the CivIndex and CivName entries.
-		// When inconsistent, the CivIndex is leading.
-
-		sint32 const userCivIndex = g_theProfileDB->GetCivIndex();
-
-		if (static_cast<int>(userCivIndex) < g_theCivilisationDB->NumRecords())
-		{
-			MBCHAR const * const    dbCivName =
-			    g_theStringDB->GetNameStr
-			        (g_theCivilisationDB->Get(userCivIndex)->GetPluralCivName());
-
-			if (0 == strcmp(dbCivName, g_theProfileDB->GetCivName()))
-			{
-				// No action: keep the leader name of the user.
-			}
-			else
-			{
-				// Restore civilisation default country and leader names.
-				g_theProfileDB->DefaultSettings();
-			}
-		}
-		else
-		{
-			// Possible after using a mod with less civilisations
+		const sint32 index = g_theProfileDB->GetCivIndex();
+		if (index < 0 || index >= g_theCivilisationDB->NumRecords())
 			g_theProfileDB->SetCivIndex(1);
-			g_theProfileDB->DefaultSettings();
-		}
+		g_theProfileDB->DefaultSettings();
 	}
 
 	g_theProgressWindow->StartCountingTo( 590 );
@@ -1963,8 +1941,19 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 	g_fog_toggle = FALSE;
 	g_god = FALSE;
 
-	if (!gameinit_Initialize(-1, -1, archive)) {
+	bool initialized = false;
+	try
+	{
+		initialized = gameinit_Initialize(-1, -1, archive) != FALSE;
+	}
+	catch (const CivArchive::LoadError &)
+	{
+		// The caller still owns the archive and its first error message.
+	}
+	if (!initialized)
+	{
 		g_gevManager->Resume();
+		ProgressWindow::EndProgress(g_theProgressWindow);
 		return FALSE;
 	}
 
@@ -2605,7 +2594,7 @@ void CivApp::CleanupGame(bool keepScenInfo)
 	gameinit_CleanupMessages();
 	uint32 target_milliseconds = 100000;
 	uint32 used_milliseconds;
-	ProcessUI(target_milliseconds, used_milliseconds);
+	if (m_gameLoaded) ProcessUI(target_milliseconds, used_milliseconds);
 
 	g_network.Cleanup();
 
@@ -2619,7 +2608,7 @@ void CivApp::CleanupGame(bool keepScenInfo)
 
 	CleanupGameUI();
 
-	ProcessUI(target_milliseconds, used_milliseconds);
+	if (m_gameLoaded) ProcessUI(target_milliseconds, used_milliseconds);
 
 	gameinit_Cleanup();
 
@@ -2654,7 +2643,7 @@ void CivApp::CleanupGame(bool keepScenInfo)
 #endif
 
 	m_gameLoaded            = false;
-	m_loadedGamePath[0] = '\0';
+	m_loadedGameFolder = SavePath();
 
 	g_launchIntoCheatMode   = FALSE;
 	g_god                   = FALSE;
@@ -3012,8 +3001,65 @@ sint32 CivApp::EndGame(void)
 	return initialplayscreen_displayMyWindow();
 }
 
+void CivApp::CancelGameLoad()
+{
+	// The map was not installed. Do not process UI actions against a
+	// partially read world, or resume a scenario with incomplete state.
+	g_isScenario = FALSE;
+	g_startInfoType = STARTINFOTYPE_NONE;
+	CleanupGame(false);
+	StartMessageSystem();
+	EndGame();
+}
+
 sint32 CivApp::LoadSavedGame(const SavePath &name)
 {
+	// Check identity before changing the current game. A localized title,
+	// an adjacent scenario.txt or an installation path is not a mod key.
+	SaveInfo info;
+	info.pathName = name;
+	CivArchive archive;
+	sint32 version;
+	if (!GameFile::PrepareRestore(info, archive, version))
+	{
+		if (!m_gameLoaded && !g_network.IsActive() && !g_network.IsNetworkLaunch())
+			initialplayscreen_displayMyWindow();
+		return 0;
+	}
+	ScenarioPack *pack = NULL;
+	Scenario *entry = NULL;
+	if (info.scenarioName && !g_civScenarios->FindScenario(info.scenarioName, &pack, &entry))
+	{
+		const std::string message = std::string(g_theStringDB->GetNameStr("str_ERR_CANT_LOCATE_SCEN"))
+		                          + info.scenarioName;
+		c3errors_Notify(g_theStringDB->GetNameStr("LOAD_ERROR"), message.c_str());
+		if (!m_gameLoaded && !g_network.IsActive() && !g_network.IsNetworkLaunch())
+			initialplayscreen_displayMyWindow();
+		return 0;
+	}
+	if (!info.isScenario && !info.scenarioName && info.startInfoType != STARTINFOTYPE_NONE)
+	{
+		c3errors_ErrorDialogFromDB("LOAD_ERROR", "LOAD_NOT_A_SAVEGAME_FILE");
+		return 0;
+	}
+	if (!name.Matches(info.stamp))
+	{
+		c3errors_ErrorDialogFromDB("LOAD_ERROR", "SAVE_FILE_CHANGED");
+		return 0;
+	}
+	const bool changeData = entry || g_civPaths->GetCurScenarioPath();
+	if (!info.isScenario)
+	{
+		g_civPaths->ClearCurScenarioPath();
+		g_civPaths->ClearCurScenarioPackPath();
+		g_theProfileDB->SetIsScenario(FALSE);
+		if (entry)
+		{
+			g_civPaths->SetCurScenarioPath(entry->m_path);
+			g_civPaths->SetCurScenarioPackPath(pack->m_path);
+		}
+	}
+
 	ProgressWindow::BeginProgress(
 		g_theProgressWindow,
 		"InitProgressWindow",
@@ -3021,47 +3067,39 @@ sint32 CivApp::LoadSavedGame(const SavePath &name)
 
 	g_theProgressWindow->StartCountingTo( 10, g_theStringDB->GetNameStr("LOADING") );
 
-	FILE * fin = name.Open();
-	if (fin == NULL) {
-		c3errors_ErrorDialog("Load save game", "Could not open %s", name.DisplayName().c_str());
-		return 0;
-	}
-	fclose(fin);
-
 	g_theProgressWindow->StartCountingTo( 20 );
 
-	if (m_gameLoaded) {
-		CleanupGame(true);
-
+	// Keep the live map's databases until it can no longer draw a frame.
+	const bool wasLoaded = m_gameLoaded;
+	if (wasLoaded) CleanupGame(true);
+	if (wasLoaded || changeData)
+	{
 		g_theProgressWindow->StartCountingTo( 30 );
-
 		CleanupAppDB();
-
 		g_theProgressWindow->StartCountingTo( 550 );
-
-		InitializeAppDB();
-
+		if (!InitializeAppDB())
+		{
+			ProgressWindow::EndProgress(g_theProgressWindow);
+			return 0;
+		}
 		g_theProgressWindow->StartCountingTo( 560 );
-
 		greatlibrary_Cleanup();
 		GreatLibrary::Initialize_Great_Library_Data();
-
 		g_theProgressWindow->StartCountingTo( 570 );
-
-		StartMessageSystem();
+		if (wasLoaded) StartMessageSystem();
 	}
 
 	g_theProgressWindow->StartCountingTo( 1280 );
 
-	// The folder on disk can differ from the name stored inside a copied save.
-	MBCHAR source[_MAX_PATH];
-	if (!_fullpath(source, name.SystemPath().c_str(), _MAX_PATH))
-		source[0] = '\0';
-
-	GameFile::RestoreGame(name);
+	if (!GameFile::RestoreGame(info, archive, version))
+	{
+		ProgressWindow::EndProgress(g_theProgressWindow);
+		CancelGameLoad();
+		return 0;
+	}
 
 	if (m_gameLoaded)
-		strcpy(m_loadedGamePath, source);
+		m_loadedGameFolder = name.Parent();
 
 	g_theProgressWindow->StartCountingTo( 1290 );
 
@@ -3101,12 +3139,22 @@ sint32 CivApp::LoadSavedGameMap(const SavePath &name)
 
 sint32 CivApp::LoadScenarioGame(const SavePath &file)
 {
+	SaveInfo info;
+	info.pathName = file;
+	CivArchive archive;
+	sint32 version;
+	if (!GameFile::PrepareRestore(info, archive, version)) return 0;
+
 	if (m_gameLoaded) {
 		CleanupGame(true);
 		StartMessageSystem();
 	}
 
-	GameFile::RestoreScenarioGame(file);
+	if (!GameFile::RestoreGame(info, archive, version))
+	{
+		CancelGameLoad();
+		return 0;
+	}
 
 	if (g_tiledMap)
 		g_tiledMap->InvalidateMap();
@@ -3184,72 +3232,34 @@ void CivApp::AutoSave(sint32 player, bool isQuickSave)
 	if ((g_network.IsActive() && !g_network.IsHost()) || g_network.IsNetworkLaunch())
 		return;
 
-	MBCHAR const *  autosaveItem    = (isQuickSave) ? "QUICKSAVE_NAME" : "AUTOSAVE_NAME";
-	MBCHAR const *  autosaveName    = g_theStringDB->GetNameStr(autosaveItem);
-
-	MBCHAR			leaderName[k_MAX_NAME_LEN];
-	strcpy(leaderName, g_theProfileDB->GetLeaderName());
-	leaderName[SAVE_LEADER_NAME_SIZE] = '\0';
-	c3files_StripSpaces(leaderName);
+	// These are storage slots. A change of interface language must not
+	// change which quicksave we load or which autosaves we rotate.
 
 	// A guest's checkpoint must not rotate the host's autosave.
-	MBCHAR playerSuffix[16] = "";
-	if (!isQuickSave && g_network.IsActive() && player != g_network.GetPlayerIndex())
-	{
-		sprintf(playerSuffix, "-p%d", player);
-	}
-
-	MBCHAR			filename[_MAX_PATH];
-	sprintf(filename, "%s-%s%s", autosaveName, leaderName, playerSuffix);
-
+	const int guest = !isQuickSave && g_network.IsActive() && player != g_network.GetPlayerIndex()
+	                  ? player : -1;
+	const std::string filename = SavePath::SlotName(
+		isQuickSave ? SavePath::Slot::Quick : SavePath::Slot::Auto, guest);
 	C3SAVEDIR       dir = (g_network.IsActive()) ? C3SAVEDIR_MP : C3SAVEDIR_GAME;
 
 	MBCHAR			path[_MAX_PATH];
 	if (!g_civPaths->GetSavePath(dir, path)) return;
 
-	const SavePath folder = SavePath(path).Child(leaderName);
-	if (folder.EnsureDirectory())
+	const SavePath folder = SavePath(path).PlayerFolder(g_theProfileDB->GetLeaderName(), true);
+	if (folder.Empty())
 	{
-		const SavePath fullpath = folder.Child(filename);
-		if (!isQuickSave)
-		{
-			// Keep the previous turn's autosave around as a debugging aid.
-			// Not needed for crashes (the previous autosave is still there
-			// at that point), but for issues that get merely logged (e.g.
-			// an Assert) while the turn completes normally: by the time
-			// they're noticed, the autosave has already moved past the
-			// state where they happened. Having the turn before still
-			// available lets that state be reproduced.
-			MBCHAR const *  previousAutosaveName =
-			    g_theStringDB->GetNameStr("AUTOSAVE_NAME_PREVIOUS");
-
-			MBCHAR			previousAutosaveNameBuf[_MAX_PATH];
-			if (!previousAutosaveName)
-			{
-				// GetNameStr(char const*) returns NULL, not a placeholder,
-				// when the key is missing (e.g. an incomplete mod locale) -
-				// fall back to appending "2" to the regular autosave name
-				// so the previous-turn backup still happens.
-				sprintf(previousAutosaveNameBuf, "%s2", autosaveName);
-				previousAutosaveName = previousAutosaveNameBuf;
-			}
-
-			MBCHAR			previousFilename[_MAX_PATH];
-			sprintf(previousFilename, "%s-%s%s", previousAutosaveName, leaderName, playerSuffix);
-
-			fullpath.Replace(folder.Child(previousFilename));
-		}
-
-		g_isScenario = FALSE;
-		SaveInfo info;
-		GameFile::GetExtendedInfoFromProfile(&info);
-		LoadSaveWindow::GetAutoSavePowerGraph(&info);
-		GameFile().Save(fullpath, &info);
+		c3errors_ErrorDialogFromDB("SAVE_ERROR", "SAVE_FAILED_TO_SAVE");
+		return;
 	}
-	else
-	{
-		Assert(false);
-	}
+
+	const SavePath fullpath = folder.Child(filename.c_str());
+	const std::string backup = SavePath::SlotName(SavePath::Slot::Previous, guest);
+	const SavePath previous = folder.Child(backup.c_str());
+	g_isScenario = FALSE;
+	SaveInfo info;
+	GameFile::GetExtendedInfoFromProfile(&info);
+	LoadSaveWindow::GetAutoSavePowerGraph(&info);
+	GameFile().Save(fullpath, &info, isQuickSave ? NULL : &previous);
 }
 
 void CivApp::RestoreAutoSave(sint32 player)
@@ -3285,27 +3295,13 @@ void CivApp::PostLoadQuickSaveAction(sint32 player)
 		return;
 	}
 
-	MBCHAR			leaderName[SAVE_LEADER_NAME_SIZE + 1];
-	strncpy(leaderName, g_theProfileDB->GetLeaderName(), SAVE_LEADER_NAME_SIZE);
-	leaderName[SAVE_LEADER_NAME_SIZE] = '\0';
-	c3files_StripSpaces(leaderName);
-
-	MBCHAR			filename[_MAX_PATH];
-	sprintf(filename, "%s-%s", g_theStringDB->GetNameStr("QUICKSAVE_NAME"), leaderName);
-
-	C3SAVEDIR       dir = (g_network.IsActive()) ? C3SAVEDIR_MP : C3SAVEDIR_GAME;
-
+	const C3SAVEDIR dir = C3SAVEDIR_GAME;
 	MBCHAR			path[_MAX_PATH];
 	if (!g_civPaths->GetSavePath(dir, path)) return;
 
-	SavePath file = SavePath(path).Child(leaderName).Child(filename);
-	if (!file.Exists())
-	{
-		// Earlier versions passed the game's bytes straight to fopen.
-		// Try only that exact spelling, and only for reading.
-		const std::string legacy = std::string(path) + FILE_SEP + leaderName + FILE_SEP + filename;
-		file = SavePath(legacy.c_str());
-	}
+	const SavePath folder = SavePath(path).PlayerFolder(g_theProfileDB->GetLeaderName(), false);
+	if (folder.Empty()) return;
+	const SavePath file = folder.Child(SavePath::SlotName(SavePath::Slot::Quick).c_str());
 	if (FILE *f = file.Open())
 	{
 		fclose(f);

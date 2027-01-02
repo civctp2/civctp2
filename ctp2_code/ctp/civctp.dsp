@@ -14873,7 +14873,7 @@ SOURCE=..\ui\interface\String_Search.h
 # End Source File
 # Begin Source File
 
-SOURCE=..\ui\interface\Text_Hasher.h
+SOURCE=..\ui\interface\GreatLibraryText.h
 # End Source File
 # Begin Source File
 

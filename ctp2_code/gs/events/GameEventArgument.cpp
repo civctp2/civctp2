@@ -79,7 +79,13 @@ void GameEventArgument::Serialize(CivArchive &archive)
 				((Path *)(m_data.m_ptr))->Serialize(archive);
 				break;
 			default:
-				archive.Store((uint8*)&m_data, sizeof(m_data));
+			{
+				// Keep the union slot, excluding unused bytes of shorter arguments.
+				uint8 bytes[sizeof(m_data)] = {};
+				const size_t used = m_type == GEA_MapPoint ? sizeof(m_data.m_pos) : sizeof(m_data.m_id);
+				memcpy(bytes, &m_data, used);
+				archive.Store(bytes, sizeof(bytes));
+			}
 				break;
 		}
 	} else {

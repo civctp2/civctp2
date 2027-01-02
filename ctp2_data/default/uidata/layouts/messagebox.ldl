@@ -48,6 +48,7 @@ MessageBoxDialog:CTP2_WINDOW {
 
 		# Text message display area.
 		MessageDisplay:CTP2_STATIC_BACKGROUND {
+			int		maxlength	4096
 			# Location
 			int		xpix		30
 			int		ypix		30

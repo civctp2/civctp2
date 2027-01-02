@@ -40,13 +40,7 @@
 #include "sliccmd.h"
 #include "sc.tab.h"
 
-#if defined(_JAPANESE)
-#include "japanese.h"
-#endif
-
-void stringutils_HackColor(BOOL on)
-{
-}
+#include "SlicText.h"
 
 //----------------------------------------------------------------------------
 //
@@ -65,14 +59,9 @@ void stringutils_HackColor(BOOL on)
 //
 // Remark(s)  : When the original string does not contain any variables, it
 //              will be copied literally.
-//              The interpreted string is truncated at a_Capacity characters.
-//              Any individual (sub)expression will still be truncated at
-//              k_MAX_INTERP_LEN characters.
-//              TODO: Reimplementation with std::string/stringstream.
-//              TODO: Check all calls of this function to pass the proper
-//                    capacity, instead of relying on the default
-//                    k_MAX_INTERP_LEN value to work "because it worked in the
-//                    original version".
+//              Capacities include the NUL. Short display fields end at
+//              a complete scalar. A single substitution is still bounded
+//              by the SLIC command interface.
 //
 //----------------------------------------------------------------------------
 void stringutils_Interpret
@@ -83,82 +72,26 @@ void stringutils_Interpret
 	size_t const    a_Capacity
 )
 {
-	const char *input = msg;
-	char *output = sInterpreted;
-	MBCHAR * const	end	= sInterpreted + (a_Capacity - 1);
-	char expression[k_MAX_INTERP_LEN];
-	char catString[k_MAX_INTERP_LEN];
 	bool filledBuiltins = false;
-
-	// '{','}','#' have no meanings in sjis second byte.
-	while(*input && (output < end)) {
-#if !defined(_JAPANESE)
-		if(*input != '{') {
-#else
-		if(*input != '{' || ( input != msg && IS_SJIS_1ST( *(input-1) ) ) ) {
-#endif
-			*output++ = *input++;
-			continue;
-		}
-
-		const char *closeBrace = input + 1;
-#if !defined(_JAPANESE)
-			while(*closeBrace && *closeBrace != '}' && *closeBrace != '#' )
-#else
-			while(*closeBrace && ( *closeBrace != '}' && *closeBrace != '#' || IS_SJIS_1ST(*(closeBrace-1)) ) )
-#endif
-			closeBrace++;
-
-		Assert(*closeBrace);
-		if(!(*closeBrace)) {
-			*output++ = *input++;
-			continue;
-		}
-
-		strncpy(expression, input + 1, closeBrace - input - 1);
-		expression[closeBrace - input - 1] = 0;
-
-		if(*closeBrace == '#') {
-			const char *catStrPtr = closeBrace + 1;
-#if !defined(_JAPANESE)
-			while(*closeBrace && *closeBrace != '}' ) {
-#else
-			while(*closeBrace && ( *closeBrace != '}' || IS_SJIS_1ST(*(closeBrace-1)) ) ) {
-#endif
-				closeBrace++;
+	SlicText::Interpret<k_MAX_INTERP_LEN>(msg, sInterpreted, a_Capacity,
+		[&](char *expression, char *category, char *value, int capacity) {
+			if (!filledBuiltins)
+			{
+				slicObj.FillBuiltins();
+				filledBuiltins = true;
 			}
-			Assert(*closeBrace);
-			if(!(*closeBrace)) {
-				*output++ = *input++;
-				continue;
-			}
-			strncpy(catString, catStrPtr, closeBrace - catStrPtr);
-			catString[closeBrace - catStrPtr] = 0;
-		} else {
-			catString[0] = 0;
-		}
+			const sint32 result = sliccmd_parse(SLICCMD_REPLACE, expression, value,
+			                                   capacity, 1, category);
+			Assert(result == 0);
+			return result == 0;
+		});
+}
 
-		if(!filledBuiltins) {
-			slicObj.FillBuiltins();
-			filledBuiltins = true;
-		}
-
-		sint32 res;
-		char valbuf[k_MAX_INTERP_LEN];
-		res = sliccmd_parse(SLICCMD_REPLACE, expression, valbuf, k_MAX_INTERP_LEN, 1, catString);
-		Assert(res == 0);
-		if(res != 0) {
-			*output++ = *input++;
-			continue;
-		}
-
-		char *valptr = valbuf;
-		while(*valptr && (output < end)) {
-			*output++ = *valptr++;
-		}
-		input = closeBrace + 1;
-	}
-	*output = '\0';
+std::string stringutils_Interpret(MBCHAR const *msg, SlicContext &slicObj)
+{
+	MBCHAR result[k_MAX_INTERP_LEN];
+	stringutils_Interpret(msg, slicObj, result);
+	return result;
 }
 
 void stringutils_SetStaticStringId(StringId & stringId, const char * stringName)

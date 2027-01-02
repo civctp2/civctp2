@@ -35,7 +35,6 @@ public:
 		PLAYER_INDEX GetSender(void) const { return (GetData()->GetSender()) ; }
 		MESSAGE_TYPE GetMsgType(void) const { return (GetData()->GetMsgType()) ; }
 		MBCHAR *GetText(void) { return (AccessData()->GetMsgText()) ; }
-		void ToString(MBCHAR *s) { AccessData()->ToString(s) ; }
 		MESSAGE_RESPONSE_TYPE Reject(void) { return (AccessData()->Reject()) ; }
 		MESSAGE_RESPONSE_TYPE Accept(void) { return (AccessData()->Accept()) ; }
 		void Dump(const sint32 i) { AccessData()->Dump(i) ; }

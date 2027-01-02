@@ -1200,14 +1200,22 @@ void Advances::Serialize(CivArchive& archive)
 	}
 	else
 	{
+		// Player constructs all three tables for the active database. An older
+		// scenario can store a shorter prefix (e.g. Alexander omits Writing).
+		// Read its original stride, then use the full table for prerequisites.
+		const sint32 capacity = m_size;
 		archive.LoadChunk((uint8 *)&m_owner, ((uint8 *)&m_discovered)+sizeof(m_discovered));
+		const sint32 saved = m_size;
+		m_size = capacity;
+		if (saved <= 0 || saved > capacity)
+			archive.StopLoading("Advance list does not match the game database.");
 
-		Assert(m_size);
-		delete [] m_hasAdvance;
-		m_hasAdvance = new uint8[m_size];
-		archive.Load((uint8*)m_hasAdvance, m_size * sizeof(uint8));
-		archive.Load((uint8*)m_canResearch, m_size * sizeof(uint8));
-		archive.Load((uint8*)m_turnsSinceOffered, m_size * sizeof(uint16));
+		archive.Load(m_hasAdvance, saved * sizeof(*m_hasAdvance));
+		archive.Load(m_canResearch, saved * sizeof(*m_canResearch));
+		archive.Load(reinterpret_cast<uint8 *>(m_turnsSinceOffered), saved * sizeof(*m_turnsSinceOffered));
+		std::fill(m_hasAdvance + saved, m_hasAdvance + capacity, 0);
+		std::fill(m_canResearch + saved, m_canResearch + capacity, 0);
+		std::fill(m_turnsSinceOffered + saved, m_turnsSinceOffered + capacity, 0);
 	}
 }
 

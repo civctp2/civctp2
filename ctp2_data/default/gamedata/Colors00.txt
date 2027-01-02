@@ -18,7 +18,7 @@
 #
 # Modifications from the original Activision code:
 #
-# - Added color definitions for players 17 - 32 (Martin Gühmann)
+# - Added color definitions for players 17 - 32 (Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 #

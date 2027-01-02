@@ -32,6 +32,7 @@
 
 void c3errors_FatalDialog(const char *module, const char *fmt, ...);
 void c3errors_FatalDialogFromDB(const char *module, const char *err, ...);
+void c3errors_Notify(const char *title, const char *text);
 void c3errors_ErrorDialog(const char *module, const char *fmt, ...);
 void c3errors_ErrorDialogFromDB(const char *module, const char *err, ...);
 

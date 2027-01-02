@@ -20,7 +20,7 @@
 # - Added MAX_MATCH_LIST_CYCLES
 # - Added MIN_TURNS_BETWEEN_REVOLT
 # - Set back CARAVAN_COEF devision by 10 is now done inside the executable.
-#   - May 7th 2005 Martin Gühmann
+#   - May 7th 2005 Martin GÃ¼hmann
 #
 #----------------------------------------------------------------------------
 

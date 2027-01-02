@@ -112,6 +112,7 @@ AUI_ERRCODE PlayerEditWindow::CreateControls( void )
 	Assert( AUI_NEWOK(control,errcode) );
 	if ( !AUI_NEWOK(control,errcode) ) return errcode;
 	m_controls[ CONTROL_PLAYERNAMETEXTFIELD ] = control;
+	static_cast<C3TextField *>(control)->SetMaxFieldLen(dp_PNAMELEN);
 
 	control = new c3_Static(
 		&errcode,

@@ -27,6 +27,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "ArchiveText.h"
 #include "SlicNamedSymbol.h"
 
 #include "SlicSymbol.h"
@@ -77,18 +78,12 @@ void SlicNamedSymbol::Serialize(CivArchive &archive)
 	if (archive.IsStoring())
 	{
 		archive.StoreChunk((uint8*)&m_index, (uint8*)&m_fromFile + sizeof(m_fromFile));
-		uint16 len = static_cast<uint16>(strlen(m_name));
-		archive << len;
-		archive.Store((uint8*)m_name, len);
+		ArchiveText::StoreCounted<uint16>(archive, m_name, "script symbol");
 	}
 	else
 	{
 		archive.LoadChunk((uint8*)&m_index, (uint8*)&m_fromFile + sizeof(m_fromFile));
-		uint16 len;
-		archive >> len;
-		m_name = new char[len + 1];
-		archive.Load((uint8*)m_name, len);
-		m_name[len] = 0;
+		m_name = ArchiveText::Copy(ArchiveText::LoadCounted<uint16>(archive, "script symbol"));
 	}
 }
 

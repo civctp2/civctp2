@@ -38,10 +38,10 @@
 # Modifications from the original Activision code:
 #
 # - Moved TREATY_TO_EXPIRE message string from dip2_str.txt, was moved from
-#   cut_str.txt and updated by PFT before. - Mar. 25th 2005 Martin Gühmann
+#   cut_str.txt and updated by PFT before. - Mar. 25th 2005 Martin GÃ¼hmann
 # - Moved and updated the rest of the diplomacy messages from cut_str.txt 
-#   for later reimplementation. - Mar. 25th 2005 Martin Gühmann
-# - Merged in trust loss strings from add_str.txt. (Aug 31rd 2005 Martin Gühmann)
+#   for later reimplementation. - Mar. 25th 2005 Martin GÃ¼hmann
+# - Merged in trust loss strings from add_str.txt. (Aug 31rd 2005 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 

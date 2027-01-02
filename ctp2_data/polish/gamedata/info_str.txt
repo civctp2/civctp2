@@ -38,10 +38,10 @@
 # Modifications from the original Activision code:
 #
 # - Moved TREATY_TO_EXPIRE message string from dip2_str.txt, was moved from
-#   cut_str.txt and updated by PFT before. - Mar. 25th 2005 Martin Gühmann
+#   cut_str.txt and updated by PFT before. - Mar. 25th 2005 Martin GÃ¼hmann
 # - Moved and updated the rest of the diplomacy messages from cut_str.txt 
-#   for later reimplementation. - Mar. 25th 2005 Martin Gühmann
-# - Merged in trust loss strings from add_str.txt. (Aug 31rd 2005 Martin Gühmann)
+#   for later reimplementation. - Mar. 25th 2005 Martin GÃ¼hmann
+# - Merged in trust loss strings from add_str.txt. (Aug 31rd 2005 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 
@@ -52,7 +52,7 @@ IA_BREAK_TREATY				"Jesli zlamiemy traktat ktory podpisalismy z nacja {player[1]
 IA_BREAK_CEASE_FIRE			"{player[0].sir_cap}, czy jestes pewien ,ze chcesz zerwac traktat pokojowy jaki podpisalismy z nacja {player[1].civ_name_plural}?"
 IA_BREAK_NO_PIRACY			"{player[0].sir_cap}, czy nasi ludzie ma pewno maja rozpoczac grabienie tego szlaku handlowego?  Zgodzilismy sie przeciesz respektowac ich szlaki."
 IA_AUTO_UNLOAD				"Czy chcesz przeprowadzic w tym miejscu desant naszych zolnierzy, {player[0].sir}?"
-IA_ENTERING_LANDS			"{player[0].sir_cap}, mamy umowê o zakazie wstêpu na terytorium pañstwa {player[1].civ_name_plural}. Jeœli bêdziemy kontynuowaæ, z³amiemy j¹, a to naruszenie zostanie zapisane w naszej dyplomacji. Czy nadal chcesz wejœæ?"
+IA_ENTERING_LANDS			"{player[0].sir_cap}, mamy umowÄ™ o zakazie wstÄ™pu na terytorium paÅ„stwa {player[1].civ_name_plural}. JeÅ›li bÄ™dziemy kontynuowaÄ‡, zÅ‚amiemy jÄ…, a to naruszenie zostanie zapisane w naszej dyplomacji. Czy nadal chcesz wejÅ›Ä‡?"
 IA_OUT_OF_FUEL				"Jesli rozkazesz Swoim samolotom dalej leciec, skonczy sie im paliwo i rozbija sie. Czy jestes pewien, ze chcesz je zniszczyc, {player[0].sir}?"
 IA_BREAK_ECOPACT			"{player[0].sir_cap}, Nasze miasta produkuja zbyt duzo zanieczyszczen. Moze sie to przyczynic do naruszenia paktu ekologicznego jaki podpisalimy z nacja {player[1].civ_name_plural}."
 IA_BREAK_LEAVE_OUR_LANDS		"{player[0].sir_cap}, zgodzilismy sie szanowac granice {player[1].civ_name_plural}.  Czy chcesz pogorszycz stosunki dyplomatycze z tym panstwem, wprowadzajac Swoje jednostki na ich terytorium?"
@@ -157,7 +157,7 @@ WAR_OVER				"{player[0].civ_name_singular} nie sa juz w stanie wojny z nacja {pl
 ## Trade Messages ##
 TRADE_PIRATED				"{player[0].sir_cap}, Nasz szlak handlowy z miasta {city[0].name} do miasta {city[1].name} zostal napadniety przez {player[1].civ_name_plural]."
 TRADE_PIRATE_BONUS			"The trade route carrying {good[0].name} from {city[0].name} to {city[1].name} has been pirated by the {player[0].civ_name_plural} and {gold[0].value} food, {gold[1].value} production, and {gold[2].value} gold was lost."
-TRADE_PIRATING_OWN_IMPORT		"Nasi piraci atakuj¹ teraz szlak handlowy, który przewozi {good[0].name} z {city[0].name} do naszego w³asnego miasta {city[1].name}. Dopóki to robi¹, {city[1].name} nie otrzymuje korzyœci z tego importu."
+TRADE_PIRATING_OWN_IMPORT		"Nasi piraci atakujÄ… teraz szlak handlowy, ktÃ³ry przewozi {good[0].name} z {city[0].name} do naszego wÅ‚asnego miasta {city[1].name}. DopÃ³ki to robiÄ…, {city[1].name} nie otrzymuje korzyÅ›ci z tego importu."
 TRADE_PIRATE_GOLD			"{gold[0].value} gold was pirated on the trade route carrying {good[0].name} from {city[0].name} to {city[1].name} owned by {player[0].civ_name_plural}."
 TRADE_ROUTES_BROKEN_BY_EMBARGO		"{player[0].sir_cap}, {player[1].civ_name_singular} nalozyli embargo handlowe na wszystkie nasze towary.  Wszystkie istniejace szlaki handlowe prowadzace do kraju {player[1].civ_name_plural} zostaly zamkniete!  Stracilismy niestety tez wszystkie przydzielone do nich karawany."
 TRADE_ROUTES_BROKEN_BY_WAR		"Zle wiesci, {player[0].sir}.  Z powodu narastajacych konfliktow mniedzy Nami a panstwem {player[1].civ_name_plural}, wszystkie nasze szlaki handlowe prowadzace do miast {player[1].civ_name_plural} zostaly zamkniete.  Stracilismy niestety tez wszystkie przydzielone do nich karawany."
@@ -245,15 +245,15 @@ ADVANCE_FROM_CAPTURING_CITY_VICTIM	"{player[0].sir_cap}, we were horrified to di
 UNIT_VETERAN 				"Za walecznosc, twoja jednostka {unit[0].name} uzyskala status weteranow."
 
 ## Age Change Messages ##
-AGE_ONE_ENTERED				"Nasze imperium zaczyna sie rozwijac.  Rozpoczyna siê dla nas Starozytnosc."
+AGE_ONE_ENTERED				"Nasze imperium zaczyna sie rozwijac.  Rozpoczyna siÄ™ dla nas Starozytnosc."
 AGE_TWO_ENTERED				"First written sources replace the verbal excessive quantity: We have entered the Classical Age."
 AGE_THREE_ENTERED			"On the ruins of ancient Rome, our nation continues to grow: We have entered the Middle Ages."
-AGE_FOUR_ENTERED			"Nasze imperium przezywa rozkwit kulturalny i naukowy.  Rozpoczyna siê dla nas Renesans."
+AGE_FOUR_ENTERED			"Nasze imperium przezywa rozkwit kulturalny i naukowy.  Rozpoczyna siÄ™ dla nas Renesans."
 AGE_FIVE_ENTERED			"Our empire expects an era of exponential growth and enormous productivity, owing to the industrial revolution. We have entered the Industrial Age. " 
-AGE_SIX_ENTERED				"Potega Naszego imperium staje sie coraz wieksza.  Rozpoczyna siê dla nas Epoka Nowozytna."
+AGE_SIX_ENTERED				"Potega Naszego imperium staje sie coraz wieksza.  Rozpoczyna siÄ™ dla nas Epoka Nowozytna."
 AGE_SEVEN_ENTERED			"Through the computer the mysteries of science are within our reach, and the people of our nation push away the boundaries of communication: We have entered the Information Age." 
-AGE_EIGHT_ENTERED 			"Tajemnica zycia zostala przed nami odslonieta, teraz stoim u progu nowej epoki naukowej.  Rozpoczyna siê dla nas Epoka Genetyczna."
-AGE_NINE_ENTERED 			"Coraz szybciej zblizamy sie do szczytu ludzkich osiagniec naukowych.  Rozpoczyna siê dla nas Epoka Diamentowa."
+AGE_EIGHT_ENTERED 			"Tajemnica zycia zostala przed nami odslonieta, teraz stoim u progu nowej epoki naukowej.  Rozpoczyna siÄ™ dla nas Epoka Genetyczna."
+AGE_NINE_ENTERED 			"Coraz szybciej zblizamy sie do szczytu ludzkich osiagniec naukowych.  Rozpoczyna siÄ™ dla nas Epoka Diamentowa."
 AGE_TEN_ENTERED				"The study of all technologies is final: Our empire awaits an unknown Future..."
 
 ##                 ##
@@ -566,7 +566,7 @@ BLOODBATH_UNHAPPINESS_TITLE		"Decrease of Happiness because of Bloodbath!"
 BLOODBATH_UNHAPPINESS			"{player[0].leader_name#SIR_CAP}, the news from the bloodbath in the city {city[0].name} made unshure the inhabitants of our empire, we have to expect a drop of happiness. In addition we lost some reputation at the other civilisations."
 
 #New Messages#
-CAPTURED_CITY_OPTIONS			"Miasto {city[0].name} wpad³o w nasze rêce! Miasto jest na naszej ³asce, jakie s¹ wasze rozkazy?"
+CAPTURED_CITY_OPTIONS			"Miasto {city[0].name} wpadÅ‚o w nasze rÄ™ce! Miasto jest na naszej Å‚asce, jakie sÄ… wasze rozkazy?"
 LOST_AT_SEA				"Our {unitrecord[0].name} has been lost at Sea! Remember some units may sink easily on the high seas and pull down with them all onboard units into the deepth!"
 UNIT_UPGRADED				"Our {unitrecord[0].name} has been rearmed and trained as a {unitrecord[1].name}! "
 HOSTILE_TERRAIN				"Extreme weather has hurt the health of our {unitrecord[0].name}!"
@@ -578,12 +578,12 @@ GUERRILLA_SPAWN				"Our {unitrecord[0].name} has raised guerrillas to aid our ca
 ATTACK_WARNING				"This action is an act of war! Do you REALLY want to declare war on the {player[0].civ_name_plural}?"
 CIV2DOVES				"The Dove Party dominates parliament! They have vetoed this aggression."
 CIV2HAWKS				"The Hawk Party backs this war against this Axis of Evil!"
-BARBWAR					"Ci dzicy zagra¿aj¹ naszym obywatelom. Rozpoczêto operacje pacyfikacyjne!"
+BARBWAR					"Ci dzicy zagraÅ¼ajÄ… naszym obywatelom. RozpoczÄ™to operacje pacyfikacyjne!"
 
 # New Messages #
 UNIT_ELITE				"Waszej jednostce {unit[0].name} nadano status elity."
-UNIT_LEADER				"Z naszego zwyciêstwa narodzi³ siê wielki przywódca, który poprowadzi nasze armie."
-RIOT_CASUALTIES			"Krew plami ulice miasta {city[0].name}. To bezprawie kosztowa³o ¿ycie {gold[0].value} obywateli! Czy nie moglibyœmy siê po prostu dogadaæ?"
+UNIT_LEADER				"Z naszego zwyciÄ™stwa narodziÅ‚ siÄ™ wielki przywÃ³dca, ktÃ³ry poprowadzi nasze armie."
+RIOT_CASUALTIES			"Krew plami ulice miasta {city[0].name}. To bezprawie kosztowaÅ‚o Å¼ycie {gold[0].value} obywateli! Czy nie moglibyÅ›my siÄ™ po prostu dogadaÄ‡?"
 
 # Langauages #
 INFO_CHINESE			"The Chinese version is a fan translation and so there are no language specific sound files and videos in Chinese. The translation is quite complete. Just some  text from the Apolyton Edition is missing. The text files are saved as unicode, which however is not compatible with Call to Power II. Until Call to Power 2 accepts unicode text files or another soltion is found Chinese is disabled. Of course, of course you can help with this if you know how you ."
@@ -630,10 +630,10 @@ BUTTON_LET_THEM_STAY	"Let Them Stay"
 BUTTON_CONTINUE				"Continue"
 BUTTON_END_GAME				"End Game"
 BUTTON_QUIT_GAME			"Quit Game"
-BUTTON_SEND_EMAIL		"Wyœlij e-mailem"
-BUTTON_SHOW_FILE		"Poka¿ plik"
+BUTTON_SEND_EMAIL		"WyÅ›lij e-mailem"
+BUTTON_SHOW_FILE		"PokaÅ¼ plik"
 EMAIL_TURN_SUBJECT		"Call to Power II: twoja tura (runda %d)"
-EMAIL_TURN_BODY		"Twoja tura w Call to Power II. Zapisz za³¹czony plik i otwórz go przez 'Wczytaj grê'."
+EMAIL_TURN_BODY		"Twoja tura w Call to Power II. Zapisz zaÅ‚Ä…czony plik i otwÃ³rz go przez 'Wczytaj grÄ™'."
 
 # Buttons razing, enslaving etc. of cities
 BUTTON_RAZE				"Raze"
@@ -651,5 +651,5 @@ YES					"Tak"
 NO					"Nie"
 
 # Border policy
-BORDER_SETTLING_BLOCKED		"Nie mo¿emy za³o¿yæ miasta w granicach pañstwa, z którym mamy traktat."
-BORDER_INCURSION_WARNING		"Obce wojska wkroczy³y na nasze terytorium."
+BORDER_SETTLING_BLOCKED		"Nie moÅ¼emy zaÅ‚oÅ¼yÄ‡ miasta w granicach paÅ„stwa, z ktÃ³rym mamy traktat."
+BORDER_INCURSION_WARNING		"Obce wojska wkroczyÅ‚y na nasze terytorium."

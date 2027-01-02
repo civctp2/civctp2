@@ -30,6 +30,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "ArchiveText.h"
 #include "SlicObject.h"
 #include "SlicEngine.h"
 #include "SlicSegment.h"
@@ -372,7 +373,6 @@ static void SerializeLocationList(SimpleDynamicArray<MapPoint> * & list, CivArch
 void SlicContext::Serialize(CivArchive &archive)
 {
 	sint32 hasList;
-	sint32 l;
 
 	if(archive.IsStoring()) {
 		SER_ARRAY(m_cityList);
@@ -425,9 +425,7 @@ void SlicContext::Serialize(CivArchive &archive)
 
 		archive << m_numActions;
 		for(sint32 i = 0; i < m_numActions; i++) {
-			l = static_cast<sint32>(strlen(m_actionList[i]) + 1);
-			archive << l;
-			archive.Store((uint8*)m_actionList[i], l);
+			ArchiveText::Store(archive, m_actionList[i], k_MAX_TEXT_LEN, "script action");
 		}
 
 		archive << m_numBuildings;
@@ -524,9 +522,7 @@ void SlicContext::Serialize(CivArchive &archive)
 		if(m_numActions > 0) {
 			m_actionList = new MBCHAR *[m_numActions];
 			for(sint32 i = 0; i < m_numActions; i++) {
-				archive >> l;
-				m_actionList[i] = new MBCHAR[l];
-				archive.Load((uint8*)m_actionList[i], l);
+				m_actionList[i] = ArchiveText::Load(archive, k_MAX_TEXT_LEN, "script action");
 			}
 		} else {
 			m_actionList = NULL;

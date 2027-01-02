@@ -20,8 +20,7 @@ public:
 		uint32 id,
 		const MBCHAR *ldlBlock,
 		ControlActionCallback *ActionFunc = NULL,
-		Cookie cookie = nullptr,
-		const TextEncoding &encoding = TextEncoding::Language() );
+		Cookie cookie = nullptr );
 	C3TextField(
 		AUI_ERRCODE *retval,
 		uint32 id,

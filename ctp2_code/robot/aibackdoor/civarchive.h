@@ -45,6 +45,7 @@
 
 class CivArchive;
 
+#include <string>
 #include "Ic3CivArchive.h"
 #include "ctp2_inttypes.h"
 
@@ -81,6 +82,8 @@ private:
 		REFCOUNT_TYPE m_refCount;
 
 		bool	m_bIsStoring ;
+		bool    m_gameFile = false;
+		std::string m_error;
 
 		size_t	m_ulAllocated,
 				m_ulLength ;
@@ -95,6 +98,16 @@ public:
 		void SetStore(void) { m_bIsStoring = true ; }
 		void SetLoad(void) { m_bIsStoring = false ; }
 		void ResetForLoad(void);
+
+		// During a game restore reject invalid values at the next ownership
+		// boundary, so partially built objects can be destroyed normally.
+		// A broken record layout cannot be read further and stops immediately.
+		struct LoadError {};
+		void Reject(const char *format, ...);
+		void CheckLoad() const;
+		void StopLoading(const char *reason);
+		// Read-only view, valid while the archive remains in load mode.
+		const uint8 *ReadBytes(size_t count);
 		uint8 *GetStream(void) { return (m_pbBaseMemory) ; }
 		size_t StreamLen(void) { return (m_ulLength) ; }
 		void DumpStream(const MBCHAR* fileName);

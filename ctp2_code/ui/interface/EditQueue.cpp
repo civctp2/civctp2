@@ -46,6 +46,9 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "DisplayText.h"
+#include "Utf8.h"
+#include "TextFormat.h"
 #include "EditQueue.h"
 #include "keymap.h"
 
@@ -108,87 +111,25 @@ static const MBCHAR * s_editQueueBlock = "BuildEditorWindow";
 
 extern C3UI * g_c3ui;
 
-EditItemInfo * EditItemInfo::Construct(const char * string)
+namespace
 {
-	sint32 category = -1;
-	sint32 type = -1;
-	switch (string[0])
+	SavePath QueueFolder()
 	{
-		case 'B':
-			category = k_GAME_OBJ_TYPE_IMPROVEMENT;
-			if (!g_theBuildingDB->GetNamedItem(&string[2], type)) {
-				return NULL;
-			}
-			break;
-		case 'W':
-			category = k_GAME_OBJ_TYPE_WONDER;
-			if (!g_theWonderDB->GetNamedItem(&string[2], type)) {
-				return NULL;
-			}
-			break;
-		case '#':
-			return NULL;
-		case 'C':
-			if (string[1] == 'A' && string[2] == 'P')
-			{
-				category = k_GAME_OBJ_TYPE_CAPITALIZATION;
-				type = 0;
-			}
-			else {
-				return NULL;
-			}
-			break;
-		case 'I':
-			if (string[1] == 'N' && string[2] == 'F')
-			{
-				category = k_GAME_OBJ_TYPE_INFRASTRUCTURE;
-				type = 0;
-			}
-			else {
-				return NULL;
-			}
-			break;
-		default:
-			category = k_GAME_OBJ_TYPE_UNIT;
-			if (!g_theUnitDB->GetNamedItem(&string[2], type)) {
-				return NULL;
-			}
-			break;
+		MBCHAR root[_MAX_PATH];
+		return g_civPaths->GetSavePath(C3SAVEDIR_QUEUES, root) ? SavePath(root) : SavePath();
 	}
-	return new EditItemInfo(category, type);
-}
 
-const char * EditItemInfo::GetCategory() const
-{
-	switch (m_category)
+	class QueueError : public aui_Action
 	{
-		case k_GAME_OBJ_TYPE_IMPROVEMENT:
-			return "B ";
-		case k_GAME_OBJ_TYPE_WONDER:
-			return "W ";
-		case k_GAME_OBJ_TYPE_INFRASTRUCTURE:
-			return "INF";
-		case k_GAME_OBJ_TYPE_CAPITALIZATION:
-			return "CAP";
-		default:
-			return "U ";
-	}
-}
-
-const char * EditItemInfo::GetID() const
-{
-	switch (m_category)
-	{
-		case k_GAME_OBJ_TYPE_IMPROVEMENT:
-			return g_theBuildingDB->Get(m_type)->GetIDText();
-		case k_GAME_OBJ_TYPE_WONDER:
-			return g_theWonderDB->Get(m_type)->GetIDText();
-		case k_GAME_OBJ_TYPE_INFRASTRUCTURE:
-		case k_GAME_OBJ_TYPE_CAPITALIZATION:
-			return "";
-		default:
-			return g_theUnitDB->Get(m_type)->GetIDText();
-	}
+	public:
+		explicit QueueError(const char *id) : m_id(id) {}
+		void Execute(aui_Control *, uint32, uint32) override
+		{
+			MessageBoxDialog::Information(m_id, nullptr);
+		}
+	private:
+		const char *m_id;
+	};
 }
 
 const char * EditItemInfo::GetName() const
@@ -236,16 +177,23 @@ EditQueue::EditQueue(AUI_ERRCODE * error)
 
 	m_unitList = (ctp2_ListBox *)aui_Ldl::GetObject(s_editQueueBlock, "ItemsBox.UnitsList");
 	Assert(m_unitList);
+	auto choiceName = [](ctp2_ListItem *row, sint32) -> DisplayText::Label {
+		const auto *info = static_cast<EditItemInfo *>(row->GetUserDataPtr());
+		return info ? info->GetName() : nullptr;
+	};
+	m_unitList->SetTextSortColumns({0}, choiceName);
 	m_unitList->RestoreSortPreference("SortBuildUnits");
 	m_unitList->SetActionFuncAndCookie(EditQueue::ListCallback, nullptr);
 
 	m_buildingList = (ctp2_ListBox *)aui_Ldl::GetObject(s_editQueueBlock, "ItemsBox.BuildingList");
 	Assert(m_buildingList);
+	m_buildingList->SetTextSortColumns({0}, choiceName);
 	m_buildingList->RestoreSortPreference("SortBuildBuildings");
 	m_buildingList->SetActionFuncAndCookie(EditQueue::ListCallback, nullptr);
 
 	m_wonderList = (ctp2_ListBox *)aui_Ldl::GetObject(s_editQueueBlock, "ItemsBox.WonderList");
 	Assert(m_wonderList);
+	m_wonderList->SetTextSortColumns({0}, choiceName);
 	m_wonderList->RestoreSortPreference("SortBuildWonders");
 	m_wonderList->SetActionFuncAndCookie(EditQueue::ListCallback, nullptr);
 
@@ -408,7 +356,6 @@ EditQueue::~EditQueue()
 
 	m_customBuildList.DeleteAll();
 	m_multiCities.DeleteAll();
-	m_queueFileNames.DeleteAll();
 }
 
 AUI_ERRCODE EditQueue::Initialize()
@@ -575,8 +522,6 @@ sint32 EditQueue::CompareUnitItems(ctp2_ListItem * item1, ctp2_ListItem * item2,
 
 	switch (column)
 	{
-		case 0:
-			return stricmp(record1->GetNameText(), record2->GetNameText());
 		case 1:
 			return static_cast<sint32>(record1->GetAttack() - record2->GetAttack());
 		case 2:
@@ -606,8 +551,6 @@ sint32 EditQueue::CompareBuildingWonderItems(ctp2_ListItem * item1, ctp2_ListIte
 
 	switch (column)
 	{
-		case 0:
-			return stricmp(info1->GetName(), info2->GetName());
 		case 1:
 			return info1->GetCost() - info2->GetCost();
 	}
@@ -934,22 +877,17 @@ void EditQueue::UpdateChoiceLists()
 
 void EditQueue::UpdateFileLists()
 {
-	m_queueFileNames.DeleteAll();
-
-	if (!c3files_getfilelist(C3SAVEDIR_QUEUES, NULL, &m_queueFileNames)) {
-		return;
-	}
-
 	m_queueFileList->BuildListStart();
 	m_queueFileList->Clear();
-	PointerList<MBCHAR>::Walker walk(&m_queueFileNames);
-	while (walk.IsValid())
+	m_queueTarget = SavePath();
+	m_preview.items.clear();
+	const SavePath folder = QueueFolder();
+	m_queueFiles.clear();
+	if (!folder.Empty()) m_queueFiles = folder.List(SavePath::Kind::FILES);
+	for (SavePath &file : m_queueFiles)
 	{
-		if (walk.GetObj()[0] == '.')
-		{
-			walk.Next();
-			continue;
-		}
+		const std::string name = file.DisplayName();
+		if (name.empty() || name[0] == '.' || !(folder.Child(name.c_str()) == file)) continue;
 
 		ctp2_ListItem * item = (ctp2_ListItem *)aui_Ldl::BuildHierarchyFromRoot("eq_LoadListItem");
 		Assert(item);
@@ -963,11 +901,9 @@ void EditQueue::UpdateFileLists()
 		if (!label) {
 			break;
 		}
-		label->SetText(walk.GetObj());
-		item->SetUserData((void *)walk.GetObj());
+		label->SetFittedText(name.c_str());
+		item->SetUserData(&file);
 		m_queueFileList->AddItem(item);
-
-		walk.Next();
 	}
 	m_queueFileList->BuildListEnd();
 
@@ -1019,7 +955,7 @@ void EditQueue::UpdateQueueList()
 				{
 					ctp2_Static * label = (ctp2_Static *)box->GetChildByIndex(0);
 					EditItemInfo * itemInfo = walk.GetObj();
-					label->SetText(itemInfo->GetName());
+					label->SetFittedText(itemInfo->GetName());
 
 					ctp2_Static *time = (ctp2_Static *)box->GetChildByIndex(1);
 					time->SetText("");
@@ -1057,7 +993,7 @@ void EditQueue::UpdateCityLists()
 			}
 
 			ctp2_Static * label = (ctp2_Static *)item->GetChildByIndex(0);
-			label->SetText(player->m_all_cities->Access(cityIndex).GetName());
+			label->SetFittedText(player->m_all_cities->Access(cityIndex).GetName());
 			item->SetUserData(player->m_all_cities->Access(cityIndex).m_id);
 			m_cityDropDown->AddItem(item);
 
@@ -1087,7 +1023,7 @@ void EditQueue::UpdateCityLists()
 			}
 
 			ctp2_Static * label = (ctp2_Static *)item->GetChildByIndex(0);
-			label->SetText(cityWalk.GetObj()->m_city.GetCityData()->GetName());
+			label->SetFittedText(cityWalk.GetObj()->m_city.GetCityData()->GetName());
 			item->SetUserData(cityWalk.GetObj()->m_city.m_id);
 
 			m_multiCityList->AddItem(item);
@@ -2457,30 +2393,6 @@ void EditQueue::MultiActionButton(aui_Control * control, uint32 action, uint32 d
 	g_selected_item->CheckEndTurnHint();
 }
 
-void EditQueue::Save(const MBCHAR * saveFileName)
-{
-	if (s_editQueue->m_mode == EDIT_QUEUE_MODE_SINGLE && s_editQueue->m_city.IsValid()) {
-		s_editQueue->m_city.GetCityData()->SaveQueue(saveFileName);
-	}
-	else if (s_editQueue->m_mode == EDIT_QUEUE_MODE_CUSTOM)
-	{
-		FILE * saveFile = c3files_fopen(C3DIR_DIRECT, saveFileName, "w");
-		Assert(saveFile);
-		if (!saveFile) {
-			return;
-		}
-
-		PointerList<EditItemInfo>::Walker customWalk(&s_editQueue->m_customBuildList);
-		while (customWalk.IsValid())
-		{
-			EditItemInfo * itemInfo = customWalk.GetObj();
-			c3files_fprintf(saveFile, "%s%s\n", itemInfo->GetCategory(), itemInfo->GetID());
-			customWalk.Next();
-		}
-		c3files_fclose(saveFile);
-	}
-}
-
 void EditQueue::LoadCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie)
 {
 	if (action != AUI_BUTTON_ACTION_EXECUTE) {
@@ -2491,119 +2403,69 @@ void EditQueue::LoadCallback(aui_Control *control, uint32 action, uint32 data, C
 		return;
 	}
 
-	const MBCHAR * loadName = s_editQueue->GetSelectedQueueName();
-	if (!loadName) {
-		return;
-	}
+	if (s_editQueue->m_preview.items.empty()) return;
+	const std::string name = s_editQueue->m_queueTarget.DisplayName();
+	const char *loadName = name.c_str();
 
 	if (s_editQueue->m_city.IsValid())
 	{
-		MBCHAR buffer[k_MAX_NAME_LEN];
 		const MBCHAR * format = g_theStringDB->GetNameStr("str_ldl_EditQueueReallyLoad");
 		if (!format) {
 			format = "Load queue %s, for city %s?";
 		}
-		sprintf(buffer, format, loadName, s_editQueue->m_city.GetCityData()->GetName());
+		const std::string buffer = TextFormat::Format(format, loadName, s_editQueue->m_city.GetCityData()->GetName());
 
-		MessageBoxDialog::Query(buffer, "QueryLoadQueue", LoadQueryCallback, (void *)loadName);
+		MessageBoxDialog::Query(buffer.c_str(), "QueryLoadQueue", LoadQueryCallback);
 	}
 	else if (s_editQueue->m_mode == EDIT_QUEUE_MODE_MULTI)
 	{
-		MBCHAR buffer[k_MAX_NAME_LEN];
 		const MBCHAR * format = g_theStringDB->GetNameStr("str_ldl_EditQueueReallyLoadMulti");
 		if (!format) {
 			format = "Load Queue %s into all selected cities?";
 		}
-		sprintf(buffer, format, loadName);
+		const std::string buffer = TextFormat::Format(format, loadName);
 
-		MessageBoxDialog::Query(buffer, "QueryLoadQueueMulti", LoadQueryCallback, (void *)loadName);
+		MessageBoxDialog::Query(buffer.c_str(), "QueryLoadQueueMulti", LoadQueryCallback);
 	}
 	else
 	{
-		LoadCustom(loadName);
-		s_editQueue->ExitLoadMode();
-		s_editQueue->Update();
-		DoFocusList(s_editQueue->m_queueList, true);
+		LoadQueryCallback(true, nullptr);
 	}
 }
 
 void EditQueue::LoadQueryCallback(bool response, Cookie data)
 {
-	if (!response) {
+	if (!response || !s_editQueue) return;
+	if (!s_editQueue->m_queueTarget.Matches(s_editQueue->m_queueStamp))
+	{
+		g_c3ui->AddAction(new QueueError("SAVE_FILE_CHANGED"));
 		return;
 	}
 
-	const MBCHAR * loadName = (const MBCHAR *)data.m_voidPtr;
-
-	char loadFileName[_MAX_PATH];
-	g_civPaths->GetSavePath(C3SAVEDIR_QUEUES, loadFileName);
-	strcat(loadFileName, FILE_SEP);
-	strcat(loadFileName, loadName);
-
-	if (s_editQueue->m_city.IsValid()) {
-		s_editQueue->m_city.GetCityData()->LoadQueue(loadFileName);
-	}
-	else
+	const QueueFile &queue = s_editQueue->m_preview;
+	if (queue.items.empty()) return;
+	if (s_editQueue->m_city.IsValid())
 	{
-		Assert(s_editQueue->m_mode == EDIT_QUEUE_MODE_MULTI);
+		s_editQueue->m_city.GetCityData()->LoadQueue(queue);
+	}
+	else if (s_editQueue->m_mode == EDIT_QUEUE_MODE_MULTI)
+	{
 		PointerList<EditQueueCityInfo>::Walker cityWalk(&s_editQueue->m_multiCities);
 		while (cityWalk.IsValid())
 		{
-			cityWalk.GetObj()->m_city.GetCityData()->LoadQueue(loadFileName);
+			cityWalk.GetObj()->m_city.GetCityData()->LoadQueue(queue);
 			cityWalk.Next();
 		}
+	}
+	else
+	{
+		s_editQueue->m_customBuildList.DeleteAll();
+		for (const QueueFile::Item &entry : queue.items)
+			s_editQueue->m_customBuildList.AddTail(new EditItemInfo(entry.category, entry.type));
 	}
 	s_editQueue->ExitLoadMode();
 	s_editQueue->Update();
 	DoFocusList(s_editQueue->m_queueList, true);
-}
-
-void  EditQueue::LoadCustom(const MBCHAR * fileName)
-{
-	char loadFileName[_MAX_PATH];
-	g_civPaths->GetSavePath(C3SAVEDIR_QUEUES, loadFileName);
-	strcat(loadFileName, FILE_SEP);
-	strcat(loadFileName, fileName);
-
-	s_editQueue->m_customBuildList.DeleteAll();
-
-	FILE * queueFile = c3files_fopen(C3DIR_DIRECT, loadFileName, "r");
-	if (!queueFile) {
-		return;
-	}
-
-	char buffer[k_MAX_NAME_LEN];
-	while (!c3files_feof(queueFile))
-	{
-		if (!c3files_fgets(buffer, k_MAX_NAME_LEN, queueFile)) {
-			continue;
-		}
-		buffer[strlen(buffer) - 1] = 0;
-
-		EditItemInfo * editItemInfo = EditItemInfo::Construct(buffer);
-		if (!editItemInfo) {
-			continue;
-		}
-		s_editQueue->m_customBuildList.AddTail(editItemInfo);
-	}
-
-	c3files_fclose(queueFile);
-
-	s_editQueue->Update();
-}
-
-const MBCHAR *EditQueue::GetSelectedQueueName()
-{
-	if (!s_editQueue || !s_editQueue->m_queueFileList) {
-		return NULL;
-	}
-
-	ctp2_ListItem * item = (ctp2_ListItem *)s_editQueue->m_queueFileList->GetSelectedItem();
-	if (!item) {
-		return NULL;
-	}
-
-	return (const MBCHAR *)item->GetUserDataPtr();
 }
 
 void EditQueue::QueueFileList(aui_Control * control, uint32 action, uint32 data, Cookie cookie)
@@ -2620,42 +2482,27 @@ void EditQueue::QueueFileList(aui_Control * control, uint32 action, uint32 data,
 	ShowSelectedInfo();
 
 	ctp2_ListItem * item = (ctp2_ListItem *)s_editQueue->m_queueFileList->GetSelectedItem();
-	if (!item) {
-		s_editQueue->m_queueName->SetText("");
-	} else {
-		s_editQueue->DisplayQueueContents((const MBCHAR *) item->GetUserDataPtr());
-	}
-	s_editQueue->m_deleteButton->Enable(item != NULL);
-	s_editQueue->m_loadModeLoadButton->Enable(s_editQueue->m_queueContents->NumItems() > 0);
+	s_editQueue->m_preview.items.clear();
+	s_editQueue->m_queueTarget = item ? *static_cast<const SavePath *>(item->GetUserDataPtr()) : SavePath();
+	s_editQueue->m_queueName->SetText("");
+	if (item) s_editQueue->DisplayQueueContents();
+	const bool valid = !s_editQueue->m_preview.items.empty();
+	s_editQueue->m_deleteButton->Enable(valid);
+	s_editQueue->m_loadModeLoadButton->Enable(valid);
 }
 
-void EditQueue::DisplayQueueContents(const MBCHAR * queueName)
+void EditQueue::DisplayQueueContents()
 {
-	char loadFileName[_MAX_PATH];
-	g_civPaths->GetSavePath(C3SAVEDIR_QUEUES, loadFileName);
-	strcat(loadFileName, FILE_SEP);
-	strcat(loadFileName, queueName);
-
-	FILE * queueFile = c3files_fopen(C3DIR_DIRECT, loadFileName, "r");
-	if (!queueFile) {
+	if (!m_queueTarget.Observe(m_queueStamp) || !m_queueStamp.present ||
+	    !m_preview.Read(m_queueTarget) || !m_queueTarget.Matches(m_queueStamp))
+	{
+		m_preview.items.clear();
+		m_queueName->SetText(g_theStringDB->GetNameStr("LOAD_BUILD_QUEUE_ERROR"));
 		return;
 	}
 
-	ClearChoiceList(m_queueContents);
-
-	char buffer[k_MAX_NAME_LEN];
-	while (!c3files_feof(queueFile))
+	for (const QueueFile::Item &entry : m_preview.items)
 	{
-		if (!c3files_fgets(buffer, k_MAX_NAME_LEN, queueFile)) {
-			continue;
-		}
-
-		buffer[strlen(buffer) - 1] = 0;
-		EditItemInfo * editItemInfo = EditItemInfo::Construct(buffer);
-		if (!editItemInfo) {
-			continue;
-		}
-
 		ctp2_ListItem * item = (ctp2_ListItem *)aui_Ldl::BuildHierarchyFromRoot("eq_ContentsItem");
 		Assert(item);
 		if (!item) {
@@ -2669,14 +2516,13 @@ void EditQueue::DisplayQueueContents(const MBCHAR * queueName)
 			break;
 		}
 
-		label->SetText(editItemInfo->GetName());
+		EditItemInfo *editItemInfo = new EditItemInfo(entry.category, entry.type);
+		label->SetFittedText(editItemInfo->GetName());
 		item->SetUserData(editItemInfo);
 		m_queueContents->AddItem(item);
 	}
 
-	c3files_fclose(queueFile);
-
-	m_queueName->SetText(queueName);
+	m_queueName->SetFittedText(m_queueTarget.DisplayName().c_str(), TextFit::Middle);
 }
 
 void EditQueue::DeleteCallback(aui_Control * control, uint32 action, uint32 data, Cookie cookie)
@@ -2685,35 +2531,25 @@ void EditQueue::DeleteCallback(aui_Control * control, uint32 action, uint32 data
 		return;
 	}
 
-	const MBCHAR * queueName = GetSelectedQueueName();
-	if (!queueName) {
-		return;
-	}
+	if (!s_editQueue || s_editQueue->m_preview.items.empty()) return;
+	const std::string name = s_editQueue->m_queueTarget.DisplayName();
 
-	char buffer[k_MAX_NAME_LEN];
 	const MBCHAR * format = g_theStringDB->GetNameStr("str_ldl_EditQueueReallyDelete");
 	if (!format) {
 		format = "Permanently delete Queue %s?";
 	}
-	sprintf(buffer, format, queueName);
+	const std::string buffer = TextFormat::Format(format, name.c_str());
 
-	MessageBoxDialog::Query(buffer, "QueryDeleteQueue", DeleteQueryCallback, (void *)queueName);
+	MessageBoxDialog::Query(buffer.c_str(), nullptr, DeleteQueryCallback);
 }
 
 void EditQueue::DeleteQueryCallback(bool response, Cookie data)
 {
-	if (!response) {
-		return;
-	}
-
-	const MBCHAR * queueName = (const MBCHAR *)data.m_voidPtr;
-
-	char deleteFileName[_MAX_PATH];
-	g_civPaths->GetSavePath(C3SAVEDIR_QUEUES, deleteFileName);
-	strcat(deleteFileName, FILE_SEP);
-	strcat(deleteFileName, queueName);
-
-	remove(deleteFileName);
+	if (!response || !s_editQueue || s_editQueue->m_preview.items.empty()) return;
+	if (!s_editQueue->m_queueTarget.Matches(s_editQueue->m_queueStamp))
+		g_c3ui->AddAction(new QueueError("SAVE_FILE_CHANGED"));
+	else if (!s_editQueue->m_queueTarget.Remove())
+		g_c3ui->AddAction(new QueueError("SAVE_DELETE_FAILED"));
 	s_editQueue->UpdateFileLists();
 }
 
@@ -2950,14 +2786,13 @@ private:
 
 void ConfirmOverwriteQueueAction::Execute(aui_Control * control, uint32 action, uint32 data)
 {
-	MBCHAR buffer[k_MAX_NAME_LEN];
 	const MBCHAR * format = g_theStringDB->GetNameStr("str_ldl_EditQueueReallyOverwrite");
 	if (!format) {
 		format = "Overwrite queue %s?";
 	}
-	sprintf(buffer, format, m_text);
+	const std::string buffer = TextFormat::Format(format, m_text);
 
-	MessageBoxDialog::Query(buffer, "QueryOverwriteQueue", EditQueue::SaveQueryCallback);
+	MessageBoxDialog::Query(buffer.c_str(), nullptr, EditQueue::SaveQueryCallback);
 };
 
 AUI_ACTION_BASIC(MustEnterNameAction);
@@ -2990,65 +2825,60 @@ void QuerySaveNameAction::Execute(aui_Control * control, uint32 action, uint32 d
 
 void EditQueue::SaveQueryCallback(bool response, Cookie data)
 {
-	if (!s_editQueue) {
+	if (!s_editQueue || s_editQueue->m_mode != EDIT_QUEUE_MODE_CUSTOM) return;
+	const SavePath &path = s_editQueue->m_queueTarget;
+	if (!response)
+	{
+		g_c3ui->AddAction(new QuerySaveNameAction(path.DisplayName().c_str()));
 		return;
 	}
 
-	if (response)
+	QueueFile queue;
+	PointerList<EditItemInfo>::Walker walk(&s_editQueue->m_customBuildList);
+	while (walk.IsValid())
 	{
-		MBCHAR saveFileName[_MAX_PATH];
-		g_civPaths->GetSavePath(C3SAVEDIR_QUEUES, saveFileName);
-		strncat(saveFileName, FILE_SEP, _MAX_PATH - 1 - strlen(saveFileName));
-		strncat(saveFileName, s_editQueue->m_queueFileName, _MAX_PATH - 1 - strlen(saveFileName));
-		saveFileName[_MAX_PATH - 1] = 0;
-
-		Save(saveFileName);
-		if (s_editQueue->m_mode == EDIT_QUEUE_MODE_CUSTOM) {
-			SetMode(s_editQueue->m_oldMode);
-		}
+		queue.items.push_back({walk.GetObj()->m_category, walk.GetObj()->m_type});
+		walk.Next();
 	}
-	else {
-		g_c3ui->AddAction(new QuerySaveNameAction(s_editQueue->m_queueFileName));
-	}
+	if (!path.Matches(s_editQueue->m_queueStamp))
+		g_c3ui->AddAction(new QueueError("SAVE_FILE_CHANGED"));
+	else if (!queue.Write(path, s_editQueue->m_queueStamp))
+		g_c3ui->AddAction(new QueueError("SAVE_BUILD_QUEUE_ERROR"));
+	else
+		SetMode(s_editQueue->m_oldMode);
 }
 
-void EditQueue::SaveNameResponse(bool response, const char * text, Cookie data)
+void EditQueue::SaveNameResponse(bool response, const char *text, Cookie data)
 {
-	if (!s_editQueue) {
+	if (!s_editQueue || !response) return;
+	if (!text || !*text)
+	{
+		g_c3ui->AddAction(new MustEnterNameAction());
 		return;
 	}
 
-	if (response)
+	const SavePath folder = QueueFolder();
+	const SavePath path = folder.Child(text);
+	SavePath::Stamp stamp;
+	if (text[0] == '.' || !folder.EnsureDirectory() || !path.Observe(stamp))
 	{
-		if (strlen(text) < 1)
-		{
-			g_c3ui->AddAction(new MustEnterNameAction());
-			return;
-		}
-
-		strncpy(s_editQueue->m_queueFileName, text, _MAX_PATH-1);
-		s_editQueue->m_queueFileName[_MAX_PATH-1] = 0;
-
-		MBCHAR saveFileName [_MAX_PATH];
-		g_civPaths->GetSavePath(C3SAVEDIR_QUEUES, saveFileName);
-		strncat(saveFileName, FILE_SEP, _MAX_PATH - 1 - strlen(saveFileName));
-		strncat(saveFileName, s_editQueue->m_queueFileName, _MAX_PATH - 1 - strlen(saveFileName));
-		saveFileName[_MAX_PATH - 1] = 0;
-
-		FILE *test = c3files_fopen(C3DIR_DIRECT, saveFileName, "r");
-		if (!test)
-		{
-			Save(saveFileName);
-			if (s_editQueue->m_mode == EDIT_QUEUE_MODE_CUSTOM) {
-				SetMode(s_editQueue->m_oldMode);
-			}
-		}
-		else
-		{
-			c3files_fclose(test);
-			g_c3ui->AddAction(new ConfirmOverwriteQueueAction(s_editQueue->m_queueFileName));
-		}
+		g_c3ui->AddAction(new QueueError("SAVE_NAME_UNAVAILABLE"));
+		return;
 	}
+	s_editQueue->m_queueTarget = path;
+	s_editQueue->m_queueStamp = stamp;
+	if (!stamp.present)
+	{
+		SaveQueryCallback(true, nullptr);
+		return;
+	}
+
+	// Do not offer to replace unrecognised data in the queue directory.
+	QueueFile existing;
+	if (!existing.Read(path))
+		g_c3ui->AddAction(new QueueError("SAVE_NAME_UNAVAILABLE"));
+	else
+		g_c3ui->AddAction(new ConfirmOverwriteQueueAction(text));
 }
 
 void EditQueue::SaveButton(aui_Control * control, uint32 action, uint32 data, Cookie cookie)
@@ -3192,9 +3022,9 @@ void EditQueue::SetItemDescription(
 			stringutils_Interpret(allocatedText, context, interpretedText);
 			delete [] allocatedText;
 		} else if(greatLibraryText) {
-			strcpy(interpretedText, greatLibraryText);
+			Utf8::Copy(interpretedText, sizeof(interpretedText), greatLibraryText);
 		} else {
-			strcpy(interpretedText, icon->GetStatText());
+			Utf8::Copy(interpretedText, sizeof(interpretedText), icon->GetStatText());
 		}
 
 		hyperTextBox->SetHyperText(interpretedText);

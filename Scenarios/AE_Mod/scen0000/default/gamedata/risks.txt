@@ -19,7 +19,7 @@
 # Modifications from the original Activision code:
 #
 # - Converted to the new database format. The old format can still be parsed.
-#   (Aug 29th 2005 Martin Gühmann)
+#   (Aug 29th 2005 Martin GÃ¼hmann)
 # - Changed MaxSponateousbarbs since this is where they are randomly created
 #   and there was differentiation with levels (only with huts)
 #

@@ -1364,7 +1364,7 @@ unit_t	tmpUnit;
 		shichinenReturn = 1;
 		if (villageDestroyed == 0) {
 			Message(1, 'SSReturnToShichinen');
-		//	Fixed by Martin Gühmann the Fort has index 8 in the database not 7, 
+		//	Fixed by Martin GÃ¼hmann the Fort has index 8 in the database not 7, 
 		//	with the TerrainImprovementDB it is not a problem if it is changed again.
 		//	Event:CreateImprovement(1, shichinenLoc, 7, 0);	// Create Fort in Shichinen
 		//	Create Fort in Shichinen

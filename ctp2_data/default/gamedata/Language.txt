@@ -19,7 +19,7 @@
 # Notes
 #
 # - You can alter the order of elements, as the indeces are not saved.
-# - The only thing that is saved in UserProfile.txt is the Directory.
+# - The only thing that is saved in userprofile-utf8.txt is the Directory.
 # - Please update the database indeces in the comments if you insert a 
 #   language, these indeces help with debugging.
 # - Directory and its subdirectories contain the language specific files.
@@ -27,14 +27,11 @@
 #   code is found the first entry that is marked as default is used.
 # - Description is a string that describes the state of the language, whether
 #   it is complete, a fan translation or why it is disabled.
-# - CodePage is the number of the single-byte encoding used by the text
-#   files. 1250 means windows-1250, 1251 means windows-1251 and 1252 means
-#   windows-1252. For example, to add Turkish, save its files as windows-1254
-#   and set CodePage 1254 in the record with Directory "turkish".
-#   Use an ASCII-compatible page supported by the system. Omit CodePage
-#   for multi-byte languages (Chinese, Japanese) to keep their existing handling.
+# - All translations, scripts and layouts use UTF-8 without a BOM.
+#   Keep identifiers and placeholders intact. The game language chooses
+#   the translation. Names and chat can use other languages.
 # - Hidden allows you to hide a language from the ingame language chooser,
-#   however its folder can still be selected from UserProfile.txt,
+#   however its folder can still be selected from userprofile-utf8.txt,
 #   that is also true for Disabled labguages.
 # - The Disabled keyword is there to hint potental translators that they can
 #   contribute by translating.
@@ -62,7 +59,6 @@ LANGUAGE_CZECH {
 	IsoCode "cs"
 	Description INFO_CZECH
 	Directory "czech"
-	CodePage 1250
 }
 
 ## 2 ##########################################################
@@ -71,7 +67,7 @@ LANGUAGE_ENGLISH {
 	IsoCode "en"
 	Description INFO_ENGLISH
 	Directory "english"
-	CodePage 1252
+
 	Default
 }
 
@@ -81,7 +77,6 @@ LANGUAGE_FRENCH {
 	IsoCode "fr"
 	Description INFO_FRENCH
 	Directory "french"
-	CodePage 1252
 }
 
 ## 4 ##########################################################
@@ -90,7 +85,6 @@ LANGUAGE_GERMAN {
 	IsoCode "de"
 	Description INFO_GERMAN
 	Directory "german"
-	CodePage 1252
 }
 
 ## 5 ##########################################################
@@ -99,7 +93,6 @@ LANGUAGE_ITALIAN {
 	IsoCode "it"
 	Description INFO_ITALIAN
 	Directory "italian"
-	CodePage 1252
 }
 
 ## 6 ##########################################################
@@ -117,7 +110,6 @@ LANGUAGE_POLISH {
 	IsoCode "pl"
 	Description INFO_POLISH
 	Directory "polish"
-	CodePage 1250
 }
 
 ## 8 ##########################################################
@@ -126,14 +118,12 @@ LANGUAGE_SPANISH {
 	IsoCode "es"
 	Description INFO_SPANISH
 	Directory "spanish"
-	CodePage 1252
 }
 
 LANGUAGE_RUSSIAN {
 	IsoCode "ru"
 	Description INFO_RUSSIAN
 	Directory "russian"
-	CodePage 1251
 }
 
 ## end ##########################################################

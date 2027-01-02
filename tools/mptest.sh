@@ -77,9 +77,14 @@ prepare_instance() {
     local dir="$ctp_dir/$name"
     rm -rf "$dir"
     mkdir -p "$dir/dll/map"
-    cp "$build/ctp2" "$build/civpaths.txt" "$build/anet.inf" "$build/appstr.txt" "$dir/"
+    cp "$build/ctp2" "$build/anet.inf" "$build/appstr.txt" "$dir/"
+    # Each instance is one directory further from ctp2_data and Scenarios.
+    sed -E 's|^(\.\.[/\\])(\.\.[/\\])|\1\1\2|' "$build/civpaths.txt" > "$dir/civpaths.txt"
     cp "$build"/dll/map/*.so "$dir/dll/map/" 2>/dev/null || true
-    cat > "$dir/userprofile.txt" <<EOF
+    # A partial profile would leave the map generator names empty.
+    cat "$root/ctp2_data/default/gamedata/profile.txt" > "$dir/userprofile-utf8.txt"
+    cat >> "$dir/userprofile-utf8.txt" <<EOF
+
 WindowedMode=Yes
 ScreenResWidth=800
 ScreenResHeight=600

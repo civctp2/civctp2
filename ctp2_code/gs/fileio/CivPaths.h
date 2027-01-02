@@ -41,38 +41,28 @@
 #define __CIVPATHS_H__ 1
 
 #include "c3files.h"
-#include "TextEncoding.h"
-#include <vector>	// list did not work: crashes on begin() for empty list
+#include <string>
+#include <vector>
 
 class LanguageRecord;
 
 class CivPaths {
 private:
-	MBCHAR *m_hdPath;
+	MBCHAR m_hdPath[_MAX_PATH];
 #if !defined(USE_SDL)
-	MBCHAR *m_cdPath;
-#endif // USE_SDL
-	MBCHAR *m_defaultPath;
-	MBCHAR *m_localizedPath;
-	TextEncoding m_languageEncoding;
+	MBCHAR m_cdPath[_MAX_PATH];
+#endif
+	MBCHAR m_defaultPath[_MAX_PATH];
+	MBCHAR m_localizedPath[_MAX_PATH];
+	MBCHAR m_dataPath[_MAX_PATH];
+	MBCHAR m_scenariosPath[_MAX_PATH];
+	MBCHAR m_savePath[_MAX_PATH];
+	MBCHAR m_saveFolders[C3SAVEDIR_MAX][_MAX_PATH];
+	MBCHAR m_assetPaths[C3DIR_MAX][_MAX_PATH];
 
-	MBCHAR *m_dataPath;			                    // original data path (...\ctp2_data)
-	std::vector<MBCHAR const *> m_extraDataPaths;   // searched before m_dataPath
-	MBCHAR *m_scenariosPath;
-
-	MBCHAR *m_savePath;
-	MBCHAR *m_saveGamePath;
-	MBCHAR *m_saveQueuePath;
-	MBCHAR *m_saveMPPath;
-	MBCHAR *m_saveSCENPath;
-	MBCHAR *m_saveMapPath;
-	MBCHAR *m_saveClipsPath;
-
-	MBCHAR *m_assetPaths[C3DIR_MAX];
-
-	MBCHAR *m_curScenarioPath;
-
-	MBCHAR *m_curScenarioPackPath;
+	std::vector<std::string> m_extraDataPaths;
+	std::string m_curScenarioPath;
+	std::string m_curScenarioPackPath;
 
 	MBCHAR m_desktopPath[_MAX_PATH];
 
@@ -80,7 +70,7 @@ public:
 
 	CivPaths(AUI_ERRCODE &errcode);
 
-	virtual ~CivPaths();
+	virtual ~CivPaths() = default;
 
 	void CreateSaveFolders(const MBCHAR *path);
 
@@ -91,7 +81,8 @@ public:
 	MBCHAR *GetSavePath(C3SAVEDIR dir, MBCHAR *path);
 
 	MBCHAR *FindFile(C3DIR dir, const MBCHAR *filename, MBCHAR *path,
-	                 bool silent = false, bool check_prjfile = true, bool checkScenario = true, bool checkLocalizedPath = true);
+	                 bool silent = false, bool check_prjfile = true, bool checkScenario = true, bool checkLocalizedPath = true,
+	                 std::string *scenarioDefault = nullptr);
 
 	MBCHAR *GetSpecificPath(C3DIR dir, MBCHAR *path, BOOL local);
 
@@ -99,19 +90,17 @@ public:
 
 	void	SetCurScenarioPath(const MBCHAR *path);
 
-	MBCHAR *GetCurScenarioPath(void);
+	const MBCHAR *GetCurScenarioPath() const;
 
 	void	ClearCurScenarioPath(void);
 
 	void	SetCurScenarioPackPath(const MBCHAR *path);
 
-	MBCHAR	* GetCurScenarioPackPath(void);
+	const MBCHAR *GetCurScenarioPackPath() const;
 
 	void	ClearCurScenarioPackPath(void);
 
 	bool        FindPath(C3DIR dir, int num, MBCHAR *path);
-
-	MBCHAR *    GetSavePathString(void) const { return m_savePath; }
 
 	MBCHAR *    GetDesktopPath(void);
 	MBCHAR const * GetDataPath(void) const { return m_dataPath; }
@@ -122,36 +111,20 @@ public:
 	// Search active scenario, scenario pack, then base ctp2_data redux_hires/<scale>x/
 	bool        FindHiResFile(const MBCHAR * relPath, sint32 scale, MBCHAR * outPath, size_t size) const;
 
-	std::vector<MBCHAR const *> const &
-	            GetExtraDataPaths(void) const;
 	void        InsertExtraDataPath(MBCHAR const * path);
-	void        ResetExtraDataPaths(void);
-	void        ReplaceFileSeperator(MBCHAR* path);
 
 	void FindAndSetLocalizedPath();
 	const LanguageRecord* FindLanguage();
 
 	void SetLocalizedPath(const MBCHAR *path);
 
-	void SetLocaleFromLanguage();
-	const TextEncoding &GetLanguageEncoding() const { return m_languageEncoding; }
-
 private:
 
 	bool CompareLocals(const MBCHAR *locale1, const wchar_t* locale2) const;
 	bool HasOwnMedia(const MBCHAR *languageDir) const;
 
-	MBCHAR *    MakeAssetPath
-	(
-	    MBCHAR *        fullPath,
-	    MBCHAR const *  s1,
-	    MBCHAR const *  s2,
-	    MBCHAR const *  s3,
-	    MBCHAR const *  s4,
-	    MBCHAR const *  s5
-	) const;
-
-	MBCHAR *    MakeSavePath(MBCHAR *fullPath, MBCHAR *s1, MBCHAR *s2, MBCHAR *s3);
+	bool ReadPaths(FILE *input);
+	bool AssetLocation(C3DIR dir, size_t slot, const MBCHAR *file, MBCHAR *path) const;
 };
 
 void CivPaths_InitCivPaths();

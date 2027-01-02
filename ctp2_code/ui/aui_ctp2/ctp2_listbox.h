@@ -44,6 +44,11 @@ class ctp2_Listbox;
 #include "windows.h"        // BOOL, POINT
 #include "ctp2_listitem.h"	// ctp2_ListItem
 
+#include <initializer_list>
+#include <vector>
+
+namespace DisplayText { struct Label; }
+
 struct  aui_MouseEvent;
 class   aui_Surface;
 //class   ctp2_ListItem;
@@ -98,6 +103,11 @@ public:
     }
 
 	void Clear();
+	// By default each column is a text control directly under the item.
+	// Use a custom accessor for nested controls, icons or grouped labels.
+	static const MBCHAR *ColumnText(aui_Region *parent, sint32 column);
+	using SortText = DisplayText::Label (*)(ctp2_ListItem *, sint32);
+	void SetTextSortColumns(std::initializer_list<sint32> columns, SortText label = nullptr);
 	void RestoreSortPreference(const char * profileKey, sint32 defaultColumn = -1);
 
 	virtual AUI_ERRCODE SortByColumn( sint32 column, BOOL ascending );
@@ -135,6 +145,8 @@ protected:
 	virtual void	MouseLDragAway(aui_MouseEvent * mouseData);
 
 private:
+	void SortByComparison();
+	std::vector<SortText> m_textColumns;
 	bool m_followSelectionOnSort = false;
 	sint32		m_bevelWidth;
 	sint32		m_bevelType;

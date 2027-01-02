@@ -81,6 +81,19 @@ ctp_ctp2_LDFLAGS = \
 	$(CTP2_LDFLAGS)
 
 ctp_ctp2_SOURCES = \
+	ai/diplomacy/diplomacyarchive.h \
+	ctp/LaunchOptions.h \
+	gs/gameobj/ArmyLabel.h \
+	gs/utility/MapArchive.h \
+	gs/utility/MapText.h \
+	gs/utility/SlicText.h \
+	net/general/NetText.h \
+	ui/aui_common/HexFont.h \
+	ui/aui_common/TextFit.h \
+	ui/interface/GreatLibraryText.h \
+	ui/interface/MessagePreview.h \
+	ui/netshell/LobbyText.h \
+	ui/netshell/RoomProtocol.h \
 	ctp/ctp2_utils/appstrings.cpp \
 	ctp/ctp2_utils/autotest.cpp \
 	ctp/ctp2_utils/emailsend.cpp \

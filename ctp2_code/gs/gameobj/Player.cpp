@@ -1220,9 +1220,7 @@ Army Player::GetNewArmy(CAUSE_NEW_ARMY cause)
 	g_gevManager->Resume();
 
 	m_totalArmiesCreated++;
-	static MBCHAR buf[40];
-	sprintf(buf, "%s%d", g_theStringDB->GetNameStr("ARMY_NAME_PREFIX"), m_totalArmiesCreated);
-	army->SetName(buf);
+	army->NameLabel().Assign(-m_totalArmiesCreated, "");
 
 	AddArmy(army, cause, FALSE, Unit());
 	return army;
@@ -4124,24 +4122,16 @@ void Player::BuildResearchDialog(AdvanceType advance)
 	dstring = g_theStringDB->GetNameStr("PICK_NEW_DISCOVERY");
 
 	if (dstring) {
-	sc.AddAdvance(advance);
-
-		MBCHAR	tempStr[1024],
-				messageStr[1024];
-
-		strcpy(messageStr, dstring);
-
-		sprintf(tempStr, "%.3d", (sint32)advance);
-
-		MBCHAR *p = strstr(messageStr, "000>");
-		if(p) {
-
-			for (sint32 i=0; i<3; i++) {
-				p[i] = tempStr[i];
-			}
+		sc.AddAdvance(advance);
+		std::string message(dstring);
+		const size_t pos = message.find("000>");
+		if (pos != std::string::npos)
+		{
+			MBCHAR number[32];
+			std::snprintf(number, sizeof(number), "%.3d", (sint32)advance);
+			message.replace(pos, 3, number, 3);
 		}
-
-		stringutils_Interpret(messageStr, sc, text);
+		stringutils_Interpret(message.c_str(), sc, text);
 
 		if ((g_turn->IsHotSeat() || g_turn->IsEmail())
 		 && (g_slicEngine->ShouldScreenBeBlank()
@@ -5642,14 +5632,14 @@ const MBCHAR *Player::GetLeaderName(void)
 	}
 }
 
-void Player::GetPluralCivName(MBCHAR *s)
+const MBCHAR *Player::GetPluralCivName() const
 {
-	m_civilisation->GetPluralCivName(s) ;
+	return m_civilisation->GetPluralCivName();
 }
 
-void Player::GetSingularCivName(MBCHAR *s)
+const MBCHAR *Player::GetSingularCivName() const
 {
-	m_civilisation->GetSingularCivName(s) ;
+	return m_civilisation->GetSingularCivName();
 }
 
 void Player::DumpAllies(void)

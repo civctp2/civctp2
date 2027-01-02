@@ -1,6 +1,8 @@
 #ifndef MAP_COPY_BUFFER_H__
 #define MAP_COPY_BUFFER_H__
 
+#include "SavePath.h"
+
 class Cell;
 class MapPoint;
 
@@ -23,7 +25,7 @@ class MapCopyBuffer {
 	void Paste(MapPoint &pos);
 
 	void Load(const MBCHAR *fileName);
-	void Save(const MBCHAR *filename);
+	void Save(const MBCHAR *filename, const SavePath::Stamp &confirmed);
 
 };
 

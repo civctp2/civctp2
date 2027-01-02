@@ -45,19 +45,27 @@
 #ifndef __STRINGUTILS_H__
 #define __STRINGUTILS_H__
 
+#include <string>
+
 class SlicContext;
 
 #define k_MAX_INTERP_LEN 4096
-
-void stringutils_HackColor(BOOL on);
 
 void stringutils_Interpret
 (
 	MBCHAR const *  msg,
 	SlicContext &   slicObj,
 	MBCHAR *        sInterpreted,
-	size_t const    a_Capacity = k_MAX_INTERP_LEN
+	size_t const    a_Capacity
 );
+
+template<size_t N>
+inline void stringutils_Interpret(MBCHAR const *msg, SlicContext &slicObj, MBCHAR (&result)[N])
+{
+	stringutils_Interpret(msg, slicObj, result, N);
+}
+
+std::string stringutils_Interpret(MBCHAR const *msg, SlicContext &slicObj);
 
 void stringutils_SetStaticStringId(StringId & stringId, const char * stringName);
 

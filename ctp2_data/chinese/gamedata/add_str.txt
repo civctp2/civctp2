@@ -20,12 +20,12 @@
 # Modifications from the original Activision code:
 #
 # - Removed diplomatic photo strings as they have been already moved back
-#   to civ_str.txt. - 7th April 2005 Martin G¨¹hmann
+#   to civ_str.txt. - 7th April 2005 Martin GÃ¼hmann
 # - Moved BUILD_LIST_SEQUENCE_DEFAULT to gl_str.txt.
-#   - 7th April 2005 Martin G¨¹hmann
-# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin G¨¹hmann
-# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin G¨¹hmann)
-# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin G¨¹hmann)
+#   - 7th April 2005 Martin GÃ¼hmann
+# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin GÃ¼hmann
+# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin GÃ¼hmann)
+# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 
@@ -35,147 +35,147 @@
 
 # More Stuff for LDL_STR
 # Multiplayer Disclaimer String
-str_ldl_MultiplayerDisclaimer	"Activision½¨Òé¶àÈËÁª»úÄ£Ê½×î¶àËÄÎ»Íæ¼Ò¡£"
+str_ldl_MultiplayerDisclaimer	"Activisionå»ºè®®å¤šäººè”æœºæ¨¡å¼æœ€å¤šå››ä½ç©å®¶ã€‚"
 
 ## Stuff for LDL_STR.txt
-str_ldl_AutoCenter_On	"¿ªÆô×Ô¶¯ÖÃÖĞÑ¡Ïî"
-str_ldl_AutoCenter_Off	"¹Ø±Õ×Ô¶¯ÖÃÖĞÑ¡Ïî"
+str_ldl_AutoCenter_On	"å¼€å¯è‡ªåŠ¨ç½®ä¸­é€‰é¡¹"
+str_ldl_AutoCenter_Off	"å…³é—­è‡ªåŠ¨ç½®ä¸­é€‰é¡¹"
 
-str_ldl_ShowPoliticalBorders_On		"ÏÔÊ¾¹ú½ç"
-str_ldl_ShowPoliticalBorders_Off	"Òş²Ø¹ú½ç"
+str_ldl_ShowPoliticalBorders_On		"æ˜¾ç¤ºå›½ç•Œ"
+str_ldl_ShowPoliticalBorders_Off	"éšè—å›½ç•Œ"
 
-str_ldl_ShowTradeRoutes_On			"ÏÔÊ¾Ã³Ò×Â·Ïß"
-str_ldl_ShowTradeRoutes_Off			"Òş²ØÃ³Ò×Â·Ïß"
+str_ldl_ShowTradeRoutes_On			"æ˜¾ç¤ºè´¸æ˜“è·¯çº¿"
+str_ldl_ShowTradeRoutes_Off			"éšè—è´¸æ˜“è·¯çº¿"
 
 # Got lost somehow, City manager button.
-str_ldl_DisbandUnit                 "½âÉ¢"
+str_ldl_DisbandUnit                 "è§£æ•£"
 
 # City advisor
-# str_ldl_CityAdvisor "ÊĞÕş¹ËÎÊ"
+# str_ldl_CityAdvisor "å¸‚æ”¿é¡¾é—®"
 
 # City Window
-str_ldl_CityWindowUpkeep "Î¬ĞŞ·Ñ"
+str_ldl_CityWindowUpkeep "ç»´ä¿®è´¹"
 
 # Dip wizard strings
 # Gets displayed on the "Accept" button depending on context
-str_ldl_DipWizardClose "¹Ø±Õ" 
-str_ldl_DipWizardCheckIntelligence "²é¿´Çé±¨"
+str_ldl_DipWizardClose "å…³é—­" 
+str_ldl_DipWizardCheckIntelligence "æŸ¥çœ‹æƒ…æŠ¥"
 
 # Empire Manager
-str_ldl_People_ "ÈËÃñ£º"
-str_ldl_Cities_ "³ÇÊĞ£º"
+str_ldl_People_ "äººæ°‘ï¼š"
+str_ldl_Cities_ "åŸå¸‚ï¼š"
 
 # Info screen score tab list headers.  I don't know how to label these.  This is just so there's something
 # here for someone who does.
-str_ldl_SCORE_VALUE "¼ÆËã½á¹û£º"
-str_ldl_SCORE_TOTAL "·ÖÊı£º"
+str_ldl_SCORE_VALUE "è®¡ç®—ç»“æœï¼š"
+str_ldl_SCORE_TOTAL "åˆ†æ•°ï¼š"
 
 # List headers on wonder tab of info screen
-str_ldl_InfoScreenWonder "Ææ¹Û"
-str_ldl_InfoScreenYear "Äê´ú"
-str_ldl_InfoScreenCity "³ÇÊĞ"
-str_ldl_InfoScreenPlayer "Íæ¼Ò"
-str_ldl_INFO_WONDER_TAB "Ææ¹Û"
+str_ldl_InfoScreenWonder "å¥‡è§‚"
+str_ldl_InfoScreenYear "å¹´ä»£"
+str_ldl_InfoScreenCity "åŸå¸‚"
+str_ldl_InfoScreenPlayer "ç©å®¶"
+str_ldl_INFO_WONDER_TAB "å¥‡è§‚"
 
 
-str_ldl_DipDetails_EmbassyReq			"ĞèÒª´óÊ¹¹İ"
-str_ldl_RADAR_MAP_FILTER	"ÒÑ¹ıÂË"
+str_ldl_DipDetails_EmbassyReq			"éœ€è¦å¤§ä½¿é¦†"
+str_ldl_RADAR_MAP_FILTER	"å·²è¿‡æ»¤"
 
 # Replaces string in ldl_str.txt, changed to Status from Modifiers
-str_ldl_CityWinStatisticsTab "Çé¿ö"
+str_ldl_CityWinStatisticsTab "æƒ…å†µ"
 
 #revised below
 # Added
-#str_code_CityWinTotalHappinessFormat "»ã×Ü£º%d"
+#str_code_CityWinTotalHappinessFormat "æ±‡æ€»ï¼š%d"
 
-str_code_QueryRebuildCapitol "È·¶¨ÒªÁíÁ¢ĞÂ¶¼Âğ£¿"
-str_code_QuerySwitchProduction "È·¶¨Òª¸ü¸ÄÉú²ú£¿ (³ÇÊĞ½«ËğÊ§ %d%% µãÉú²úÁ¦)"
+str_code_QueryRebuildCapitol "ç¡®å®šè¦å¦ç«‹æ–°éƒ½å—ï¼Ÿ"
+str_code_QuerySwitchProduction "ç¡®å®šè¦æ›´æ”¹ç”Ÿäº§ï¼Ÿ (åŸå¸‚å°†æŸå¤± %d%% ç‚¹ç”Ÿäº§åŠ›)"
 
 # Trade manager strings
-str_ldl_TradeManagerCities "ÏÔÊ¾³ÇÊĞ£º"
-str_ldl_TradeManagerOwnCities "¼º¹ú"
-str_ldl_TradeManagerFriendlyCities "ÓÑ°î"
-str_ldl_TradeManagerAllCities "È«²¿"
-str_ldl_TradeManagerCitiesPerGood "Ã¿ÏîÌØ²ú¿ÉÃ³Ò×³ÇÊĞ£º"
+str_ldl_TradeManagerCities "æ˜¾ç¤ºåŸå¸‚ï¼š"
+str_ldl_TradeManagerOwnCities "å·±å›½"
+str_ldl_TradeManagerFriendlyCities "å‹é‚¦"
+str_ldl_TradeManagerAllCities "å…¨éƒ¨"
+str_ldl_TradeManagerCitiesPerGood "æ¯é¡¹ç‰¹äº§å¯è´¸æ˜“åŸå¸‚ï¼š"
 
 # Added strings for the science screen.
-str_ldl_ResearchGoal		"* Ä¿±ê¿Æ¼¼£º"
+str_ldl_ResearchGoal		"* ç›®æ ‡ç§‘æŠ€ï¼š"
 
 # TURN in all caps for control panel close button lable
-str_ldl_endbuttonTURN	"»ØºÏ"
+str_ldl_endbuttonTURN	"å›åˆ"
 
 # String for not showing dialogs again.
-str_ldl_DontShowAgain		"ÎğÔÙÏÔÊ¾´Ë¶ÎÑ¶Ï¢¡£"
+str_ldl_DontShowAgain		"å‹¿å†æ˜¾ç¤ºæ­¤æ®µè®¯æ¯ã€‚"
 
 # In science picker, when the advance gives you tile improvements:
-ADVANCE_GIVES_TILE_IMPROVEMENTS "¸ÄÁ¼µØĞÎ£º"
+ADVANCE_GIVES_TILE_IMPROVEMENTS "æ”¹è‰¯åœ°å½¢ï¼š"
 
-str_ldl_RADAR_MAP_TRADE "Ã³Ò×"
-str_ldl_RADAR_MAP_TERRAIN "µØĞÎ"
+str_ldl_RADAR_MAP_TRADE "è´¸æ˜“"
+str_ldl_RADAR_MAP_TERRAIN "åœ°å½¢"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
 ## Strings above sent to be localized 9/18/00
 ##############################################
 
-BC_YEAR_FORMAT "¹«ÔªÇ°%d"
-AD_YEAR_FORMAT "¹«Ôª%d"
+BC_YEAR_FORMAT "å…¬å…ƒå‰%d"
+AD_YEAR_FORMAT "å…¬å…ƒ%d"
 
 
 # Advanced Options Title
-str_ldl_AdvancedOptions "½ø½×Ñ¡Ïî"
+str_ldl_AdvancedOptions "è¿›é˜¶é€‰é¡¹"
 
 #updated from ldl_str
-str_ldl_INFORMATION_DIALOG_TITLE 			"Í³¼ÆÊı¾İ"
+str_ldl_INFORMATION_DIALOG_TITLE 			"ç»Ÿè®¡æ•°æ®"
 
-str_COMPUTER_TURNS		"¼ÆËã»ú»ØºÏÊı¡­¡­"
+str_COMPUTER_TURNS		"è®¡ç®—æœºå›åˆæ•°â€¦â€¦"
 
 #revised from ldl_str.txt
 str_code_TotalPollutionFormat "%d"
-str_ldl_CityWinHappiness "ĞÒ¸£¶È£º"
-str_ldl_CityWinPollution "ÎÛÈ¾£º"
+str_ldl_CityWinHappiness "å¹¸ç¦åº¦ï¼š"
+str_ldl_CityWinPollution "æ±¡æŸ“ï¼š"
 
 #revised from above to eliminate phrase 'Total: '
 str_code_CityWinTotalHappinessFormat "%d"
 
-str_ldl_Starving "¼¢¶ö"
+str_ldl_Starving "é¥¥é¥¿"
 
-str_ldl_reloadSlic "ÖØĞÂ¼ÓÔØ SLIC"
-str_ReloadSlic_OK "ÖØĞÂ¼ÓÔØ SLIC Íê³É!"
-str_ReloadSlic_Fail "ÖØĞÂ¼ÓÔØ SLIC ´íÎó! ( Óï·¨´íÎó )"
-str_ldl_scen_notes "×¢£º"
+str_ldl_reloadSlic "é‡æ–°åŠ è½½ SLIC"
+str_ReloadSlic_OK "é‡æ–°åŠ è½½ SLIC å®Œæˆ!"
+str_ReloadSlic_Fail "é‡æ–°åŠ è½½ SLIC é”™è¯¯! ( è¯­æ³•é”™è¯¯ )"
+str_ldl_scen_notes "æ³¨ï¼š"
 
 #Unit Manager Advisor Window Title -- this is completely new
-str_ldl_MilitaryAdvisor "¾üÊÂ¹ËÎÊ"
+str_ldl_MilitaryAdvisor "å†›äº‹é¡¾é—®"
 
 #Trade Manager Advisor Window Title -- this is completely new
-str_ldl_TradeAdvisor	"Ã³Ò×¹ËÎÊ"
+str_ldl_TradeAdvisor	"è´¸æ˜“é¡¾é—®"
 
 #City Manager Advisor Window Title -- this is a revision from title to ALL CAPS
 # the original can be found in add_str, above.
-str_ldl_CityAdvisor	"ÊĞÕş¹ËÎÊ"
-str_ldl_DeclareEmbargo "½ûÔË"
-str_ldl_IW_CONFIRM_EMBARGO "¶Ô{player[0].country_name}Ğû²¼½ûÔËÂğ£¿"
-str_Goods_Generated "´´ÔìÌØ²úÍê³É£¡"
-str_Goods_All_Gone "ÒÆ³ıÌØ²úÍê³É£¡"
-str_ldl_RemoveGoods "ÒÆ³ıËùÓĞÌØ²ú"
-str_ldl_GenerateGoods "´´ÔìÌØ²ú"
+str_ldl_CityAdvisor	"å¸‚æ”¿é¡¾é—®"
+str_ldl_DeclareEmbargo "ç¦è¿"
+str_ldl_IW_CONFIRM_EMBARGO "å¯¹{player[0].country_name}å®£å¸ƒç¦è¿å—ï¼Ÿ"
+str_Goods_Generated "åˆ›é€ ç‰¹äº§å®Œæˆï¼"
+str_Goods_All_Gone "ç§»é™¤ç‰¹äº§å®Œæˆï¼"
+str_ldl_RemoveGoods "ç§»é™¤æ‰€æœ‰ç‰¹äº§"
+str_ldl_GenerateGoods "åˆ›é€ ç‰¹äº§"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
 ## Strings above sent to be localized 9/26/00
 ##############################################
 
-str_ldl_AddStuff "Ôö¼Ó¶ÔÏó"
-str_ldl_SelectCity "Ñ¡Ôñ³ÇÊĞ£¡ "
-str_ldl_AddPW "Ôö¼Ó¹«¹²½¨Éè£º"
-str_ldl_AddGold "Ôö¼Ó»Æ½ğ£º"
+str_ldl_AddStuff "å¢åŠ å¯¹è±¡"
+str_ldl_SelectCity "é€‰æ‹©åŸå¸‚ï¼ "
+str_ldl_AddPW "å¢åŠ å…¬å…±å»ºè®¾ï¼š"
+str_ldl_AddGold "å¢åŠ é»„é‡‘ï¼š"
 
 # in Build Queue Editor Laod Screen
-str_ldl_LoadQueueColon "¼ÓÔØÅÅ³Ì£º"
+str_ldl_LoadQueueColon "åŠ è½½æ’ç¨‹ï¼š"
 
 #Main title for Intelligence Dialog box
-str_ldl_IntelligenceTitle "Çé±¨"
+str_ldl_IntelligenceTitle "æƒ…æŠ¥"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
@@ -183,7 +183,7 @@ str_ldl_IntelligenceTitle "Çé±¨"
 ##############################################
 str_ldl_PosField "Pos:"
 
-str_ldl_CityEspionage "³ÇÊĞµı±¨"
+str_ldl_CityEspionage "åŸå¸‚è°æŠ¥"
 str_ldl_NatlManagerHotKey "F1"
 str_ldl_EmpireManagerHotKey "F2"
 str_ldl_ScienceHotKey "F3"
@@ -216,150 +216,150 @@ str_ldl_LanguageHotKey "Ctrl+j"
 str_ldl_GraphicsHotKey "ctl+f"
 str_ldl_GameplayHotKey "ctl+p"
 str_ldl_CityEspionageHotKey "ctl+e"
-str_ldl_FindMeButton "²éÕÒ!"
+str_ldl_FindMeButton "æŸ¥æ‰¾!"
 str_ldl_FindX "X"
 str_ldl_FindY "Y"
-str_ldl_FindPosLabel "²éÕÒ¶¨Î»:"
-str_ldl_CityManager "ÊĞÕş¹Ù"
+str_ldl_FindPosLabel "æŸ¥æ‰¾å®šä½:"
+str_ldl_CityManager "å¸‚æ”¿å®˜"
 
 # Shows up over main map in upper left corner to say whose turn it is right now (has a colon appended by code, followed by leader name).
-str_tbl_ldl_Open_City_Management "³ÇÊĞ¹ÜÀí"
-str_tbl_ldl_Open_Build_Queue "³ÇÊĞ½¨ÉèÅÅ³Ì"
-str_tbl_ldl_Open_Trade_Summary "Ã³Ò×¸Å¿ö"
-str_tbl_ldl_Open_Dip_Wizard "ĞÂĞ­Òé"
-str_tbl_ldl_Gaia "¸ÇÑÇ"
-str_tbl_ldl_Open_Wonders "Ææ¹Û"
-str_tbl_ldl_Open_Ranking "µÈ¼¶"
-str_tbl_ldl_Msg_Tab "Ñ¶Ï¢Ò³Ãæ"
-str_tbl_ldl_TileImp_Tab "µØ±íÉèÊ©"
-str_tbl_ldl_Open_Scenario_Editor "¾çÇé¹Ø¿¨±à¼­Æ÷"
-str_tbl_ldl_Sound_Options "ÒôĞ§Ñ¡Ïî"
-str_tbl_ldl_Graphics_Options "Í¼ĞÎÑ¡Ïî"
-str_tbl_ldl_Gameplay_Options "ÓÎÏ·²Ù×÷Ñ¡Ïî"
-str_tbl_ldl_Restart_Game "ÓÎÏ·ÖØĞÂ¿ªÊ¼"
-str_tbl_ldl_New_Game "ĞÂÓÎÏ·"
-str_tbl_ldl_Toggle_Radar "Òş²Ø/ÏÔÊ¾À×´ï"
-str_tbl_ldl_Toggle_Ctl_Panel "Òş²Ø/ÏÔÊ¾¿ØÖÆ±í"
-str_tbl_ldl_Toggle_All "È«Òş²Ø/ÏÔÊ¾"
-str_tbl_ldl_Open_Army_Mgmt "¿ªÆô¾üÎñ¹Ù"
-str_ldl_UNIT_CONTROLS "²¿¶Ó²Ù¿Ø"
-str_ldl_GreatLibrary "´óÍ¼Êé¹İ"
+str_tbl_ldl_Open_City_Management "åŸå¸‚ç®¡ç†"
+str_tbl_ldl_Open_Build_Queue "åŸå¸‚å»ºè®¾æ’ç¨‹"
+str_tbl_ldl_Open_Trade_Summary "è´¸æ˜“æ¦‚å†µ"
+str_tbl_ldl_Open_Dip_Wizard "æ–°åè®®"
+str_tbl_ldl_Gaia "ç›–äºš"
+str_tbl_ldl_Open_Wonders "å¥‡è§‚"
+str_tbl_ldl_Open_Ranking "ç­‰çº§"
+str_tbl_ldl_Msg_Tab "è®¯æ¯é¡µé¢"
+str_tbl_ldl_TileImp_Tab "åœ°è¡¨è®¾æ–½"
+str_tbl_ldl_Open_Scenario_Editor "å‰§æƒ…å…³å¡ç¼–è¾‘å™¨"
+str_tbl_ldl_Sound_Options "éŸ³æ•ˆé€‰é¡¹"
+str_tbl_ldl_Graphics_Options "å›¾å½¢é€‰é¡¹"
+str_tbl_ldl_Gameplay_Options "æ¸¸æˆæ“ä½œé€‰é¡¹"
+str_tbl_ldl_Restart_Game "æ¸¸æˆé‡æ–°å¼€å§‹"
+str_tbl_ldl_New_Game "æ–°æ¸¸æˆ"
+str_tbl_ldl_Toggle_Radar "éšè—/æ˜¾ç¤ºé›·è¾¾"
+str_tbl_ldl_Toggle_Ctl_Panel "éšè—/æ˜¾ç¤ºæ§åˆ¶è¡¨"
+str_tbl_ldl_Toggle_All "å…¨éšè—/æ˜¾ç¤º"
+str_tbl_ldl_Open_Army_Mgmt "å¼€å¯å†›åŠ¡å®˜"
+str_ldl_UNIT_CONTROLS "éƒ¨é˜Ÿæ“æ§"
+str_ldl_GreatLibrary "å¤§å›¾ä¹¦é¦†"
 str_control_key "ctrl"
 
-str_ldl_EnableAllMessages "ÏÔÊ¾ËùÓĞÑ¶Ï¢"
+str_ldl_EnableAllMessages "æ˜¾ç¤ºæ‰€æœ‰è®¯æ¯"
 
 
 #################################
 #status text for scenario editor#
 #################################
-str_SE_MapSize "¸Ä±äµØÍ¼³ß´ç»á¼ÓÔØĞÂµØÍ¼"
-str_SE_YearSpinner "»ØºÏÊı¨C²Î¿¼Ïë²é¶ÔµÄÊ±Äê"
-str_SE_YearDisplay "Ê±Äê"
-str_SE_Difficulty "Ñ¡ÔñÓÎÏ·À§ÄÑ¶È"
-str_SE_Barbarians "Ñ¡ÔñÂù×åÍşĞ²"
-str_SE_SaveMap "½ö´¢´æµØÍ¼"
-str_SE_LoadMap "½ö¼ÓÔØµØÍ¼"
-str_SE_SaveScenario "½«¾çÇé¹Ø¿¨µ±×÷ÓÎÏ·´¢´æ"
-str_SE_LoadScenario "¼ÓÔØ¾çÇé¹Ø¿¨"
-str_SE_WorldTab "ÊÀ½çÒ³Ãæ¨CËùÓĞÈ«ÇòÉè¶¨"
-str_SE_UnitTab "²¿¶ÓÒ³Ãæ¨C²¼ÖÃÍæ¼ÒµÄ²¿¶Ó"
-str_SE_CityTab "³ÇÊĞÒ³Ãæ¨CÉèÁ¢/¸Ä±äÍæ¼ÒµÄ³ÇÊĞ"
-str_SE_Civ_Button "µÛ¹úÒ³Ãæ¨C¸Ä±äÃ¿Î»Íæ¼ÒµÄÉè¶¨"
-str_SE_Hut "²¼ÖÃ/ÒÆ³ıÒÅ¼£"
-str_SE_River "²¼ÖÃ/ÒÆ³ıºÓÁ÷"
-str_SE_Good1 "²¼ÖÃ/ÒÆ³ıÌØ²ú1"
-str_SE_Good2 "²¼ÖÃ/ÒÆ³ıÌØ²ú2"
-str_SE_Good3 "*²¼ÖÃ/ÒÆ³ıÌØ²ú3¨CÄúµÃÏÈÔÚterrain.txtÖĞ½ç¶¨"
-str_SE_Good4 "*²¼ÖÃ/ÒÆ³ıÌØ²ú4¨CÄúµÃÏÈÔÚterrain.txtÖĞ½ç¶¨"
-str_SE_Pollution "¿ªÆô/¹Ø±ÕÎÛÈ¾Éè¶¨"
-str_SE_Land "ÏÔÊ¾Â½ÉÏ²¿¶Ó"
-str_SE_Sea "ÏÔÊ¾º£ÉÏ²¿¶Ó"
-str_SE_Air "ÏÔÊ¾¿ÕÖĞ²¿¶Ó"
-str_SE_Special "ÏÔÊ¾ĞÂ¹æ/ÌØÊâ²¿¶Ó"
-str_SE_PopSpinner "Éè¶¨Ñ¡Ôñ³ÇÊĞµÄÈË¿ÚÊı"
-str_SE_AddBuildings "ÔÚÑ¡¶¨³ÇÊĞÖĞĞÂÔö½¨Îï"
-str_SE_AddWonders "ÔÚÑ¡¶¨³ÇÊĞÖĞĞÂ½¨Ææ¹Û"
-str_SE_PlayerSelect "Ñ¡ÔñÍæ¼Ò"
-str_SE_FullMode "ËùÓĞ¹ú¼ÒÆğÊ¼Î»ÖÃ£¬ÒÔÍæ¼Ò±ğ¼°Íæ¼ÒËùÑ¡¹ú¼ÒÀ´¾ö¶¨¡£"
-str_SE_NoCiv "ÒÀÍæ¼Ò±ğÀ´Éè¶¨ÆğÊ¼Î»ÖÃ£¬²»ÂÛËùÑ¡¹ú¼Ò"
-str_SE_WithCiv "ÒÀÍæ¼ÒËùÑ¡¹ú±ğÀ´Éè¶¨ÆğÊ¼Î»ÖÃ"
-str_SE_JustCiv "ÒÀËùÑ¡¹ú±ğÀ´Éè¶¨ÆğÊ¼Î»ÖÃ£¬²»ÂÛÍæ¼Ò±ğ"
-str_SE_AddPW "Ôö¼Ó¹«¹²½¨Éè¨CÊäÈëÊıÄ¿ÔÙ°´Enter°´¼ü"
-str_SE_AddGold "Ôö¼Ó»Æ½ğ¨CÊäÈëÊıÄ¿ÔÙ°´Enter°´¼ü"
-str_SE_Erase "ÒÆ³ıÈÎºÎ²¿¶Ó¡¢³ÇÊĞ"
-str_SE_ClearWorld "Çå³ıÊÀ½çÖĞËùÓĞÂ½µØ·½¸ñ"
-str_SE_ReloadSlic "ÖØĞÂ¼ÓÔØSLICµµ°¸"
-str_SE_Fog "¿ªÆô/¹Ø±ÕÕ½³¡ÃÔ±Õ"
-str_SE_Copy "¸´ÖÆÄ£Ê½Éè¶¨Îª¿ª¨CÊó±êµãÑ¡ÔÙÍÏÒ·ÒÔÑ¡ÔñÇøÓò"
-str_SE_Paste "ÌùÉÏÄ£Ê½Éè¶¨Îª¿ª¨C½«¹â±êÒÆµ½Ñ¡È¡Çø×óÉÏ½Ç"
-str_SE_SaveClip "ÔÙ½«Ñ¡È¡Çø´¢´æÓÚ¼ôÌùÇø"
-str_SE_SmallBrush "²¼ÖÃµ¥Ò»·½¸ñ"
-str_SE_MedBrush "²¼ÖÃ2x2·½¸ñ"
-str_SE_LargeBrush "²¼ÖÃ8x8·½¸ñ"
-str_SE_LoadClip "´Ó¼ôÌùÇø¼ÓÔØÑ¡È¡Çø"
-str_SE_Explore "½«Õû¸öÊÀ½çÉè¶¨ÎªÒÑÌ½Ë÷"
-str_SE_Unexplore "½«Õû¸öÊÀ½çÉè¶¨ÎªÎ´Ì½Ë÷"
-str_SE_XWrap "¿ªÆô/¹Ø±ÕXÖá"
-str_SE_YWrap "¿ªÆô/¹Ø±ÕYÖá"
-str_SE_Pos "Ä¿Ç°¹â±êÎ»ÖÃ"
-str_SE_LegalOnly "Ö»²¼ÖÃÍæ¼ÒÒÑ·¢Ã÷¿Æ¼¼ÄÜÉú²úµÄ²¿¶Ó"
-str_SE_ShowLabels "¿ªÆô/¹Ø±Õ¾í±ê"
-str_SE_AddAdvances "Ôö¼Ó/ÒÆ³ıÍæ¼Ò¿Æ¼¼"
-str_SE_Nation "Ñ¡ÔñÍæ¼ÒµÄ¹ú¼Ò"
-str_SE_LeaderName "ÏÔÊ¾/¸Ä±äÁìĞäĞÕÃû"
-str_SE_CityName "ÏÔÊ¾/¸Ä±äÑ¡¶¨³ÇÊĞµÄÃû³Æ"
-str_SE_FindPosX "ÊäÈëXÖá×ø±ê"
-str_SE_FindPosY "ÊäÈëYÖá×ø±ê"
-str_SE_FindMe "µãÑ¡Ò»ÏÂ£¬½«X¡¢YÖá×ø±êÖÃÖĞ"
-str_SE_RemoveGoods "´ÓµØÍ¼ÉÏÒÆ³ıËùÓĞÌØ²ú"
-str_SE_GenerateGoods "ÔÚµØÍ¼ÉÏÔö¼ÓÌØ²ú"
-str_SE_DebugAI "ÏÔÊ¾AI¾ü¶ÓÄ¿µÄµØ"
+str_SE_MapSize "æ”¹å˜åœ°å›¾å°ºå¯¸ä¼šåŠ è½½æ–°åœ°å›¾"
+str_SE_YearSpinner "å›åˆæ•°â€“å‚è€ƒæƒ³æŸ¥å¯¹çš„æ—¶å¹´"
+str_SE_YearDisplay "æ—¶å¹´"
+str_SE_Difficulty "é€‰æ‹©æ¸¸æˆå›°éš¾åº¦"
+str_SE_Barbarians "é€‰æ‹©è›®æ—å¨èƒ"
+str_SE_SaveMap "ä»…å‚¨å­˜åœ°å›¾"
+str_SE_LoadMap "ä»…åŠ è½½åœ°å›¾"
+str_SE_SaveScenario "å°†å‰§æƒ…å…³å¡å½“ä½œæ¸¸æˆå‚¨å­˜"
+str_SE_LoadScenario "åŠ è½½å‰§æƒ…å…³å¡"
+str_SE_WorldTab "ä¸–ç•Œé¡µé¢â€“æ‰€æœ‰å…¨çƒè®¾å®š"
+str_SE_UnitTab "éƒ¨é˜Ÿé¡µé¢â€“å¸ƒç½®ç©å®¶çš„éƒ¨é˜Ÿ"
+str_SE_CityTab "åŸå¸‚é¡µé¢â€“è®¾ç«‹/æ”¹å˜ç©å®¶çš„åŸå¸‚"
+str_SE_Civ_Button "å¸å›½é¡µé¢â€“æ”¹å˜æ¯ä½ç©å®¶çš„è®¾å®š"
+str_SE_Hut "å¸ƒç½®/ç§»é™¤é—è¿¹"
+str_SE_River "å¸ƒç½®/ç§»é™¤æ²³æµ"
+str_SE_Good1 "å¸ƒç½®/ç§»é™¤ç‰¹äº§1"
+str_SE_Good2 "å¸ƒç½®/ç§»é™¤ç‰¹äº§2"
+str_SE_Good3 "*å¸ƒç½®/ç§»é™¤ç‰¹äº§3â€“æ‚¨å¾—å…ˆåœ¨terrain.txtä¸­ç•Œå®š"
+str_SE_Good4 "*å¸ƒç½®/ç§»é™¤ç‰¹äº§4â€“æ‚¨å¾—å…ˆåœ¨terrain.txtä¸­ç•Œå®š"
+str_SE_Pollution "å¼€å¯/å…³é—­æ±¡æŸ“è®¾å®š"
+str_SE_Land "æ˜¾ç¤ºé™†ä¸Šéƒ¨é˜Ÿ"
+str_SE_Sea "æ˜¾ç¤ºæµ·ä¸Šéƒ¨é˜Ÿ"
+str_SE_Air "æ˜¾ç¤ºç©ºä¸­éƒ¨é˜Ÿ"
+str_SE_Special "æ˜¾ç¤ºæ–°è§„/ç‰¹æ®Šéƒ¨é˜Ÿ"
+str_SE_PopSpinner "è®¾å®šé€‰æ‹©åŸå¸‚çš„äººå£æ•°"
+str_SE_AddBuildings "åœ¨é€‰å®šåŸå¸‚ä¸­æ–°å¢å»ºç‰©"
+str_SE_AddWonders "åœ¨é€‰å®šåŸå¸‚ä¸­æ–°å»ºå¥‡è§‚"
+str_SE_PlayerSelect "é€‰æ‹©ç©å®¶"
+str_SE_FullMode "æ‰€æœ‰å›½å®¶èµ·å§‹ä½ç½®ï¼Œä»¥ç©å®¶åˆ«åŠç©å®¶æ‰€é€‰å›½å®¶æ¥å†³å®šã€‚"
+str_SE_NoCiv "ä¾ç©å®¶åˆ«æ¥è®¾å®šèµ·å§‹ä½ç½®ï¼Œä¸è®ºæ‰€é€‰å›½å®¶"
+str_SE_WithCiv "ä¾ç©å®¶æ‰€é€‰å›½åˆ«æ¥è®¾å®šèµ·å§‹ä½ç½®"
+str_SE_JustCiv "ä¾æ‰€é€‰å›½åˆ«æ¥è®¾å®šèµ·å§‹ä½ç½®ï¼Œä¸è®ºç©å®¶åˆ«"
+str_SE_AddPW "å¢åŠ å…¬å…±å»ºè®¾â€“è¾“å…¥æ•°ç›®å†æŒ‰EnteræŒ‰é”®"
+str_SE_AddGold "å¢åŠ é»„é‡‘â€“è¾“å…¥æ•°ç›®å†æŒ‰EnteræŒ‰é”®"
+str_SE_Erase "ç§»é™¤ä»»ä½•éƒ¨é˜Ÿã€åŸå¸‚"
+str_SE_ClearWorld "æ¸…é™¤ä¸–ç•Œä¸­æ‰€æœ‰é™†åœ°æ–¹æ ¼"
+str_SE_ReloadSlic "é‡æ–°åŠ è½½SLICæ¡£æ¡ˆ"
+str_SE_Fog "å¼€å¯/å…³é—­æˆ˜åœºè¿·é—­"
+str_SE_Copy "å¤åˆ¶æ¨¡å¼è®¾å®šä¸ºå¼€â€“é¼ æ ‡ç‚¹é€‰å†æ‹–æ›³ä»¥é€‰æ‹©åŒºåŸŸ"
+str_SE_Paste "è´´ä¸Šæ¨¡å¼è®¾å®šä¸ºå¼€â€“å°†å…‰æ ‡ç§»åˆ°é€‰å–åŒºå·¦ä¸Šè§’"
+str_SE_SaveClip "å†å°†é€‰å–åŒºå‚¨å­˜äºå‰ªè´´åŒº"
+str_SE_SmallBrush "å¸ƒç½®å•ä¸€æ–¹æ ¼"
+str_SE_MedBrush "å¸ƒç½®2x2æ–¹æ ¼"
+str_SE_LargeBrush "å¸ƒç½®8x8æ–¹æ ¼"
+str_SE_LoadClip "ä»å‰ªè´´åŒºåŠ è½½é€‰å–åŒº"
+str_SE_Explore "å°†æ•´ä¸ªä¸–ç•Œè®¾å®šä¸ºå·²æ¢ç´¢"
+str_SE_Unexplore "å°†æ•´ä¸ªä¸–ç•Œè®¾å®šä¸ºæœªæ¢ç´¢"
+str_SE_XWrap "å¼€å¯/å…³é—­Xè½´"
+str_SE_YWrap "å¼€å¯/å…³é—­Yè½´"
+str_SE_Pos "ç›®å‰å…‰æ ‡ä½ç½®"
+str_SE_LegalOnly "åªå¸ƒç½®ç©å®¶å·²å‘æ˜ç§‘æŠ€èƒ½ç”Ÿäº§çš„éƒ¨é˜Ÿ"
+str_SE_ShowLabels "å¼€å¯/å…³é—­å·æ ‡"
+str_SE_AddAdvances "å¢åŠ /ç§»é™¤ç©å®¶ç§‘æŠ€"
+str_SE_Nation "é€‰æ‹©ç©å®¶çš„å›½å®¶"
+str_SE_LeaderName "æ˜¾ç¤º/æ”¹å˜é¢†è¢–å§“å"
+str_SE_CityName "æ˜¾ç¤º/æ”¹å˜é€‰å®šåŸå¸‚çš„åç§°"
+str_SE_FindPosX "è¾“å…¥Xè½´åæ ‡"
+str_SE_FindPosY "è¾“å…¥Yè½´åæ ‡"
+str_SE_FindMe "ç‚¹é€‰ä¸€ä¸‹ï¼Œå°†Xã€Yè½´åæ ‡ç½®ä¸­"
+str_SE_RemoveGoods "ä»åœ°å›¾ä¸Šç§»é™¤æ‰€æœ‰ç‰¹äº§"
+str_SE_GenerateGoods "åœ¨åœ°å›¾ä¸Šå¢åŠ ç‰¹äº§"
+str_SE_DebugAI "æ˜¾ç¤ºAIå†›é˜Ÿç›®çš„åœ°"
 
 # Filename prefix for quicksaves.
-QUICKSAVE_NAME "¿ìËÙ´¢´æ"
+QUICKSAVE_NAME "å¿«é€Ÿå‚¨å­˜"
 
 # Scenario editor <CHANGEME>
-str_ldl_Confirm_Restart		"ÕâÑù×öÓÎÏ·»áÖØĞÂ¿ªÊ¼£¬ÄúÈ·¶¨Âğ£¿"
+str_ldl_Confirm_Restart		"è¿™æ ·åšæ¸¸æˆä¼šé‡æ–°å¼€å§‹ï¼Œæ‚¨ç¡®å®šå—ï¼Ÿ"
 
 # for the keymap screen
-str_tbl_ldl_Advanced_Options "½ø½×Ñ¡Ïî"
+str_tbl_ldl_Advanced_Options "è¿›é˜¶é€‰é¡¹"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
-str_code_CantInitiateDiplomacyNow "²»ÊÇ×Ô¼ºµÄ»ØºÏ»òÄú»¹ÔÚµÈ´ıÏÈÇ°ÌáÒéµÄ»ØÒôÊ±£¬²»ÄÜÌá³öĞÂÌáÒé¡£"
+str_code_CantInitiateDiplomacyNow "ä¸æ˜¯è‡ªå·±çš„å›åˆæˆ–æ‚¨è¿˜åœ¨ç­‰å¾…å…ˆå‰æè®®çš„å›éŸ³æ—¶ï¼Œä¸èƒ½æå‡ºæ–°æè®®ã€‚"
 
 # Status text for minimize button on radar map
-STATUSBAR_MINIMAP_MINIMIZE "µãÑ¡´Ë´¦½«´Ë´°¿ÚËõµ½×îĞ¡/·Åµ½×î´ó"
-str_player_choice "Ñ¡ÔñÍæ¼Ò"
+STATUSBAR_MINIMAP_MINIMIZE "ç‚¹é€‰æ­¤å¤„å°†æ­¤çª—å£ç¼©åˆ°æœ€å°/æ”¾åˆ°æœ€å¤§"
+str_player_choice "é€‰æ‹©ç©å®¶"
 
 # Entry on right click menu for the cargo view
-CONTEXT_VIEW_CARGO "¹Û¿´×°ÔØ²¿¶Ó"
+CONTEXT_VIEW_CARGO "è§‚çœ‹è£…è½½éƒ¨é˜Ÿ"
 
 # For netshell list header
-str_ldl_Settlers "¿ªÍØ¶Ó"
+str_ldl_Settlers "å¼€æ‹“é˜Ÿ"
 
 # When units will be disbanded due to a government change, ask first:
-str_code_GovernmentChangeDisbandsUnits "±ä¸ü³É´ËÕşÌåÔòµÃ½âÉ¢Ò»Ğ©²¿¶Ó£¬È·¶¨Òª±ä¸üÕşÌåÂğ£¿"
+str_code_GovernmentChangeDisbandsUnits "å˜æ›´æˆæ­¤æ”¿ä½“åˆ™å¾—è§£æ•£ä¸€äº›éƒ¨é˜Ÿï¼Œç¡®å®šè¦å˜æ›´æ”¿ä½“å—ï¼Ÿ"
 
 # For the science picker
-ADVANCE_GIVES_GOVS "ÕşÌå£º"
+ADVANCE_GIVES_GOVS "æ”¿ä½“ï¼š"
 
 # New Status text strings
-STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"ÓÃ´Ë¹ö¶¯ÌõÉè¶¨Ã¿¸öÌØ²ú¿É¹©Ó¦µÄ³ÇÊĞ¡£"
-STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"µãÑ¡´Ë´¦ÅÅÁĞ»ñµÃÌØ²úµÄ¹ú¼Ò¡£"
-STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"µãÑ¡´ËÅ¥Çå³ı½¨ÔìÅÅ³ÌÖĞËùÓĞÏîÄ¿¡£"
-STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"µãÑ¡´ËÅ¥ÏòÍâ¹úĞûÕ½¡£"
-STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"µãÑ¡´ËÅ¥²é¿´´Ë¹úÇé±¨¡£"
-STATUSBAR_ARMYMAN_ADD_BUTTON					"µãÑ¡´ËÅ¥½«Ñ¡¶¨²¿¶Ó±àÈë±¾¾ü¶Ó¡£"
-STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"µãÑ¡´ËÅ¥½«ËùÓĞ²¿¶Ó±àÈë±¾¾ü¶Ó¡£"
-STATUSBAR_ARMYMAN_REMOVE_BUTTON					"µãÑ¡´ËÅ¥½«Ñ¡¶¨²¿¶Ó×Ô±¾¾ü¶ÓÒÆ³ı¡£"
-STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"µãÑ¡´ËÅ¥½«ËùÓĞ²¿¶Ó×Ô±¾¾ü¶ÓÒÆ³ı¡£"
-STATUSBAR_ARMYMAN_CLOSE_BUTTON					"µãÑ¡´ËÅ¥¹Ø±Õ¾üÎñ¹Ù¡£"
-STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"µãÑ¡´ËÅ¥ÉèÁ¢ĞÂ¾ü¡£"
+STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"ç”¨æ­¤æ»šåŠ¨æ¡è®¾å®šæ¯ä¸ªç‰¹äº§å¯ä¾›åº”çš„åŸå¸‚ã€‚"
+STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"ç‚¹é€‰æ­¤å¤„æ’åˆ—è·å¾—ç‰¹äº§çš„å›½å®¶ã€‚"
+STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"ç‚¹é€‰æ­¤é’®æ¸…é™¤å»ºé€ æ’ç¨‹ä¸­æ‰€æœ‰é¡¹ç›®ã€‚"
+STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"ç‚¹é€‰æ­¤é’®å‘å¤–å›½å®£æˆ˜ã€‚"
+STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"ç‚¹é€‰æ­¤é’®æŸ¥çœ‹æ­¤å›½æƒ…æŠ¥ã€‚"
+STATUSBAR_ARMYMAN_ADD_BUTTON					"ç‚¹é€‰æ­¤é’®å°†é€‰å®šéƒ¨é˜Ÿç¼–å…¥æœ¬å†›é˜Ÿã€‚"
+STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"ç‚¹é€‰æ­¤é’®å°†æ‰€æœ‰éƒ¨é˜Ÿç¼–å…¥æœ¬å†›é˜Ÿã€‚"
+STATUSBAR_ARMYMAN_REMOVE_BUTTON					"ç‚¹é€‰æ­¤é’®å°†é€‰å®šéƒ¨é˜Ÿè‡ªæœ¬å†›é˜Ÿç§»é™¤ã€‚"
+STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"ç‚¹é€‰æ­¤é’®å°†æ‰€æœ‰éƒ¨é˜Ÿè‡ªæœ¬å†›é˜Ÿç§»é™¤ã€‚"
+STATUSBAR_ARMYMAN_CLOSE_BUTTON					"ç‚¹é€‰æ­¤é’®å…³é—­å†›åŠ¡å®˜ã€‚"
+STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"ç‚¹é€‰æ­¤é’®è®¾ç«‹æ–°å†›ã€‚"
 
 # For the context menu, lets you get the tile info window for squares with cities/units.
-CONTEXT_TILE_INFO "µØÍ¼Çé±¨"
+CONTEXT_TILE_INFO "åœ°å›¾æƒ…æŠ¥"
 
 str_ldl_EditQueueReallyDelete "Permanently delete Queue %s?"
 
 
-TRADE_ROUTE_NO_PATH "ÎŞ·¨ÔÚÕâĞ©³ÇÊĞÖ®¼äÕÒµ½Ã³Ò×Â·Ïß¡£ÇëÌ½Ë÷Á¬½ÓÕâĞ©³ÇÊĞµÄµÀÂ·£¬È»ºóÖØÊÔ¡£"
+TRADE_ROUTE_NO_PATH "æ— æ³•åœ¨è¿™äº›åŸå¸‚ä¹‹é—´æ‰¾åˆ°è´¸æ˜“è·¯çº¿ã€‚è¯·æ¢ç´¢è¿æ¥è¿™äº›åŸå¸‚çš„é“è·¯ï¼Œç„¶åé‡è¯•ã€‚"

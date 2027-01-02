@@ -38,13 +38,18 @@
 
 #include "c3.h"
 #include "c3files.h"
+#include "TextResource.h"
+#include "Utf8.h"
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 
 #include "appstrings.h"
 #include "civ3_main.h"
 #include "CivPaths.h"
 #include "c3errors.h"
 #include "c3ui.h"
-#include "pointerlist.h"
 #include "profileDB.h"
 #include "soundmanager.h"
 #if !defined(USE_SDL)
@@ -76,7 +81,6 @@
 #include <errno.h> //for extern int errno when mounting
 #include <libgen.h>
 #include <mntent.h>
-#include <dirent.h>
 #include <paths.h>
 #include <pwd.h>
 #include "cifm.h"
@@ -110,20 +114,38 @@ namespace
 
 #endif // USE_SDL
 
+// Share the same input contract across the C lexers and the C++ parsers.
+// Read binary first to catch embedded DOS EOF bytes. Preserve the existing
+// CRLF handling of the parser after validation.
+FILE *c3files_OpenText(const char *path)
+{
+	FILE *file = fopen(path, "rb");
+	if (!file) return NULL;
+	size_t line;
+	const char *error = Utf8::CheckResource(file, line);
+#ifdef _WIN32
+	if (!error && _setmode(_fileno(file), _O_TEXT) == -1)
+		error = "cannot switch to text mode";
+#endif
+	if (!error) return file;
+
+	fclose(file);
+	c3errors_FatalDialog("Text resource",
+		"%s, line %lu: %s. Save this resource as UTF-8 without a BOM.",
+		path, static_cast<unsigned long>(line), error);
+	return NULL;
+}
+
 FILE* c3files_fopen(C3DIR dirID, MBCHAR const * s1, MBCHAR const * s2, bool checkScenario)
 {
 	MBCHAR  s[_MAX_PATH];
 
-	return g_civPaths->FindFile(dirID, s1, s, false, true, checkScenario) ? fopen(s, s2) : NULL;
-}
-
-FILE* c3files_freopen(const MBCHAR *s1, const MBCHAR *s2, FILE *file)
-{
-#ifdef __linux__
-	return freopen(CI_FixName(s1), s2, file);
-#else
-	return freopen(s1, s2, file);
-#endif
+	if (!g_civPaths->FindFile(dirID, s1, s, false, true, checkScenario, true)) return NULL;
+	if ((!strcmp(s2, "r") || !strcmp(s2, "rt")) &&
+	    (dirID == C3DIR_DIRECT || dirID == C3DIR_GAMEDATA || dirID == C3DIR_AIDATA ||
+	     dirID == C3DIR_GL || dirID == C3DIR_UIDATA))
+		return c3files_OpenText(s);
+	return fopen(s, s2);
 }
 
 sint32 c3files_fclose(FILE *file)
@@ -131,26 +153,9 @@ sint32 c3files_fclose(FILE *file)
 	return (sint32)fclose(file);
 }
 
-sint32 c3files_fscanf(FILE *file, const MBCHAR *s, ...)
-{
-	va_list		valist;
-	sint32		val;
-
-	va_start(valist, s);
-	val = (sint32)fscanf(file, s, valist);
-	va_end(valist);
-
-	return val;
-}
-
 size_t c3files_fread(void *p, size_t i1, size_t i2, FILE *file)
 {
 	return fread(p, i1, i2, file);
-}
-
-sint32 c3files_fgetc(FILE *file)
-{
-	return (sint32)fgetc(file);
 }
 
 sint32 c3files_fgetpos(FILE *file, fpos_t *pos)
@@ -183,18 +188,6 @@ sint32 c3files_fprintf(FILE *file, const MBCHAR *s, ...)
 }
 
 
-sint32 c3files_fputc(sint32 i, FILE *file)
-{
-	return (sint32)fputc(i, file);
-}
-
-
-sint32 c3files_fputs(const MBCHAR *s, FILE *file)
-{
-	return (sint32)fputs(s, file);
-}
-
-
 sint32 c3files_fsetpos(FILE *file, const fpos_t *pos)
 {
 	return (sint32)fsetpos(file, pos);
@@ -216,24 +209,6 @@ sint32 c3files_ftell(FILE *file)
 sint32 c3files_feof(FILE *file)
 {
 	return (sint32)feof(file);
-}
-
-
-sint32 c3files_ferror(FILE *file)
-{
-	return (sint32)ferror(file);
-}
-
-
-void c3files_clearerr(FILE *file)
-{
-	clearerr(file);
-}
-
-
-sint32 c3files_fflush(FILE *file)
-{
-	return (sint32)fflush(file);
 }
 
 
@@ -327,131 +302,6 @@ bool c3files_CreateDirectory(const MBCHAR *path)
 	return mkdir(CI_FixName(path), mask) == 0;
 #endif
 }
-
-void c3files_StripSpaces(MBCHAR * s)
-{
-	size_t  len     = strlen(s);
-	size_t  copied  = 0;
-
-	for (size_t i = 0; i < len; ++i)
-	{
-		if (s[i] == ' ')
-		{
-			// No action: skip this one
-		}
-		else
-		{
-			s[copied++] = s[i];
-		}
-	}
-
-	if (0 == copied)
-	{
-		strcpy(s, "-");
-	}
-	else
-	{
-		s[copied] = 0;
-	}
-}
-
-bool c3files_getfilelist(C3SAVEDIR dirID, MBCHAR *ext, PointerList<MBCHAR> *list)
-{
-#if defined(WIN32)
-	MBCHAR strbuf[256];
-#endif
-	MBCHAR path[_MAX_PATH];
-
-	g_civPaths->GetSavePath(dirID, path);
-
-#if defined(WIN32)
-	if (ext) sprintf(strbuf,"*.%s",ext);
-	else strcpy(strbuf, "*.*");
-
-	strcat(path,strbuf);
-
-	WIN32_FIND_DATA fileData;
-	HANDLE          lpFileList = FindFirstFile(path, &fileData);
-
-	if (lpFileList ==  INVALID_HANDLE_VALUE) return false;
-
-	MBCHAR *lpFileName = new MBCHAR[256];
-	strcpy(lpFileName,fileData.cFileName);
-	list->AddTail(lpFileName);
-
-	while (FindNextFile(lpFileList,&fileData))
-	{
-		lpFileName = new MBCHAR[256];
-		strcpy(lpFileName,fileData.cFileName);
-		list->AddTail(lpFileName);
-	}
-
-	FindClose(lpFileList);
-#elif defined(LINUX)
-	DIR *dir = opendir(CI_FixName(path));
-	if (!dir)
-		return FALSE;
-	struct dirent *dent = NULL;
-
-	while ((dent = readdir(dir)))
-	{
-		char *p = strrchr(dent->d_name, '.');
-		if (p != NULL && 1 == strlen(p)) // filter '.' and '..' directories
-		{
-			continue;
-		}
-		if (ext != NULL && (p == NULL || (0 != strcasecmp(++p, ext))))
-		{
-			continue;
-		}
-		MBCHAR *lpFileName = new char[NAME_MAX];
-		strcpy(lpFileName, dent->d_name);
-		list->AddTail(lpFileName);
-	}
-
-	closedir(dir);
-#endif
-
-	return true;
-}
-
-#if defined(WIN32)
-bool c3files_getfilelist_ex(C3SAVEDIR dirID, MBCHAR *ext, PointerList<WIN32_FIND_DATA> *list)
-{
-	MBCHAR strbuf[256];
-	MBCHAR path[_MAX_PATH];
-
-	g_civPaths->GetSavePath(dirID, path);
-
-	if (ext) sprintf(strbuf,"*.%s",ext);
-	else strcpy(strbuf, "*.*");
-
-	strcat(path,strbuf);
-
-	WIN32_FIND_DATA *   lpFileData  = new WIN32_FIND_DATA;
-	HANDLE              lpFileList  = FindFirstFile(path, lpFileData);
-
-	if (lpFileList == INVALID_HANDLE_VALUE)
-	{
-		delete lpFileData;
-		return false;
-	}
-
-	list->AddTail(lpFileData);
-
-	lpFileData = new WIN32_FIND_DATA;
-	while (FindNextFile(lpFileList,lpFileData))
-	{
-		list->AddTail(lpFileData);
-		lpFileData = new WIN32_FIND_DATA;
-	}
-	delete lpFileData;
-
-	FindClose(lpFileList);
-
-	return true;
-}
-#endif // _WIN32
 
 const MBCHAR *c3files_GetCTPHomeDir()
 {

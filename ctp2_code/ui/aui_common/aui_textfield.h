@@ -66,8 +66,7 @@ public:
 		uint32 id,
 		const MBCHAR *ldlBlock,
 		ControlActionCallback *ActionFunc = NULL,
-		Cookie cookie = nullptr,
-		const TextEncoding &encoding = TextEncoding::Language() );
+		Cookie cookie = nullptr );
 	aui_TextField(
 		AUI_ERRCODE *retval,
 		uint32 id,
@@ -95,25 +94,14 @@ protected:
 		BOOL passwordReady = FALSE);
 
 public:
+	// Use the full value for dynamic model strings. The buffer overload
+	// copies a complete UTF-8 prefix into a fixed-capacity destination.
+	std::string GetFieldText();
 	size_t	GetFieldText(MBCHAR *text, size_t maxCount);
-#ifdef __AUI_USE_DIRECTX__
-	// SetWindowText can display an existing name longer than the typing limit.
-	size_t GetNativeText(MBCHAR *text, size_t maxCount);
-#endif
 	BOOL	SetFieldText(const MBCHAR *text, size_t caretPos = -1);
 
-#ifdef __AUI_USE_DIRECTX__
-	BOOL	IsMultiLine( void ) const { return m_multiLine; }
-	BOOL	SetMultiLine( BOOL multiLine );
+	void SetIsFileName(BOOL isFileName) { m_isFileName = isFileName; }
 
-	BOOL	IsPasswordReady( void ) const { return m_passwordReady; }
-	BOOL	SetPasswordReady( BOOL passwordReady );
-#endif
-
-	BOOL	IsFileName( void ) const { return m_isFileName; }
-	BOOL	SetIsFileName( BOOL isFileName );
-
-	size_t	GetMaxFieldLen( void ) const { return m_maxFieldLen; }
 	size_t	SetMaxFieldLen( size_t maxFieldLen );
 	size_t	GetTextLength();
 
@@ -135,15 +123,21 @@ public:
 	void SelectAll(void);
 
 protected:
-	TextEncoding m_fieldEncoding = TextEncoding::Language();
 	bool AllowsCharacter(uint32 codePoint) const;
-	bool AllowsInsertion(const wchar_t *text, size_t count);
 #ifdef __AUI_USE_DIRECTX__
+	std::wstring WideText() const;
+	bool AllowsInsertion(const wchar_t *text, size_t count);
+	wchar_t m_highSurrogate = 0;
 	static LRESULT CALLBACK TextFieldWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 	bool AcceptsPaste();
 	WNDPROC m_windowProc = NULL;
 #else
-	bool InsertText(const wchar_t *text, size_t count);
+	bool HandleText(const char *text) override;
+	void PreviewText(const char *text, int start, int length) override;
+	void CancelPreview();
+	size_t VisibleStart(const char *text, size_t view, size_t caret) const;
+	std::string m_preedit;
+	size_t m_preeditCaret = 0;
 	enum class TextStep { Left, Right, WordLeft, WordRight };
 	size_t FindBoundary(size_t offset, TextStep step) const;
 	bool ReplaceRange(size_t start, size_t end, const std::string &bytes);
@@ -157,14 +151,14 @@ protected:
 
 	BOOL	m_isFileName;
 
-	size_t	m_maxFieldLen;
+	size_t	m_maxFieldLen; // UTF-8 bytes including NUL, on both backends
 	MBCHAR *m_Text;
 	size_t  m_selStart;
 	size_t  m_selEnd;
 	size_t  m_viewStart;
 
 #if defined(__AUI_USE_SDL__)
-	size_t GetInvisibleNumToSelStart();
+	size_t MouseOffset(const aui_MouseEvent &mouse, bool nearest);
 	void UpdateView();
 #endif
 

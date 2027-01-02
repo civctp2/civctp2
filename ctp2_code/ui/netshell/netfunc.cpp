@@ -38,9 +38,11 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Utf8.h"
 #include "netfunc.h"
 
 #include "anet.h"
+#include "RoomProtocol.h"
 #include "c3files.h"
 #include "profileDB.h"
 #include "StrDB.h"
@@ -63,6 +65,8 @@
 namespace
 {
     char const  COUNT_MAX   = 255u;
+    // A peer can send several setup updates before its departure is reported.
+    std::set<dpid_t> s_rejectedPlayers;
 }
 
 /// Operating system dependent wrapper functions
@@ -187,31 +191,6 @@ sint32 adialup_is_active(void)
 sint32 adialup_willdial(void)
 {
 	return adialup_autodial_enabled() && !adialup_is_active();
-}
-
-void NETFunc::StringMix(sint32 c, char *mix, const char *msg, ...) {
-	va_list al;
-	va_start(al, msg);
-	strcpy(mix, msg);
-
-	char * arg = va_arg(al, char *);
-	char str[] = "% ";
-
-	for(sint32 i = 1; i <= c; i++) {
-		str[1] = static_cast<char>('0' + i);
-
-		char * next = strstr(mix, str);
-		if(next) {
-			char *tmp = strdup(next + strlen(str));
-			strcpy(next + strlen(arg), tmp);
-			strncpy(next, arg, strlen(arg));
-			free(tmp);
-		}
-
-		arg = va_arg(al, char *);
-	}
-
-	va_end(al);
 }
 
 char *NETFunc::StringDup(const char *s)
@@ -725,30 +704,6 @@ NETFunc::STATUS NETFunc::Transport::SetContact(Contact *c) {
 	return BADSETUP;
 }
 
-namespace
-{
-	// Bump the protocol only for incompatible LAN packet or simulation changes.
-	// Keep OS, language, release dates and build numbers out of this identifier.
-	const uint8 k_LAN_PROTOCOL = 3; // Extended chat payloads with the standard roster.
-	const uint8 k_LAN_TAG[] = { 'A', 'E', k_LAN_PROTOCOL };
-	// Player setup can arrive several times before a rejected peer leaves.
-	std::set<dpid_t> s_rejectedPlayers;
-	const size_t k_PLAYER_FIELDS = 3 * sizeof(sint32); // Tribe, civ points, public works.
-	static_assert(1 + k_PLAYER_FIELDS + sizeof(k_LAN_TAG) <= dp_MAX_PLAYERBLOB_LEN,
-		"The LAN protocol tag must fit in the existing player record");
-
-	bool HasLanTag(const void *field)
-	{
-		return memcmp(field, k_LAN_TAG, sizeof(k_LAN_TAG)) == 0;
-	}
-
-	bool CompatiblePlayer(NETFunc::Player &player)
-	{
-		return player.GetBlobLen() >= k_PLAYER_FIELDS + sizeof(k_LAN_TAG)
-			&& HasLanTag(player.GetBlob() + k_PLAYER_FIELDS);
-	}
-}
-
 // The transport is reported as "wudplan.dll" on Windows and plain "wudplan" on Linux,
 // so match the base name and ignore whatever extension (if any) follows it.
 static bool IsLanTransport(const char *path)
@@ -957,8 +912,7 @@ const char *NETFunc::AIPlayer::GetName(void) {
 }
 
 void NETFunc::AIPlayer::SetName(const char *n) {
-	strncpy(m_name, n, dp_PNAMELEN - 1);
-	m_name[dp_PNAMELEN - 1] = 0;
+	Utf8::Copy(m_name, sizeof(m_name), n);
 }
 
 uint8 NETFunc::AIPlayer::GetGroup(void) {
@@ -1241,8 +1195,7 @@ char *NETFunc::PlayerStat::GetName(void) {
 }
 
 void NETFunc::PlayerStat::SetName(char *n) {
-	strncpy(m_name, n, dp_PNAMELEN - 1);
-	m_name[dp_PNAMELEN - 1] = 0;
+	Utf8::Copy(m_name, sizeof(m_name), n);
 }
 
 uint8 NETFunc::PlayerStat::GetGroup(void) {
@@ -1394,8 +1347,7 @@ NETFunc::PlayerSetup::~PlayerSetup() {
 }
 
 void NETFunc::PlayerSetup::SetName(char *n) {
-	strncpy(m_player.name, n, dp_PNAMELEN);
-	m_player.name[dp_PNAMELEN - 1] = 0;
+	Utf8::Copy(m_player.name, sizeof(m_player.name), n);
 }
 
 void NETFunc::PlayerSetup::SetBlob(char *b) {
@@ -1418,7 +1370,7 @@ char *NETFunc::PlayerSetup::GetDescription(void) {
 }
 
 void NETFunc::PlayerSetup::SetDescription(char *d) {
-	strncpy(m_description, d, nf_PLAYERDESCLEN);
+	Utf8::Copy(m_description, sizeof(m_description), d);
 }
 
 void NETFunc::PlayerSetup::SetGroup(char group) {
@@ -1683,7 +1635,11 @@ void NETFunc::Packet::WriteToFile(FILE *saveFile) const
 	c3files_fwrite(&space, sizeof(space), 1, saveFile);
 
 	c3files_fwrite(&m_size, sizeof(m_size), 1, saveFile);
-	c3files_fwrite(&m_body, sizeof(m_body), 1, saveFile);
+	// Only the first m_size bytes belong to this packet. Preserve the
+	// fixed on-disk size without saving unrelated bytes from earlier uses.
+	char payload[sizeof(m_body)] = {};
+	if (m_size <= sizeof(payload)) memcpy(payload, m_body, m_size);
+	c3files_fwrite(payload, sizeof(payload), 1, saveFile);
 
 	sint8 littleSpace = 0;
 	c3files_fwrite(&littleSpace, sizeof(littleSpace), 1, saveFile);
@@ -1712,7 +1668,7 @@ void NETFunc::Packet::ReadFromFile(FILE *saveFile)
 	sint32 replace = 0;
 	c3files_fread(&replace, sizeof(replace), 1, saveFile); // Problem
 
-	m_first = m_body + m_size;
+	m_first = m_size <= sizeof(m_body) ? m_body + m_size : m_body;
 }
 
 
@@ -1744,7 +1700,7 @@ void NETFunc::Game::SetHostile(bool h) {
 
 
 NETFunc::Lobby::Lobby(void): Session(), m_bad(false) {
-	strncpy(m_session.sessionName, s_LobbyName, dp_SNAMELEN);
+	Utf8::Copy(m_session.sessionName, sizeof(m_session.sessionName), s_LobbyName);
 	m_session.flags |= dp_SESSION_FLAGS_ISLOBBY;
 }
 
@@ -1892,6 +1848,12 @@ NETFunc::GameSetup::GameSetup(Game *g):Game(*g), Packet() {
 NETFunc::GameSetup::~GameSetup() {
 }
 
+bool NETFunc::GameSetup::ValidSaveFields() const
+{
+	const char *end = static_cast<const char *>(memchr(m_description, 0, sizeof(m_description)));
+	return m_size <= sizeof(m_body) && end && Utf8::Valid(m_description, end - m_description);
+}
+
 void NETFunc::GameSetup::WriteToFile(FILE *saveFile) const
 {
 	NETFunc::Game::WriteToFile(saveFile);
@@ -1900,7 +1862,9 @@ void NETFunc::GameSetup::WriteToFile(FILE *saveFile) const
 	c3files_fwrite(&space, sizeof(space), 1, saveFile);
 	c3files_fwrite(&space, sizeof(space), 1, saveFile);
 	NETFunc::Packet::WriteToFile(saveFile);
-	c3files_fwrite(&m_description, sizeof(m_description), 1, saveFile);
+	char description[sizeof(m_description)] = {};
+	Utf8::Copy(description, sizeof(description), m_description);
+	c3files_fwrite(description, sizeof(description), 1, saveFile);
 }
 
 void NETFunc::GameSetup::ReadFromFile(FILE *saveFile)
@@ -1919,7 +1883,7 @@ char *NETFunc::GameSetup::GetDescription(void) {
 }
 
 void NETFunc::GameSetup::SetDescription(char *d) {
-	strncpy(m_description, d, nf_GAMEDESCLEN);
+	Utf8::Copy(m_description, sizeof(m_description), d);
 }
 
 void NETFunc::GameSetup::SetGroups(char groups) {
@@ -1928,7 +1892,7 @@ void NETFunc::GameSetup::SetGroups(char groups) {
 }
 
 void NETFunc::GameSetup::SetName(char *n) {
-	strncpy(m_session.sessionName, n, dp_SNAMELEN);
+	Utf8::Copy(m_session.sessionName, sizeof(m_session.sessionName), n);
 }
 
 void NETFunc::GameSetup::SetPassword(char *p) {
@@ -2043,49 +2007,47 @@ NETFunc::STATUS NETFunc::GameSetup::Update(bool b) {
 
 
 
-NETFunc::STATUS	NETFunc::Chat::Send(Player *p, char *m) {
-	size_t size = strlen(m) + 1;
-	char buffer[dpio_MAXLEN_UNRELIABLE];
-	*(TYPE *)buffer = PUBLIC;
-	memcpy(buffer + sizeof(TYPE), m , size);
-	size += sizeof(TYPE);
-	dpid_t id = dp_ID_BROADCAST;
-	if(p) {
-		id = p->GetId();
-		*(TYPE *)buffer = PRIVATE;
-	}
-	if(GetStatus() != OK)
-		return BUSSY;
-	else {
-		Receive(&s_player, *(TYPE *)buffer, m);
-		Message message = Message(Message::CHAT, buffer, size);
-		return NETFunc::Send(m_netf->GetDP(), &message, id);
-	}
+NETFunc::STATUS NETFunc::Chat::Send(Player *player, char *text)
+{
+	return SendLine(player ? PRIVATE : PUBLIC, player ? player->GetId() : dp_ID_BROADCAST, text);
 }
 
-NETFunc::STATUS	NETFunc::Chat::SendGroup(char *m) {
-	size_t size = strlen(m) + 1;
-	char buffer[dpio_MAXLEN_UNRELIABLE];
-	*(TYPE *)buffer = GROUP;
-	memcpy(buffer + sizeof(TYPE), m , size);
-	size += sizeof(TYPE);
-	if(GetStatus() != OK)
-		return BUSSY;
-	else {
-		Receive(&s_player, *(TYPE *)buffer, m);
-		Message message = Message(Message::CHAT, buffer, size);
-		return NETFunc::Send(m_netf->GetDP(), &message, dp_ID_BROADCAST);
-	}
+NETFunc::STATUS NETFunc::Chat::SendGroup(char *text)
+{
+	return SendLine(GROUP, dp_ID_BROADCAST, text);
 }
 
-bool NETFunc::Chat::Handle(Message *m) {
-	if(m->GetCode() == Message::CHAT) {
-		Player *p = FindPlayer(m->GetSender());
-		if(!IsMuted(p) && ((*(TYPE *)m->GetBody() == GROUP && p->GetGroup() == s_player.GetGroup()) || *(TYPE *)m->GetBody() != GROUP))
-			Receive(p, *(TYPE *)m->GetBody(), (char *)m->GetBody() + sizeof(TYPE));
+NETFunc::STATUS NETFunc::Chat::SendLine(TYPE channel, dpid_t id, char *text)
+{
+	if (GetStatus() != OK) return BUSSY;
+	const size_t length = strlen(text);
+	if (!length || length > TextBytes || !Utf8::Valid(text, length)) return ERR;
+	char payload[sizeof(TYPE) + TextBytes + 1];
+	payload[0] = channel;
+	memcpy(payload + sizeof(TYPE), text, length + 1);
+	Message message(Message::CHAT, payload, sizeof(TYPE) + length + 1);
+	Receive(&s_player, channel, text);
+	return NETFunc::Send(s_dp, &message, id);
+}
+
+bool NETFunc::Chat::Handle(Message *m)
+{
+	if (m->GetCode() != Message::CHAT) return false;
+	const size_t size = m->GetBodySize();
+	if (size < sizeof(TYPE) + 1) return true;
+	char *body = static_cast<char *>(m->GetBody());
+	const TYPE channel = body[0];
+	char *text = body + sizeof(TYPE);
+	const size_t bytes = size - sizeof(TYPE) - 1;
+	if (channel != PUBLIC && channel != PRIVATE && channel != GROUP && channel != SYSTEM)
 		return true;
-	}
-	return false;
+	if ((channel != SYSTEM && bytes > TextBytes) || text[bytes] || !Utf8::Valid(text, bytes))
+		return true;
+
+	Player *p = FindPlayer(m->GetSender());
+	if (!IsMuted(p) && (channel != GROUP || (p && p->GetGroup() == s_player.GetGroup())))
+		Receive(p, channel, text);
+	return true;
 }
 
 NETFunc::Lobby *NETFunc::Lobbies::FindBest(void) {
@@ -2124,10 +2086,13 @@ bool NETFunc::Players::ReadyToLaunch(void) {
 
 
 
-	for(i = begin(); i!=end(); i++)
-		if (!(*i)->IsReadyToLaunch()
-			|| (s_game && s_theHost && SupportsDirectIP() && !CompatiblePlayer(**i)))
+	for (i = begin(); i != end(); ++i)
+	{
+		Player &player = **i;
+		if (!player.IsReadyToLaunch()
+		    || (s_game && s_theHost && !RoomProtocol::CompatiblePlayer(player.GetBlob(), player.GetBlobLen())))
 			return false;
+	}
 	return true;
 };
 
@@ -2310,7 +2275,7 @@ NETFunc::NETFunc(void) {
 	s_lobby = Lobby();
 	memset(&m_appParam, 0, sizeof(dp_appParam_t));
 
-	FILE *f = c3files_fopen(C3DIR_APPBASE, "netf.def", "rb");
+	FILE *f = c3files_fopen(C3DIR_APPBASE, "netf-utf8.def", "rb");
 	if(f) {
 		fread(&s_servername, sizeof(s_servername), 1, f);
 		fread(&s_playername, sizeof(s_playername), 1, f);
@@ -2369,7 +2334,7 @@ NETFunc::STATUS NETFunc::Connect(const char *file) {
 
 NETFunc::~NETFunc(void) {
 
-	FILE *f = c3files_fopen(C3DIR_APPBASE, "netf.def", "wb");
+	FILE *f = c3files_fopen(C3DIR_APPBASE, "netf-utf8.def", "wb");
 	if(f) {
 		fwrite(&s_servername, sizeof(s_servername), 1, f);
 		fwrite(&s_playername, sizeof(s_playername), 1, f);
@@ -2488,13 +2453,9 @@ NETFunc::STATUS NETFunc::SetPlayerSetupPlayer(PlayerSetup *p) {
 		return ERR;
 	p->m_player.id = s_player.m_player.id;
 	s_player.m_player = p->m_player;
-	// Advertise in the unused tail of the outgoing blob, not in the saved profile.
 	dp_playerId_t &local = s_player.m_player;
-	if (SupportsDirectIP() && local.bloblen >= 1 + k_PLAYER_FIELDS)
-	{
-		memcpy(local.blob + 1 + k_PLAYER_FIELDS, k_LAN_TAG, sizeof(k_LAN_TAG));
-		local.bloblen = static_cast<uint8>(1 + k_PLAYER_FIELDS + sizeof(k_LAN_TAG));
-	}
+	if (s_game)
+		RoomProtocol::AdvertisePlayer(local.blob, local.bloblen);
 	if(dpSetPlayerBlob(s_dp, s_player.GetId(), local.blob, local.bloblen) != dp_RES_OK)
 		return ERR;
 	s_setplayer = false;
@@ -2601,8 +2562,15 @@ NETFunc::STATUS NETFunc::SetGameSetupPacket(GameSetup *g) {
 	return OK;
 }
 
+void NETFunc::GameSetup::PrepareRoom()
+{
+	// A restored game can still contain a previous experimental session type.
+	m_session.sessionType = s_GameType;
+	RoomProtocol::AdvertiseRoom(m_session.szUserField);
+}
+
 NETFunc::STATUS NETFunc::SetGameSetupSession(GameSetup *g) {
-	if (SupportsDirectIP()) memcpy(g->GetUserField(), k_LAN_TAG, sizeof(k_LAN_TAG));
+	g->PrepareRoom();
 	gameSetup = *g;
 	s_setgame = true;
 	if(!gameSetup.IsSyncLaunch())
@@ -2860,8 +2828,8 @@ NETFunc::STATUS NETFunc::Connect(dp_t *d, PlayerStats *stats, bool h) {
 
 	s_theHost = h;
 
-	strncpy(s_player.m_player.name, s_playername, dp_PNAMELEN);
-	strncpy(m_session.m_session.sessionName, s_sessionname, dp_SNAMELEN);
+	Utf8::Copy(s_player.m_player.name, sizeof(s_player.m_player.name), s_playername);
+	Utf8::Copy(m_session.m_session.sessionName, sizeof(m_session.m_session.sessionName), s_sessionname);
 
 	if(stats) {
 		m_playerStats = new PlayerStats();
@@ -2969,6 +2937,7 @@ NETFunc::STATUS NETFunc::Reset() {
 	if(!s_playerset)
 		return ERR;
 	s_status = READY;
+	s_rejectedPlayers.clear();
 	messages.clear();
 
 
@@ -3056,9 +3025,13 @@ NETFunc::STATUS NETFunc::Join(Game *g, const char *password) {
 
 	if(s_status == OK) {
 
-		if (SupportsDirectIP() && !HasLanTag(g->GetUserField()))
-			return memcmp(g->GetUserField(), k_LAN_TAG, 2) == 0
-				? LAN_VERSION_MISMATCH : LAN_VERSION_UNKNOWN;
+		// Only check game rooms. Joining an Anet lobby itself requires no tag.
+		switch (RoomProtocol::Check(g->GetUserField()))
+		{
+			case RoomProtocol::Match::Unknown:   return LAN_VERSION_UNKNOWN;
+			case RoomProtocol::Match::Different: return LAN_VERSION_MISMATCH;
+			case RoomProtocol::Match::Compatible: break;
+		}
 
 		if(strlen(g->GetPassword()) != strlen(password) || strncmp(g->GetPassword(), password, dp_SNAMELEN)) {
 
@@ -3115,8 +3088,7 @@ NETFunc::STATUS NETFunc::Create(GameSetup *g) {
 
 	if(s_status == OK) {
 		Close();
-		// Bytes 4..7 carry the saved game ID. Only use the reserved prefix.
-		if (SupportsDirectIP()) memcpy(g->GetUserField(), k_LAN_TAG, sizeof(k_LAN_TAG));
+		g->PrepareRoom();
 		g->SetLaunched(false);
 		gameSetup = *g;
 		s_theHost = true;
@@ -3376,26 +3348,27 @@ bool NETFunc::Handle(Message *m) {
 			}
 
 			if(p->flags & dp_OBJECTDELTA_FLAG_INOPENSESS) {
-				if(p->status == dp_RES_DELETED)
+				if (p->status == dp_RES_DELETED)
 				{
 					s_mutes.Del(&t);
 					s_rejectedPlayers.erase(t.GetId());
 				}
-
-				// An older client can enter without checking the room advertisement.
-				// Wait for its actual setup, not the initial empty player notification.
-				if (s_game && s_theHost && SupportsDirectIP() && !t.IsMe()
-					&& p->status != dp_RES_DELETED && t.GetBlobLen() >= k_PLAYER_FIELDS
-					&& !CompatiblePlayer(t))
+				// Old clients can skip the room check. Anet reports an empty
+				// record first, so wait for the actual player setup before kicking.
+				else if (s_game && s_theHost && !t.IsMe()
+				         && t.GetBlobLen() >= RoomProtocol::PlayerFields
+				         && !RoomProtocol::CompatiblePlayer(t.GetBlob(), t.GetBlobLen()))
 				{
 					s_canlaunch = false;
 					if (!s_rejectedPlayers.count(t.GetId()) && Kick(&t) == OK)
 					{
 						s_rejectedPlayers.insert(t.GetId());
 						const char *text = g_theStringDB->GetNameStr("str_ldl_lan_peer_version");
-						char message[256];
-						snprintf(message, sizeof(message), "%s %s", text ? text : "Incompatible LAN client:", t.GetName());
-						PushChatMessage(message);
+						std::string notice(text ? text : "Incompatible game version");
+						const char *end = static_cast<const char *>(memchr(t.GetName(), 0, sizeof(t.m_player.name)));
+						if (end && Utf8::Valid(t.GetName(), end - t.GetName()))
+							notice += std::string(" ") + t.GetName();
+						PushChatMessage(notice.c_str());
 					}
 					return true;
 				}
@@ -3585,7 +3558,7 @@ NETFunc::SessionCallBack(dp_session_t *s, long *pTimeout, long flags, void *cont
 		((NETFunc *)context)->m_session.SetKey();
 		((NETFunc *)context)->m_session.m_flags = 0;
 
-		strncpy(s_sessionname, s->sessionName, dp_SNAMELEN);
+		Utf8::Copy(s_sessionname, sizeof(s_sessionname), s->sessionName);
 		EnumSessions(false);
 		if(((NETFunc *)context)->m_session.m_session.flags & dp_SESSION_FLAGS_ISLOBBY)
 			EnumSessions(true);
@@ -3613,12 +3586,12 @@ NETFunc::PlayerCallBack(dpid_t id, dp_char_t *n, long flags, void *context) {
 
 	if(n) {
 
-		strcpy(((NETFunc *)context)->s_player.m_player.name, n);
+		Utf8::Copy(s_player.m_player.name, sizeof(s_player.m_player.name), n);
 		((NETFunc *)context)->s_player.m_player.id = id;
 		((NETFunc *)context)->s_player.SetKey();
 		((NETFunc *)context)->s_status = OK;
 
-		strncpy(s_playername, n, dp_PNAMELEN);
+		Utf8::Copy(s_playername, sizeof(s_playername), n);
 
 		if(((NETFunc *)context)->m_session.IsLobby())
 			PushMessage(new Message(Message::ENTERLOBBY, ((NETFunc *)context)->m_session.GetKey(), sizeof(KeyStruct)));
@@ -3726,13 +3699,12 @@ NETFunc::Message *NETFunc::GetMessage(void) {
 	return m;
 }
 
-void NETFunc::PushChatMessage(char *m) {
-	size_t size = strlen(m) + 1;
-	char buffer[dpio_MAXLEN_UNRELIABLE];
-	*(Chat::TYPE *)buffer = Chat::SYSTEM;
-	memcpy(buffer + sizeof(Chat::TYPE), m , size);
-	size += sizeof(Chat::TYPE);
-	PushMessage(new Message(Message::CHAT, buffer, size));
+void NETFunc::PushChatMessage(const char *m)
+{
+	// Local translated notices do not travel over anet.
+	std::string payload(1, Chat::SYSTEM);
+	payload += m;
+	PushMessage(new Message(Message::CHAT, &payload[0], payload.size() + 1));
 }
 
 void NETFunc::PushMessage(Message *m) {

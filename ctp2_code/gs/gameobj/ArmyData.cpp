@@ -161,6 +161,7 @@
  */
 
 #include "c3.h"
+#include "c3errors.h"
 #include "ArmyData.h"
 
 #include "agent.h"
@@ -388,7 +389,6 @@ ArmyData::ArmyData(const Army &army, const UnitDynamicArray &units)
     m_attackedByDefenders   (new UnitDynamicArray),
     m_orders                (new PointerList<Order>),
     m_killMeSoon            (new PointerList<KillRecord>),
-    m_name                  (NULL),
     m_debugString           (NULL),
     m_agent                 (nullptr),
     m_transferGoalFrom      (nullptr),
@@ -415,7 +415,6 @@ ArmyData::ArmyData(const Army &army, const CellUnitList &units)
     m_attackedByDefenders   (new UnitDynamicArray),
     m_orders                (new PointerList<Order>),
     m_killMeSoon            (new PointerList<KillRecord>),
-    m_name                  (NULL),
     m_debugString           (NULL),
     m_agent                 (nullptr),
     m_transferGoalFrom      (nullptr),
@@ -442,7 +441,6 @@ ArmyData::ArmyData(const Army &army, Unit &u)
     m_attackedByDefenders   (new UnitDynamicArray),
     m_orders                (new PointerList<Order>),
     m_killMeSoon            (new PointerList<KillRecord>),
-    m_name                  (NULL),
     m_debugString           (NULL),
     m_agent                 (nullptr),
     m_transferGoalFrom      (nullptr),
@@ -466,7 +464,6 @@ ArmyData::ArmyData(const Army &army)
     m_attackedByDefenders   (new UnitDynamicArray),
     m_orders                (new PointerList<Order>),
     m_killMeSoon            (new PointerList<KillRecord>),
-    m_name                  (NULL),
     m_debugString           (NULL),
     m_agent                 (nullptr),
     m_transferGoalFrom      (nullptr),
@@ -489,7 +486,6 @@ ArmyData::ArmyData(CivArchive &archive)
     m_attackedByDefenders   (new UnitDynamicArray),
     m_orders                (new PointerList<Order>),
     m_killMeSoon            (new PointerList<KillRecord>),
-    m_name                  (NULL),
     m_debugString           (NULL),
     m_agent                 (nullptr),
     m_transferGoalFrom      (nullptr),
@@ -522,7 +518,6 @@ ArmyData::~ArmyData()
 
 	delete m_attackedByDefenders;
 	delete [] m_debugString;
-	delete [] m_name;
 	delete m_tempKillList;
 }
 
@@ -555,12 +550,10 @@ void ArmyData::Serialize(CivArchive &archive)
 			walk.Next();
 		}
 
-		sint32 len = m_name ? static_cast<sint32>(strlen(m_name)) : 0;
-		archive << len;
-		if(len > 0)
-		{
-			archive.Store((uint8*)m_name, len);
-		}
+		sint32 label = m_name.Tag();
+		archive << label;
+		if (label > 0)
+			archive.Store((uint8 *)m_name.Custom().data(), label);
 
 		hasChild = m_lesser != NULL;
 		archive << hasChild;
@@ -593,18 +586,21 @@ void ArmyData::Serialize(CivArchive &archive)
 			m_orders->AddTail(newOrder);
 		}
 
-		sint32 len;
-		archive >> len;
-		if(len <= 0)
+		sint32 label;
+		archive >> label;
+		if (label >= ArmyLabel::Capacity)
 		{
-			m_name = NULL;
+			archive.Reject("Invalid army name length %d.", label);
+			archive.CheckLoad();
 		}
-		else
+		std::string name;
+		if (label > 0)
 		{
-			m_name = new MBCHAR[(len + 1) * sizeof(MBCHAR)];
-			archive.Load((uint8*)m_name, len);
-			m_name[len] = 0;
+			name.resize(label);
+			archive.Load(reinterpret_cast<uint8 *>(&name[0]), label);
 		}
+		if (!m_name.Assign(label, name))
+			archive.Reject("Invalid UTF-8 army label.");
 
 		archive >> hasChild;
 		if(hasChild)
@@ -12965,31 +12961,13 @@ void ArmyData::StopPirating()
 
 const MBCHAR * ArmyData::GetName() const
 {
-	if (m_name)
-	{
-		return m_name;
-	}
-	else
-	{
-		/// @todo Check possible reentrancy problems
-		static MBCHAR buf[40];
-		sprintf(buf, "%s%d", g_theStringDB->GetNameStr("ARMY_NAME_PREFIX"), m_id & (0x0fffffff));
-		return buf;
-	}
+	return m_name.Display(g_theStringDB->GetNameStr("ARMY_NAME_PREFIX"), m_id & k_ID_KEY_MASK);
 }
 
-void ArmyData::SetName(const MBCHAR *name)
+bool ArmyData::SetName(const MBCHAR *name)
 {
-	delete [] m_name;
-	if (name)
-	{
-		m_name = new MBCHAR[strlen(name) + 1];
-		strcpy(m_name, name);
-	}
-	else
-	{
-		m_name = NULL;
-	}
+	const std::string text(name ? name : "");
+	return text.size() < ArmyLabel::Capacity && m_name.Assign(static_cast<sint32>(text.size()), text);
 }
 
 const MBCHAR * ArmyData::GetDebugString() const

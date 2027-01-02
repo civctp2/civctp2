@@ -95,13 +95,10 @@ class BuildQueue
 private:
 //----------------------------------------------------------------------------
 // Sort the member variables by size to save memory
-// Before sorting the size was 36 bytes
-// After sorting 36 bytes
 //----------------------------------------------------------------------------
 
 	// The pointers 4 bytes in a 32 bit and 8 bytes in a 64 bit program
 	PointerList<BuildNode> *    m_list;
-	MBCHAR *                    m_name;            // Probably unused
 	BuildNode *                 m_frontWhenBuilt;
 
 	// 4 bytes
@@ -160,7 +157,7 @@ public:
 	bool BuildFrontEndgame();
 	bool BuildFront(sint32 &shieldstore, CityData *cd, const MapPoint &pos, uint64 &built_improvements, uint64 &built_wonders, bool forceFinish);
 
-	sint32 Load(const MBCHAR *file);
+	sint32 Load(const struct QueueFile &queue);
 	sint32 Save(const MBCHAR *file);
 
 	void RawInsertTail(sint32 cat, sint32 t, sint32 cost);
@@ -179,8 +176,6 @@ public:
 	bool RemoveNodeByIndex(sint32 index, CAUSE_REMOVE_BUILD_ITEM cause);
 	bool InsertAfter(BuildNode *targetNode, BuildNode *node);
 	bool InsertIndex(sint32 index, BuildNode *node);
-	MBCHAR *GetName( void ) { return m_name; }
-	void SetName( MBCHAR *name );
 
 	double GetTypeCoeff() const;
 	double GetPercentRemaining(sint32 shieldstore) const;
@@ -225,7 +220,6 @@ private:
 		DPRINTF(k_DBG_AI, ("m_city: %d\n", sizeof(m_city)));
 		DPRINTF(k_DBG_AI, ("m_wonderStarted: %d\n", sizeof(m_wonderStarted)));
 		DPRINTF(k_DBG_AI, ("m_wonderStopped: %d\n", sizeof(m_wonderStopped)));
-		DPRINTF(k_DBG_AI, ("m_name: %d\n", sizeof(m_name)));
 		DPRINTF(k_DBG_AI, ("m_wonderComplete: %d\n", sizeof(m_wonderComplete)));
 		DPRINTF(k_DBG_AI, ("m_frontWhenBuilt: %d\n", sizeof(m_frontWhenBuilt)));
 		DPRINTF(k_DBG_AI, ("\n"));
@@ -240,7 +234,6 @@ private:
 		DPRINTF(k_DBG_AI, ("m_city: %d\n", m_city));
 		DPRINTF(k_DBG_AI, ("m_wonderStarted: %d\n", m_wonderStarted));
 		DPRINTF(k_DBG_AI, ("m_wonderStopped: %d\n", m_wonderStopped));
-		DPRINTF(k_DBG_AI, ("m_name: %s\n", m_name));
 		DPRINTF(k_DBG_AI, ("m_wonderComplete: %x\n", m_wonderComplete));
 		DPRINTF(k_DBG_AI, ("m_frontWhenBuilt: %x\n", m_frontWhenBuilt));
 		DPRINTF(k_DBG_AI, ("\n"));

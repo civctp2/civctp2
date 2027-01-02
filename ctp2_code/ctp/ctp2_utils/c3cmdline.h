@@ -360,6 +360,7 @@ public:
 	CommandLine();
 
 	BOOL AddKey(char c);
+	BOOL AddText(const char *text);
 	void Clear();
 	void Execute();
 	void Draw();
@@ -377,7 +378,6 @@ private:
 	BOOL PartialMatch(const char* x, const char* y);
 
 	char* m_argv[256];
-	sint32 m_argc;
 
 	char m_buf[1024];
 	sint32 m_len;

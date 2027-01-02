@@ -368,7 +368,6 @@ module.include.files=\
 	../../../ctp2_code/gs/utility/stringutils.h\
 	../../../ctp2_code/gs/utility/TurnCntEvent.h\
 	../../../ctp2_code/gs/utility/ErrMsg.h\
-	../../../ctp2_code/gs/utility/japanese.h\
 	../../../ctp2_code/gs/utility/TurnCnt.h\
 	../../../ctp2_code/gs/utility/AgreementDynArr.h\
 	../../../ctp2_code/os/nowin32/windows.h\
@@ -639,7 +638,7 @@ module.include.files=\
 	../../../ctp2_code/ui/interface/messagewindow.h\
 	../../../ctp2_code/ui/interface/ScienceManagementDialog.h\
 	../../../ctp2_code/ui/interface/soundscreen.h\
-	../../../ctp2_code/ui/interface/text_hasher.h\
+	../../../ctp2_code/ui/interface/GreatLibraryText.h\
 	../../../ctp2_code/ui/interface/optionswindow.h\
 	../../../ctp2_code/ui/interface/diplomacywindow.h\
 	../../../ctp2_code/ui/interface/ancientwindows.h\

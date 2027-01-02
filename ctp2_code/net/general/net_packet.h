@@ -77,6 +77,7 @@ class Packetizer;
 #define k_PACKET_REMOVE_ARMY_ID      MAKE_CIV3_ID('A', 'R')
 #define k_PACKET_CRC_ID              MAKE_CIV3_ID('C', 'R')
 #define k_PACKET_ARMY_ID             MAKE_CIV3_ID('G', 'a')
+#define k_PACKET_ARMY_NAME_ID        MAKE_CIV3_ID('A', 'n')
 #define k_PACKET_ACHIEVEMENT_TRACKER_ID   MAKE_CIV3_ID('A', 'T')
 #define k_PACKET_WONDER_TRACKER_ID   MAKE_CIV3_ID('W', 'T')
 #define k_PACKET_VISION_ID           MAKE_CIV3_ID('V', 'V')

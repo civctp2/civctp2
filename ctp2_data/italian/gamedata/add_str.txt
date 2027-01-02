@@ -20,12 +20,12 @@
 # Modifications from the original Activision code:
 #
 # - Removed diplomatic photo strings as they have been already moved back
-#   to civ_str.txt. - 7th April 2005 Martin G¸hmann
+#   to civ_str.txt. - 7th April 2005 Martin G√ºhmann
 # - Moved BUILD_LIST_SEQUENCE_DEFAULT to gl_str.txt.
-#   - 7th April 2005 Martin G¸hmann
-# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin G¸hmann
-# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin G¸hmann)
-# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin G¸hmann)
+#   - 7th April 2005 Martin G√ºhmann
+# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin G√ºhmann
+# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin G√ºhmann)
+# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin G√ºhmann)
 #
 #----------------------------------------------------------------------------
 
@@ -38,7 +38,7 @@
 str_ldl_MultiplayerDisclaimer	"Activision consiglia un massimo di 4 giocatori per le partite a Call to Power in multiplayer."
 
 ## Stuff for LDL_STR.txt
-str_ldl_AutoCenter_On	"Centraggio automatico: sÏ"
+str_ldl_AutoCenter_On	"Centraggio automatico: s√¨"
 str_ldl_AutoCenter_Off	"Centraggio automatico: no"
 
 str_ldl_ShowPoliticalBorders_On		"Mostra i confini politici"
@@ -63,7 +63,7 @@ str_ldl_DipWizardCheckIntelligence "Controlla le informazioni"
 
 # Empire Manager
 str_ldl_People_ "Persone:"
-str_ldl_Cities_ "Citt‡:"
+str_ldl_Cities_ "Citt√†:"
 
 # Info screen score tab list headers.  I don't know how to label these.  This is just so there's something
 # here for someone who does.
@@ -73,7 +73,7 @@ str_ldl_SCORE_TOTAL "Punteggio:"
 # List headers on wonder tab of info screen
 str_ldl_InfoScreenWonder "Meraviglia"
 str_ldl_InfoScreenYear "Anno"
-str_ldl_InfoScreenCity "Citt‡"
+str_ldl_InfoScreenCity "Citt√†"
 str_ldl_InfoScreenPlayer "Giocatore"
 str_ldl_INFO_WONDER_TAB "Meraviglie"
 
@@ -89,14 +89,14 @@ str_ldl_CityWinStatisticsTab "Stato"
 #str_code_CityWinTotalHappinessFormat "Totale: %d"
 
 str_code_QueryRebuildCapitol "Sei sicuro di voler ricostruire il tuo palazzo?"
-str_code_QuerySwitchProduction "Cambiare il tipo di produzione? (La citt‡ perder‡ il %d%% della produzione accumulata)"
+str_code_QuerySwitchProduction "Cambiare il tipo di produzione? (La citt√† perder√† il %d%% della produzione accumulata)"
 
 # Trade manager strings
-str_ldl_TradeManagerCities "Mostra le citt‡:"
+str_ldl_TradeManagerCities "Mostra le citt√†:"
 str_ldl_TradeManagerOwnCities "Tue"
 str_ldl_TradeManagerFriendlyCities "Amiche"
 str_ldl_TradeManagerAllCities "Tutte"
-str_ldl_TradeManagerCitiesPerGood "Citt‡ per merci:"
+str_ldl_TradeManagerCitiesPerGood "Citt√† per merci:"
 
 # Added strings for the science screen.
 str_ldl_ResearchGoal		"* Obiettivo:"
@@ -105,7 +105,7 @@ str_ldl_ResearchGoal		"* Obiettivo:"
 str_ldl_endbuttonTURN	"TURNO"
 
 # String for not showing dialogs again.
-str_ldl_DontShowAgain		"Non mostrare pi˘ questo messaggio."
+str_ldl_DontShowAgain		"Non mostrare pi√π questo messaggio."
 
 # In science picker, when the advance gives you tile improvements:
 ADVANCE_GIVES_TILE_IMPROVEMENTS "Trasformazione terreno:"
@@ -167,7 +167,7 @@ str_ldl_GenerateGoods "Genera merci"
 ##############################################
 
 str_ldl_AddStuff "A G G I U N T E"
-str_ldl_SelectCity "Scegli una citt‡!"
+str_ldl_SelectCity "Scegli una citt√†!"
 str_ldl_AddPW "Aggiungi Lavori pubblici:"
 str_ldl_AddGold "Aggiungi oro:"
 
@@ -183,7 +183,7 @@ str_ldl_IntelligenceTitle "I N F O R M A Z I O N I"
 ##############################################
 str_ldl_PosField "Pos:"
 
-str_ldl_CityEspionage "Spionaggio in citt‡"
+str_ldl_CityEspionage "Spionaggio in citt√†"
 str_ldl_NatlManagerHotKey "F1"
 str_ldl_EmpireManagerHotKey "F2"
 str_ldl_ScienceHotKey "F3"
@@ -242,7 +242,7 @@ str_tbl_ldl_Toggle_Radar "Mostra/nasconde il radar"
 str_tbl_ldl_Toggle_Ctl_Panel "Mostra/nasconde pannello controllo"
 str_tbl_ldl_Toggle_All "Mostra/nasconde tutto"
 str_tbl_ldl_Open_Army_Mgmt "Apre la Gestione armate"
-str_ldl_UNIT_CONTROLS "COMANDI UNIT¿"
+str_ldl_UNIT_CONTROLS "COMANDI UNIT√Ä"
 str_ldl_GreatLibrary "Grande Biblioteca"   
 str_control_key "Ctrl"   
 
@@ -255,15 +255,15 @@ str_ldl_EnableAllMessages "Abilita tutti i messaggi"
 str_SE_MapSize "Cambia dimensioni mappa carica una nuova mappa"
 str_SE_YearSpinner "Numero di turni - guarda Anno per l'anno corrispondente"
 str_SE_YearDisplay "Anno"
-str_SE_Difficulty "Seleziona difficolt‡"
+str_SE_Difficulty "Seleziona difficolt√†"
 str_SE_Barbarians "Seleziona barbari"
 str_SE_SaveMap "Salva solo mappa"
 str_SE_LoadMap "Carica solo mappa"
 str_SE_SaveScenario "Salva scenario come partita salvata"
 str_SE_LoadScenario "Carica Scenario"
 str_SE_WorldTab "Scheda Mondo - tutte le azioni globali"
-str_SE_UnitTab "Scheda Unit‡ - posiziona unit‡ per ogni giocatore"
-str_SE_CityTab "Scheda Citt‡ - crea/cambia citt‡ per ogni giocatore"
+str_SE_UnitTab "Scheda Unit√† - posiziona unit√† per ogni giocatore"
+str_SE_CityTab "Scheda Citt√† - crea/cambia citt√† per ogni giocatore"
 str_SE_Civ_Button "Scheda Impero - cambia impostazioni per ogni giocatore"
 str_SE_Hut "Posiziona/rimuovi rovine"
 str_SE_River "Posiziona/rimuovi fiumi"
@@ -271,14 +271,14 @@ str_SE_Good1 "Posiziona/rimuovi merce 1"
 str_SE_Good2 "Posiziona/rimuovi merce 2"
 str_SE_Good3 "*Posiziona/rimuovi merce 3 - da definire in terrain.txt"
 str_SE_Good4 "*Posiziona/rimuovi merce 4 - da definire in terrain.txt"
-str_SE_Pollution "Inquinamento sÏ/no"
-str_SE_Land "Visualizza unit‡ terrestri"
-str_SE_Sea "Visualizza unit‡ marine"
-str_SE_Air "Visualizza unit‡ aeree"
-str_SE_Special "Visualizza unit‡ non convenzionali/speciali"
-str_SE_PopSpinner "Imposta popolazione citt‡ selezionata"
-str_SE_AddBuildings "Aggiungi strutture alla citt‡ selezionata"
-str_SE_AddWonders "Aggiungi meraviglie alla citt‡ selezionata"
+str_SE_Pollution "Inquinamento s√¨/no"
+str_SE_Land "Visualizza unit√† terrestri"
+str_SE_Sea "Visualizza unit√† marine"
+str_SE_Air "Visualizza unit√† aeree"
+str_SE_Special "Visualizza unit√† non convenzionali/speciali"
+str_SE_PopSpinner "Imposta popolazione citt√† selezionata"
+str_SE_AddBuildings "Aggiungi strutture alla citt√† selezionata"
+str_SE_AddWonders "Aggiungi meraviglie alla citt√† selezionata"
 str_SE_PlayerSelect "Seleziona un giocatore"
 str_SE_FullMode "Imposta posizione iniziale per giocatore, con scelta della nazione, per tutte le nazioni"
 str_SE_NoCiv "Imposta posizione iniziale per giocatore, senza scelta di nazione"
@@ -286,12 +286,12 @@ str_SE_WithCiv "Imposta posizione iniziale per nazione, con scelta del giocatore
 str_SE_JustCiv "Imposta posizione iniziale per nazione, indipendentemente dal giocatore"
 str_SE_AddPW "Aggiungi lavori pubblici - inserisci un numero e premi 'Invio'"
 str_SE_AddGold "Aggiungi oro - inserisci un numero e premi 'Invio'"
-str_SE_Erase "Rimuovi ogni unit‡ o citt‡"
+str_SE_Erase "Rimuovi ogni unit√† o citt√†"
 str_SE_ClearWorld "Elimina tutte le caselle terrestri dal mondo"
 str_SE_ReloadSlic "Ricarica SLIC"
-str_SE_Fog "Nebbia di guerra sÏ/no"
-str_SE_Copy "Attiva modalit‡ Copia - clicca e trascina per selezionare un'area"
-str_SE_Paste "Attiva modalit‡ Incolla - cursore su angolo superiore sinistro selezione"
+str_SE_Fog "Nebbia di guerra s√¨/no"
+str_SE_Copy "Attiva modalit√† Copia - clicca e trascina per selezionare un'area"
+str_SE_Paste "Attiva modalit√† Incolla - cursore su angolo superiore sinistro selezione"
 str_SE_SaveClip "Salva l'area selezionata negli appunti"
 str_SE_SmallBrush " Posizionamento casella singola"
 str_SE_MedBrush "Posizionamento casella 2x2"
@@ -299,15 +299,15 @@ str_SE_LargeBrush "Posizionamento casella 8x8"
 str_SE_LoadClip "Carica selezione dagli appunti"
 str_SE_Explore "Imposta intero mondo esplorato"
 str_SE_Unexplore "Imposta intero mondo inesplorato"
-str_SE_XWrap "Scorrimento continuo X sÏ/no"
-str_SE_YWrap "Scorrimento continuo Y sÏ/no"
+str_SE_XWrap "Scorrimento continuo X s√¨/no"
+str_SE_YWrap "Scorrimento continuo Y s√¨/no"
 str_SE_Pos "Attuale posizione cursore"
-str_SE_LegalOnly "Posiziona solo le unit‡ per le quali il giocatore ha i progressi necessari"
-str_SE_ShowLabels "Etichette sÏ/no"
+str_SE_LegalOnly "Posiziona solo le unit√† per le quali il giocatore ha i progressi necessari"
+str_SE_ShowLabels "Etichette s√¨/no"
 str_SE_AddAdvances "Aggiungi/rimuovi progressi giocatore"
 str_SE_Nation "Seleziona nazione giocatore"
 str_SE_LeaderName " Visualizza/cambia nome sovrano"
-str_SE_CityName "Visualizza/cambia nome citt‡ selezionata"
+str_SE_CityName "Visualizza/cambia nome citt√† selezionata"
 str_SE_FindPosX "Inserisci coordinata X"
 str_SE_FindPosY "Inserisci coordinata Y"
 str_SE_FindMe "Clicca per centrare sulle coordinate X,Y"
@@ -319,13 +319,13 @@ str_SE_DebugAI "Show AI Army Goals"
 QUICKSAVE_NAME "SALVATAGGIO RAPIDO"
 
 # Scenario editor <CHANGEME>
-str_ldl_Confirm_Restart		"CosÏ facendo riavvierai la partita. Sei sicuro?"
+str_ldl_Confirm_Restart		"Cos√¨ facendo riavvierai la partita. Sei sicuro?"
 
 # for the keymap screen
 str_tbl_ldl_Advanced_Options "Opzioni avanzate"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
-str_code_CantInitiateDiplomacyNow "Non puoi inviare una nuova proposta quando non Ë il tuo turno o quando stai aspettando una risposta a una proposta precedente."
+str_code_CantInitiateDiplomacyNow "Non puoi inviare una nuova proposta quando non √® il tuo turno o quando stai aspettando una risposta a una proposta precedente."
 
 # Status text for minimize button on radar map
 STATUSBAR_MINIMAP_MINIMIZE "Clicca qui per ridurre a icona la finestra"
@@ -338,21 +338,21 @@ CONTEXT_VIEW_CARGO "  Osserva carico"
 str_ldl_Settlers "Coloni"
 
 # When units will be disbanded due to a government change, ask first:
-str_code_GovernmentChangeDisbandsUnits "Instaurando questa forma di governo, alcune delle tue unit‡ saranno congedate. Sei sicuro di voler proseguire?"
+str_code_GovernmentChangeDisbandsUnits "Instaurando questa forma di governo, alcune delle tue unit√† saranno congedate. Sei sicuro di voler proseguire?"
 
 # For the science picker
 ADVANCE_GIVES_GOVS "Governi:"
 
 # New Status text strings
-STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"Ti permette di disporre le citt‡ in base ai beni."
+STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"Ti permette di disporre le citt√† in base ai beni."
 STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"Clicca qui per disporre l'elenco in base alle nazioni che li ricevono."
 STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"Clicca qui per rimuovere tutti gli oggetti dalla coda di produzione."
 STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"Clicca qui per dichiarare guerra a una nazione straniera."
 STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"Clicca qui per accedere alle informazioni su questa nazione."
-STATUSBAR_ARMYMAN_ADD_BUTTON					"Clicca qui per aggiungere le unit‡ selezionate a questa armata."
-STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"Clicca qui per aggiungere tutte le unit‡ a questa armata."
-STATUSBAR_ARMYMAN_REMOVE_BUTTON					"Clicca qui per rimuovere le unit‡ selezionate da questa armata."
-STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"Clicca qui per rimuovere tutte le unit‡ da questa armata."
+STATUSBAR_ARMYMAN_ADD_BUTTON					"Clicca qui per aggiungere le unit√† selezionate a questa armata."
+STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"Clicca qui per aggiungere tutte le unit√† a questa armata."
+STATUSBAR_ARMYMAN_REMOVE_BUTTON					"Clicca qui per rimuovere le unit√† selezionate da questa armata."
+STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"Clicca qui per rimuovere tutte le unit√† da questa armata."
 STATUSBAR_ARMYMAN_CLOSE_BUTTON					"Clicca qui per chiudere la Gestione armate."
 STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Clicca qui per creare una nuova armata."
 
@@ -362,4 +362,4 @@ CONTEXT_TILE_INFO "Info mappa"
 str_ldl_EditQueueReallyDelete "Vuoi eliminare definitivamente la coda %s?"
 
 
-TRADE_ROUTE_NO_PATH "Non Ë stato possibile trovare una rotta commerciale tra queste citt‡. Esplora un percorso che le colleghi e riprova."
+TRADE_ROUTE_NO_PATH "Non √® stato possibile trovare una rotta commerciale tra queste citt√†. Esplora un percorso che le colleghi e riprova."

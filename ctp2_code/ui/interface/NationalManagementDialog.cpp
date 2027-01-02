@@ -60,7 +60,8 @@
 #include "aui_ldl.h"
 #include "aui_bitmapfont.h"
 #include <algorithm>
-#include <cwctype>
+#include "String_Search.h"
+#include "Graphemes.h"
 #if defined(__AUI_USE_SDL__)
 #include <SDL2/SDL.h>
 #endif
@@ -178,9 +179,7 @@ void NationalManagementDialog::Open()
 
 	g_nationalManagementDialog->Show();
 
-	g_nationalManagementDialog->UpdateResourceList();
-	g_nationalManagementDialog->UpdateStatusList();
-	g_nationalManagementDialog->UpdateSpecialistList();
+	g_nationalManagementDialog->Update();
 	g_nationalManagementDialog->UpdateBuildQueue();
 	g_nationalManagementDialog->UpdateGovernor();
 	g_nationalManagementDialog->UpdateRushBuy();
@@ -298,6 +297,8 @@ m_searching(false)
 	Assert(m_buildQueueButton);
 	Assert(m_disbandButton);
 
+	m_resourceList->SetTextSortColumns({k_NMD_RES_CITY_NAME});
+	m_statusList->SetTextSortColumns({k_NMD_STAT_CITY_NAME, k_NMD_STAT_PRIORITY, k_NMD_STAT_BUILDING});
 	m_resourceList->SetFollowSelectionOnSort(true);
 	m_statusList->SetFollowSelectionOnSort(true);
 	m_resourceList->SetMultiSelect(true);       // Allow the selection of multiple
@@ -331,6 +332,7 @@ m_searching(false)
 	// The new specialist Tab may not be present in Mods.
 	if (m_specialistList)
 	{
+		m_specialistList->SetTextSortColumns({k_NMD_SPEC_CITY_NAME});
 		m_specialistList->SetFollowSelectionOnSort(true);
 		m_specialistList->SetMultiSelect(true);
 		m_specialistList->RestoreSortPreference("SortCitySpecialists");
@@ -442,10 +444,7 @@ void NationalManagementDialog::RefreshBuildQueues()
 
 void NationalManagementDialog::Update()
 {
-	UpdateResourceList();
-	UpdateStatusList();
-	UpdateSpecialistList();
-
+	UpdateCityLists(true);
 }
 
 ctp2_ListBox *NationalManagementDialog::VisibleCityList() const
@@ -466,28 +465,6 @@ std::vector<uint32> NationalManagementDialog::SelectedCities() const
 			cities.push_back(GetCityAtIndex(list, selection->GetAtIndex(i)).m_id);
 	}
 	return cities;
-}
-
-static wchar_t FoldCityLetter(wchar_t letter)
-{
-#ifdef WIN32
-	CharLowerBuffW(&letter, 1);
-	return letter;
-#else
-	return std::towlower(letter);
-#endif
-}
-
-bool NationalManagementDialog::MatchesSearch(const Unit &city) const
-{
-	if (m_search.empty()) return true;
-	const MBCHAR *name = city.GetCityData()->GetName();
-	const MBCHAR *end = name + strlen(name);
-	aui_BitmapFont *font = m_searchButton->GetTextFont();
-	return std::search(name, end, m_search.begin(), m_search.end(),
-		[font](uint8 a, uint8 b) {
-			return FoldCityLetter(font->GetCharacterCode(a)) == FoldCityLetter(font->GetCharacterCode(b));
-		}) != end;
 }
 
 void NationalManagementDialog::SearchCallback(aui_Control *, uint32 action, uint32, Cookie cookie)
@@ -525,9 +502,10 @@ void NationalManagementDialog::UpdateSearchTitle()
 		         g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList()->Num());
 		std::string text = std::string(label) + "   " + m_search + count;
 		aui_BitmapFont *font = m_titleBar->GetTextFont();
-		for (size_t start = 1; font && start < m_search.size()
+		const Utf8::Graphemes stops(m_search.c_str());
+		for (size_t start = 1; font && start <= stops.Count()
 		     && font->GetStringWidth(text.c_str()) > m_titleBar->Width() - 32; ++start)
-			text = std::string(label) + "   ..." + m_search.substr(start) + count;
+			text = std::string(label) + "   ..." + m_search.substr(stops.Offset(start)) + count;
 		m_titleBar->SetText(text.c_str());
 	}
 	else
@@ -590,7 +568,7 @@ void NationalManagementDialog::SelectResult(sint32 index)
 	UpdateRushBuy();
 }
 
-bool NationalManagementDialog::HandleSearchKey(const aui_Window *window, uint32 key, bool textInput)
+bool NationalManagementDialog::HandleSearchKey(const aui_Window *window, uint32 key, const char *textInput)
 {
 	NationalManagementDialog *dialog = g_nationalManagementDialog;
 	// Older layouts need not have the optional search control.
@@ -639,7 +617,8 @@ bool NationalManagementDialog::HandleSearchKey(const aui_Window *window, uint32 
 		{
 			if (!dialog->m_search.empty())
 			{
-				dialog->m_search.pop_back();
+				const Utf8::Graphemes stops(dialog->m_search.c_str());
+				dialog->m_search.resize(stops.Left(dialog->m_search.size()));
 				dialog->UpdateSearch();
 			}
 			return true;
@@ -648,101 +627,49 @@ bool NationalManagementDialog::HandleSearchKey(const aui_Window *window, uint32 
 		if (key < '0' || key > '9') return true;
 	}
 
-	if (key < ' ' || key == 127 || dialog->m_search.size() >= 32)
-		return true;
-#if defined(__AUI_USE_DIRECTX__)
-	const char byte = static_cast<char>(key);
-	wchar_t ch;
-	if (MultiByteToWideChar(CP_ACP, 0, &byte, 1, &ch, 1) != 1)
-		return true;
-	key = ch;
-#endif
-	// SDL delivers Unicode. Match the bytes the player actually sees in this language.
-	aui_BitmapFont *font = dialog->m_searchButton->GetTextFont();
-	for (uint32 i = 32; i < 256; ++i)
+	const std::string input = textInput ? std::string(textInput) : std::string(1, static_cast<char>(key));
+	if (input.empty() || static_cast<unsigned char>(input[0]) < ' ' || input[0] == 127) return true;
+	const std::string query = dialog->m_search + input;
+	if (Utf8::Graphemes(query.c_str()).Count() <= 32)
 	{
-		if (font->GetCharacterCode(static_cast<uint8>(i)) == key)
-		{
-			dialog->m_search.push_back(static_cast<char>(i));
-			dialog->UpdateSearch();
-			break;
-		}
+		dialog->m_search = query;
+		dialog->UpdateSearch();
 	}
 	return true;
 }
 
-void NationalManagementDialog::UpdateResourceList()
+void NationalManagementDialog::UpdateCityLists(bool includeSpecialists)
 {
+	// Filter once per refresh. Each tab still builds and sorts its own rows.
+	UnitDynamicArray *all = g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList();
+	const String_Search query(m_search);
+	std::vector<Unit> cities;
+	cities.reserve(all->Num());
+	for (sint32 i = 0; i < all->Num(); ++i)
+	{
+		const Unit city = all->Get(i);
+		if (m_search.empty() || query.Search(city.GetCityData()->GetName()))
+			cities.push_back(city);
+	}
 
 	m_resourceList->Clear();
 	m_resourceList->BuildListStart();
-
-	UnitDynamicArray *cityList =
-		g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList();
-
-	for(sint32 cityIndex = 0; cityIndex < cityList->Num(); cityIndex++) {
-
-		Unit city = cityList->Get(cityIndex);
-
-		if (MatchesSearch(city))
-			m_resourceList->AddItem(CreateResourceItem(city));
-	}
-
+	for (const Unit &city : cities)
+		m_resourceList->AddItem(CreateResourceItem(city));
 	m_resourceList->BuildListEnd();
-}
-
-void NationalManagementDialog::UpdateStatusList()
-{
 
 	m_statusList->Clear();
 	m_statusList->BuildListStart();
-
-	UnitDynamicArray *cityList =
-		g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList();
-
-	for(sint32 cityIndex = 0; cityIndex < cityList->Num(); cityIndex++) {
-
-		Unit city = cityList->Get(cityIndex);
-
-		if (MatchesSearch(city))
-			m_statusList->AddItem(CreateStatusItem(city));
-	}
-
+	for (const Unit &city : cities)
+		m_statusList->AddItem(CreateStatusItem(city));
 	m_statusList->BuildListEnd();
-}
 
-//----------------------------------------------------------------------------
-//
-// Name       : NationalManagementDialog::UpdateSpecialistList
-//
-// Description: Fills the list of the specialist tabs
-//
-// Parameters : -
-//
-// Globals    : -
-//
-// Returns    : -
-//
-// Remark(s)  : -
-//
-//----------------------------------------------------------------------------
-void NationalManagementDialog::UpdateSpecialistList()
-{
-	if (m_specialistList)
+	if (includeSpecialists && m_specialistList)
 	{
 		m_specialistList->Clear();
 		m_specialistList->BuildListStart();
-
-		UnitDynamicArray * cityList =
-			g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList();
-
-		for (sint32 cityIndex = 0; cityIndex < cityList->Num(); cityIndex++)
-		{
-			Unit city = cityList->Get(cityIndex);
-			if (MatchesSearch(city))
-				m_specialistList->AddItem(CreateSpecialistItem(city));
-		}
-
+		for (const Unit &city : cities)
+			m_specialistList->AddItem(CreateSpecialistItem(city));
 		m_specialistList->BuildListEnd();
 	}
 }
@@ -1035,7 +962,7 @@ void NationalManagementDialog::UpdateResourceItem(ctp2_ListItem * item, const Un
 	}
 
 	if(ctp2_Static *column = GetListItemColumn(item, k_NMD_RES_CITY_NAME)) {
-		column->SetText(cityData->GetName());
+		column->SetFittedText(cityData->GetName());
 		if (cityCritical)
 			column->SetTextColor(colorCritical);
 		else
@@ -1086,7 +1013,7 @@ void NationalManagementDialog::UpdateStatusItem(ctp2_ListItem *item, const Unit 
 	}
 	CityData * cityData = city.GetCityData();
 	if(ctp2_Static *column = GetListItemColumn(item, k_NMD_STAT_CITY_NAME)) {
-		column->SetText(cityData->GetName());
+		column->SetFittedText(cityData->GetName());
 	}
 
 	if(ctp2_Static *column = GetListItemColumn(item, k_NMD_STAT_MAYOR)) {
@@ -1275,7 +1202,7 @@ void NationalManagementDialog::UpdateSpecialistItem(ctp2_ListItem * item, const 
 	}
 
 	if(ctp2_Static *column = GetListItemColumn(item, k_NMD_SPEC_CITY_NAME)) {
-		column->SetText(cityData->GetName());
+		column->SetFittedText(cityData->GetName());
 		if (cityCritical)
 			column->SetTextColor(colorCritical);
 		else
@@ -1356,9 +1283,6 @@ sint32 NationalManagementDialog::CompareResources(ctp2_ListItem *item1,
 	ctp2_Static *column2 = GetListItemColumn(item2, column);
 
 	switch(column) {
-		case k_NMD_RES_CITY_NAME:
-			result =(stricmp(column1->GetText(), column2->GetText()));
-			break;
 		case k_NMD_RES_POPULATION:
 		case k_NMD_RES_HAPPINESS:
 		case k_NMD_RES_PRODUCTION:
@@ -1431,24 +1355,10 @@ sint32 NationalManagementDialog::CompareStatus(ctp2_ListItem *item1,
 	BuildQueue *queue2 = cityData2->GetBuildQueue();
 
 	switch(column) {
-		case k_NMD_STAT_CITY_NAME:
-			return(stricmp(cityData1->GetName(), cityData2->GetName()));
 		case k_NMD_STAT_MAYOR:
 			return(cityData1->GetUseGovernor() ?
 				(cityData2->GetUseGovernor() ? 0 : 1) :
 				(cityData2->GetUseGovernor() ? -1 : 0));
-		case k_NMD_STAT_PRIORITY:
-			return(stricmp(
-				cityData1->GetUseGovernor() ?
-				g_theBuildListSequenceDB->Get(cityData1->GetBuildListSequenceIndex())->GetNameText() : " ",
-				cityData2->GetUseGovernor() ?
-				g_theBuildListSequenceDB->Get(cityData2->GetBuildListSequenceIndex())->GetNameText() : " "));
-		case k_NMD_STAT_BUILDING:
-			return(stricmp(
-				queue1->GetLen() ?
-				CityControlPanel::GetBuildName(queue1->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY"),
-				queue2->GetLen() ?
-				CityControlPanel::GetBuildName(queue2->GetHead()) : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY")));
 		case k_NMD_STAT_DEPTH:
 			return GetQueueDepth(*cityData1) - GetQueueDepth(*cityData2);
 		case k_NMD_STAT_RUSH_COST:
@@ -1510,9 +1420,6 @@ sint32 NationalManagementDialog::CompareSpecialists(ctp2_ListItem *item1,
 	ctp2_Static *column2 = GetListItemColumn(item2, column);
 
 	switch(column) {
-		case k_NMD_RES_CITY_NAME:
-			result =(stricmp(column1->GetText(), column2->GetText()));
-			break;
 		case k_NMD_SPEC_POPULATION:
 		case k_NMD_SPEC_WORKER:
 		case k_NMD_SPEC_SLAVE:
@@ -1681,8 +1588,7 @@ void NationalManagementDialog::DisbandCallback(bool response, Cookie userData)
 			g_gevManager->AddEvent(GEV_INSERT_Tail, GEV_DisbandCity, GEA_City, city, GEA_End);
 		}
 
-		dialog->UpdateResourceList();
-		dialog->UpdateStatusList();
+		dialog->UpdateCityLists(false);
 	}
 }
 

@@ -22,7 +22,6 @@ public:
 	SlicSymTab(CivArchive &archive);
 	~SlicSymTab();
 	void Serialize(CivArchive &archive);
-	void PostSerialize();
 
 	void Add(SlicNamedSymbol *sym);
 	void Add(sint32 index);

@@ -1,4 +1,6 @@
 #include "c3.h"
+#include "Utf8.h"
+#include "c3errors.h"
 #include "GameEventHook.h"
 #include "Events.h"
 #include "EventTracker.h"
@@ -146,6 +148,8 @@ bool EventTracker::ReadWonderBuilderNames(CivArchive &archive)
 		const uint8 *next = std::find(name, end, 0);
 		if (next == end || next - name >= k_MAX_NAME_LEN)
 			return false;
+		if (!Utf8::Valid(reinterpret_cast<const char *>(name), next - name))
+			archive.StopLoading("Invalid UTF-8 in wonder history.");
 		names.emplace_back(reinterpret_cast<const char *>(name), next - name);
 		name = next + 1;
 	}

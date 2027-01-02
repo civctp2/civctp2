@@ -38,11 +38,13 @@
 #include "network.h"
 #include "net_crc.h"
 #include "net_util.h"
+#include "NetText.h"
 #include "civarchive.h"
 #include "Checksum.h"
 
 // Database includes
 #include "StrDB.h"
+#include "c3errors.h"
 #include "profileDB.h"
 
 #include "AdvanceRecord.h"
@@ -369,21 +371,36 @@ void NetCRC::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 // Remark(s)  : -
 //
 //----------------------------------------------------------------------------
-void NetCRC::Error(const char *buf)
+bool NetCRC::ReadStringKey(const uint8 *buf, uint16 size, uint16 &pos, StringId &id)
+{
+	std::string key;
+	if (!NetText::Read(buf, size, pos, k_MAX_NAME_LEN, key)) return false;
+	if (g_theStringDB->ResolveReference(key.c_str(), key.size(), id)) return true;
+
+	// Use the existing database mismatch path on the client. A snapshot
+	// with missing keys must never be treated as a completed resync.
+	if (g_network.IsClient())
+		Error("Unknown string key", key.c_str());
+	else
+		c3errors_ErrorDialog("Network", "The remote translation or mod refers to missing key '%s'.", key.c_str());
+	return false;
+}
+
+void NetCRC::Error(const char *buf, const char *key)
 {
 	extern void network_AbortCallback( sint32 type );
 
 	DPRINTF(k_DBG_NET, ("NetCRC: %s\n", buf));
 	autotest_NoteCRCError(buf);
 	const char *str = g_theStringDB->GetNameStr("str_ldl_mp_dbase_out_of_synch");
-	char nonConstStr[1024];
-	if (str) {
-		strcpy(nonConstStr, str);
-	} else {
-		strcpy(nonConstStr, "Databases out of sync, returning to lobby");
+	std::string message = str ? str : "Databases out of sync, returning to lobby";
+	if (key)
+	{
+		message += "\n";
+		message += key;
 	}
 	c3_RemoveAbortMessage();
 	g_civApp->ProcessGraphicsCallback();
-	c3_AbortMessage(nonConstStr, k_UTILITY_ABORT, network_AbortCallback );
+	c3_AbortMessage(message.c_str(), k_UTILITY_ABORT, network_AbortCallback);
 	g_network.SetCRCError();
 }

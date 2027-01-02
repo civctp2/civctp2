@@ -18,8 +18,8 @@
 #
 # Modifications from the original Activision code:
 #
-# - Added build lists for small cities and for cities at their maximum size. (20-Aug-2009 Martin G�hmann)
-# - Added a build list for the end game. (16-Feb-2019 Martin G�hmann)
+# - Added build lists for small cities and for cities at their maximum size. (20-Aug-2009 Martin Gühmann)
+# - Added a build list for the end game. (16-Feb-2019 Martin Gühmann)
 #
 #----------------------------------------------------------------------------
 

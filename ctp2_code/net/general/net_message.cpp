@@ -33,6 +33,7 @@
 #include "net_message.h"
 #include "net_packet.h"
 #include "net_util.h"
+#include "NetText.h"
 #include "MessageData.h"
 #include "MessagePool.h"
 #include "UnitDynArr.h"
@@ -92,8 +93,7 @@ void NetMessage::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLBYTETYPE(m_data->m_sender, PLAYER_INDEX);
 	PULLBYTETYPE(m_data->m_msgType, MESSAGE_TYPE);
 	PULLLONG(m_data->m_timestamp);
-	// ctp2-redux: m_text is a pointer; PULLSTRING copied the text to wherever
-	// it pointed. Now it gets an allocation of its own.
+	// A nonempty message owns its buffer.
 	MBCHAR *text;
 	PULLNEWSTRING(text);
 	if(text) {
@@ -136,7 +136,7 @@ NetInfoMessage::NetInfoMessage(NET_MSG_TYPE msg,
 							   sint32 index)
 {
 	m_msg = msg;
-	m_name = playerName;
+	m_name = playerName ? playerName : "";
 	m_player = index;
 }
 
@@ -145,32 +145,31 @@ void NetInfoMessage::Packetize(uint8 *buf, uint16 &size)
 	size = 0;
 	PUSHID(k_PACKET_NET_INFO_MESSAGE_ID);
 	PUSHLONG(m_msg);
-	PUSHSTRING(m_name);
+	PUSHSTRING(m_name.c_str());
 	PUSHLONG(m_player);
 }
 
 void NetInfoMessage::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 {
 	uint16 packid;
-	sint32 pos = 0;
+	uint16 pos = 0;
+	if (size < 12) return;
 	PULLID(packid);
-	Assert(packid == k_PACKET_NET_INFO_MESSAGE_ID);
+	if (packid != k_PACKET_NET_INFO_MESSAGE_ID) return;
 
 	PULLLONGTYPE(m_msg, NET_MSG_TYPE);
-	MBCHAR name[k_MAX_NAME_LEN];   // ctp2-redux: the size of the names it ends in
-	PULLSTRING(name);
-	net_Cut(name, k_NET_MAX_NAME);
+	if (!NetText::Read(buf, size, pos, k_MAX_NAME_LEN, m_name) || size - pos != 4) return;
 	PULLLONG(m_player);
 
 	switch(m_msg) {
 		case NET_MSG_PLAYER_JOINED:
-			g_network.SendJoinedMessage(name, m_player);
+			g_network.SendJoinedMessage(m_name.c_str(), m_player);
 			break;
 		case NET_MSG_PLAYER_LEFT:
-			g_network.SendLeftMessage(name, m_player);
+			g_network.SendLeftMessage(m_name.c_str(), m_player);
 			break;
 		case NET_MSG_NEW_HOST:
-			g_network.SendNewHostMessage(name, m_player);
+			g_network.SendNewHostMessage(m_name.c_str(), m_player);
 			break;
 		default:
 			Assert(FALSE);

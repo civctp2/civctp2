@@ -40,7 +40,6 @@
 #include "aui_blitter.h"
 #include "aui_ldl.h"
 #include "aui_switch.h"
-#include "BuildingRecord.h"
 #include "c3ui.h"
 #include "aui_control.h"
 #include "aui_tipwindow.h"
@@ -54,8 +53,7 @@
 #include "ctp2_Window.h"
 #include "c3_listitem.h"
 #include "Globals.h"                // allocated::...
-#include "GovernmentRecord.h"
-#include "greatlibrary.h"           // k_MAX_GL_ENTRY
+#include "greatlibrary.h"
 #include "IconRecord.h"
 #include "player.h"
 #include "prjfile.h"
@@ -68,12 +66,6 @@
 #include "UnitData.h"
 #include "UnitDynArr.h"
 #include "StrDB.h"
-#include "TerrainImprovementRecord.h"
-#include "terrainutil.h"
-#include "UnitRecord.h"
-#include "WonderRecord.h"
-#include "wonderutil.h"
-#include "buildingutil.h"
 
 // Guard: the hover texts are format strings loaded from the string DB (i.e. from
 // translation files). Only accept the exact conversion sequence the caller supplies;
@@ -599,10 +591,7 @@ void ScienceManagementDialog::UpdateScience()
 		return;
 	}
 
-	MBCHAR tempStr[257];
-	strncpy(tempStr, currentAdvanceRecord->GetNameText(), 256);
-	m_scienceLabel->GetTextFont()->TruncateString(tempStr, m_scienceLabel->Width());
-	m_scienceLabel->SetText(tempStr);
+	m_scienceLabel->SetFittedText(currentAdvanceRecord->GetNameText());
 
 	const MBCHAR *scienceIconName =
 		currentAdvanceRecord->GetIcon()->GetIcon();
@@ -1238,125 +1227,8 @@ void ScienceManagementDialog::AdvanceListCallback(aui_Control *control,
 	sint32          index   = item->GetUserDataSint32();
 	if (index < 0) return; // "No research goal" line of the goal list
 
-	MBCHAR givesText[k_MAX_GL_ENTRY];
-	MBCHAR linkText[k_MAX_GL_ENTRY];
-	givesText[0] = 0;
-
-
-
-
-
-
-	bool isAdvance = false;
-
-	bool anyAdvance = false;
-
-	sint32 i;
-	for(i = 0; i < g_theUnitDB->NumRecords(); i++)
-	{
-		const UnitRecord *rec = g_theUnitDB->Get(i);
-		if(rec->GetEnableAdvanceIndex() == index)
-		{
-
-			if( !isAdvance )
-			{
-				sprintf(givesText, "%s\n", g_theStringDB->GetNameStr("ADVANCE_GIVES_UNITS"));
-				isAdvance = true;
-				anyAdvance = true;
-			}
-
-			sprintf(linkText, "  <L:DATABASE_UNITS,%s><e>\n", rec->GetIDText());
-			strncat(givesText, linkText, k_MAX_GL_ENTRY - strlen(givesText));
-		}
-	}
-
-	if(strlen(givesText) > k_MAX_GL_ENTRY - 100) {
-		return;
-	}
-
-	isAdvance = false;
-
-	for(i = 0; i < g_theBuildingDB->NumRecords(); i++) {
-		const BuildingRecord *rec = buildingutil_Get(i, g_selected_item->GetVisiblePlayer());
-		if(rec->GetEnableAdvanceIndex() == index)
-		{
-
-			if( !isAdvance )
-			{
-				sprintf(givesText + strlen(givesText), "%s\n",
-					g_theStringDB->GetNameStr("ADVANCE_GIVES_BUILDINGS"));
-				isAdvance = true;
-				anyAdvance = true;
-			}
-
-			sprintf(linkText, "  <L:DATABASE_BUILDINGS,%s><e>\n", rec->GetIDText());
-			strncat(givesText, linkText, k_MAX_GL_ENTRY - strlen(givesText));
-		}
-	}
-
-	if(strlen(givesText) > k_MAX_GL_ENTRY - 100) {
-		return;
-	}
-
-	isAdvance = false;
-
-	for(i = 0; i < g_theWonderDB->NumRecords(); i++) {
-		const WonderRecord *rec = wonderutil_Get(i, g_selected_item->GetVisiblePlayer());
-
-		if(rec->GetEnableAdvanceIndex() == index)
-		{
-
-			if( !isAdvance )
-			{
-				sprintf(givesText + strlen(givesText), "%s\n",
-					g_theStringDB->GetNameStr("ADVANCE_GIVES_WONDERS"));
-				isAdvance = true;
-				anyAdvance = true;
-			}
-
-			sprintf(linkText, "  <L:DATABASE_WONDERS,%s><e>\n", rec->GetIDText());
-			strncat(givesText, linkText, k_MAX_GL_ENTRY - strlen(givesText));
-		}
-	}
-
-	bool isTileImp = false;
-	for(i = 0; i < g_theTerrainImprovementDB->NumRecords(); i++) {
-		const TerrainImprovementRecord *rec = g_theTerrainImprovementDB->Get(i);
-
-		if(terrainutil_AdvanceEnablesImprovement(index, i)) {
-			if(!isTileImp) {
-				sprintf(givesText + strlen(givesText), "%s\n",
-						g_theStringDB->GetNameStr("ADVANCE_GIVES_TILE_IMPROVEMENTS"));
-				isTileImp = true;
-				anyAdvance = true;
-			}
-
-			sprintf(linkText, "  <L:DATABASE_TILE_IMPROVEMENTS,%s><e>\n", rec->GetIDText());
-			strncat(givesText, linkText, k_MAX_GL_ENTRY - strlen(givesText));
-		}
-	}
-
-	bool isGov = false;
-	for(i = 0; i < g_theGovernmentDB->NumRecords(); i++) {
-		const GovernmentRecord *rec = g_theGovernmentDB->Get(i);
-		if(rec->GetEnableAdvanceIndex() == index) {
-			if(!isGov) {
-				sprintf(givesText + strlen(givesText), "%s\n", g_theStringDB->GetNameStr("ADVANCE_GIVES_GOVS"));
-				isGov = true;
-				anyAdvance = true;
-			}
-
-			sprintf(linkText, "  <L:DATABASE_GOVERNMENTS,%s><e>\n", rec->GetIDText());
-			strncat(givesText, linkText, k_MAX_GL_ENTRY - strlen(givesText));
-		}
-	}
-
-	if( !anyAdvance )
-	{
-		sprintf( givesText, "%s", g_theStringDB->GetNameStr( "ADVANCE_NO_SPECIFIC_ADVANCES" ) );
-	}
-
-	pMe->m_scienceDescription->SetHyperText(givesText);
+	pMe->m_scienceDescription->SetHyperText(
+		sci_advancescreen_Benefits(index, g_selected_item->GetVisiblePlayer()).c_str());
 	pMe->m_window->ShouldDraw(TRUE);
 
 }

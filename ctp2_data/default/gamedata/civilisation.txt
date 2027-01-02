@@ -22,10 +22,10 @@
 # - Converted to the new database format. The old format can still be parsed.
 #   CityStyle, PersonalityMale and PersonalityFemale are now database 
 #   refferences. However quoted strings and database indeces are still
-#   accetped. IsCapital is only there for compatibility issures. (Aug 26th 2005 Martin Gühmann)
+#   accetped. IsCapital is only there for compatibility issures. (Aug 26th 2005 Martin GÃ¼hmann)
 # - Added EmissaryPhotoFemale default value is taken from 
-#   EmissaryPhotoMale. (Aug 26th 2005 Martin Gühmann)
-# - Added new NationUnitFlag for each civilisation. (3-mar-2007 Martin Gühmann)
+#   EmissaryPhotoMale. (Aug 26th 2005 Martin GÃ¼hmann)
+# - Added new NationUnitFlag for each civilisation. (3-mar-2007 Martin GÃ¼hmann)
 # - Changed Diplomat_Photo to Diplomat_flag for flags in dipwizard (match unit flags) Actually this is a diplomat photo and not a flag, so change it back to a photo, actually this was a missing feature of the original game.
 # - Added Jamaican civ
 #

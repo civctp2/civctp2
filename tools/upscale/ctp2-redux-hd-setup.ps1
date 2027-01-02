@@ -296,7 +296,7 @@ function Get-GameInfo([string]$folder) {
                 $lines = @(Get-Content $paths | Where-Object { $_.Trim() })
                 if ($lines.Count -ge 4 -and -not $profileLanguage) { $info.Language = $lines[3].Trim() }
             }
-            $profileFile = Join-Path $dir 'userprofile.txt'
+            $profileFile = Join-Path $dir 'userprofile-utf8.txt'
             if (-not $info.Profile -and (Test-Path $profileFile)) {
                 $info.Profile = $profileFile
                 $line = Select-String -Path $profileFile -Pattern '^DisplayScale=(-?\d+)' | Select-Object -First 1
@@ -712,12 +712,11 @@ $timer.add_Tick({
 function Start-Run {
     $s = Get-SelectedScale
     if ($setProfileBox.Checked -and $script:info.Profile) {
-        # the game profile is Latin-1
-        $latin1 = [Text.Encoding]::GetEncoding(28591)
-        $text = [IO.File]::ReadAllText($script:info.Profile, $latin1)
+        $utf8 = [Text.UTF8Encoding]::new($false, $true)
+        $text = [IO.File]::ReadAllText($script:info.Profile, $utf8)
         if ($text -match '(?m)^DisplayScale=-?\d+') { $text = $text -replace '(?m)^DisplayScale=-?\d+', "DisplayScale=$s" }
         else { $text = $text.TrimEnd() + "`r`nDisplayScale=$s`r`n" }
-        [IO.File]::WriteAllText($script:info.Profile, $text, $latin1)
+        [IO.File]::WriteAllText($script:info.Profile, $text, $utf8)
         $script:info.ProfileScale = $s
     }
 

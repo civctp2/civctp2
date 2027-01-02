@@ -67,6 +67,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "TextFormat.h"
 #include "tiledmap.h"               // tiledraw.h does not exist
 
 #include <inttypes.h>
@@ -122,6 +123,7 @@
 #include "wonderutil.h"
 
 extern Background	*g_background;
+extern RECT g_backgroundViewport;
 extern C3UI         *g_c3ui;
 extern ScreenManager *g_screenManager;
 
@@ -3070,17 +3072,6 @@ void TiledMap::DrawNumber(aui_Surface *surface, sint32 num, sint32 color, sint32
     LockSurface();
 }
 
-void TiledMap::SlowDrawText(aui_Surface *surface, char *buf, sint32 color, sint32 x, sint32 y)
-{
-	if (!surface) surface = m_surface;
-
-    UnlockSurface();
-
-    primitives_DrawText(surface, x - 32, y - 8, buf, color , 1);
-
-    LockSurface();
-
-}
 
 void TiledMap::DrawTransitionTile(aui_Surface *surface, const MapPoint &pos, sint32 xpos, sint32 ypos)
 {
@@ -4021,13 +4012,24 @@ COLORREF TiledMap::GetCityNameColorRef(bool fog, bool isRioting, bool drawQueueE
 	return GetColorRef(COLOR_WHITE);
 }
 
+std::string TiledMap::MapLabel(const MBCHAR *name) const
+{
+	// Leave room for the rest of the map and adjacent status icons.
+	std::string label(name);
+	const sint32 limit = (g_backgroundViewport.right - g_backgroundViewport.left) / 3;
+	if (!label.empty() && limit > 0 && m_font->TruncateString(&label[0], limit))
+		label.resize(strlen(label.c_str()));
+	return label;
+}
+
 RECT TiledMap::DrawCityName(aui_Surface & surf, const MBCHAR * const name, const POINT & position, COLORREF colorRef,
 		uint8 alpha)
 {
+	const std::string label = MapLabel(name);
 	RECT cityNameRect = {
 			position.x,
 			position.y,
-			position.x + m_font->GetStringWidth(name),
+			position.x + m_font->GetStringWidth(label.c_str()),
 			position.y + m_font->GetMaxHeight()
 	};
 	RECT outerNameRect = cityNameRect;
@@ -4035,7 +4037,7 @@ RECT TiledMap::DrawCityName(aui_Surface & surf, const MBCHAR * const name, const
 	primitives_ClippedPaint16(surf, outerNameRect.left, outerNameRect.top, outerNameRect.right - outerNameRect.left,
 			outerNameRect.bottom - outerNameRect.top, GetColor(COLOR_BLACK), alpha);
 	RECT clipRect = primitives_GetScreenAdjustedRectCopy(&surf, cityNameRect);
-	m_font->DrawString(&surf, &cityNameRect, &clipRect, name, 0, colorRef, 0);
+	m_font->DrawString(&surf, &cityNameRect, &clipRect, label.c_str(), 0, colorRef, 0);
 	return outerNameRect;
 }
 
@@ -4861,18 +4863,17 @@ sint32 TiledMap::DrawChatLine(aui_Surface *surface, const ChatText &line, sint32
 {
 	if (!m_font) return x;
 
-	// Both runs use the same point size. Measure each with its own glyphs.
-	aui_BitmapFont *messageFont = m_chatFont && !line.IsSystem() ? m_chatFont : m_font;
-	const sint32 height = std::max(m_font->GetMaxHeight(), messageFont->GetMaxHeight());
-	auto draw = [&](aui_BitmapFont *font, const std::string &text) {
-		RECT rect = { x, y, x + font->GetStringWidth(text.c_str()), y + height };
-		x = rect.right;
-		font->DrawString(surface, &rect, &rect, text.c_str(), 0, GetColorRef(COLOR_BLACK), 0);
-		OffsetRect(&rect, -1, -1);
-		font->DrawString(surface, &rect, &rect, text.c_str(), 0, color, 0);
-	};
-	draw(m_font, line.m_prefix);
-	draw(messageFont, line.m_text);
+	const sint32 height = m_font->GetMaxHeight();
+	std::string text = line.m_displayText;
+	// The map surface extends past the visible screen on either side.
+	const sint32 right = std::min<sint32>(surface->Width(), g_backgroundViewport.right);
+	if (text.empty() || x >= right) return x;
+	m_font->TruncateString(&text[0], right - x);
+	RECT rect = { x, y, x + m_font->GetStringWidth(text.c_str()), y + height };
+	x = rect.right;
+	m_font->DrawString(surface, &rect, &rect, text.c_str(), 0, GetColorRef(COLOR_BLACK), 0);
+	OffsetRect(&rect, -1, -1);
+	m_font->DrawString(surface, &rect, &rect, text.c_str(), 0, color, 0);
 	return x;
 }
 
@@ -4882,8 +4883,7 @@ void TiledMap::DrawChatText()
 	{
 		if(m_font)
 		{
-			aui_BitmapFont *chatFont = m_chatFont ? m_chatFont : m_font;
-			sint32 height = std::max(m_font->GetMaxHeight(), chatFont->GetMaxHeight());
+			sint32 height = m_font->GetMaxHeight();
 			sint32 x = 150;
 			sint32 y = k_NUM_CHAT_LINES * height + 100;
 			RECT rect;
@@ -4897,26 +4897,24 @@ void TiledMap::DrawChatText()
 			g_screenManager->UnlockSurface();
 
 			RECT timeRect = { x, 100, x, 100 + height};
-			char timebuf[256];
 			if(g_network.IsActive()) {
 				if(g_network.IsSpeedStyle() && g_selected_item->GetCurPlayer() == g_selected_item->GetVisiblePlayer()) {
 					time_t const timeleft = g_network.GetTurnEndsAt() - time(0);
-					sprintf(timebuf, "%s: %" PRId64, g_theStringDB->GetNameStr("NETWORK_TIME_LEFT"), timeleft);
-					timeRect.right = timeRect.left + m_font->GetStringWidth(timebuf);
-					m_font->DrawString(tempSurf, &timeRect, &timeRect, timebuf, 0, GetColorRef(COLOR_BLACK), 0);
+					const std::string timebuf = TextFormat::Format("%s: %" PRId64, g_theStringDB->GetNameStr("NETWORK_TIME_LEFT"), timeleft);
+					timeRect.right = timeRect.left + m_font->GetStringWidth(timebuf.c_str());
+					m_font->DrawString(tempSurf, &timeRect, &timeRect, timebuf.c_str(), 0, GetColorRef(COLOR_BLACK), 0);
 					OffsetRect(&timeRect, -1, -1);
-					m_font->DrawString(tempSurf, &timeRect, &timeRect, timebuf, 0, GetColorRef(COLOR_WHITE), 0);
+					m_font->DrawString(tempSurf, &timeRect, &timeRect, timebuf.c_str(), 0, GetColorRef(COLOR_WHITE), 0);
 					timeRect.right++;
 					timeRect.bottom++;
 					AddDirtyRectToMix(timeRect);
 				} else {
-					// ctp2-redux: snprintf, the leader name may come from a packet
-				snprintf(timebuf, sizeof(timebuf), "%s: %s", g_theStringDB->GetNameStr("NETWORK_CURRENT_PLAYER"), g_player[g_selected_item->GetCurPlayer()] && g_player[g_selected_item->GetCurPlayer()]->m_civilisation->m_id != 0 ? g_player[g_selected_item->GetCurPlayer()]->m_civilisation->GetLeaderName() : "---");
-					timeRect.right = timeRect.left + m_font->GetStringWidth(timebuf);
-					m_font->DrawString(tempSurf, &timeRect, &timeRect, timebuf, 0, GetColorRef(COLOR_BLACK), 0);
+					const std::string timebuf = TextFormat::Format("%s: %s", g_theStringDB->GetNameStr("NETWORK_CURRENT_PLAYER"), g_player[g_selected_item->GetCurPlayer()] && g_player[g_selected_item->GetCurPlayer()]->m_civilisation->m_id != 0 ? g_player[g_selected_item->GetCurPlayer()]->m_civilisation->GetLeaderName() : "---");
+					timeRect.right = timeRect.left + m_font->GetStringWidth(timebuf.c_str());
+					m_font->DrawString(tempSurf, &timeRect, &timeRect, timebuf.c_str(), 0, GetColorRef(COLOR_BLACK), 0);
 					OffsetRect(&timeRect, -1, -1);
 					COLOR      color = g_colorSet->ComputePlayerColor(g_selected_item->GetCurPlayer());
-					m_font->DrawString(tempSurf, &timeRect, &timeRect, timebuf, 0, GetColorRef(color), 0);
+					m_font->DrawString(tempSurf, &timeRect, &timeRect, timebuf.c_str(), 0, GetColorRef(color), 0);
 					timeRect.right++;
 					timeRect.bottom++;
 					AddDirtyRectToMix(timeRect);

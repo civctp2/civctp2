@@ -227,9 +227,14 @@ AUI_ERRCODE c3_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 		m_curStaticPos.x = 0;
 		m_curStaticPos.y = 0;
 		m_virtualHeight = 0;
-		hyperText = m_hyperText;
+		hyperText = GetHyperText();
 	}
 
+	return LayoutText(hyperText, false);
+}
+
+AUI_ERRCODE c3_HyperTextBox::LayoutText(const MBCHAR *hyperText, bool literal)
+{
 	size_t len = strlen( hyperText );
 	if ( !len ) return AUI_ERRCODE_OK;
 
@@ -245,110 +250,30 @@ AUI_ERRCODE c3_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 
 	while ( ptr != stop )
 	{
-		if ( *ptr == '<' )
+		if (!literal && *ptr == '<')
 		{
-			switch ( *++ptr )
+			const MBCHAR *endTag = strchr(++ptr, '>');
+			if (!endTag) return AUI_ERRCODE_INVALIDPARAM;
+			if (ApplyStyle(ptr, endTag))
 			{
-			case 't':
-				sscanf( ++ptr, ":%[^>]", m_hyperTtffile );
-				break;
-
-			case 'p':
-				sscanf( ++ptr, ":%d>", &m_hyperPointSize );
-				break;
-
-			case 'b':
-				sscanf( ++ptr, ":%d>", &m_hyperBold );
-				break;
-
-			case 'i':
-				sscanf( ++ptr, ":%d>", &m_hyperItalic );
-				break;
-
-			case 'c':
-			{
-				uint32 r, g, b;
-				sscanf( ++ptr, ":%u,%u,%u>", &r, &g, &b );
-				m_hyperColorOld = m_hyperColor;
-				m_hyperColor = RGB(r,g,b);
+				ptr = endTag + 1;
+				continue;
 			}
-			break;
 
-			case 's':
-				sscanf( ++ptr, ":%d>", &m_hyperShadow );
-				break;
-
-			case 'h':
+			switch (*ptr)
 			{
-				uint32 r, g, b;
-				sscanf( ++ptr, ":%u,%u,%u>", &r, &g, &b );
-				m_hyperShadowColor = RGB(r,g,b);
-			}
-			break;
-
-			case 'u':
-				sscanf( ++ptr, ":%d>", &m_hyperUnderline );
-				break;
-
 			case 'l':
-				sscanf( ++ptr, ":%d,%d>", &hyperLinkDB, &hyperLinkIndex );
+			case 'L':
+				if (!GreatLibrary::ReadLink(ptr, endTag, hyperLinkDB, hyperLinkIndex))
+					return AUI_ERRCODE_INVALIDPARAM;
 
 				oldUnderline = m_hyperUnderline;
 				oldColor = m_hyperColor;
 				m_hyperColorOld = m_hyperColor;
-
 				m_hyperUnderline = 1;
 				m_hyperColor = RGB(0,0,100);
 				isHyperLink = true;
 				break;
-
-			case 'L':
-				{
-				char hyperLinkDB_name[255];
-				char hyperLinkIndex_name[255];
-
-				char * copy_to = hyperLinkDB_name;
-
-				ptr++;
-
-				ptr++;
-
-				while (!isalnum(*ptr))
-					ptr++;
-
-				while (isalnum(*ptr) || (*ptr == '_'))
-				{
-					*copy_to++ = *ptr++;
-				}
-				*copy_to = 0;
-
-				while (!isalnum(*ptr))
-					ptr++;
-
-				copy_to = hyperLinkIndex_name;
-
-				while (isalnum(*ptr) || (*ptr == '_'))
-				{
-					*copy_to++ = *ptr++;
-				}
-				*copy_to = 0;
-
-				while (*ptr != '>' && *ptr)
-					ptr++;
-
-				hyperLinkDB = GreatLibrary::Get_Database_From_Name(hyperLinkDB_name);
-				hyperLinkIndex =
-					GreatLibrary::Get_Object_Index_From_Name(hyperLinkDB, hyperLinkIndex_name);
-
-				oldUnderline = m_hyperUnderline;
-				oldColor = m_hyperColor;
-				m_hyperColorOld = m_hyperColor;
-
-				m_hyperUnderline = 1;
-				m_hyperColor = RGB(0,0,100);
-				isHyperLink = TRUE;
-				break;
-				}
 
 			case 'e':
 				m_hyperColor = m_hyperColorOld;
@@ -360,14 +285,11 @@ AUI_ERRCODE c3_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 				return AUI_ERRCODE_INVALIDPARAM;
 			}
 
-			while ( *ptr != '>' && *ptr)
-				ptr++;
-
-			ptr++;
+			ptr = endTag + 1;
 		}
 		else
 		{
-			const MBCHAR *nextCmd = strchr( ptr, '<' );
+			const MBCHAR *nextCmd = literal ? NULL : strchr(ptr, '<');
 			len = nextCmd ? nextCmd - ptr : strlen( ptr );
 
 			const MBCHAR *nextLine = strchr( ptr, '\n' );
@@ -378,28 +300,7 @@ AUI_ERRCODE c3_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 
 			while ( ptr != subStop )
 			{
-#if 0
-				if (*ptr == '\n' && len == 1) {
-					ptr++;
-					m_curStaticPos.x = 0;
-					sint32 offset = m_virtualHeight - m_curStaticPos.y;
-					m_curStaticPos.y += offset;
-					m_virtualHeight += offset;
-					continue;
-				}
-#endif
-				aui_Static *hs = CreateHyperStatic(
-					ptr,
-					static_cast<uint32>(len),
-					m_hyperTtffile,
-					m_hyperPointSize,
-					m_hyperBold,
-					m_hyperItalic,
-					m_hyperColor,
-					m_hyperUnderline,
-					m_hyperShadow,
-					m_hyperShadowColor,
-					m_hyperFlags );
+				aui_Static *hs = CreateHyperStatic(ptr, static_cast<uint32>(subStop - ptr));
 				Assert( hs != NULL );
 				if ( !hs ) return AUI_ERRCODE_MEMALLOCFAILED;
 
@@ -410,106 +311,7 @@ AUI_ERRCODE c3_HyperTextBox::AddHyperStatics( const MBCHAR *hyperText )
 
 				m_hyperStaticList->AddTail( hs );
 
-				sint32 nextX = m_curStaticPos.x + hs->Width();
-				sint32 nextY = m_curStaticPos.y + hs->Height();
-
-				if ( nextX > adjWidth )
-				{
-					RECT wrap =
-					{
-						0,
-						0,
-						adjWidth - m_curStaticPos.x,
-						0
-					};
-
-					POINT penPos = { 0, 0 };
-
-					const MBCHAR *start = ptr;
-					hs->GetTextFont()->GetLineInfo(
-						&wrap,
-						&penPos,
-						NULL,
-						NULL,
-						&ptr,
-						subStop );
-
-					if ( ptr == subStop )
-					{
-						hs->Move(
-							m_curStaticPos.x = 0,
-							m_curStaticPos.y = m_virtualHeight );
-
-						m_virtualHeight += hs->Height();
-
-						if ( hs->Width() > adjWidth  )
-							m_curStaticPos.y = m_virtualHeight;
-						else
-							m_curStaticPos.x = hs->Width();
-					}
-					else
-					{
-						size_t truncLen = ptr - start;
-
-						penPos.x = penPos.y = 0;
-						const MBCHAR *testPtr = start;
-						const MBCHAR *testSubStop = testPtr + truncLen;
-						hs->GetTextFont()->GetLineInfo(
-							&wrap,
-							&penPos,
-							NULL,
-							NULL,
-							&testPtr,
-							testSubStop );
-
-						if ( penPos.x > wrap.right )
-						{
-							hs->Move(
-								m_curStaticPos.x = 0,
-								m_curStaticPos.y = m_virtualHeight );
-
-							m_virtualHeight += hs->Height();
-
-							if ( hs->Width() > adjWidth  )
-								m_curStaticPos.y = m_virtualHeight;
-							else
-								m_curStaticPos.x = hs->Width();
-
-							ptr = subStop;
-						}
-						else
-						{
-							len -= truncLen;
-							hs->SetText( start, static_cast<uint32>(truncLen) );
-
-							hs->Move( m_curStaticPos.x, m_curStaticPos.y );
-							hs->Resize( penPos.x, hs->Height() );
-
-							if ( nextY > m_virtualHeight )
-								m_virtualHeight = nextY;
-
-							m_curStaticPos.x = 0;
-							m_curStaticPos.y = m_virtualHeight;
-						}
-					}
-				}
-				else
-				{
-					ptr = subStop;
-
-					hs->Move( m_curStaticPos.x, m_curStaticPos.y );
-
-					m_curStaticPos.x = nextX;
-
-					if ( nextY > m_virtualHeight )
-						m_virtualHeight = nextY;
-				}
-
-				if ( *(ptr - 1) == '\n' )
-				{
-					m_curStaticPos.x = 0;
-					m_curStaticPos.y = m_virtualHeight;
-				}
+				ptr = PlaceHyperStatic(hs, ptr, subStop, adjWidth);
 
 				if ( m_hyperStaticList->L() > k_AUI_HYPERTEXTBOX_LDL_MAXSTATICS )
 				{

@@ -878,7 +878,16 @@
     <ClCompile Include="..\gs\fileio\SavePath.cpp">
       <Filter>gs\fileio</Filter>
     </ClCompile>
-    <ClCompile Include="..\gs\fileio\TextEncoding.cpp">
+    <ClCompile Include="..\libs\utf8proc\utf8proc.c">
+      <Filter>gs\fileio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gs\fileio\DisplayText.cpp">
+      <Filter>gs\fileio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gs\fileio\Graphemes.cpp">
+      <Filter>gs\fileio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gs\fileio\Utf8.cpp">
       <Filter>gs\fileio</Filter>
     </ClCompile>
     <ClCompile Include="..\gs\fileio\CivPaths.cpp">
@@ -3169,10 +3178,79 @@
     <ClInclude Include="..\gs\world\worldutils.h">
       <Filter>gs\world</Filter>
     </ClInclude>
+    <ClInclude Include="LaunchOptions.h">
+      <Filter>CTP</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\ArchiveRecord.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\ArchiveText.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\AssetPath.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\QueueFile.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\ScenarioCalendar.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\ScenarioCatalog.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\ScenarioDisplay.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\TextFormat.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\TextResource.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\gameobj\ArmyLabel.h">
+      <Filter>gs\gameobj</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\utility\MapArchive.h">
+      <Filter>gs\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\utility\MapText.h">
+      <Filter>gs\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\utility\SlicText.h">
+      <Filter>gs\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libs\utf8proc\utf8proc.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\net\general\NetText.h">
+      <Filter>net\general</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ui\aui_common\HexFont.h">
+      <Filter>ui\aui_common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ui\aui_common\TextFit.h">
+      <Filter>ui\aui_common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ui\interface\MessagePreview.h">
+      <Filter>ui\interface\Etc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ui\netshell\LobbyText.h">
+      <Filter>ui\netshell</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ui\netshell\RoomProtocol.h">
+      <Filter>ui\netshell</Filter>
+    </ClInclude>
     <ClInclude Include="..\gs\fileio\SavePath.h">
       <Filter>gs\fileio</Filter>
     </ClInclude>
-    <ClInclude Include="..\gs\fileio\TextEncoding.h">
+    <ClInclude Include="..\gs\fileio\DisplayText.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\Graphemes.h">
+      <Filter>gs\fileio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gs\fileio\Utf8.h">
       <Filter>gs\fileio</Filter>
     </ClInclude>
     <ClInclude Include="..\gs\fileio\CivPaths.h">
@@ -4567,7 +4645,7 @@
     <ClInclude Include="..\ui\interface\String_Search.h">
       <Filter>ui\interface\Etc</Filter>
     </ClInclude>
-    <ClInclude Include="..\ui\interface\Text_Hasher.h">
+    <ClInclude Include="..\ui\interface\GreatLibraryText.h">
       <Filter>ui\interface\Etc</Filter>
     </ClInclude>
     <ClInclude Include="..\ui\interface\tileimptracker.h">
@@ -4838,6 +4916,9 @@
       <Filter>ai\Diplomacy</Filter>
     </ClInclude>
     <ClInclude Include="..\ai\diplomacy\DiplomatTypes.h">
+      <Filter>ai\Diplomacy</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ai\diplomacy\diplomacyarchive.h">
       <Filter>ai\Diplomacy</Filter>
     </ClInclude>
     <ClInclude Include="..\ai\diplomacy\Foreigner.h">

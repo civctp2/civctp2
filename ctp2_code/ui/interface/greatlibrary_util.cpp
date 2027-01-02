@@ -32,7 +32,6 @@
 #include "greatlibrary.h"
 #include "SlicObject.h"
 #include "stringutils.h"
-#include "text_hasher.h"
 
 //----------------------------------------------------------------------------
 //
@@ -40,11 +39,11 @@
 //
 // Description: Load and interpret a library string.
 //
-// Parameters : filename            : (case insensitive) library string name
+// Parameters : filename            : exact library key
 //              so                  : context to look up values of variables
 //                                    during interpretation
 //
-// Globals    : GreatLibrary::m_great_library_info
+// Globals    : s_library
 //                                  : library (string) data
 //
 // Returns    : MBCHAR const *      : pointer to an interpreted string
@@ -55,7 +54,7 @@
 const MBCHAR * glutil_LoadText(const char *filename, SlicContext &so)
 {
 	char const * text =
-        GreatLibrary::s_great_library_info->Look_Up_Data(filename);
+        GreatLibrary::Lookup(filename);
 
 	if (text)
 	{

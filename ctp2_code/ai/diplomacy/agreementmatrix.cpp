@@ -32,6 +32,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "diplomacyarchive.h"
 #include "AgreementMatrix.h"
 
 #include <vector>
@@ -100,9 +101,7 @@ void AgreementMatrix::Load(CivArchive & archive)
 
 	for (size_t i = 0; i < count; ++i)
 	{
-		archive.Load(reinterpret_cast<uint8 *>(&(m_agreements[i])),
-					 sizeof(ai::Agreement)
-					);
+		DiplomacyArchive::Load(archive, m_agreements[i]);
 	}
 }
 
@@ -115,7 +114,7 @@ void AgreementMatrix::Save(CivArchive & archive) const
 
 	for (size_t i = 0; i < m_agreements.size(); ++i)
 	{
-		archive.Store((uint8 *) &(m_agreements[i]), sizeof(ai::Agreement));
+		DiplomacyArchive::Store(archive, m_agreements[i]);
 	}
 }
 

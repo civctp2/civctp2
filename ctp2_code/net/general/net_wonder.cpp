@@ -2,6 +2,7 @@
 #include "net_wonder.h"
 #include "WonderTracker.h"
 #include "net_util.h"
+#include "NetText.h"
 #include "infowindow.h"
 #include "WonderRecord.h"
 #include "dbtypes.h"
@@ -114,7 +115,7 @@ void NetWonderTracker::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		PULLBYTE(player);
 		PULLLONG(turn);
 		PULLSHORT(length);
-		if (length >= k_MAX_NAME_LEN || size - pos != length || std::memchr(&buf[pos], 0, length))
+		if (!NetText::ValidTail(buf, size, pos, length, k_MAX_NAME_LEN))
 			return;
 
 		EventData *event = g_eventTracker->FindWonderEvent(wonder, player, turn);

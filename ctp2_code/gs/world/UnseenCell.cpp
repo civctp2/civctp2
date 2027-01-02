@@ -45,6 +45,7 @@
 /// \brief  Handling of tiles that are not currently visible (definitions)
 
 #include "c3.h"
+#include "ArchiveText.h"
 #include "UnseenCell.h"
 
 #include "Cell.h"
@@ -883,17 +884,8 @@ void UnseenCell::Serialize(CivArchive &archive)
 			}
 		}
 
-		if (m_cityName)
-		{
-			l = static_cast<sint32>(strlen(m_cityName) + 1);
-			archive << l;
-			archive.Store((uint8*)m_cityName, static_cast<uint32>((strlen(m_cityName) + 1) * sizeof(MBCHAR)));
-		}
-		else
-		{
-			l = 0;
-			archive << l;
-		}
+		ArchiveText::Store(archive, m_cityName, k_MAX_NAME_LEN,
+		                   "remembered city name", ArchiveText::ZeroIfAbsent);
 
 		archive << (sint32)(m_actor != NULL);
 		if (m_actor) {
@@ -976,16 +968,8 @@ void UnseenCell::Serialize(CivArchive &archive)
 		}
 
 		delete [] m_cityName;
-		archive >> l;
-		if (l > 0)
-		{
-			m_cityName = new MBCHAR[l];
-			archive.Load((uint8*)m_cityName, l * sizeof(MBCHAR));
-		}
-		else
-		{
-			m_cityName = NULL;
-		}
+		m_cityName = ArchiveText::Load(archive, k_MAX_NAME_LEN,
+		                               "remembered city name", ArchiveText::ZeroIfAbsent);
 
 		sint32 hasActor;
 		archive >> hasActor;

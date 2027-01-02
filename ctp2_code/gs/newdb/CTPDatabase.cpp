@@ -89,6 +89,7 @@
 #include "CTPDatabase.h"
 #include "DBLexer.h"
 #include "DBTokens.h"
+#include "DisplayText.h"
 #include "StrDB.h"
 #include "pointerlist.h"
 
@@ -145,6 +146,16 @@ template <class T> CTPDatabase<T>::~CTPDatabase()
 	}
 }
 
+template <class T> void CTPDatabase<T>::RebuildNameIndex()
+{
+	delete [] m_indexToAlpha;
+	delete [] m_alphaToIndex;
+	m_indexToAlpha = (m_numRecords > 0) ? new sint32[m_numRecords] : NULL;
+	m_alphaToIndex = (m_numRecords > 0) ? new sint32[m_numRecords] : NULL;
+	DisplayText::BuildIndex(m_numRecords, m_alphaToIndex, m_indexToAlpha,
+		[this](sint32 i) { return m_records[i]->GetNameText(); });
+}
+
 //----------------------------------------------------------------------------
 //
 // Name       : CTPDatabase<T>::Serialize
@@ -177,44 +188,13 @@ template <class T> void CTPDatabase<T>::Serialize(CivArchive &archive)
 		archive >> m_allocatedSize;
 		archive >> m_numRecords;
 
-		delete [] m_indexToAlpha;
-		delete [] m_alphaToIndex;
-		m_indexToAlpha = (m_numRecords > 0) ? new sint32[m_numRecords] : NULL;
-		m_alphaToIndex = (m_numRecords > 0) ? new sint32[m_numRecords] : NULL;
 		m_records = new T *[m_allocatedSize];
 
 		for (i = 0; i < m_numRecords; ++i){
-			m_indexToAlpha[i]	= i;
-			m_alphaToIndex[i]	= i;
 			m_records[i] = new T(archive);
 		}
 
-		memset(m_indexToAlpha, 0, sizeof(sint32) * m_numRecords);
-		memset(m_alphaToIndex, 0, sizeof(sint32) * m_numRecords);
-
-		for(i = 0; i < m_numRecords; ++i){
-			const MBCHAR *str = m_records[i]->GetNameText();
-			sint32 a;
-			for (a = 0; a < i; ++a)
-			{
-				if(_stricoll(str, m_records[m_alphaToIndex[a]]->GetNameText()) < 0)
-				{
-					memmove(
-						m_alphaToIndex + a + 1,
-						m_alphaToIndex + a,
-						(i - a) * sizeof(sint32));
-
-					for(sint32 j = 0; j < i; ++j)
-						if(m_indexToAlpha[j] >= a)
-							++m_indexToAlpha[j];
-
-					break;
-
-				}
-			}
-			m_alphaToIndex[a] = i;
-			m_indexToAlpha[i] = a;
-		}
+		RebuildNameIndex();
 	}
 }
 
@@ -408,40 +388,7 @@ template <class T> bool CTPDatabase<T>::Parse(DBLexer *lex)
 		}
 	}
 
-	delete [] m_indexToAlpha;
-	delete [] m_alphaToIndex;
-	m_indexToAlpha = (m_numRecords > 0) ? new sint32[m_numRecords] : NULL;
-	m_alphaToIndex = (m_numRecords > 0) ? new sint32[m_numRecords] : NULL;
-
-	memset(m_indexToAlpha, 0, sizeof(sint32) * m_numRecords);
-	memset(m_alphaToIndex, 0, sizeof(sint32) * m_numRecords);
-
-	// A merge sort algorithm is of course better, but the complexity
-	// is the same as for the old databases even the constant is the same.
-	for (sint32 i = 0; i < m_numRecords; ++i)
-	{
-		const MBCHAR *str = m_records[i]->GetNameText();
-		sint32 a;
-		for (a = 0; a < i; ++a)
-		{
-			if(_stricoll(str, m_records[m_alphaToIndex[a]]->GetNameText()) < 0)
-			{
-				memmove(
-					m_alphaToIndex + a + 1,
-					m_alphaToIndex + a,
-					(i - a) * sizeof(sint32));
-
-				for(sint32 j = 0; j < i; ++j)
-					if(m_indexToAlpha[j] >= a)
-						++m_indexToAlpha[j];
-
-				break;
-
-			}
-		}
-		m_alphaToIndex[a] = i;
-		m_indexToAlpha[i] = a;
-	}
+	RebuildNameIndex();
 
 	return isOk;
 }

@@ -1,4 +1,5 @@
 #include "c3.h"
+#include "ArchiveText.h"
 #include "SlicConst.h"
 #include "SlicEngine.h"
 #include "diplomattypes.h"
@@ -22,17 +23,14 @@ void slicconst_Initialize()
 
 void SlicConst::Serialize(CivArchive &archive)
 {
-	uint16 len;
-
-	if(archive.IsStoring()) {
-		len = static_cast<uint16>(strlen(m_name) + 1);
-		archive << len;
-		archive.Store((uint8*)m_name, len);
+	if (archive.IsStoring())
+	{
+		ArchiveText::StoreCounted<uint16>(archive, m_name, "script constant", ArchiveText::Included);
 		archive << m_value;
-	} else {
-		archive >> len;
-		m_name = new char[len];
-		archive.Load((uint8*)m_name, len);
+	}
+	else
+	{
+		m_name = ArchiveText::Copy(ArchiveText::LoadCounted<uint16>(archive, "script constant", ArchiveText::Included));
 		archive >> m_value;
 	}
 }

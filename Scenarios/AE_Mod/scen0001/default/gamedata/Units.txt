@@ -24,7 +24,7 @@
 # - Change tank to medium
 # - Outcomment but note that catamaran should carry more and move farther
 # - Made UNIT_MOBILE_SAM a full bormbard unit, it throws missiles so you can
-#    also attack land units with it. (29-Oct-2007 Martin Gühmann)
+#    also attack land units with it. (29-Oct-2007 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 

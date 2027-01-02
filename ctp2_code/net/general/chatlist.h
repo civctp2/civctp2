@@ -12,20 +12,16 @@ class ChatText
 	ChatText(sint32 sender, const char *name, const char *text, bool priv)
 	:	m_sender(sender),
 		m_timeAdded(time(0)),
-		m_prefix(priv ? "[P] (" : "["),
-		m_text(text)
+		m_displayText(priv ? "[P] (" : "[")
 	{
-		m_prefix += name;
-		m_prefix += priv ? ") " : "] ";
+		m_displayText += name;
+		m_displayText += priv ? ") " : "] ";
+		m_displayText += text;
 	}
-
-	// System messages come from the language pack, just like sender names.
-	bool IsSystem() const { return m_sender == 0; }
 
 	sint32 m_sender;
 	time_t m_timeAdded;
-	std::string m_prefix;
-	std::string m_text;
+	std::string m_displayText;
 };
 
 class ChatList

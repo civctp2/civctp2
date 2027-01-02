@@ -80,10 +80,13 @@ function Prepare-Instance([string]$name) {
         FullScreenMovies = 'No'; SfxVolume = '0'; VoiceVolume = '0'; MusicVolume = '0'
         DisplayScale = $(if ($Scale -gt 0) { "$Scale" } else { '1' })
     }
-    $shared = Join-Path $ctpDir 'userprofile.txt'
-    $profile = @(if (Test-Path $shared) { Get-Content $shared | Where-Object { $_ -notmatch "^($($settings.Keys -join '|'))=" } })
+    $shared = Join-Path $ctpDir 'userprofile-utf8.txt'
+    if (-not (Test-Path -LiteralPath $shared)) {
+        $shared = Join-Path $root 'ctp2_data\default\gamedata\profile.txt'
+    }
+    $profile = @(Get-Content -LiteralPath $shared -Encoding UTF8 | Where-Object { $_ -notmatch "^($($settings.Keys -join '|'))=" })
     $profile += $settings.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }
-    Set-Content -Path (Join-Path $inst 'userprofile.txt') -Encoding ascii -Value $profile
+    [IO.File]::WriteAllLines((Join-Path $inst 'userprofile-utf8.txt'), [string[]]$profile, [Text.UTF8Encoding]::new($false))
     return $dir
 }
 

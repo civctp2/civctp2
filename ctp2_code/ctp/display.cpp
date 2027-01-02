@@ -17,13 +17,13 @@ PointerList<CTPDisplayMode>	*g_displayModes = NULL;
 PointerList<DisplayDevice>	*g_displayDevices = NULL;
 
 DisplayDevice				g_displayDevice;
-#endif
 
-extern LPCSTR				gszMainWindowClass;
-extern LPCSTR				gszMainWindowName;
+extern LPCWSTR				gszMainWindowClass;
+extern LPCWSTR				gszMainWindowName;
 extern HINSTANCE			gHInstance;
 extern HWND					gHwnd;
 extern LRESULT CALLBACK		WndProc(HWND hwnd, UINT iMsg, WPARAM wParam, LPARAM lParam);
+#endif
 extern sint32				g_ScreenWidth;
 extern sint32				g_ScreenHeight;
 extern BOOL					g_exclusiveMode;
@@ -229,7 +229,7 @@ BOOL display_IsLegalResolution(sint32 width, sint32 height)
 #ifdef __AUI_USE_DIRECTX__
 BOOL display_InitWindow( HINSTANCE hinst, int cmdshow )
 {
-	WNDCLASS wc;
+	WNDCLASSW wc;
 
 	gHInstance = hinst;
 
@@ -244,7 +244,7 @@ BOOL display_InitWindow( HINSTANCE hinst, int cmdshow )
 	wc.lpszMenuName = NULL;
 	wc.lpszClassName = gszMainWindowClass;
 
-	if (!RegisterClass(&wc)) return FALSE;
+	if (!RegisterClassW(&wc)) return FALSE;
 
 	DWORD	exStyle;
 
@@ -256,7 +256,7 @@ BOOL display_InitWindow( HINSTANCE hinst, int cmdshow )
 
 
 
-	HWND hwnd = FindWindow(gszMainWindowClass, gszMainWindowName);
+	HWND hwnd = FindWindowW(gszMainWindowClass, gszMainWindowName);
 	if(hwnd) {
 
 		if (IsIconic(hwnd)) {
@@ -267,7 +267,7 @@ BOOL display_InitWindow( HINSTANCE hinst, int cmdshow )
 		exit(0);
 	}
 
-	gHwnd = CreateWindowEx(
+	gHwnd = CreateWindowExW(
 		exStyle,
 		gszMainWindowClass,
 		gszMainWindowName,

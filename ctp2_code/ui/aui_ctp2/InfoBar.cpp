@@ -50,6 +50,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Utf8.h"
 #include "c3ui.h"
 #include "aui.h"
 #include "pattern.h"
@@ -172,7 +173,7 @@ AUI_ERRCODE InfoBar::DrawText(aui_Surface *surface,
 void InfoBar::SetText(const char *str)
 {
 	m_textFromMap = false;
-	strncpy(m_str, str, k_MAX_INFOBAR_TEXT);
+	Utf8::Copy(m_str, sizeof(m_str), str);
 	DrawThis();
 }
 
@@ -183,7 +184,8 @@ void InfoBar::Clear()
 
 void InfoBar::Concat(const char *s)
 {
-	strncat(m_str, s, k_MAX_INFOBAR_TEXT - strlen(m_str));
+	const size_t used = strlen(m_str);
+	Utf8::Copy(m_str + used, sizeof(m_str) - used, s);
 }
 
 void InfoBar::SetTextFromMap(const MapPoint &point)

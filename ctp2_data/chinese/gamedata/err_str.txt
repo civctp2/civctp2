@@ -37,6 +37,9 @@ CIV_FAILED_TO_ADD_PLAYER "980424-JRL-008 - Failed to add player to game"
 SAVE_ERROR "Save Game Error"					# type of error
 SAVE_INCORRECT_NUM_PLAYERS "980424-JRL-009 - Incorrect number of players"
 SAVE_FAILED_TO_SAVE "980424-JRL-010 - Failed to save game"
+SAVE_NAME_UNAVAILABLE "此名称不可用。请选择其他文件夹名或文件名。"
+SAVE_DELETE_FAILED "删除未完成。请检查文件夹内容。"
+SAVE_FILE_CHANGED "文件已更改。请重新打开列表并再次选择文件。"
 SAVE_UNABLE_TO_WRITE_SAVEGAME "980424-JRL-011 - Failed to write save game file"
 
 LOAD_ERROR "Load Game Error"					# type of error

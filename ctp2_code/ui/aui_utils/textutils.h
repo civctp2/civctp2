@@ -30,10 +30,11 @@ public:
 	void DrawWrapped(HDC dc, RECT *bounds) const;
 
 private:
-	const char *m_bytes;
 	std::wstring m_text;
 };
 #endif
+
+uint8 textutils_GetFontCharset(uint8 fallbackCharset);
 
 void	textutils_Initialize(void);
 void	textutils_Cleanup(void);

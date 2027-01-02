@@ -173,7 +173,6 @@ public:
 	MESSAGE_TYPE GetSelectedMsgType(void) const { return m_msgSelectedType; }
 	void SetSelectedMsgType(MESSAGE_TYPE type) { m_msgSelectedType = type; }
 
-	void ToString(MBCHAR *s) ;
 	MBCHAR *GetMsgText(void) { return (m_text) ; }
 
 	void SetMsgText(MBCHAR const * s);
@@ -206,9 +205,6 @@ public:
 	sint32 GetNumEyePoints() const;
 	bool EyePointCallback( sint32 index );
 	void EyeDropdownCallback( sint32 index );
-
-	const MBCHAR *GetSubmitString() { return NULL; }
-	const MBCHAR *GetTipText() { return NULL; }
 
 	BOOL GetGreatLibraryButton( void ) { return FALSE; }
 	void GreatLibraryCallback( void ) { ; }

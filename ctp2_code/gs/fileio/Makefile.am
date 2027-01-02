@@ -19,9 +19,23 @@ CTP2_ANET_INC=-I$(ctp2_code)/libs/anet/h
 libgsfileio_la_SOURCES = \
 	CivPaths.cpp \
 	SavePath.cpp \
-	TextEncoding.cpp \
+	../../libs/utf8proc/utf8proc.c \
+	DisplayText.cpp \
+	Graphemes.cpp \
+	Utf8.cpp \
+	ArchiveRecord.h \
+	ArchiveText.h \
+	AssetPath.h \
+	ScenarioCalendar.h \
+	ScenarioCatalog.h \
+	ScenarioDisplay.h \
+	TextFormat.h \
+	TextResource.h \
 	SavePath.h \
-	TextEncoding.h \
+	QueueFile.h \
+	DisplayText.h \
+	Graphemes.h \
+	Utf8.h \
 	civscenarios.cpp \
 	GameFile.cpp \
 	prjfile.cpp \
@@ -30,7 +44,7 @@ libgsfileio_la_SOURCES = \
 libgsfileio_la_LDFLAGS = -static
 
 AM_CFLAGS=\
-	$(CTP2_CFLAGS)
+	-DUTF8PROC_STATIC $(CTP2_CFLAGS)
 
 AM_CXXFLAGS=\
 	$(CTP2_CXXFLAGS)
@@ -38,3 +52,8 @@ AM_CXXFLAGS=\
 AM_CPPFLAGS=\
 	$(CTP2_CPPFLAGS)
 
+
+EXTRA_DIST = ../../libs/utf8proc/utf8proc.h \
+	../../libs/utf8proc/utf8proc_data.c \
+	../../libs/utf8proc/LICENSE.md \
+	../../libs/utf8proc/README.ctp2

@@ -386,10 +386,10 @@ AUI_ERRCODE aui_Movie::PlayOnScreenMovie( void )
 
 		Process();
 
-		if ( PeekMessage( &msg, g_ui->TheHWND(), 0, 0, PM_REMOVE ) )
+		if ( PeekMessageW( &msg, g_ui->TheHWND(), 0, 0, PM_REMOVE ) )
 		{
 			TranslateMessage( &msg );
-			DispatchMessage( &msg );
+			DispatchMessageW( &msg );
 		}
 
 		if (mouse) {

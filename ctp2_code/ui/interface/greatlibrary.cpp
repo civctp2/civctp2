@@ -51,6 +51,7 @@
 
 #include "c3.h"
 #include "greatlibrary.h"
+#include <string>
 
 #include "AdvanceRecord.h"
 #include "aui.h"
@@ -93,11 +94,13 @@
 #include "screenutils.h"
 #include "SelItem.h"
 #include "SlicObject.h"
+#include "DisplayText.h"
 #include "StrDB.h"              // g_theStringDB
 #include "String_Search.h"
 #include "TerrainImprovementRecord.h"
 #include "TerrainRecord.h"
-#include "text_hasher.h"
+#include "GreatLibraryText.h"
+#include "c3errors.h"
 #include "texttab.h"
 #include "UIUtils.h"
 #include "UnitRecord.h"
@@ -130,211 +133,63 @@ static char const s_database_names[DATABASE_MAX][GL_MAX_DB_NAME_SIZE] =
 
 GreatLibrary	*g_greatLibrary = NULL;
 
-Text_Hasher<char *> * GreatLibrary::s_great_library_info = NULL;
+static GreatLibraryText s_library;
 
 void GreatLibrary::Initialize_Great_Library_Data()
 {
-	const int GREAT_LIBRARY_HASH_SIZE = 2000;
+	FILE *file = c3files_fopen(C3DIR_GL, "Great_Library.txt", "r");
+	if (!file)
+	{
+		Shutdown_Great_Library_Data();
+		return;
+	}
 
-	allocated::reassign(s_great_library_info,
-	                    new Text_Hasher<char *>(GREAT_LIBRARY_HASH_SIZE, NULL)
-	                   );
-
-	Load_Great_Library();
+	size_t line;
+	const char *error = s_library.Load(file, k_MAX_GL_ENTRY, line);
+	fclose(file);
+	if (error)
+	{
+		Shutdown_Great_Library_Data();
+		c3errors_FatalDialog("Great Library", "Great_Library.txt, line %lu: %s.",
+		                     static_cast<unsigned long>(line), error);
+	}
 }
 
 void GreatLibrary::Shutdown_Great_Library_Data()
 {
-	allocated::clear(s_great_library_info);
+	s_library = GreatLibraryText();
 }
 
-enum Read_Library_State
+const char *GreatLibrary::Lookup(const char *key)
 {
-	LOOKING_FOR_NAME,
-	IN_NAME,
-	IN_TEXT,
-	IN_END
-};
+	return s_library.Lookup(key);
+}
 
-void GreatLibrary::Load_Great_Library()
+bool GreatLibrary::ReadLink(const MBCHAR *tag, const MBCHAR *end, sint32 &db, sint32 &index)
 {
-	Assert(s_great_library_info);
-	if (!s_great_library_info)
-	{
-		return;
-	}
+	if (*tag == 'l')
+		return sscanf(tag + 1, ":%d,%d>", &db, &index) == 2;
 
-	FILE * great_library = c3files_fopen(C3DIR_GL, "Great_Library.txt", "r");
-	Assert(great_library);
-	if (!great_library)
-		return;
+	if (*tag != 'L' || tag + 1 >= end || tag[1] != ':') return false;
 
-	{
-		const int MAX_NAME = 1024;
-		const int MAX_ENTRY	= k_MAX_GL_ENTRY;
-		char the_name[MAX_NAME];
-		char the_entry[MAX_ENTRY];
-		int name_pos = 0;
-		int entry_pos = 0;
-		char * end_ptr = NULL;
+	// Read database keys, independent of the language of the displayed text.
+	const MBCHAR *p = tag + 2;
+	auto word = [&]() {
+		auto alnum = [](char c) {
+			return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+		};
+		while (p < end && !alnum(*p)) ++p;
+		const MBCHAR *start = p;
+		while (p < end && (alnum(*p) || *p == '_')) ++p;
+		return std::string(start, p);
+	};
 
-#if defined(_JAPANESE)
-		int end_pos;
-		char * end_tag = "[END]";
-#endif
-
-		Read_Library_State reading_what = LOOKING_FOR_NAME;
-
-		while (!feof(great_library))
-		{
-
-			int ch = fgetc(great_library);
-
-			switch (reading_what)
-			{
-
-
-			case LOOKING_FOR_NAME:
-				{
-
-					if (ch == '[')
-					{
-
-						reading_what = IN_NAME;
-
-						name_pos = 0;
-						entry_pos = 0;
-					}
-
-				}
-				break;
-
-			case IN_NAME:
-				{
-					if (ch == ']')
-					{
-						reading_what = IN_TEXT;
-
-						the_name[name_pos++] = 0;
-
-						ch = fgetc(great_library);
-					}
-					else
-					{
-						the_name[name_pos++] = static_cast<char>(ch);
-
-						Assert(name_pos < MAX_NAME);
-						if (name_pos >= MAX_NAME)
-						{
-
-							the_name[name_pos-1] = 0;
-
-							while (ch != ']')
-							{
-								ch = fgetc(great_library);
-							}
-
-							reading_what = IN_TEXT;
-
-							ch = fgetc(great_library);
-						}
-					}
-				}
-				break;
-
-			case IN_TEXT:
-				{
-					if (ch == '[')
-					{
-						end_ptr = &(the_entry[entry_pos]);
-
-						Assert(ch == '[');
-						the_entry[entry_pos++] = static_cast<char>(ch);
-
-						reading_what = IN_END;
-#if defined(_JAPANESE)
-						end_pos = 0;
-#endif
-					}
-					else
-					{
-						the_entry[entry_pos++] = static_cast<char>(ch);
-
-						Assert(entry_pos < MAX_ENTRY - 6);
-						if (entry_pos >= MAX_ENTRY - 6)
-						{
-							end_ptr = &(the_entry[entry_pos]);
-
-							while (ch != '[')
-							{
-								ch = fgetc(great_library);
-							}
-
-							Assert(ch == '[');
-							the_entry[entry_pos++] = static_cast<char>(ch);
-
-							reading_what = IN_END;
-						}
-					}
-				}
-				break;
-
-			case IN_END:
-				{
-					the_entry[entry_pos++] = static_cast<char>(ch);
-
-#if defined(_JAPANESE)
-					end_pos ++;
-#endif
-
-					if (ch == ']')
-					{
-						the_entry[entry_pos] = 0;
-
-#if !defined(_JAPANESE)
-						if (!strcmp(end_ptr, "[END]"))
-#else
-						if (!strcmp(end_ptr, end_tag))
-#endif
-						{
-							*end_ptr = 0;
-
-							size_t  nameLength  = strlen(the_name);
-							char *  name_copy   = new char[nameLength + 1];
-							strcpy(name_copy, the_name);
-							name_copy[nameLength] = 0;
-
-							size_t  entryLength = strlen(the_entry);
-							char *  entry_copy  = new char[entryLength + 1];
-							strcpy(entry_copy, the_entry);
-							entry_copy[entryLength] = 0;
-
-							s_great_library_info->Add_To_Hash_Table
-							    (name_copy, entry_copy);
-
-							reading_what = LOOKING_FOR_NAME;
-						}
-						else
-						{
-							reading_what = IN_TEXT;
-						}
-
-#if defined(_JAPANESE)
-					} else {
-						if ( ch != *(end_tag+end_pos) ) // not end tag
-						{
-							reading_what = IN_TEXT;
-						}
-#endif
-					}
-				}
-				break;
-
-			};
-		}
-	}
-
-	fclose(great_library);
+	const std::string database = word();
+	const std::string object = word();
+	if (database.empty() || object.empty()) return false;
+	db = Get_Database_From_Name(database.c_str());
+	index = Get_Object_Index_From_Name(db, object.c_str());
+	return true;
 }
 
 int GreatLibrary::Get_Database_From_Name
@@ -1370,7 +1225,7 @@ MBCHAR const * GreatLibrary::GetItemName(int database, int item) const
 // Remark(s)  : See also GetItemName
 //
 //----------------------------------------------------------------------------
-MBCHAR const * GreatLibrary::GetObjectName(int database, int index) const
+MBCHAR const * GreatLibrary::GetObjectName(int database, int index)
 {
 	if (index < 0)
 		return NULL;
@@ -1961,12 +1816,7 @@ size_t GreatLibrary::Get_Database_Size(int the_database)
 //----------------------------------------------------------------------------
 void GreatLibrary::Search_Great_Library()
 {
-	const int   MAX_SEARCH_KEY              = 100;
-	char        search_key[MAX_SEARCH_KEY];
-	m_search_word->GetFieldText(search_key, MAX_SEARCH_KEY);
-
-	String_Search::Set_Case_Sensitive(false);
-	String_Search::Set_Search_Key(search_key);
+	const String_Search query(m_search_word->GetFieldText());
 
 	Great_Library_Item  current;
 	m_search_results.clear();
@@ -1975,27 +1825,11 @@ void GreatLibrary::Search_Great_Library()
 	{
 		for (sint32 j = 0; j < static_cast<sint32>(Get_Database_Size(i)); j++)
 		{
-			bool match = false;
-
-			char const * gameplay_text = m_window->GetGameplayText(i, j);
-			if (gameplay_text)
-				match |= String_Search::Search(gameplay_text);
-
-			char const * historical_text = m_window->GetHistoricalText(i, j);
-			if (historical_text)
-				match |= String_Search::Search(historical_text);
-
-			char const * title_text = GetObjectName(i, j);
-			if (title_text)
-				match |= String_Search::Search(title_text);
-
-			char const * requirements_text = m_window->GetRequirementsText(i, j);
-			if (requirements_text)
-				match |= String_Search::Search(requirements_text);
-
-			char const * variables_text = m_window->GetVariablesText(i, j);
-			if (variables_text)
-				match |= String_Search::Search(variables_text);
+			const bool match = query.Search(GetObjectName(i, j))
+			                || query.Search(m_window->GetGameplayText(i, j))
+			                || query.Search(m_window->GetHistoricalText(i, j))
+			                || query.Search(m_window->GetRequirementsText(i, j))
+			                || query.Search(m_window->GetVariablesText(i, j));
 
 			if (match)
 			{
@@ -2136,6 +1970,7 @@ public:
 	{
 		m_age      = age;
 		m_name     = name;
+		m_sortKey  = DisplayText::SortKey(name);
 		m_index    = index;
 		m_isHidden = isHidden;
 	}
@@ -2161,13 +1996,14 @@ public:
 		if (m_age != other.m_age) {
 			return (m_age < other.m_age);
 		} else {
-			return _stricoll(m_name, other.m_name) < 0;
+			return m_sortKey < other.m_sortKey;
 		}
 	}
 
 private:
 	sint32         m_age;
 	const MBCHAR * m_name;
+	std::string    m_sortKey;
 	sint32         m_index;
 	bool           m_isHidden;
 };
@@ -2213,8 +2049,7 @@ void GreatLibrary::AddTopics(CTPDatabase<T> * database)
 	}
 
 	if (m_sortByAgeButton->GetToggleState()) {
-		// Sort ageSortRecords using std::sort
-		std::sort(ageSortRecords.begin(), ageSortRecords.end());
+		std::stable_sort(ageSortRecords.begin(), ageSortRecords.end());
 	}
 
 	sint32 currentAge = -1;

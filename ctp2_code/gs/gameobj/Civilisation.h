@@ -84,9 +84,12 @@ public:
 	GENDER GetGender(void) const { return (GetData()->GetGender()); }
 
 	MBCHAR const * GetLeaderName(void) const { return (GetData()->GetLeaderName()) ; }
-	void GetPluralCivName(MBCHAR *s) { AccessData()->GetPluralCivName(s) ; }
-	void GetCountryName(MBCHAR *s) { AccessData()->GetCountryName(s) ; }
-	void GetSingularCivName(MBCHAR *s) { AccessData()->GetSingularCivName(s) ; }
+	const MBCHAR *GetPluralCivName() const { return GetData()->GetPluralCivName(); }
+	template<size_t N> void GetPluralCivName(MBCHAR (&text)[N]) const { Utf8::Copy(text, N, GetPluralCivName()); }
+	const MBCHAR *GetCountryName() const { return GetData()->GetCountryName(); }
+	template<size_t N> void GetCountryName(MBCHAR (&text)[N]) const { Utf8::Copy(text, N, GetCountryName()); }
+	const MBCHAR *GetSingularCivName() const { return GetData()->GetSingularCivName(); }
+	template<size_t N> void GetSingularCivName(MBCHAR (&text)[N]) const { Utf8::Copy(text, N, GetSingularCivName()); }
 
 	sint32 GetCityStyle( void ) const { return GetData()->GetCityStyle(); }
 

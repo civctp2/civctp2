@@ -284,9 +284,7 @@ AUI_ERRCODE DiplomacyDetails::Display(Unit *cfdshk)
 
 					if (ctp2_Static * nation = (ctp2_Static *) item->GetChildByIndex(k_INT_NATION_COL))
 					{
-						MBCHAR buf[k_MAX_NAME_LEN];
-						civ->GetCountryName(buf);
-						nation->SetText(buf);
+						nation->SetText(civ->GetCountryName());
 						nation->SetActionFuncAndCookie(SelectItem, (void *)item);
 					}
 
@@ -402,7 +400,7 @@ AUI_ERRCODE DiplomacyDetails::Display(Unit *cfdshk)
 						ctp2_Static * child = (ctp2_Static *) item->GetChildByIndex(0);
 						if (child)
 						{
-							child->SetText(g_player[detailPlayer]->m_all_cities->Get(a)->GetCityData()->GetName());
+							child->SetFittedText(g_player[detailPlayer]->m_all_cities->Get(a)->GetCityData()->GetName());
 						}
 
 						sm_list->AddItem(item);
@@ -558,7 +556,7 @@ AUI_ERRCODE DiplomacyDetails::Display(Unit *cfdshk)
 						ctp2_Static * child = (ctp2_Static *) item->GetChildByIndex(0);
 						if (child)
 						{
-							child->SetText(city->GetCityData()->GetName());
+							child->SetFittedText(city->GetCityData()->GetName());
 						}
 
 						sm_list->AddItem(item);

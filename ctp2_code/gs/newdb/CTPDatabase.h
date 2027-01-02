@@ -104,6 +104,7 @@ protected:
 	std::vector<T *> m_modifiedRecords;
 
 	void Grow();
+	void RebuildNameIndex();
 
 public:
 	sint32 *m_indexToAlpha;

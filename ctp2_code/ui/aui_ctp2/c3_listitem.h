@@ -8,6 +8,7 @@
 class c3_ListItem;
 class SingleListItem;
 
+#include <string>
 #include "aui_item.h"
 #include "patternbase.h"
 
@@ -32,7 +33,7 @@ public:
 
 	virtual void Update(void);
 
-	MBCHAR const * GetName( void ) const { return m_name; }
+	MBCHAR const * GetName( void ) const { return m_name.c_str(); }
 	sint32 GetValue( void ) const { return m_value; }
 
 	virtual sint32 Compare(c3_ListItem *item2, uint32 column);
@@ -43,7 +44,7 @@ protected:
 	AUI_ERRCODE InitCommonLdl(MBCHAR const *name, sint32 value, MBCHAR const *ldlBlock);
 
 private:
-	MBCHAR			m_name[256];
+	std::string     m_name;
 	sint32			m_value;
 };
 

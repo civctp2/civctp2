@@ -19,7 +19,7 @@
 # Modifications from the original Activision code:
 #
 # - The equatorial meridian now also suffers ozone depletion.
-#    Can set back if the bonus value works again. (29-Oct-2007 Martin Gühmann)
+#    Can set back if the bonus value works again. (29-Oct-2007 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 

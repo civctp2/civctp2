@@ -133,6 +133,7 @@ PLAYER_INDEX const  PLAYER_BARBARIAN    =  0;
 #include "Readiness.h"          // READINESS_LEVEL
 #include "Strengths.h"          // STRENGTH_CAT
 #include "Unit.h"               // UNIT_COMMAND
+#include "Utf8.h"
 #include "GreatLibraryTypes.h"  // DATABASE
 
 template <class T> class DynamicArray;
@@ -430,8 +431,10 @@ public:
 	void EndTurnSoon();
 	void ProcessUnitOrders(bool currentOnly = false);
 	Civilisation *GetCivilisation(void) const { return (m_civilisation) ; }
-	void GetPluralCivName(MBCHAR *s) ;
-	void GetSingularCivName(MBCHAR *s) ;
+	const MBCHAR *GetPluralCivName() const;
+	template<size_t N> void GetPluralCivName(MBCHAR (&text)[N]) const { Utf8::Copy(text, N, GetPluralCivName()); }
+	const MBCHAR *GetSingularCivName() const;
+	template<size_t N> void GetSingularCivName(MBCHAR (&text)[N]) const { Utf8::Copy(text, N, GetSingularCivName()); }
 	const MBCHAR *GetLeaderName(void) ;
 
 	void RegisterLostUnits(sint32 nUnits, const MapPoint &pos,

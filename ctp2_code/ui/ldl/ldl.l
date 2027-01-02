@@ -2,6 +2,7 @@
 #include "ldlyaccdefs.h"
 #include "ldl.tab.h"
 #include <stdio.h>
+#include "TextResource.h"
 #include <stdlib.h>
 #include <string.h>
 #ifdef HAVE_UNISTD_H
@@ -13,8 +14,6 @@
 #include <sys/param.h>
 #include <sys/types.h>
 #include "windows.h"
-#include "cifm.h"
-#define fopen(a, b) ci_fopen(a, b)
 #endif
 #include "ldlif.h"
 
@@ -63,7 +62,7 @@ name		[a-zA-Z]+[a-zA-Z0-9_]*
 				ldl_include_filename_stack[ldl_include_stack_ptr] = malloc(strlen(buf)+1);
 				strcpy(ldl_include_filename_stack[ldl_include_stack_ptr],
 				       buf);
-				yyin = fopen( buf, "r" );
+				yyin = c3files_OpenText(buf);
 
 				if ( ! yyin ) {
 					ldl_parse_error = LDL_ERROR_CANT_OPEN_FILE;
@@ -105,7 +104,7 @@ name		[a-zA-Z]+[a-zA-Z0-9_]*
 				ldl_include_filename_stack[ldl_include_stack_ptr] = malloc(strlen(buf)+1);
 				strcpy(ldl_include_filename_stack[ldl_include_stack_ptr],
 				       buf);
-				yyin = fopen( buf, "r" );
+				yyin = c3files_OpenText(buf);
 
 				if ( ! yyin ) {
 					ldl_parse_error = LDL_ERROR_CANT_OPEN_FILE;
@@ -194,7 +193,7 @@ int ldl_open_first_file(char *file)
 	ldl_include_filename_stack[0] = malloc(strlen(buf) + 1);
 	strcpy(ldl_include_filename_stack[0], buf);
 
-	yyin = fopen(buf, "r");
+	yyin = c3files_OpenText(buf);
 	if(!yyin) {
 		return 0;
 	}

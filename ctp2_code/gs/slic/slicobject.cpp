@@ -31,6 +31,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "ArchiveText.h"
 #include "SlicObject.h"
 
 #include "SlicEngine.h"
@@ -552,9 +553,7 @@ void SlicObject::SetMessageTitle(const MBCHAR *text)
 
 	static MBCHAR interpretedText[k_MAX_TEXT_LEN];
 
-	stringutils_HackColor(FALSE);
 	stringutils_Interpret(text, *this, interpretedText, k_MAX_TEXT_LEN);
-	stringutils_HackColor(TRUE);
 
 	m_frame->GetMessageData()->SetTitle(interpretedText);
 }
@@ -583,31 +582,19 @@ void SlicObject::SetMessageDuration(sint32 duration)
 
 void SlicObject::Serialize(CivArchive &archive)
 {
-	uint32	l;
-
 #define SLICLIST_MAGIC 0x25831462
 	if (archive.IsStoring()) {
 		archive.PerformMagic(SLICLIST_MAGIC) ;
 
-		l = static_cast<uint32>(strlen(m_id) + 1);
-		archive << l;
-		archive.Store((uint8 *)m_id, l);
+		ArchiveText::Store(archive, m_id, k_MAX_TEXT_LEN, "script object");
 
 		archive<<m_seconds ;
 		archive<<m_numRecipients ;
 
 		archive.Store((uint8*)m_recipientList, m_numRecipients * sizeof(sint32)) ;
 
-		if(m_segment) {
-
-			l = static_cast<uint32>(strlen(m_segment->GetName()) + 1);
-		} else {
-			l = 0;
-		}
-		archive << l ;
-		if(l > 0) {
-			archive.Store((uint8 *)m_segment->GetName(), l) ;
-		}
+		ArchiveText::Store(archive, m_segment ? m_segment->GetName() : NULL,
+		                   k_MAX_TEXT_LEN, "object script", ArchiveText::ZeroIfAbsent);
 
 		archive << m_defaultAdvanceSet;
 		archive << m_defaultAdvance;
@@ -622,13 +609,9 @@ void SlicObject::Serialize(CivArchive &archive)
 	} else {
 		archive.TestMagic(SLICLIST_MAGIC) ;
 
-		archive>>l ;
-
 		m_refCount = 0;
-
 		delete [] m_id;
-		m_id = new char[l] ;
-		archive.Load((uint8 *)m_id, l) ;
+		m_id = ArchiveText::Load(archive, k_MAX_TEXT_LEN, "script object");
 
 		archive>>m_seconds ;
 		archive>>m_numRecipients ;
@@ -637,16 +620,12 @@ void SlicObject::Serialize(CivArchive &archive)
 		m_recipientList = new sint32[m_numRecipients] ;
 		archive.Load((uint8 *)m_recipientList, m_numRecipients * sizeof(sint32)) ;
 
-		archive>>l ;
-		if(l > 0) {
-			MBCHAR	*tmpID =  new MBCHAR[l] ;
-			archive.Load((uint8 *)tmpID, l) ;
-			m_segment = g_slicEngine->GetSegment(tmpID) ;
-			delete [] tmpID;
-			m_frame = new SlicFrame(m_segment);
-		} else {
-			m_segment = NULL;
-		}
+		char *segment = ArchiveText::Load(archive, k_MAX_TEXT_LEN,
+		                                "object script", ArchiveText::ZeroIfAbsent);
+		m_segment = segment ? g_slicEngine->GetSegment(segment) : NULL;
+		if (segment && !m_segment) archive.Reject("Unknown object script '%s'.", segment);
+		delete [] segment;
+		if (m_segment) m_frame = new SlicFrame(m_segment);
 		archive >> m_defaultAdvanceSet;
 		archive >> m_defaultAdvance;
 		archive >> m_aborted;

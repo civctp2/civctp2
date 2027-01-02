@@ -58,85 +58,85 @@
 #
 # Single-Player Game Launch Screen
 #
-str_ldl_Editor					"¼¤»î±à¼­Æ÷"
+str_ldl_Editor					"æ¿€æ´»ç¼–è¾‘å™¨"
 
 #
 # Cheat Toolbar
 #
-str_ldl_Tile_Pad				"ÁìÍÁ"
-str_ldl_Civ						"ÎÄÃ÷"
-str_ldl_Edit_City				"±à¼­³ÇÊĞ"
-str_ldl_Unit_City				"²¿¶Ó/³ÇÊĞ"
+str_ldl_Tile_Pad				"é¢†åœŸ"
+str_ldl_Civ						"æ–‡æ˜"
+str_ldl_Edit_City				"ç¼–è¾‘åŸå¸‚"
+str_ldl_Unit_City				"éƒ¨é˜Ÿ/åŸå¸‚"
 
-str_ldl_Toolbar_Title			"È¨ÇãÌìÏÂ×÷±×Ä£Ê½"
-str_ldl_World_Settings			"ÊÀ½çÉè¶¨"
-str_ldl_Player_Settings			"Íæ¼ÒÉè¶¨"
-str_ldl_Player_Static_Text		"Íæ¼Ò£º"
+str_ldl_Toolbar_Title			"æƒå€¾å¤©ä¸‹ä½œå¼Šæ¨¡å¼"
+str_ldl_World_Settings			"ä¸–ç•Œè®¾å®š"
+str_ldl_Player_Settings			"ç©å®¶è®¾å®š"
+str_ldl_Player_Static_Text		"ç©å®¶ï¼š"
 str_ldl_Player_Name_Text		"PNT"
-str_ldl_Year_Static_Text		"ÓÎÏ·Äê´ú£º"
+str_ldl_Year_Static_Text		"æ¸¸æˆå¹´ä»£ï¼š"
 str_ldl_Year_Text				"YT"
-str_ldl_Num_Players_Static_Text	"Íæ¼ÒÈËÊı£º"
+str_ldl_Num_Players_Static_Text	"ç©å®¶äººæ•°ï¼š"
 str_ldl_Num_Players_Text		"NPT"
-str_ldl_Map_Size_Static_Text	"µØÍ¼³ß´ç£º"
+str_ldl_Map_Size_Static_Text	"åœ°å›¾å°ºå¯¸ï¼š"
 str_ldl_Map_Size_Text			"MST"
-str_ldl_Difficulty_Static_Text	"À§ÄÑ¶È£º"
+str_ldl_Difficulty_Static_Text	"å›°éš¾åº¦ï¼š"
 str_ldl_Difficulty_Text			"DT"
-str_ldl_Save_As_SP				"´¢´æÎªSP"
-str_ldl_Save_As_MP				"´¢´æÎªMP"
+str_ldl_Save_As_SP				"å‚¨å­˜ä¸ºSP"
+str_ldl_Save_As_MP				"å‚¨å­˜ä¸ºMP"
 
 # SAM041599 added ResetLOS button to cheat mode screen
-str_ldl_Reset_LOS				"ÖØĞÂÉè¶¨ÊÓÏß"
+str_ldl_Reset_LOS				"é‡æ–°è®¾å®šè§†çº¿"
 
 #
 # for Tile Pad
 #
-str_ldl_Forest					"É­ÁÖ"
-str_ldl_Plains					"Æ½Ô­"
-str_ldl_Tundra					"¶³Ô­"
-str_ldl_Glacier					"±ùºÓ"
-str_ldl_Grassland				"²İµØ"
-str_ldl_Desert					"É³Ä®"
-str_ldl_Swamp					"ÕÓÔó"
-str_ldl_Jungle					"´ÔÁÖ"
-str_ldl_Mountain				"É½Âö"
-str_ldl_Hills					"ÇğÁê"
-str_ldl_ShallowWater			"Ç³º£"
-str_ldl_DeepWater				"Éîº£"
-str_ldl_Volcano					"º£µ×»ğÉ½"
-str_ldl_Space					"Ì«¿Õ"
-str_ldl_Beach					"º£Ì²"
-str_ldl_Shelf					"´óÂ½¼Ü"
-str_ldl_Trench					"º£¹µ"
-str_ldl_Rift					"Éîº£ÁÑ¿Ú"
-str_ldl_Dead					"»Ù»µµØ"
-str_ldl_BrownHill				"É³Çğ"
-str_ldl_BrownMountain			"É³Ä®É½Âö"
-str_ldl_WhiteHill				"¼«µØÇğÁê"
-str_ldl_WhiteMountain			"¼«µØÉ½Âö"
-str_ldl_Goody					"ÒÅ¼£"
-str_ldl_River					"ºÓÁ÷"
+str_ldl_Forest					"æ£®æ—"
+str_ldl_Plains					"å¹³åŸ"
+str_ldl_Tundra					"å†»åŸ"
+str_ldl_Glacier					"å†°æ²³"
+str_ldl_Grassland				"è‰åœ°"
+str_ldl_Desert					"æ²™æ¼ "
+str_ldl_Swamp					"æ²¼æ³½"
+str_ldl_Jungle					"ä¸›æ—"
+str_ldl_Mountain				"å±±è„‰"
+str_ldl_Hills					"ä¸˜é™µ"
+str_ldl_ShallowWater			"æµ…æµ·"
+str_ldl_DeepWater				"æ·±æµ·"
+str_ldl_Volcano					"æµ·åº•ç«å±±"
+str_ldl_Space					"å¤ªç©º"
+str_ldl_Beach					"æµ·æ»©"
+str_ldl_Shelf					"å¤§é™†æ¶"
+str_ldl_Trench					"æµ·æ²Ÿ"
+str_ldl_Rift					"æ·±æµ·è£‚å£"
+str_ldl_Dead					"æ¯ååœ°"
+str_ldl_BrownHill				"æ²™ä¸˜"
+str_ldl_BrownMountain			"æ²™æ¼ å±±è„‰"
+str_ldl_WhiteHill				"æåœ°ä¸˜é™µ"
+str_ldl_WhiteMountain			"æåœ°å±±è„‰"
+str_ldl_Goody					"é—è¿¹"
+str_ldl_River					"æ²³æµ"
 
 #
 # for City Pad
 #
-str_ldl_City_Pad_Message		"¿ªÆô³ÇÊĞÊäÈëÇøÖ®ºó£¬Äú¾ÍÄÜÀûÓÃ¿ØÖÆ±íÀïµÄÉú²úÒ³Ãæ£¬¿ìËÙ¹ºÂòÑ¡¶¨³ÇÊĞµÄÉèÊ©¼°Ææ¹Û¡£"
+str_ldl_City_Pad_Message		"å¼€å¯åŸå¸‚è¾“å…¥åŒºä¹‹åï¼Œæ‚¨å°±èƒ½åˆ©ç”¨æ§åˆ¶è¡¨é‡Œçš„ç”Ÿäº§é¡µé¢ï¼Œå¿«é€Ÿè´­ä¹°é€‰å®šåŸå¸‚çš„è®¾æ–½åŠå¥‡è§‚ã€‚"
 
 #
 # for Pollution Pad
 #
-str_ldl_Global_Pollution		"ÊÀ½ç×ÜÌåÎÛÈ¾³Ì¶È"
-str_ldl_Ozone_Damage			"³ôÑõ²ãÆÆ»µ³Ì¶È"
-str_ldl_Flooding				"ºéÔÖ"
-str_ldl_never					"ÎŞ"
+str_ldl_Global_Pollution		"ä¸–ç•Œæ€»ä½“æ±¡æŸ“ç¨‹åº¦"
+str_ldl_Ozone_Damage			"è‡­æ°§å±‚ç ´åç¨‹åº¦"
+str_ldl_Flooding				"æ´ªç¾"
+str_ldl_never					"æ— "
 str_ldl_O						"O"
 str_ldl_F						"F"
 
 #
 # for Unit Pad
 #
-str_ldl_Kill					"É±º¦Êı"
+str_ldl_Kill					"æ€å®³æ•°"
 
 #
 # for Tile Improvements Pad
 #
-str_ldl_Tile_Imp_Pad_Message	"¿ªÆôµØÉÏÉèÊ©ÊäÈëÇøÖ®ºó£¬Äú¾ÍÄÜÀûÓÃ¿ØÖÆ±íÀ´ÈÎÒâ°ÚÉèµØÉÏÉèÊ©£¬¸ÄÁ¼µØĞÎ£¬¿ª»Ä±ÙÂ·¡£"
+str_ldl_Tile_Imp_Pad_Message	"å¼€å¯åœ°ä¸Šè®¾æ–½è¾“å…¥åŒºä¹‹åï¼Œæ‚¨å°±èƒ½åˆ©ç”¨æ§åˆ¶è¡¨æ¥ä»»æ„æ‘†è®¾åœ°ä¸Šè®¾æ–½ï¼Œæ”¹è‰¯åœ°å½¢ï¼Œå¼€è’è¾Ÿè·¯ã€‚"

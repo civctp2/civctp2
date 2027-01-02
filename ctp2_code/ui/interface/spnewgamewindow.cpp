@@ -124,6 +124,7 @@ SPNewGameWindow::SPNewGameWindow(AUI_ERRCODE *retval, uint32 id,
 	m_spEditor = spNew_ctp2_Button(retval, ldlBlock, "EditorButton", spnewgamescreen_editorPress);
 	m_spScenario = spNew_ctp2_Button(retval, ldlBlock, "ScenarioButton", spnewgamescreen_scenarioPress);
 	m_spName = spNewTextEntry(retval,ldlBlock,"Name");
+	m_spName->SetMaxFieldLen(k_MAX_NAME_LEN);
 	m_worldShapeLabel = spNew_c3_Static( retval, ldlBlock, "WorldShapeLabel" );
 	m_worldShapeButton = spNew_ctp2_Button( retval, ldlBlock, "WorldShapeButton", spnewgamescreen_worldShapePress );
 	m_civilizationLabel = spNew_c3_Static( retval, ldlBlock, "CivilizationLabel" );
@@ -205,15 +206,8 @@ void SPNewGameWindow::Update( void )
 
 	m_spTribe->SetText( g_theProfileDB->GetCivName() );
 
-	if ( m_useCustomMap && g_loadSaveMapWindow && g_loadSaveMapWindow->GetSaveMapInfo() )
+	if (m_useCustomMap && (!g_loadSaveMapWindow || !g_loadSaveMapWindow->GetSaveMapInfo()))
 	{
-		MBCHAR mname[ 100 ];
-		g_loadSaveMapWindow->GetSaveMapName( mname );
-
-	}
-	else
-	{
-
 		m_useCustomMap = false;
 
 	}
@@ -279,9 +273,16 @@ void SPNewGameWindow::Update( void )
 
 		if (strlen(g_scenarioName) > 0) {
 			ScenarioText text;
-			const bool localized = text.LoadLocalized(g_civPaths->GetCurScenarioPath(),
+			const bool haveText = text.LoadDisplay(g_civPaths->GetCurScenarioPath(),
 			                                          k_SCENARIO_INFO_FILENAME);
-			m_scenarioName->SetText(localized ? text.name : g_scenarioName);
+			ScenarioPack *pack;
+			Scenario *entry;
+			if (haveText)
+				m_scenarioName->SetText(text.name);
+			else if (g_civScenarios->FindScenario(g_scenarioName, &pack, &entry))
+				m_scenarioName->SetText(entry->m_name);
+			else
+				m_scenarioName->SetText("");
 			m_scenarioName->ShouldDraw(TRUE);
 		}
 		m_spScenario->SetText(g_theStringDB->GetNameStr("str_ldl_SP_STANDARD_GAME"));
@@ -376,6 +377,7 @@ SPProfileBox::SPProfileBox ( AUI_ERRCODE *retval, uint32 id, const MBCHAR *ldlBl
 		delete gender;
 	}
 	m_spName		= spNewTextEntry(retval,ldlBlock,"Name");
+	m_spName->SetMaxFieldLen(k_MAX_NAME_LEN);
 	m_spPreferences = spNew_ctp2_Button(retval,ldlBlock,"Preferences",spnewgamescreen_preferencePress);
 	m_spCustom		= spNew_ctp2_Button(retval,ldlBlock,"PCustom", spnewgamescreen_pCustomPress);
 
@@ -414,8 +416,7 @@ void SPProfileBox::SetLeader(uint32 index)
 	}
 	else
 	{
-		const sint32 size = 100;
-		MBCHAR lname[ size + 1 ];
+		MBCHAR lname[k_MAX_NAME_LEN];
 		spnewgametribescreen_getLeaderName( lname );
 		m_spName->SetFieldText( lname );
 	}

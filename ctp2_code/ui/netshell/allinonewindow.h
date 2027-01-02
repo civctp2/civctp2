@@ -27,6 +27,7 @@ extern AllinoneWindow *g_allinoneWindow;
 
 
 #include "StartingPosition.h"
+#include "dbtypes.h"
 
 struct ns_ScenarioInfo
 {
@@ -77,7 +78,7 @@ public:
 	sint32 CurNumAiPlayers( void );
 	sint32 CurNumPlayers( void );
 
-	MBCHAR m_lname[ 101 ];
+	MBCHAR m_lname[k_MAX_NAME_LEN];
 
 
 	tech_WLList<nf_AIPlayer *> *m_aiplayerList;

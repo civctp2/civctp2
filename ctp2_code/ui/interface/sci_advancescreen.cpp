@@ -52,7 +52,6 @@
 #include "network.h"
 #include "Sci.h"
 #include "Gold.h"
-#include "prjfile.h"
 
 #include "greatlibrary.h"
 
@@ -63,7 +62,6 @@
 
 #include "keypress.h"
 #include "keyboardhandler.h"
-#include "IconRecord.h"
 
 #include "UnitRecord.h"
 #include "BuildingRecord.h"
@@ -81,7 +79,6 @@
 extern Director		*g_director;
 
 extern C3UI			*g_c3ui;
-extern ProjectFile	*g_GreatLibPF;
 extern GreatLibrary	*g_greatLibrary;
 
 extern ScienceWin	*g_scienceWin;
@@ -586,158 +583,63 @@ sint32 sci_advancescreen_updateData( const MBCHAR *messageText, BOOL defaultMess
 	return 1;
 }
 
+// Both science views link to the same records. The indices are local to
+// this view. The library resolves the label as literal text at layout time.
+std::string sci_advancescreen_Benefits(sint32 advance, sint32 owner)
+{
+	std::string text;
+	DATABASE section = DATABASE_DEFAULT;
+	auto add = [&](DATABASE db, const char *heading, sint32 index)
+	{
+		if (section != db)
+		{
+			section = db;
+			const char *title = g_theStringDB->GetNameStr(heading);
+			if (title)
+			{
+				text += title;
+				text += '\n';
+			}
+		}
+
+		text += "  <l:" + std::to_string(db) + "," + std::to_string(index) + "><e>\n";
+	};
+
+	for (sint32 i = 0; i < g_theUnitDB->NumRecords(); ++i)
+		if (g_theUnitDB->Get(i)->GetEnableAdvanceIndex() == advance)
+			add(DATABASE_UNITS, "ADVANCE_GIVES_UNITS", i);
+
+	for (sint32 i = 0; i < g_theBuildingDB->NumRecords(); ++i)
+		if (buildingutil_Get(i, owner)->GetEnableAdvanceIndex() == advance)
+			add(DATABASE_BUILDINGS, "ADVANCE_GIVES_BUILDINGS", i);
+
+	for (sint32 i = 0; i < g_theWonderDB->NumRecords(); ++i)
+		if (wonderutil_Get(i, owner)->GetEnableAdvanceIndex() == advance)
+			add(DATABASE_WONDERS, "ADVANCE_GIVES_WONDERS", i);
+
+	for (sint32 i = 0; i < g_theTerrainImprovementDB->NumRecords(); ++i)
+		if (terrainutil_AdvanceEnablesImprovement(advance, i))
+			add(DATABASE_TILE_IMPROVEMENTS, "ADVANCE_GIVES_TILE_IMPROVEMENTS", i);
+
+	for (sint32 i = 0; i < g_theGovernmentDB->NumRecords(); ++i)
+		if (g_theGovernmentDB->Get(i)->GetEnableAdvanceIndex() == advance)
+			add(DATABASE_GOVERNMENTS, "ADVANCE_GIVES_GOVS", i);
+
+	if (text.empty())
+	{
+		const char *none = g_theStringDB->GetNameStr("ADVANCE_NO_SPECIFIC_ADVANCES");
+		if (none) text = none;
+	}
+
+	return text;
+}
+
 sint32 sci_advancescreen_setStatsInfo(const sint32 index, const sint32 owner)
 {
 	if (s_glStats == NULL)
 		return(1);
 
-#define GIVES_TEXT_LEN 8192
-	MBCHAR givesText[GIVES_TEXT_LEN];
-	MBCHAR linkText[GIVES_TEXT_LEN];
-	givesText[0] = 0;
-
-	bool isAdvance = false;
-
-	bool anyAdvance = false;
-
-	sint32 i;
-	for(i = 0; i < g_theUnitDB->NumRecords(); i++)
-	{
-		const UnitRecord *rec = g_theUnitDB->Get(i);
-		if(rec->GetEnableAdvanceIndex() == index)
-		{
-
-			if( !isAdvance )
-			{
-				sprintf(givesText, "%s\n", g_theStringDB->GetNameStr("ADVANCE_GIVES_UNITS"));
-				isAdvance = true;
-				anyAdvance = true;
-			}
-
-			sprintf(linkText, "  <L:DATABASE_UNITS,%s>%s<e>\n", rec->GetIDText(), rec->GetNameText());
-			strncat(givesText, linkText, GIVES_TEXT_LEN - strlen(givesText));
-		}
-	}
-
-	isAdvance = false;
-
-	if(strlen(givesText) > GIVES_TEXT_LEN - 100)
-	{
-		return 1;
-	}
-
-	for(i = 0; i < g_theBuildingDB->NumRecords(); i++)
-	{
-		const BuildingRecord *rec = buildingutil_Get(i, owner);
-		if(rec->GetEnableAdvanceIndex() == index)
-		{
-
-			if( !isAdvance )
-			{
-				sprintf(givesText + strlen(givesText), "%s\n",
-					g_theStringDB->GetNameStr("ADVANCE_GIVES_BUILDINGS"));
-				isAdvance = true;
-				anyAdvance = true;
-			}
-
-			sprintf(linkText, "  <L:DATABASE_BUILDINGS,%s>%s<e>\n", rec->GetIDText(), rec->GetNameText());
-			strncat(givesText, linkText, GIVES_TEXT_LEN - strlen(givesText));
-		}
-	}
-
-	if(strlen(givesText) > GIVES_TEXT_LEN - 100)
-	{
-		return 1;
-	}
-
-	isAdvance = false;
-
-	for(i = 0; i < g_theWonderDB->NumRecords(); i++)
-	{
-		const WonderRecord *rec = wonderutil_Get(i, owner);
-
-		if(rec->GetEnableAdvanceIndex() == index)
-		{
-			if( !isAdvance )
-			{
-				sprintf(givesText + strlen(givesText), "%s\n",
-					g_theStringDB->GetNameStr("ADVANCE_GIVES_WONDERS"));
-				isAdvance = true;
-				anyAdvance = true;
-			}
-
-			sprintf(linkText, "  <L:DATABASE_WONDERS,%s>%s<e>\n", rec->GetIDText(), rec->GetNameText());
-			strncat(givesText, linkText, GIVES_TEXT_LEN - strlen(givesText));
-		}
-	}
-
-	bool isTileImp = false;
-	for(i = 0; i < g_theTerrainImprovementDB->NumRecords(); i++)
-	{
-		const TerrainImprovementRecord *rec = g_theTerrainImprovementDB->Get(i);
-
-		if(terrainutil_AdvanceEnablesImprovementForPlayer(g_selected_item->GetVisiblePlayer(),
-														  index,
-														  i))
-		{
-			if(!isTileImp)
-			{
-				sprintf(givesText + strlen(givesText), "%s\n",
-						g_theStringDB->GetNameStr("ADVANCE_GIVES_TILE_IMPROVEMENTS"));
-				isTileImp = true;
-				anyAdvance = true;
-			}
-			sprintf(linkText, "  <L:DATABASE_TILE_IMPROVEMENTS,%s>%s<e>\n", rec->GetIDText(), rec->GetNameText());
-			strncat(givesText, linkText, GIVES_TEXT_LEN - strlen(givesText));
-		}
-	}
-
-	bool isGov = false;
-	for(i = 0; i < g_theGovernmentDB->NumRecords(); i++)
-	{
-		const GovernmentRecord *rec = g_theGovernmentDB->Get(i);
-		if(rec->GetEnableAdvanceIndex() == index)
-		{
-			if(!isGov)
-			{
-				sprintf(givesText + strlen(givesText), "%s\n", g_theStringDB->GetNameStr("ADVANCE_GIVES_GOVS"));
-				isGov = true;
-				anyAdvance = true;
-			}
-			sprintf(linkText, "  <L:DATABASE_GOVERNMENTS,%s>%s<e>\n", rec->GetIDText(), rec->GetNameText());
-			strncat(givesText, linkText, GIVES_TEXT_LEN - strlen(givesText));
-		}
-	}
-
-	if( !anyAdvance )
-	{
-		sprintf( givesText, "%s", g_theStringDB->GetNameStr( "ADVANCE_NO_SPECIFIC_ADVANCES" ) );
-	}
-
-	s_glStats->SetHyperText(givesText);
-
-#if 0
-	sprintf( variableFile, g_theAdvanceDB->Get(index)->GetIcon()->GetVari() );
-
-	text = (char *)(g_GreatLibPF->getData(variableFile, &size));
-
-	if (text == NULL)
-	{
-		s_glStats->SetHyperText(" ");
-		return(0);
-	}
-
-	terminated_text = new char[size+1];
-	memcpy(terminated_text, text, size);
-	terminated_text[size] = 0;
-
-	g_GreatLibPF->freeData(text);
-
-	s_glStats->SetHyperText(terminated_text);
-
-	delete [] terminated_text;
-
-#endif
+	s_glStats->SetHyperText(sci_advancescreen_Benefits(index, owner).c_str());
 
 	if(s_sci_advanceScreen)
 		s_sci_advanceScreen->ShouldDraw(TRUE);

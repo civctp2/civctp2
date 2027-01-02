@@ -44,6 +44,7 @@
 #include "ns_string.h"
 
 #include "ns_chatbox.h"
+#include "LobbyText.h"
 
 ns_ChatBox::ns_ChatBox(
 	AUI_ERRCODE *retval,
@@ -88,27 +89,18 @@ void ns_ChatBox::Receive(NETFunc::Player *p, TYPE t, char *m) {
 	COLORREF color = 0x00ffffff;
 	BOOL bold = FALSE;
 	BOOL italic = FALSE;
-	MBCHAR buf[256];
-	Assert(strlen(m) <= 240);
+	std::string line;
 
 	if(t == NETFunc::Chat::SYSTEM) {
 		color = m_textstyleSystem->GetTextColor();
 		bold = m_textstyleSystem->GetTextFont()->GetBold();
 		italic = m_textstyleSystem->GetTextFont()->GetItalic();
-		sprintf(
-			buf,
-			"<System:> %s\n",
-			m );
+		line = LobbyText::Line("System", "", m);
 	} else {
 		static ns_String privString( "strings.privatemessage" );
 		static ns_String teamString( "strings.teammessage" );
-		sprintf(
-			buf,
-			"<%s%s:> %s\n",
-			p ? p->GetName() : "???",
-			(t==PRIVATE) ? privString.GetString() :
-				(t==GROUP) ? teamString.GetString() : "",
-			m );
+		line = LobbyText::Line(p ? p->GetName() : "???",
+			t == PRIVATE ? privString.GetString() : t == GROUP ? teamString.GetString() : "", m);
 		if(t == NETFunc::Chat::PRIVATE) {
 			color = m_textstyleWhisper->GetTextColor();
 			bold = m_textstyleWhisper->GetTextFont()->GetBold();
@@ -120,7 +112,7 @@ void ns_ChatBox::Receive(NETFunc::Player *p, TYPE t, char *m) {
 		}
 	}
 
-	AppendText( buf, color, bold, italic );
+	AppendText( line.c_str(), color, bold, italic );
 }
 
 AUI_ERRCODE ns_ChatBox::InitCommonLdl( const MBCHAR *ldlBlock )
@@ -147,6 +139,7 @@ AUI_ERRCODE ns_ChatBox::CreateComponents( void )
 	Assert( AUI_NEWOK(m_inputField,errcode) );
 	if ( !AUI_NEWOK(m_inputField,errcode) ) return errcode;
 
+	m_inputField->SetMaxFieldLen(TextBytes + 1);
 	AddChild( m_inputField );
 
 	aui_Action *action = new InputFieldAction;
@@ -219,13 +212,11 @@ void ns_ChatBox::InputFieldAction::Execute(
 
 	ns_ChatBox *chatbox = (ns_ChatBox *)control->GetParent();
 
-	static MBCHAR text[ 241 ];
-	chatbox->GetInputField()->GetFieldText( text, 240 );
+	MBCHAR text[NETFunc::Chat::TextBytes + 1];
+	chatbox->GetInputField()->GetFieldText( text, sizeof(text) );
 
 	if(strlen(text) <= 0)
 		return;
-
-	Assert(strlen(text) <= 240);
 
 	if(chatbox->IsWhisper()) {
 		if(chatbox->GetPlayer())

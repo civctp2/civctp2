@@ -75,10 +75,8 @@ inline void putdouble(uint8* b, double l)
 // the packet (or of the map file chunk). A packet whose contents run past
 // its end is broken or forged: the read throws NetPacketError and the packet
 // is thrown away as a whole (caught in Network::PacketReady and
-// MapFile::LoadMap) instead of being read on behind the buffer. Strings are
-// cut to their target array; before, they were copied with the length the
-// packet gave, onto the stack. NET_CHECK and NET_PLAYER do the same for
-// values from a packet that are used as counts or array indices.
+// MapFile::LoadMap). NetText::Read handles length-prefixed UTF-8 fields.
+// NET_CHECK and NET_PLAYER check values used as counts or indices.
 struct NetPacketError {};
 
 inline void net_Need(sint32 pos, sint32 count, sint32 size)
@@ -113,29 +111,6 @@ inline sint32 net_Index(sint32 index, sint32 count)
 #define NET_POS(p) NET_CHECK((p).IsValid())
 #define NET_POS_OR_NONE(p) NET_CHECK((p).IsValid() || ((p).x == -1 && (p).y == -1))
 
-// names from a packet: no real one is longer (the input fields allow 23 and
-// 50 characters), and the game copies names into buffers of 256 and less
-#define k_NET_MAX_NAME 64
-inline void net_Cut(char *s, size_t length)
-{
-	if(strlen(s) > length)
-		s[length] = 0;
-}
-
-// a string into a fixed array (a pointer as target does not compile)
-template <typename T, size_t N>
-inline sint32 net_PullString(T (&target)[N], uint8 *buf, sint32 pos, sint32 size)
-{
-	net_Need(pos, sizeof(uint16), size);
-	uint16 const len = static_cast<uint16>(getshort(&buf[pos]));
-	pos += sizeof(uint16);
-	net_Need(pos, len, size);
-	size_t const kept = len < N ? len : N - 1;
-	memcpy(target, &buf[pos], kept);
-	target[kept] = 0;
-	return pos + len;
-}
-
 #define PULLBYTE(x)   {net_Need(pos, 1, size); x = buf[pos++];}
 #define PULLBYTETYPE(x,ty) {net_Need(pos, 1, size); x = (ty)buf[pos++];}
 #define PULLSHORT(x)  {net_Need(pos, sizeof(uint16), size); x = getshort(&buf[pos]); pos += sizeof(uint16);}
@@ -145,7 +120,6 @@ inline sint32 net_PullString(T (&target)[N], uint8 *buf, sint32 pos, sint32 size
 #define PULLLONG64(x) {net_Need(pos, sizeof(uint64), size); x = getlong64(&buf[pos]); pos += sizeof(uint64);}
 #define PULLDOUBLE(x) {net_Need(pos, sizeof(double), size); x = getdouble(&buf[pos]); pos += sizeof(double);}
 #define PULLID(x) {net_Need(pos, 2, size); x = (buf[pos] << 8) | (buf[pos+1]); pos += 2;}
-#define PULLSTRING(x) { pos = net_PullString(x, buf, pos, size); }
 #define PULLNEWSTRING(x) { uint16 l; PULLSHORT(l); if(l > 0) {net_Need(pos, l, size); x = new char[l + 1]; memcpy(x, &buf[pos], l); (x)[l] = 0; pos += l;} else { x = NULL; }}
 
 #else

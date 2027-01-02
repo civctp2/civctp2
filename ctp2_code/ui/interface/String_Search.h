@@ -1,36 +1,19 @@
-#if defined(HAVE_PRAGMA_ONCE)
-#pragma once
-#endif
+#ifndef CTP2_STRING_SEARCH_H
+#define CTP2_STRING_SEARCH_H
 
-#ifndef STRING_SEARCH_H__
-#define STRING_SEARCH_H__
+#include <string>
 
-#define NUM_CHAR_VALUES 256
-
+// Case-insensitive substring search for localized, human-readable text.
+// Never use the folded form as a resource key, a path or a player's name.
 class String_Search
 {
 public:
-	static void Set_Search_Key
-	(
-		char * new_key
-	);
-
-	static bool Search
-	(
-		char const *    my_string,
-		char *          new_key = NULL
-	);
-
-	static void Set_Case_Sensitive
-	(
-		bool case_sensitive
-	);
+	explicit String_Search(const std::string &key);
+	bool Search(const char *text) const;
 
 private:
-	static char *   s_key;
-	static int      s_key_length;
-	static bool     s_case_sensitive;
-	static int      s_skip_table[NUM_CHAR_VALUES];
+	std::string m_key;
+	bool m_valid;
 };
 
 #endif

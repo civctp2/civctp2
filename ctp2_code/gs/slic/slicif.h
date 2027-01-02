@@ -270,8 +270,6 @@ const char *slicif_get_filename();
 void slicif_start_event(char *name);
 void slicif_check_arg_symbol(SLIC_SYM type, const char *typeName);
 void slicif_check_argument();
-void slicif_check_string_argument();
-void slicif_check_hard_string_argument();
 void slicif_check_num_args();
 
 int slicif_find_db(const char *dbname, void **dbptr);

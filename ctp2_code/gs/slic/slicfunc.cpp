@@ -6571,10 +6571,7 @@ SFN_ERROR Slic_CityNameCompare::Call(SlicArgList *args)
 	if(!str)
 		return SFN_ERROR_OUT_OF_RANGE;
 
-	if (!stricmp(city.GetName(), str))
-		m_result.m_int = 1;
-	else
-		m_result.m_int = 0;
+	m_result.m_int = city.GetData()->GetCityData()->MatchesName(stringId, str) ? 1 : 0;
 
 	return SFN_ERROR_OK;
 }
@@ -6669,7 +6666,7 @@ SFN_ERROR Slic_SetCityVisible::Call(SlicArgList *args)
 			for (int j = 0; j < maxCity; j++)
 			{
 				Unit city = cityList->Access(j);
-				if ( !stricmp(city.GetName(), str) )
+				if (city.GetData()->GetCityData()->MatchesName(stringId, str))
 				{
 					city.SetVisible(player);
 

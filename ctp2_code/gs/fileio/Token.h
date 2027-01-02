@@ -143,6 +143,7 @@ enum TOKEN_TYPES
 
 #include "c3files.h"
 #include "dbtypes.h"
+#include <vector>
 class StringDB;
 
 struct TokenData {
@@ -153,7 +154,14 @@ struct TokenData {
 class Token
 {
 public:
-	Token(char const * fn, C3DIR dir, sint32 a_Count = 0, TokenData * il = NULL);
+	enum class Lookup { Normal, BaseOnly, FallbackImport };
+	struct StringTables
+	{
+		std::vector<std::string> primary;
+		std::vector<std::string> defaults;
+	};
+	Token(char const *fn, C3DIR dir, sint32 count = 0, TokenData *tokens = NULL,
+	      Lookup lookup = Lookup::Normal, StringTables *tables = nullptr);
     /// @todo Remove when no longer referenced (backwards compatibility)
 	Token(const char *fn, sint32, TokenData *il, C3DIR dir);
 	~Token();
@@ -171,10 +179,12 @@ public:
 	void    CloseImport(void);
 
 	sint32 Next();
-	void GetString(char *str);
+	// The view remains valid until the next token.
+	const char *GetString();
+	template<size_t N> void GetString(char (&str)[N]) { CopyString(str, N); }
 	void GetNumber(sint32 &n);
 	void GetFloat(double &n);
-	void SetCheckScenario(bool checkScenario){ m_checkScenario = checkScenario; };
+	bool LoadDefaults() const { return m_loadDefaults; }
 
 	char const * ErrStr();
 
@@ -190,7 +200,7 @@ private:
 	char			m_val_string[k_MAX_TEXT_LEN];
 	/// Last read character (or EOF)
 	int 			m_cur;
-	char			m_estr[_MAX_PATH + 10];
+	char			m_estr[_MAX_PATH + 32];
 
 	sint32			m_num_it;
 	TokenData		*m_imported_tokens;
@@ -201,7 +211,10 @@ private:
 	MBCHAR			m_savedFilename[_MAX_PATH];
 	sint32			m_savedLineNumber;
 	FILE			*m_savedFin;
-	bool			m_checkScenario;
+	void CopyString(char *str, size_t capacity);
+	Lookup m_lookup;
+	bool m_loadDefaults = true;
+	StringTables *m_tables;
 
 	friend bool token_ParseValNext(Token *aToken, sint32 t, sint32 &val);
 	friend bool token_ParseFloatNext(Token *aToken, sint32 t, double &val);

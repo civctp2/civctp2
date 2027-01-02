@@ -1,0 +1,127 @@
+Windows GDI font character set
+=============================
+
+FontCharset selects the character set used by Windows GDI fonts and native
+text input fields. Close the game, then edit ctp2_program/ctp/userprofile.txt.
+For example, to select Cyrillic:
+
+    FontCharset=windows-1251
+
+Restart the game to apply the setting. Values are case-insensitive.
+
+Options
+-------
+    FontCharset=auto       Use the system ANSI code page (initial setting).
+    FontCharset=default    Keep each font's original character set.
+    FontCharset=windows-N  Select a Windows code page by its numeric identifier.
+
+The auto and default options are distinct. On a Windows-1251 system, auto
+selects the Cyrillic character set; default retains each font's original
+selection. An invalid or unsupported value immediately falls back to default.
+The profile entry is left unchanged so that it can be inspected and corrected.
+The former spelling legacy is accepted as an alias for default.
+
+Examples
+--------
+    FontCharset=windows-1250    Central European
+    FontCharset=windows-1251    Cyrillic
+    FontCharset=windows-1252    Western European
+    FontCharset=windows-1253    Greek
+    FontCharset=windows-1254    Turkish
+    FontCharset=windows-1255    Hebrew
+    FontCharset=windows-1256    Arabic
+    FontCharset=windows-1257    Baltic
+    FontCharset=windows-1258    Vietnamese
+    FontCharset=windows-874     Thai
+    FontCharset=windows-932     Japanese (Windows Shift-JIS)
+    FontCharset=windows-936     Simplified Chinese
+    FontCharset=windows-949     Korean (Unified Hangul Code)
+    FontCharset=windows-950     Traditional Chinese (Big5)
+    FontCharset=windows-1361    Korean (Johab)
+
+Code page reference
+-------------------
+Use the numeric Identifier from Microsoft's Code Page Identifiers table:
+https://learn.microsoft.com/en-us/windows/win32/intl/code-page-identifiers
+
+Write windows- followed by that number. Do not copy the .NET Name column:
+for example, shift_jis is written as windows-932 in this setting. The windows-N
+form is this option's syntax, not a universal encoding name.
+
+The full table includes code pages that have no corresponding GDI character
+set. The game uses TranslateCharsetInfo with TCI_SRCCODEPAGE to resolve them:
+https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-translatecharsetinfo
+
+Unsupported values retain the default selection. windows-65001 (UTF-8) is
+explicitly excluded; selecting a font character set does not enable Unicode.
+
+Scope
+-----
+This option does not convert game data, change the system code page or network
+chat encoding, or supply missing font glyphs. Bitmap/FreeType fonts and their
+character maps are unchanged. Explicit symbol fonts retain their character set.
+Right-to-left and multibyte languages may require additional engine support.
+
+This UTF-8 file is documentation only, not another configuration file.
+
+
+Русская справка
+==============
+
+FontCharset — настройка набора символов Windows-шрифтов (IDEA-026)
+
+Закройте игру и измените одну строку в ctp2_program/ctp/userprofile.txt.
+Например, для кириллицы:
+FontCharset=windows-1251
+Настройка применяется при следующем запуске. Регистр букв не важен.
+
+РЕЖИМЫ
+FontCharset=auto       — выбор по системной ANSI-кодовой странице Windows.
+                        Это значение записывается при отсутствии ключа.
+FontCharset=default    — штатный выбор каждого шрифта без переопределения.
+FontCharset=windows-N  — выбор по числовому идентификатору кодовой страницы N.
+
+auto и default различаются: на системе CP1251 auto выбирает кириллицу,
+а default оставляет исходный набор конкретного шрифта. Для обычного
+textutils-шрифта это ANSI_CHARSET (0); у других шрифтов он может отличаться.
+При неверном/неподдерживаемом значении сразу используется поведение default.
+Ошибочная строка не переписывается: её можно увидеть и исправить в профиле.
+Прежнее слово legacy читается как совместимый псевдоним default.
+
+ПРИМЕРЫ ЗНАЧЕНИЙ
+FontCharset=windows-1250  — центральноевропейские языки.
+FontCharset=windows-1251  — кириллица.
+FontCharset=windows-1252  — западноевропейские языки.
+FontCharset=windows-1253  — греческий.
+FontCharset=windows-1254  — турецкий.
+FontCharset=windows-1255  — иврит.
+FontCharset=windows-1256  — арабский.
+FontCharset=windows-1257  — балтийские языки.
+FontCharset=windows-1258  — вьетнамский.
+FontCharset=windows-874   — тайский.
+FontCharset=windows-932   — японский, Windows Shift-JIS.
+FontCharset=windows-936   — китайский упрощённый.
+FontCharset=windows-949   — корейский, Unified Hangul Code.
+FontCharset=windows-950   — китайский традиционный, Big5.
+FontCharset=windows-1361  — корейский, Johab.
+
+ПОЛНЫЙ СПРАВОЧНИК И ПРАВИЛА ИМЕНИ
+Используются идентификаторы кодовых страниц Microsoft Windows:
+https://learn.microsoft.com/en-us/windows/win32/intl/code-page-identifiers
+Берите число из столбца Identifier и пишите windows-ЧИСЛО.
+Не копируйте столбец .NET Name: например, shift_jis здесь пишется windows-932.
+Форма windows-N — синтаксис этой настройки, а не универсальное имя кодировки.
+
+В справочнике есть страницы, не соответствующие набору символов GDI.
+Они не обязательно поддерживаются этой настройкой. Игра переводит номер
+через штатную функцию Windows TranslateCharsetInfo с TCI_SRCCODEPAGE:
+https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-translatecharsetinfo
+При неудаче остаётся default. windows-65001 (UTF-8) явно не применяется.
+Поддержка выбранной кодовой страницы не означает поддержку всего языка игрой.
+
+ГРАНИЦЫ
+Это выбор набора GDI-шрифта и нативного поля ввода, не перекодирование данных.
+Настройка не меняет системную кодовую страницу, сетевой чат, bitmap/FreeType
+или наличие глифов в файле шрифта. Явные символьные шрифты сохраняют свой набор.
+Для письма справа налево и многобайтовых языков одной этой настройки недостаточно.
+Этот файл — справка UTF-8, не дополнительный конфиг.

@@ -43,8 +43,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
-
-#include <string>
+#include <algorithm>
 
 #include "aui.h"
 #include "aui_ldl.h"
@@ -68,7 +67,7 @@
 #ifdef WIN32
 #include <direct.h>
 #endif // WIN32
-#include "gamefile.h"                   // SAVE_LEADER_NAME_SIZE
+#include "gamefile.h"
 #include "gameinit.h"
 #include "GameSettings.h"
 #include "network.h"
@@ -121,11 +120,37 @@ static aui_StringTable *    s_nameString		= NULL;
 
 
 
+namespace
+{
+	// A confirmation callback must let the current dialog release its
+	// layout before posting another message.
+	class SaveFailureAction : public aui_Action
+	{
+	public:
+		explicit SaveFailureAction(const char *id = "SAVE_DELETE_FAILED") : m_id(id) {}
+		void Execute(aui_Control *, uint32, uint32) override
+		{
+			MessageBoxDialog::Information(m_id, nullptr);
+		}
+	private:
+		const char *m_id;
+	};
+
+	void *DeleteSelection()
+	{
+		if (SaveInfo *info = g_loadsaveWindow->GetSaveInfo()) return info;
+		return g_loadsaveWindow->GetGameInfo();
+	}
+}
+
 void loadsavescreen_deleteDialog( bool response, Cookie data )
 {
 	if ( !response ) return;
 
-	loadsavescreen_delete();
+	if (data.m_voidPtr == DeleteSelection())
+		loadsavescreen_delete();
+	else
+		g_c3ui->AddAction(new SaveFailureAction("SAVE_FILE_CHANGED"));
 }
 
 
@@ -205,7 +230,9 @@ AUI_ERRCODE loadsavescreen_Initialize( aui_Control::ControlActionCallback *callb
 	strcpy(windowBlock, "LoadSaveWindow");
 
 	AUI_ERRCODE errcode = AUI_ERRCODE_OK;
-	g_loadsaveWindow= new LoadSaveWindow(&errcode, aui_UniqueId(), windowBlock, 16 , AUI_WINDOW_TYPE_STANDARD);
+	// Use the same layer as the map dialog. Otherwise an open chat window
+	// stays above the active field and its shortcuts reach the game.
+	g_loadsaveWindow = new LoadSaveWindow(&errcode, aui_UniqueId(), windowBlock, 16, AUI_WINDOW_TYPE_FLOATING);
 	Assert( AUI_NEWOK(g_loadsaveWindow, errcode) );
 	if ( !AUI_NEWOK(g_loadsaveWindow, errcode) ) return errcode;
 
@@ -502,7 +529,7 @@ void loadsavescreen_PlayersScreenActionCallback(aui_Control *control, uint32 act
 				if (s_tempSaveInfo->startInfoType == STARTINFOTYPE_NOLOCS)
 				{
 
-					if (g_saveFileVersion >= 50 && s_tempSaveInfo->startingPlayer != -1)
+					if (s_tempSaveInfo->startingPlayer != -1)
 					{
 						// Only one player is enabled
 						spnewgametribescreen_addTribe(s_tempSaveInfo->playerCivIndexList[s_tempSaveInfo->startingPlayer]);
@@ -590,7 +617,11 @@ void loadsavescreen_PlayersScreenActionCallback(aui_Control *control, uint32 act
 
 void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const SavePath &directoryPath)
 {
-	// Older saves can still carry the template's start type.
+	if (!saveInfo->pathName.Matches(saveInfo->stamp))
+	{
+		MessageBoxDialog::Information("SAVE_FILE_CHANGED", nullptr);
+		return;
+	}
 	if (saveInfo->isScenario && saveInfo->startInfoType != STARTINFOTYPE_NONE)
 	{
 		if (saveInfo->scenarioName != NULL && strlen(saveInfo->scenarioName) > 0) {
@@ -607,10 +638,9 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const SavePath &directo
 				strcpy(g_scenarioName, saveInfo->scenarioName);
 			} else {
 
-				MBCHAR tempStr[_MAX_PATH];
-				sprintf(tempStr, "%s%s", g_theStringDB->GetNameStr("str_ERR_CANT_LOCATE_SCEN"), saveInfo->scenarioName);
-
-				MessageBoxDialog::Information(tempStr,"CantLoadScenario",NULL, nullptr, "str_ldl_MB_OK", false);
+				const std::string text = std::string(g_theStringDB->GetNameStr("str_ERR_CANT_LOCATE_SCEN"))
+				                       + saveInfo->scenarioName;
+				MessageBoxDialog::Information(text.c_str(),"CantLoadScenario",NULL, nullptr, "str_ldl_MB_OK", false);
 				return;
 			}
 		} else {
@@ -620,47 +650,9 @@ void loadsavescreen_BeginLoadProcess(SaveInfo *saveInfo, const SavePath &directo
 
 			g_isScenario = true;
 		}
-	} else {
-
-		BOOL wasScenario = saveInfo->scenarioName != NULL && strlen(saveInfo->scenarioName) > 0;
-
-		// Loading a scenario save against the regular unit database can
-		// leave the game with unit types that have no matching record.
-		if (!wasScenario && saveInfo->startInfoType != STARTINFOTYPE_NONE)
-		{
-			std::string message = g_theStringDB->GetNameStr("str_ERR_CANT_LOCATE_SCEN");
-			message += "?";
-			MessageBoxDialog::Information(message.c_str(), "CantLoadScenarioData", NULL, nullptr, "str_ldl_MB_OK", false);
-			return;
-		}
-
-		g_civPaths->ClearCurScenarioPath();
-		g_theProfileDB->SetIsScenario(FALSE);
-
-		if (wasScenario) {
-
-			Scenario *scen;
-			ScenarioPack *pack;
-			if(g_civScenarios->FindScenario(saveInfo->scenarioName, &pack, &scen)) {
-				g_civPaths->SetCurScenarioPath(scen->m_path);
-				g_civPaths->SetCurScenarioPackPath(pack->m_path);
-			} else {
-
-				MBCHAR tempStr[_MAX_PATH];
-				sprintf(tempStr, "%s%s", g_theStringDB->GetNameStr("str_ERR_CANT_LOCATE_SCEN"), saveInfo->scenarioName);
-
-				MessageBoxDialog::Information(tempStr,"CantLoadScenarioData",NULL, nullptr, "str_ldl_MB_OK", false);
-				return;
-			}
-
-			// During play, LoadSavedGame reloads the databases after closing
-			// the old map. The map still needs them to draw the last frame.
-			if (!g_civApp->IsGameLoaded()) {
-				g_civApp->CleanupAppDB();
-				g_civApp->InitializeAppDB();
-			}
-		}
 	}
+	// The common saved-game path resolves the catalog key before tearing
+	// down the previous world, including for quick loads and -l.
 
 	if (saveInfo->isScenario &&
 		(saveInfo->startInfoType == STARTINFOTYPE_CIVS ||
@@ -820,7 +812,6 @@ static void SaveMPGame(SaveInfo *saveInfo)
 			strcpy(saveInfo->gameName, g_loadsaveWindow->GetGameInfo()->name);
 		} else {
 			g_loadsaveWindow->BuildDefaultSaveName(NULL, saveInfo->gameName);
-			saveInfo->gameName[SAVE_LEADER_NAME_SIZE] = '\0';
 		}
 	}
 
@@ -983,6 +974,11 @@ static void FinishLoadSave(bool response, Cookie cookie)
 {
 	if (!response) return;
 	SaveInfo *info = static_cast<SaveInfo *>(cookie.m_voidPtr);
+	if (info && !info->pathName.Matches(info->stamp))
+	{
+		g_c3ui->AddAction(new SaveFailureAction("SAVE_FILE_CHANGED"));
+		return;
+	}
 	// remove window and do operation
 	if (loadsavescreen_removeMyWindow(AUI_BUTTON_ACTION_EXECUTE)) {
 		switch(g_loadsaveWindow->GetType()) {
@@ -1016,10 +1012,15 @@ void loadsavescreen_executePress(aui_Control *control, uint32 action, uint32 dat
 	{
 		info = g_loadsaveWindow->PrepareSave();
 		if (!info) return;
-		if (info->pathName.Exists())
+		if (!info->pathName.Observe(info->stamp) || !GameFile::CanSaveAt(info->pathName))
+		{
+			MessageBoxDialog::Information("SAVE_NAME_UNAVAILABLE", nullptr);
+			return;
+		}
+		if (info->stamp.present)
 		{
 			MessageBoxDialog::Query(g_theStringDB->GetNameStr("SAVE_OVERWRITE"),
-			                        "ConfirmSaveOverwrite", FinishLoadSave, info);
+			                        nullptr, FinishLoadSave, info);
 			return;
 		}
 	}
@@ -1053,7 +1054,12 @@ void loadsavescreen_delete( void )
 	SaveInfo	*saveInfo = g_loadsaveWindow->GetSaveInfo();
 	if(saveInfo)
 	{
-		if (saveInfo->pathName.Remove())
+		if (!saveInfo->pathName.Matches(saveInfo->stamp))
+		{
+			g_c3ui->AddAction(new SaveFailureAction("SAVE_FILE_CHANGED"));
+			return;
+		}
+		if (GameFile::CanSaveAt(saveInfo->pathName) && saveInfo->pathName.Remove())
 		{
 			// FIXME ? Do we want to worry about deleting .gw files?
 
@@ -1101,13 +1107,37 @@ void loadsavescreen_delete( void )
 		}
 		else
 		{
-			Assert( "Couldn't delete file." == 0 );
+			g_c3ui->AddAction(new SaveFailureAction);
 		}
 	}
 	else
 	{
 #ifdef WIN32
-		if (!gameInfo->path.RemoveDirectoryContents()) return;
+		// Only the files shown when the player chose this folder are eligible.
+		// Never enumerate again to determine what to delete.
+		const auto files = gameInfo->path.List(SavePath::Kind::FILES);
+		bool safe = files.size() == static_cast<size_t>(gameInfo->files->GetCount())
+		         && gameInfo->path.List(SavePath::Kind::FOLDERS).empty();
+		for (PointerList<SaveInfo>::Walker it(gameInfo->files); safe && it.IsValid(); it.Next())
+		{
+			const SavePath &path = it.GetObj()->pathName;
+			safe = std::find(files.begin(), files.end(), path) != files.end() && path.Matches(it.GetObj()->stamp) && GameFile::CanSaveAt(path);
+		}
+		if (!safe)
+		{
+			g_c3ui->AddAction(new SaveFailureAction);
+			return;
+		}
+		for (PointerList<SaveInfo>::Walker it(gameInfo->files); it.IsValid(); it.Next())
+		{
+			if (!it.GetObj()->pathName.Matches(it.GetObj()->stamp) || !it.GetObj()->pathName.Remove())
+			{
+				safe = false;
+				break;
+			}
+		}
+		if (!safe || !gameInfo->path.RemoveEmptyDirectory())
+			g_c3ui->AddAction(new SaveFailureAction);
 		g_loadsaveWindow->FillListTwo(NULL);
 		g_loadsaveWindow->SetType(g_loadsaveWindow->GetType());
 #endif // WIN32
@@ -1121,9 +1151,8 @@ void loadsavescreen_deletePress(aui_Control *control, uint32 action, uint32 data
 	if (g_loadsaveWindow->GetGameInfo())
     {
 		MessageBoxDialog::Query(g_theStringDB->GetNameStr("DELETE_SAVE_CONFIRM"),
-                                "ConfirmLoadSaveDelete",
-                                loadsavescreen_deleteDialog
-                               );
+                                nullptr,
+                                loadsavescreen_deleteDialog, DeleteSelection());
 	}
 }
 
@@ -1153,13 +1182,7 @@ void loadsavescreen_ListOneHandler(aui_Control *control, uint32 action, uint32 d
 		// Set the current game info
 		g_loadsaveWindow->SetGameInfo(item->GetGameInfo());
 
-#ifdef WIN32
-		// Deleting a whole campaign is supported only for flat directories.
-		g_loadsaveWindow->GetDeleteButton()->Enable(
-			item->GetGameInfo()->path.List(SavePath::Kind::FOLDERS).empty());
-#else
-		g_loadsaveWindow->GetDeleteButton()->Enable(FALSE);
-#endif
+		g_loadsaveWindow->GetDeleteButton()->Enable( TRUE );
 	}
 
 	if ( !g_loadsaveWindow->GetListTwo()->GetSelectedItem() )
@@ -1246,8 +1269,15 @@ void loadsavescreen_ListTwoHandler(aui_Control *control, uint32 action, uint32 d
 		if (info == NULL) return;
 
 		// Set the current save info
-		if (info->loadType == SAVEINFOLOAD_BASIC)
-			GameFile::FetchExtendedSaveInfo(info->pathName, info);
+		if (info->loadType == SAVEINFOLOAD_BASIC &&
+		    !GameFile::FetchExtendedSaveInfo(info->pathName, info))
+		{
+			g_loadsaveWindow->SetSaveInfo(NULL);
+			g_loadsaveWindow->GetOkButton()->Enable(FALSE);
+			g_loadsaveWindow->GetDeleteButton()->Enable(FALSE);
+			MessageBoxDialog::Information("SAVE_FILE_CHANGED", nullptr);
+			return;
+		}
 
 		g_loadsaveWindow->SetSaveInfo(info);
 		g_loadsaveWindow->GetOkButton()->Enable( TRUE );

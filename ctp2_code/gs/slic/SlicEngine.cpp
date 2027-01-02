@@ -64,6 +64,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "ArchiveText.h"
 #include "SlicEngine.h"
 
 #include <iterator>
@@ -219,53 +220,6 @@ SlicEngine::SlicEngine()
 	AddDatabases();
 }
 
-SlicEngine::SlicEngine(CivArchive &archive)
-:	m_tutorialActive        (FALSE),
-	m_tutorialPlayer        (SINGLE_PLAYER_DEFAULT),
-	m_currentMessage        (new Message()),
-	m_segmentHash           (new SlicSegmentHash(k_SEGMENT_HASH_SIZE)),
-	m_functionHash          (NULL),
-	m_uiHash                (new StringHash<SlicUITrigger>(k_SEGMENT_HASH_SIZE)),
-	m_dbHash                (NULL),
-	m_symTab                (new SlicSymTab(0)),
-	m_context               (NULL),
-	m_disabledClasses       (new SimpleDynamicArray<sint32>),
-	m_uiExecuteObjects      (new PointerList<SlicObject>),
-	m_eyepointMessage       (),
-	m_timerGranularity      (k_SLIC_DEFAULT_TIMER_GRANULARITY),
-	m_doResearchOnUnblank   (FALSE),
-	m_researchOwner         (NOT_IN_USE),
-	m_constHash             (new StringHash<SlicConst>(CONST_HASH_SIZE)),
-	m_builtins              (new SlicSymbolData const * [SLIC_BUILTIN_MAX]),
-	m_builtin_desc          (new SlicStructDescription *[SLIC_BUILTIN_MAX]),
-	m_loadGameName          (NULL),
-	m_currentKeyTrigger     (KEY_UNDEFINED),
-	m_blankScreen           (false),
-	m_atBreak               (false),
-	m_breakContext          (NULL),
-	m_contextStack          (new PointerList<SlicObject>),
-	m_breakRequested        (false)
-{
-	for (size_t i = 0; i < TRIGGER_LIST_MAX; ++i)
-	{
-		m_triggerLists[i] = new PointerList<SlicSegment>;
-	}
-
-	std::fill(m_records, m_records + k_MAX_PLAYERS, (PointerList<SlicRecord> *) NULL);
-	std::fill(m_timer, m_timer + k_NUM_TIMERS, NOT_IN_USE);
-	std::fill(m_triggerKey, m_triggerKey + k_MAX_TRIGGER_KEYS, KEY_UNDEFINED);
-	std::fill(m_builtins, m_builtins + SLIC_BUILTIN_MAX, (SlicSymbolData const *) NULL);
-	std::fill(m_builtin_desc, m_builtin_desc + SLIC_BUILTIN_MAX, (SlicStructDescription *) NULL);
-	std::fill(m_researchText, m_researchText + 256, 0);
-	std::fill(m_modFunc, m_modFunc + mod_MAX, (SlicModFunc *) NULL);
-
-	AddStructs(true);
-	AddBuiltinFunctions();
-	AddDatabases();
-
-	Serialize(archive);
-}
-
 SlicEngine::~SlicEngine()
 {
 	if (m_context)
@@ -371,12 +325,7 @@ void SlicEngine::Serialize(CivArchive &archive)
 	CHECKSERIALIZE
 	sint32 i, j, p, num, numRecords;
 
-	if (!archive.IsStoring())
-	{
-		// Ugly hack to prevent crashes in m_segmentHash->Serialize
-		g_slicEngine = this;
-	}
-
+	Assert(archive.IsStoring() || g_slicEngine == this);
 	m_segmentHash->Serialize(archive);
 	if(archive.IsStoring()) {
 		archive << m_tutorialPlayer;
@@ -441,6 +390,12 @@ void SlicEngine::Serialize(CivArchive &archive)
 		m_doResearchOnUnblank = archive.GetUINT8();
 		archive >> m_researchOwner;
 		archive.Load((uint8*)m_researchText, sizeof(m_researchText));
+		if (!memchr(m_researchText, 0, sizeof(m_researchText)) ||
+		    !Utf8::Valid(m_researchText, strlen(m_researchText)))
+		{
+			archive.Reject("Invalid UTF-8 in the research prompt.");
+			m_researchText[0] = 0;
+		}
 
 		m_currentKeyTrigger = KEY_UNDEFINED;
 	}
@@ -452,7 +407,6 @@ void SlicEngine::Serialize(CivArchive &archive)
 
 void SlicEngine::PostSerialize()
 {
-	m_symTab->PostSerialize();
 	m_segmentHash->LinkTriggerSymbols(m_uiHash);
 
 	AddModFuncs();
@@ -2675,7 +2629,7 @@ void SlicEngine::CheckPendingResearch()
 
 void SlicEngine::AddResearchOnUnblank(sint32 owner, const MBCHAR *text)
 {
-	strcpy(m_researchText, text);
+	Utf8::Copy(m_researchText, sizeof(m_researchText), text);
 	m_researchOwner = owner;
 	m_doResearchOnUnblank = TRUE;
 }

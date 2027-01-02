@@ -18,7 +18,7 @@
 #
 # Modifications from the original Activision code:
 #
-# - Moved risk strings to gl_str.txt. (Aug 31st 2005 Martin Gühmann)
+# - Moved risk strings to gl_str.txt. (Aug 31st 2005 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 

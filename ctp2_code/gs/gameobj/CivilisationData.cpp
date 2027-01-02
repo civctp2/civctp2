@@ -33,6 +33,8 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "c3errors.h"
+#include <string>
 #include "Globals.h"
 #include "CivilisationRecord.h"
 #include "CivilisationData.h"
@@ -79,10 +81,6 @@ CivilisationData::CivilisationData(const ID &id, PLAYER_INDEX owner, sint32 civ,
 {
 	memset(m_cityname_count, 0, sizeof(m_cityname_count));
 	memset(m_leader_name, 0, k_MAX_NAME_LEN);
-	memset(m_personality_description, 0, k_MAX_NAME_LEN);
-	memset(m_civilisation_name, 0, k_MAX_NAME_LEN);
-	memset(m_country_name, 0, k_MAX_NAME_LEN);
-	memset(m_singular_name, 0, k_MAX_NAME_LEN);
 
 	ENQUEUE();
 }
@@ -112,10 +110,6 @@ CivilisationData::CivilisationData(const ID &id)
 {
 	memset(m_cityname_count, 0, sizeof(m_cityname_count)) ;
 	memset(m_leader_name, 0, k_MAX_NAME_LEN);
-	memset(m_personality_description, 0, k_MAX_NAME_LEN);
-	memset(m_civilisation_name, 0, k_MAX_NAME_LEN);
-	memset(m_country_name, 0, k_MAX_NAME_LEN);
-	memset(m_singular_name, 0, k_MAX_NAME_LEN);
 }
 
 
@@ -150,7 +144,7 @@ void CivilisationData::Serialize(CivArchive &archive)
 	uint8 hasChild;
 	if (archive.IsStoring()) {
 		GameObj::Serialize(archive);
-		archive.StoreChunk((uint8 *)&m_owner, ((uint8 *)&m_singular_name)+sizeof(m_singular_name));
+		archive.StoreChunk((uint8 *)&m_owner, ((uint8 *)&m_leader_name)+sizeof(m_leader_name));
 
 		hasChild = m_lesser != NULL;
 		archive << hasChild;
@@ -165,7 +159,15 @@ void CivilisationData::Serialize(CivArchive &archive)
 
 	} else {
 		GameObj::Serialize(archive);
-		archive.LoadChunk((uint8 *)&m_owner, ((uint8 *)&m_singular_name)+sizeof(m_singular_name));
+		archive.LoadChunk((uint8 *)&m_owner, ((uint8 *)&m_leader_name)+sizeof(m_leader_name));
+		if (m_civ < 0 || m_civ >= g_theCivilisationDB->NumRecords())
+			archive.StopLoading("Unknown civilisation in the saved game.");
+		if (!memchr(m_leader_name, 0, sizeof(m_leader_name)) ||
+		    !Utf8::Valid(m_leader_name, strlen(m_leader_name)))
+		{
+			archive.Reject("Invalid UTF-8 leader name.");
+			m_leader_name[0] = 0;
+		}
 
 		archive >> hasChild;
 		if(hasChild) {
@@ -248,17 +250,21 @@ sint32 CivilisationData::GetAnyCityName(void) const
 
 
 
-void CivilisationData::GetCityName(const sint32 name, MBCHAR *s) const
+StringId CivilisationData::GetCityName(const sint32 name, MBCHAR *s) const
 {
 	StringId	strId;
 
 	Assert(name >= 0);
 	Assert(name < g_theCivilisationDB->Get(m_civ)->GetNumCityName());
 	strId = g_theCivilisationDB->Get(m_civ)->GetCityName(name);
+	std::string result(g_theStringDB->GetNameStr(strId));
 	if (m_cityname_count[name] > 0)
-		sprintf(s, "%s%d", g_theStringDB->GetNameStr(strId), m_cityname_count[name]);
-	else
-		strcpy(s, g_theStringDB->GetNameStr(strId));
+		result += std::to_string(m_cityname_count[name]);
+	if (result.size() >= k_MAX_NAME_LEN)
+		c3errors_FatalDialog("City", "City name %s exceeds %d UTF-8 bytes.",
+		                     g_theStringDB->GetIdStr(strId), k_MAX_NAME_LEN - 1);
+	memcpy(s, result.c_str(), result.size() + 1);
+	return m_cityname_count[name] == 0 ? strId : STRING_INDEX_INVALID;
 }
 
 
@@ -281,16 +287,8 @@ void CivilisationData::UseCityName(const sint32 name)
 
 #ifdef _DEBUG
 	{
-		StringId	strId;
-
-		MBCHAR	s[k_MAX_NAME_LEN];
-
-		strId = g_theCivilisationDB->Get(m_civ)->GetCityName(name);
-		if (m_cityname_count[name] > 0)
-			sprintf(s, "%s%d", g_theStringDB->GetNameStr(strId), m_cityname_count[name]);
-		else
-			strcpy(s, g_theStringDB->GetNameStr(strId));
-
+		MBCHAR s[k_MAX_NAME_LEN];
+		GetCityName(name, s);
 		DPRINTF(k_DBG_INFO, ("City Name %s used\n", s));
 	}
 
@@ -315,16 +313,8 @@ void CivilisationData::ReleaseCityName(const sint32 name)
 
 #ifdef _DEBUG
 		{
-		StringId	strId;
-
-		MBCHAR	s[k_MAX_NAME_LEN];
-
-		strId = g_theCivilisationDB->Get(m_civ)->GetCityName(name);
-		if (m_cityname_count[name] > 0)
-			sprintf(s, "%s%d", g_theStringDB->GetNameStr(strId), m_cityname_count[name]);
-		else
-			strcpy(s, g_theStringDB->GetNameStr(strId));
-
+		MBCHAR s[k_MAX_NAME_LEN];
+		GetCityName(name, s);
 		DPRINTF(k_DBG_INFO, ("City Name %s release\n", s));
 		}
 
@@ -342,67 +332,49 @@ sint32 CivilisationData::GetUseCount(const sint32 name) const
 	return (m_cityname_count[name]) ;
 }
 
-MBCHAR const * CivilisationData::GetLeaderName(void) const
+static const CivilisationRecord *LocalRecord(sint32 index)
 {
-    return (m_leader_name[0]) ? m_leader_name : g_theProfileDB->GetLeaderName();
+	return g_theCivilisationDB && index >= 0 && index < g_theCivilisationDB->NumRecords()
+	       ? g_theCivilisationDB->Get(index) : nullptr;
 }
 
-void CivilisationData::SetLeaderName(const MBCHAR *s)
+const MBCHAR *CivilisationData::GetLeaderName() const
 {
-	Assert(s[0]!=0) ;
-	Assert(s!=NULL) ;
-	strcpy(m_leader_name, s) ;
+	if (*m_leader_name) return m_leader_name;
+	const CivilisationRecord *record = LocalRecord(m_civ);
+	if (!record) return "";
+	return g_theStringDB->GetNameStr(m_gender == GENDER_FEMALE
+	                                ? record->GetLeaderNameFemale() : record->GetLeaderNameMale());
 }
 
-void CivilisationData::SetPersonalityDescription(const MBCHAR* s)
+void CivilisationData::SetLeaderName(const MBCHAR *name)
 {
-	Assert(s[0] != 0) ;
-	Assert(s != NULL) ;
-	strcpy(m_personality_description, s) ;
+	const size_t length = name ? strlen(name) : 0;
+	if (length >= sizeof(m_leader_name) || (length && !Utf8::Valid(name, length)))
+	{
+		c3errors_ErrorDialog("Leader", "Expected a UTF-8 name of at most %d bytes.", k_MAX_NAME_LEN - 1);
+		return;
+	}
+	if (length) memmove(m_leader_name, name, length);
+	memset(m_leader_name + length, 0, sizeof(m_leader_name) - length);
 }
 
-MBCHAR* CivilisationData::GetPersonalityDescription(void)
+const MBCHAR *CivilisationData::GetPluralCivName() const
 {
-	return m_personality_description;
+	const CivilisationRecord *record = LocalRecord(m_civ);
+	return record ? g_theStringDB->GetNameStr(record->GetPluralCivName()) : "";
 }
 
-void CivilisationData::GetPluralCivName(MBCHAR *s)
+const MBCHAR *CivilisationData::GetCountryName() const
 {
-	Assert(s!=NULL) ;
-	strcpy(s, m_civilisation_name) ;
+	const CivilisationRecord *record = LocalRecord(m_civ);
+	return record ? g_theStringDB->GetNameStr(record->GetCountryName()) : "";
 }
 
-void CivilisationData::SetPluralCivName(const MBCHAR *s)
+const MBCHAR *CivilisationData::GetSingularCivName() const
 {
-	Assert(s[0]!=0) ;
-	Assert(s!=NULL) ;
-	strcpy(m_civilisation_name, s) ;
-}
-
-void CivilisationData::GetCountryName(MBCHAR *s)
-{
-	Assert(s!=NULL) ;
-	strcpy(s, m_country_name) ;
-}
-
-void CivilisationData::SetCountryName(const MBCHAR *s)
-{
-	Assert(s[0]!=0) ;
-	Assert(s!=NULL) ;
-	strcpy(m_country_name, s) ;
-}
-
-void CivilisationData::GetSingularCivName(MBCHAR *s)
-{
-	Assert(s!=NULL) ;
-	strcpy(s, m_singular_name) ;
-}
-
-void CivilisationData::SetSingularCivName(const MBCHAR *s)
-{
-	Assert(s[0]!=0) ;
-	Assert(s!=NULL) ;
-	strcpy(m_singular_name, s) ;
+	const CivilisationRecord *record = LocalRecord(m_civ);
+	return record ? g_theStringDB->GetNameStr(record->GetSingularCivName()) : "";
 }
 
 sint32 CivilisationData::GetCapitalName(void) const
@@ -418,46 +390,15 @@ sint32 CivilisationData::GetCapitalName(void) const
 
 void CivilisationData::ResetCiv(sint32 newCivIndex, GENDER gender)
 {
-	StringId		strId;
-
 	m_gender = gender;
-
 	m_civ = newCivIndex;
-
-	if (gender == GENDER_MALE)
-		strId = g_theCivilisationDB->Get(newCivIndex)->GetLeaderNameMale();
-	else
-		strId = g_theCivilisationDB->Get(newCivIndex)->GetLeaderNameFemale();
-
-	SetLeaderName(g_theStringDB->GetNameStr(strId));
-
-	strId = g_theCivilisationDB->Get(newCivIndex)->GetPersonalityDescription();
-	SetPersonalityDescription(g_theStringDB->GetNameStr(strId));
-
-	strId = g_theCivilisationDB->Get(newCivIndex)->GetPluralCivName();
-	SetPluralCivName(g_theStringDB->GetNameStr(strId));
-
-	strId = g_theCivilisationDB->Get(newCivIndex)->GetCountryName();
-	SetCountryName(g_theStringDB->GetNameStr(strId));
-
-	strId = g_theCivilisationDB->Get(newCivIndex)->GetSingularCivName();
-	SetSingularCivName(g_theStringDB->GetNameStr(strId));
-
+	ResetStrings();
 	m_cityStyle = g_theCivilisationDB->Get(newCivIndex)->GetCityStyleIndex();
 }
 
 void CivilisationData::ResetStrings()
 {
-	if(m_gender == GENDER_MALE) {
-		SetLeaderName(g_theStringDB->GetNameStr(g_theCivilisationDB->Get(m_civ)->GetLeaderNameMale()));
-	} else if(m_gender == GENDER_FEMALE) {
-		SetLeaderName(g_theStringDB->GetNameStr(g_theCivilisationDB->Get(m_civ)->GetLeaderNameFemale()));
-	}
-
-	SetPersonalityDescription(g_theStringDB->GetNameStr(g_theCivilisationDB->Get(m_civ)->GetPersonalityDescription()));
-	SetPluralCivName(g_theStringDB->GetNameStr(g_theCivilisationDB->Get(m_civ)->GetPluralCivName()));
-	SetCountryName(g_theStringDB->GetNameStr(g_theCivilisationDB->Get(m_civ)->GetCountryName()));
-	SetSingularCivName(g_theStringDB->GetNameStr(g_theCivilisationDB->Get(m_civ)->GetSingularCivName()));
+	SetLeaderName(nullptr);
 }
 
 //----------------------------------------------------------------------------

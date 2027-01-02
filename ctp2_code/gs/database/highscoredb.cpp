@@ -159,7 +159,7 @@ void HighScoreDB::LoadHighScores( void )
 
 	FILE *fp;
 
-	fp = c3files_fopen(C3DIR_GAMEDATA, "hscore.txt", "r");
+	fp = c3files_fopen(C3DIR_APPBASE, "hscore-utf8.txt", "r");
 
 	if (!fp) return;
 
@@ -211,7 +211,7 @@ void HighScoreDB::SaveHighScores( void )
 {
 	FILE *fp;
 
-	fp = c3files_fopen(C3DIR_GAMEDATA, "hscore.txt", "w");
+	fp = c3files_fopen(C3DIR_APPBASE, "hscore-utf8.txt", "w");
 
 	if (!fp) return;
 

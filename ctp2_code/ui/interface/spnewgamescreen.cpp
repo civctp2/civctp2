@@ -91,8 +91,24 @@ BOOL                        g_launchIntoCheatMode = FALSE;
 
 void spnewgamescreen_SetupHotseatOrEmail();
 
-sint32 spnewgamescreen_displayMyWindow()
+static void ResetScenarioSelection()
 {
+	const bool reload = g_civPaths->GetCurScenarioPath() != NULL;
+	g_isScenario = FALSE;
+	g_scenarioName[0] = 0;
+	g_theProfileDB->SetIsScenario(FALSE);
+	g_civPaths->ClearCurScenarioPath();
+	g_civPaths->ClearCurScenarioPackPath();
+	if (reload)
+	{
+		g_civApp->CleanupAppDB();
+		g_civApp->InitializeAppDB();
+	}
+}
+
+sint32 spnewgamescreen_displayMyWindow(bool keepScenario)
+{
+	if (!keepScenario) ResetScenarioSelection();
 
 	g_launchIntoCheatMode = FALSE;
 
@@ -116,7 +132,6 @@ sint32 spnewgamescreen_displayMyWindow()
 	{
 		g_theProfileDB->DefaultSettings();
 		g_spNewGameWindow->m_useCustomMap=false;
-		g_civPaths->ClearCurScenarioPath();
 
 		if (g_slicEngine)
 		{
@@ -287,10 +302,7 @@ spnewgamescreen_returnPress(aui_Control *control, uint32 action, uint32 data, Co
 
 	g_startHotseatGame  = FALSE;
 	g_startEmailGame    = FALSE;
-	g_isScenario        = FALSE;
-	memset(g_scenarioName, '\0', k_SCENARIO_NAME_MAX);
-	g_civPaths->ClearCurScenarioPath();
-	g_civPaths->ClearCurScenarioPackPath();
+	ResetScenarioSelection();
 
 	if (spnewgamescreen_removeMyWindow(action))
 	{
@@ -429,7 +441,7 @@ void spnewgamescreen_scenarioPress(aui_Control *control, uint32 action, uint32 d
 
 	if (g_civPaths->GetCurScenarioPath())
 	{
-		g_civPaths->ClearCurScenarioPath();
+		ResetScenarioSelection();
 		g_spNewGameWindow->Update();
 	}
 	else

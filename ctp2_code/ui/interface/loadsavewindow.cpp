@@ -150,11 +150,13 @@ LoadSaveWindow::LoadSaveWindow(AUI_ERRCODE *retval, uint32 id,
 	AddChild(m_fileId);
 
 	m_gameTextBox = spNewTextEntry(retval, block, "GameTextBox");
+	if (m_gameTextBox) m_gameTextBox->SetMaxFieldLen(_MAX_PATH);
 	m_gameTextBox->SetIsFileName(TRUE);
 
 	m_saveText = spNew_c3_Static(retval, block, "SaveText");
 
 	m_saveTextBox = spNewTextEntry(retval, block, "SaveTextBox");
+	if (m_saveTextBox) m_saveTextBox->SetMaxFieldLen(_MAX_PATH);
 	m_saveTextBox->SetIsFileName(TRUE);
 	m_saveTextBox->SetActionFuncAndCookie(
 		[](aui_Control *field, uint32 action, uint32, Cookie cookie)
@@ -170,6 +172,7 @@ LoadSaveWindow::LoadSaveWindow(AUI_ERRCODE *retval, uint32 id,
 	m_noteText = spNew_c3_Static(retval, block, "NoteText");
 
 	m_noteTextBox = spNewTextEntry(retval, block, "NoteTextBox");
+	if (m_noteTextBox) m_noteTextBox->SetMaxFieldLen(_MAX_PATH);
 	Assert(m_noteTextBox);
 
 	m_playerText = spNew_c3_Static(retval, block, "PlayerText");
@@ -350,42 +353,17 @@ void LoadSaveWindow::FillCivList(SaveInfo *info)
 	}
 }
 
-// Match only a direct child of the configured games directory. Other save
-// roots may contain a folder with the same name.
-static bool GetLoadedGameFolder(MBCHAR *folder)
-{
-	const MBCHAR *file = g_civApp ? g_civApp->GetLoadedGamePath() : NULL;
-	MBCHAR root[_MAX_PATH];
-	if (!file || !*file || !g_civPaths->GetSavePath(C3SAVEDIR_GAME, root))
-		return false;
-
-	// GetSavePath includes the trailing separator. Some paths add a second one.
-	const size_t length = strlen(root);
-#ifdef WIN32
-	if (strnicmp(file, root, length) != 0)
-#else
-	if (strncmp(file, root, length) != 0)
-#endif
-		return false;
-
-	const MBCHAR *first = file + length;
-	while (*first == FILE_SEPC)
-		++first;
-	const MBCHAR *end = strchr(first, FILE_SEPC);
-	if (!end || end == first || strchr(end + 1, FILE_SEPC))
-		return false;
-
-	memcpy(folder, first, end - first);
-	folder[end - first] = '\0';
-	return true;
-}
-
 void LoadSaveWindow::SelectCurrentGame(void)
 {
 	if (!m_listOne) return;
 
 	MBCHAR currentGame[_MAX_PATH] = {0};
-	const bool fromFile = m_type == LSS_LOAD_GAME && GetLoadedGameFolder(currentGame);
+	// Use the actual folder of a copied save, including names outside the UI language.
+	const SavePath folder = g_civApp ? g_civApp->GetLoadedGameFolder() : SavePath();
+	MBCHAR root[_MAX_PATH];
+	const bool fromFile = m_type == LSS_LOAD_GAME && !folder.Empty() &&
+	                      g_civPaths->GetSavePath(C3SAVEDIR_GAME, root) &&
+	                      folder.Parent().SameDirectory(SavePath(root));
 	if (fromFile || GetGameName(currentGame))
 	{
 		for (sint32 i = 0; i < m_listOne->NumItems(); i++)
@@ -395,11 +373,7 @@ void LoadSaveWindow::SelectCurrentGame(void)
 
 			if (!info)
 				continue;
-#ifdef WIN32
-			const bool match = fromFile ? stricmp(info->name, currentGame) == 0 : strcmp(info->name, currentGame) == 0;
-#else
-			const bool match = strcmp(info->name, currentGame) == 0;
-#endif
+			const bool match = fromFile ? folder.SameDirectory(info->path) : strcmp(info->name, currentGame) == 0;
 			if (match)
 			{
 				m_listOne->SelectItem(i);
@@ -804,13 +778,13 @@ void LoadSaveWindow::SetSaveName(const MBCHAR *name)
 void LoadSaveWindow::SetLeaderName(const MBCHAR *name)
 {
 	if (!m_playerText) return;
-	m_playerText->SetText(name);
+	m_playerText->SetFittedText(name);
 }
 
 void LoadSaveWindow::SetCivName(const MBCHAR *name)
 {
 	if (!m_civText) return;
-	m_civText->SetText(name);
+	m_civText->SetFittedText(name);
 }
 
 void LoadSaveWindow::SetNote( const MBCHAR *note)
@@ -824,11 +798,7 @@ BOOL LoadSaveWindow::GetGameName( MBCHAR *name)
 	Assert(m_gameTextBox);
 	if (!m_gameTextBox) return FALSE;
 
-#ifdef __AUI_USE_DIRECTX__
-	m_gameTextBox->GetNativeText(name, _MAX_PATH);
-#else
 	m_gameTextBox->GetFieldText(name, _MAX_PATH);
-#endif
 
 	return TRUE;
 }
@@ -838,11 +808,7 @@ BOOL LoadSaveWindow::GetSaveName( MBCHAR *name)
 	Assert(m_saveTextBox);
 	if (!m_saveTextBox) return FALSE;
 
-#ifdef __AUI_USE_DIRECTX__
-	m_saveTextBox->GetNativeText(name, _MAX_PATH);
-#else
 	m_saveTextBox->GetFieldText(name, _MAX_PATH);
-#endif
 
 	return TRUE;
 }
@@ -938,69 +904,27 @@ void LoadSaveWindow::SetSaveInfo(SaveInfo *info)
 	m_tabGroup->ShouldDraw(TRUE);
 }
 
+static std::string DefaultFolder()
+{
+	const bool scenario = g_startInfoType == STARTINFOTYPE_CIVS ||
+	                      g_startInfoType == STARTINFOTYPE_POSITIONSFIXED;
+	const std::string name = SavePath::SuggestedName(scenario ? g_theProfileDB->GetGameName()
+	                                                         : g_theProfileDB->GetLeaderName());
+	return SavePath::ValidName(name) ? name : std::string();
+}
+
 void LoadSaveWindow::BuildDefaultSaveName(const MBCHAR *gameName, MBCHAR *name)
 {
-	MBCHAR		civName[k_MAX_NAME_LEN];
+	const std::string folder = gameName ? gameName : DefaultFolder();
+	if (!gameName) SetGameName(folder.c_str());
+
+	MBCHAR civName[k_MAX_NAME_LEN];
 	g_player[g_selected_item->GetVisiblePlayer()]->m_civilisation->GetSingularCivName(civName);
-#if !defined(_JAPANESE)
-	civName[4] = 0;
-#endif
-	c3files_StripSpaces(civName);
-
-	const MBCHAR* theYear = TurnYearStatus::GetCurrentYear();
-
-	MBCHAR		theGameName[_MAX_PATH];
-	if (gameName == NULL)
-	{
-		if (g_startInfoType == STARTINFOTYPE_CIVS ||
-			g_startInfoType == STARTINFOTYPE_POSITIONSFIXED)
-		{
-			strcpy(theGameName, g_theProfileDB->GetGameName());
-		}
-		else
-		{
-			strcpy(theGameName, g_theProfileDB->GetLeaderName());
-		}
-	}
-	else
-	{
-		strcpy(theGameName, gameName);
-	}
-#if !defined(_JAPANESE)
-	theGameName[SAVE_LEADER_NAME_SIZE] = '\0';
-#endif
-	c3files_StripSpaces(theGameName);
-
-	if (gameName == NULL)
-	{
-		SetGameName(theGameName);
-	}
-
-	MBCHAR		saveName[_MAX_PATH];
-	if (g_startInfoType == STARTINFOTYPE_CIVS ||
-		g_startInfoType == STARTINFOTYPE_POSITIONSFIXED)
-	{
-		MBCHAR tempName[k_MAX_NAME_LEN];
-		strcpy(tempName, g_theProfileDB->GetLeaderName());
-#if !defined(_JAPANESE)
-		tempName[SAVE_LEADER_NAME_SIZE] = '\0';
-		c3files_StripSpaces(tempName);
-		sprintf(saveName, "%s-%s-%s", tempName, civName, theYear);
-	}
-	else
-	{
-		sprintf(saveName, "%s-%s-%s", theGameName, civName, theYear);
-#else
-		c3files_StripSpaces(tempName);
-		sprintf(saveName, "%s-%s", theYear, tempName);
-	} else {
-		sprintf(saveName, "%s-%s", theYear, theGameName);
-#endif
-	}
-
-	strcpy(name, saveName);
-
-	SetSaveName(saveName);
+	const std::string year = SavePath::SuggestedName(TurnYearStatus::GetCurrentYear());
+	std::string file = folder + "-" + SavePath::SuggestedName(civName) + "-" + year;
+	if (!SavePath::ValidName(file)) file = year;
+	strcpy(name, SavePath::ValidName(file) ? file.c_str() : "");
+	SetSaveName(name);
 }
 
 void LoadSaveWindow::EnableFields( BOOL enable )
@@ -1008,20 +932,6 @@ void LoadSaveWindow::EnableFields( BOOL enable )
 	m_gameTextBox->Enable( enable );
 	m_saveTextBox->Enable( enable );
 	m_noteTextBox->Enable( enable );
-}
-
-static bool FixSaveName(MBCHAR *name)
-{
-	bool changed = false;
-	for (; *name; ++name)
-	{
-		if (strchr("\\*\"/:|?<>", *name))
-		{
-			*name = '#';
-			changed = true;
-		}
-	}
-	return changed;
 }
 
 SaveInfo *LoadSaveWindow::PrepareSave(const MBCHAR *usePath, const MBCHAR *useName)
@@ -1033,15 +943,7 @@ SaveInfo *LoadSaveWindow::PrepareSave(const MBCHAR *usePath, const MBCHAR *useNa
 
 	if (!*info->gameName)
 	{
-		if (m_gameInfo)
-			strcpy(info->gameName, m_gameInfo->name);
-		else
-		{
-			BuildDefaultSaveName(NULL, info->gameName);
-			info->gameName[SAVE_LEADER_NAME_SIZE] = '\0';
-			// Building a folder name also fills in the file field.
-			SetSaveName(info->fileName);
-		}
+		strcpy(info->gameName, m_gameInfo ? m_gameInfo->name : DefaultFolder().c_str());
 		SetGameName(info->gameName);
 	}
 
@@ -1063,57 +965,25 @@ SaveInfo *LoadSaveWindow::PrepareSave(const MBCHAR *usePath, const MBCHAR *useNa
 		return info;
 	}
 
-	// A field can truncate a name or show '?' for several different files.
-	// Keep each unchanged part of the selected path in its native encoding.
-	// A native EDIT can display the entire label even when typing is limited.
-	// Removing its last letter must count as an edit. SDL shows only the prefix.
-	const bool keepFolder = !usePath && m_gameInfo &&
-#ifdef __AUI_USE_DIRECTX__
-		!strcmp(info->gameName, m_gameInfo->name);
-#else
-		!strncmp(info->gameName, m_gameInfo->name, m_gameTextBox->GetMaxFieldLen() - 1);
-#endif
+	// The edit boxes hold the complete component. A prefix is never proof
+	// that the user selected the same directory or file.
+	if (!SavePath::ValidName(info->gameName) || !SavePath::ValidName(info->fileName) ||
+	    SavePath::ReservedForGame(info->fileName))
+	{
+		MessageBoxDialog::Information("SAVE_NAME_UNAVAILABLE", nullptr);
+		return NULL;
+	}
+	const bool keepFolder = !usePath && m_gameInfo && !strcmp(info->gameName, m_gameInfo->name);
 	const bool keepFile = !usePath && m_gameInfo && m_saveInfo && m_saveInfo != m_saveInfoRemember &&
-#ifdef __AUI_USE_DIRECTX__
-		!strcmp(info->fileName, m_saveInfo->fileName);
-#else
-		!strncmp(info->fileName, m_saveInfo->fileName, m_saveTextBox->GetMaxFieldLen() - 1);
-#endif
-	if (keepFolder && keepFile)
-	{
-		info->pathName = m_saveInfo->pathName;
-		return info;
-	}
-
-	bool changed = !keepFolder && FixSaveName(info->gameName);
-	if (!keepFile)
-	{
-		if (FixSaveName(info->fileName)) changed = true;
-		const size_t last = strlen(info->fileName) - 1;
-		if (info->fileName[last] == '.')
-		{
-			info->fileName[last] = '\0';
-			if (!*info->fileName) return NULL;
-			SetSaveName(info->fileName);
-		}
-	}
-
+	                      !strcmp(info->fileName, m_saveInfo->fileName);
 	const SavePath folder = keepFolder ? m_gameInfo->path : SavePath(root).Child(info->gameName);
 	if (!folder.EnsureDirectory())
 	{
-		MessageBoxDialog::Information("SAVE_FAILED_TO_SAVE", "SaveError");
+		MessageBoxDialog::Information("SAVE_NAME_UNAVAILABLE", nullptr);
 		return NULL;
 	}
 	info->pathName = keepFile ? folder.ChildWithNameOf(m_saveInfo->pathName) : folder.Child(info->fileName);
 
-	if (changed)
-	{
-		SetGameName(info->gameName);
-		SetSaveName(info->fileName);
-		// Avoid opening two modal dialogs when the corrected name already exists.
-		if (!info->pathName.Exists())
-			MessageBoxDialog::Information("str_ldl_InvalidCharsFixed", "InfoInvalidCharsFixed");
-	}
 	return info;
 }
 
@@ -1127,17 +997,7 @@ LSCivsListItem::LSCivsListItem(AUI_ERRCODE *retval, const MBCHAR *ldlBlock, cons
 	m_myItem = spNew_c3_Static(retval, ldlBlock, "CivText");
 	if(m_myItem) {
 
-		MBCHAR tempName[ _MAX_PATH + 1 ];
-		strncpy( tempName, name, _MAX_PATH );
-
-		if ( !m_myItem->GetTextFont() )
-			m_myItem->TextReloadFont();
-
-		m_myItem->GetTextFont()->TruncateString(
-			tempName,
-			m_myItem->Width() );
-
-		m_myItem->SetText(tempName);
+		m_myItem->SetFittedText(name);
 		AddChild(m_myItem);
 	}
 }
@@ -1172,17 +1032,7 @@ LSGamesListItem::LSGamesListItem(AUI_ERRCODE *retval, const MBCHAR *ldlBlock, Ga
 		m_itemText->Resize(Width()-m_itemIcon->Width()-5, Height());
 		m_itemText->Move(m_itemIcon->Width()+5, m_itemText->Y());
 
-		MBCHAR name[ _MAX_PATH + 1 ];
-		strncpy( name, info->name, _MAX_PATH );
-
-		if ( !m_itemText->GetTextFont() )
-			m_itemText->TextReloadFont();
-
-		m_itemText->GetTextFont()->TruncateString(
-			name,
-			m_itemText->Width() );
-
-		m_itemText->SetText(name);
+		m_itemText->SetFittedText(info->name, TextFit::Middle);
 
 		m_itemIcon->AddChild(m_itemText);
 	}
@@ -1222,19 +1072,10 @@ LSSavesListItem::LSSavesListItem(AUI_ERRCODE *retval, const MBCHAR *ldlBlock, Sa
 		m_itemText->Resize(Width()-m_itemIcon->Width()-5, Height());
 		m_itemText->Move(m_itemIcon->Width()+5, m_itemText->Y());
 
-		MBCHAR name[ _MAX_PATH + 1 ];
-		strncpy( name, info->fileName, _MAX_PATH );
+		m_itemText->SetFittedText(info->fileName, TextFit::Middle);
 
-		if ( !m_itemText->GetTextFont() )
-			m_itemText->TextReloadFont();
-
-		m_itemText->GetTextFont()->TruncateString(
-			name,
-			m_itemText->Width() );
-
-		m_itemText->SetText(name);
-
-		if (strstr(name, g_theStringDB->GetNameStr("AUTOSAVE_NAME")))
+		if (SavePath::MatchesSlot(info->fileName, SavePath::Slot::Auto) ||
+		    SavePath::MatchesSlot(info->fileName, SavePath::Slot::Previous))
 		{
 			m_itemText->SetTextColor(g_colorSet->GetColorRef(COLOR_GRAY));
 		}

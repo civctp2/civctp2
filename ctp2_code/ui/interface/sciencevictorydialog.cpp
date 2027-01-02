@@ -30,6 +30,7 @@
 
 #include "c3.h"
 #include "sciencevictorydialog.h"
+#include "DisplayText.h"
 
 #include "aui_blitter.h"
 #include "aui_ldl.h"
@@ -315,7 +316,7 @@ ctp2_ListItem *ScienceVictoryDialog::CreateMainframeItem(const Unit &city,
 	CityData *cityData = city.GetCityData();
 
 	if(ctp2_Static *column = GetListItemColumn(item, 0)) {
-		column->SetText(cityData->GetName());
+		column->SetFittedText(cityData->GetName());
 	}
 
 	if(ctp2_Static *column = GetListItemColumn(item, 1)) {
@@ -493,7 +494,7 @@ sint32 ScienceVictoryDialog::CompareMainframeCities(ctp2_ListItem *item1,
 	switch(column) {
 		case 0:
 
-			return(stricmp(cityData1->GetName(), cityData2->GetName()));
+			return DisplayText::Compare(cityData1->GetName(), cityData2->GetName());
 		case 1:
 			{
 

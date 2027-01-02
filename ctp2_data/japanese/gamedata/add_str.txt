@@ -4,26 +4,26 @@
 
 # More Stuuf for LDL_STR
 # Multiplayer Disclaimer String
-str_ldl_MultiplayerDisclaimer	"Call to Power II‚Ìƒ}ƒ‹ƒ`ƒvƒŒƒCƒ„[ ƒQ[ƒ€‚Ìê‡¤‘½‚­‚Ä‚àƒvƒŒƒCƒ„[‚Í4l‚Ü‚Å‚É—}‚¦‚é‚æ‚¤‚¨Š©‚ß‚µ‚Ä‚¢‚Ü‚·¡"
+str_ldl_MultiplayerDisclaimer	"Call to Power IIã®ãƒãƒ«ãƒãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ ã‚²ãƒ¼ãƒ ã®å ´åˆï½¤å¤šãã¦ã‚‚ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã¯4äººã¾ã§ã«æŠ‘ãˆã‚‹ã‚ˆã†ãŠå‹§ã‚ã—ã¦ã„ã¾ã™ï½¡"
 
 ## Stuff for LDL_STR.txt
-str_ldl_AutoCenter_On	"©“®ƒZƒ“ƒ^ƒŠƒ“ƒO‚ğg—p"
-str_ldl_AutoCenter_Off	"©“®ƒZƒ“ƒ^ƒŠƒ“ƒO‚ğ•sg—p"
+str_ldl_AutoCenter_On	"è‡ªå‹•ã‚»ãƒ³ã‚¿ãƒªãƒ³ã‚°ã‚’ä½¿ç”¨"
+str_ldl_AutoCenter_Off	"è‡ªå‹•ã‚»ãƒ³ã‚¿ãƒªãƒ³ã‚°ã‚’ä¸ä½¿ç”¨"
 
-str_ldl_ShowPoliticalBorders_On		"‘‹«‚Ì•\¦"
-str_ldl_ShowPoliticalBorders_Off	"‘‹«‚Ì”ñ•\¦"
+str_ldl_ShowPoliticalBorders_On		"å›½å¢ƒã®è¡¨ç¤º"
+str_ldl_ShowPoliticalBorders_Off	"å›½å¢ƒã®éè¡¨ç¤º"
 
-str_ldl_ShowTradeRoutes_On			"–fˆÕƒ‹[ƒg‚Ì•\¦"
-str_ldl_ShowTradeRoutes_Off			"–fˆÕƒ‹[ƒg‚Ì”ñ•\¦"
+str_ldl_ShowTradeRoutes_On			"è²¿æ˜“ãƒ«ãƒ¼ãƒˆã®è¡¨ç¤º"
+str_ldl_ShowTradeRoutes_Off			"è²¿æ˜“ãƒ«ãƒ¼ãƒˆã®éè¡¨ç¤º"
 
 # Got lost somehow, City manager button.
-str_ldl_DisbandUnit                 "‰ğU"
+str_ldl_DisbandUnit                 "è§£æ•£"
 
 # City advisor
 # str_ldl_CityAdvisor "City Advisor"
 
 # City Window
-str_ldl_CityWindowUpkeep "•\¦"
+str_ldl_CityWindowUpkeep "è¡¨ç¤º"
 
 # Diplomat pictures.  Bit weird storing these in a string file, but it works.
 # Transplanted, and modified (filenames are updp* now, ctp1 was upd*), from civ_str.txt 
@@ -71,66 +71,66 @@ NICARAGUAN_DIPLOMAT_PHOTO	"updp036.tga"
 
 # Dip wizard strings
 # Gets displayed on the "Accept" button depending on context
-str_ldl_DipWizardClose "•Â‚¶‚é" 
-str_ldl_DipWizardCheckIntelligence "î•ñûWŠˆ“®‚Ìƒ`ƒFƒbƒN"
+str_ldl_DipWizardClose "é–‰ã˜ã‚‹" 
+str_ldl_DipWizardCheckIntelligence "æƒ…å ±åé›†æ´»å‹•ã®ãƒã‚§ãƒƒã‚¯"
 
 # Empire Manager
-str_ldl_People_ "–¯O:"
-str_ldl_Cities_ "“ss:"
+str_ldl_People_ "æ°‘è¡†:"
+str_ldl_Cities_ "éƒ½å¸‚:"
 
 
-T_NO_KILL_CIVILIAN "{unitrecord[0].name}‚ª{player[0].civ_name_singular}‚ğUŒ‚‚µ‚½‚½‚ß¤ŠOŒğ–â‘è‚ª”­¶‚µ‚Ü‚µ‚½¡\n\n¡Œã‚Í¤‘ŠO‚Ö‚Ì‹­§‘—ŠÒ‚Å{unitrecord[0].name}‚Ì‚æ‚¤‚È”ñŒR–ƒ†ƒjƒbƒg‚É‘Î‰‚·‚ê‚Î¤‘¼‚Ì‘‚ÌM—Š‚ğ¸‚í‚È‚¢‚ÅÏ‚İ‚Ü‚·¡‚±‚ê‚ğÀs‚·‚é‚É‚Í¤ŒR–ƒ†ƒjƒbƒg‚ğ‘I‘ğ‚µ‚Ä¤<c:0,50,200>‹­§‘—ŠÒ<e>‚ğ–½—ß‚µ‚Ä‚­‚¾‚³‚¢¡" 
+T_NO_KILL_CIVILIAN "{unitrecord[0].name}ãŒ{player[0].civ_name_singular}ã‚’æ”»æ’ƒã—ãŸãŸã‚ï½¤å¤–äº¤å•é¡ŒãŒç™ºç”Ÿã—ã¾ã—ãŸï½¡\n\nä»Šå¾Œã¯ï½¤å›½å¤–ã¸ã®å¼·åˆ¶é€é‚„ã§{unitrecord[0].name}ã®ã‚ˆã†ãªéè»äº‹ãƒ¦ãƒ‹ãƒƒãƒˆã«å¯¾å¿œã™ã‚Œã°ï½¤ä»–ã®å›½ã®ä¿¡é ¼ã‚’å¤±ã‚ãªã„ã§æ¸ˆã¿ã¾ã™ï½¡ã“ã‚Œã‚’å®Ÿè¡Œã™ã‚‹ã«ã¯ï½¤è»äº‹ãƒ¦ãƒ‹ãƒƒãƒˆã‚’é¸æŠã—ã¦ï½¤<c:0,50,200>å¼·åˆ¶é€é‚„<e>ã‚’å‘½ä»¤ã—ã¦ãã ã•ã„ï½¡" 
 
 # Info screen score tab list headers.  I don't know how to label these.  This is just so there's something
 # here for someone who does.
-str_ldl_SCORE_VALUE "ŒvZ"
-str_ldl_SCORE_TOTAL "ƒXƒRƒA"
+str_ldl_SCORE_VALUE "è¨ˆç®—"
+str_ldl_SCORE_TOTAL "ã‚¹ã‚³ã‚¢"
 
 # List headers on wonder tab of info screen
-str_ldl_InfoScreenWonder "µ•sv‹c"
-str_ldl_InfoScreenYear "”N"
-str_ldl_InfoScreenCity "“ss"
-str_ldl_InfoScreenPlayer "ƒvƒŒƒCƒ„["
-str_ldl_INFO_WONDER_TAB "µ•sv‹c"
+str_ldl_InfoScreenWonder "ä¸ƒä¸æ€è­°"
+str_ldl_InfoScreenYear "å¹´"
+str_ldl_InfoScreenCity "éƒ½å¸‚"
+str_ldl_InfoScreenPlayer "ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼"
+str_ldl_INFO_WONDER_TAB "ä¸ƒä¸æ€è­°"
 
 
-str_ldl_DipDetails_EmbassyReq			"‘ågŠÙ‚ª•K—v"
-str_ldl_RADAR_MAP_FILTER	"ƒtƒBƒ‹ƒ^[g—p"
+str_ldl_DipDetails_EmbassyReq			"å¤§ä½¿é¤¨ãŒå¿…è¦"
+str_ldl_RADAR_MAP_FILTER	"ãƒ•ã‚£ãƒ«ã‚¿ãƒ¼ä½¿ç”¨"
 
 # Replaces string in ldl_str.txt, changed to Status from Modifiers
-str_ldl_CityWinStatisticsTab "ó‘Ô"
+str_ldl_CityWinStatisticsTab "çŠ¶æ…‹"
 
 #revised below
 # Added
 #str_code_CityWinTotalHappinessFormat "Total: %d"
 
-str_code_QueryRebuildCapitol "–{“–‚És­•{‚ğˆÚ“]‚µ‚Ü‚·‚©H"
-str_code_QuerySwitchProduction "¶Y‚Ìí—Ş‚ğ•ÏX‚µ‚Ü‚·‚©Hi“ss‚Í’~Ï‚³‚ê‚½¶Y‚Ì%d%%‚ğ¸‚¢‚Ü‚·j"
+str_code_QueryRebuildCapitol "æœ¬å½“ã«è¡Œæ”¿åºœã‚’ç§»è»¢ã—ã¾ã™ã‹ï¼Ÿ"
+str_code_QuerySwitchProduction "ç”Ÿç”£ã®ç¨®é¡ã‚’å¤‰æ›´ã—ã¾ã™ã‹ï¼Ÿï¼ˆéƒ½å¸‚ã¯è“„ç©ã•ã‚ŒãŸç”Ÿç”£ã®%d%%ã‚’å¤±ã„ã¾ã™ï¼‰"
 
 # Trade manager strings
-str_ldl_TradeManagerCities "“ss‚Ì•\¦:"
-str_ldl_TradeManagerOwnCities "©‘"
-str_ldl_TradeManagerFriendlyCities "—FD‘"
-str_ldl_TradeManagerAllCities "‘S‚Ä‚Ì‘"
-str_ldl_TradeManagerCitiesPerGood "•\¦“ss”:"
+str_ldl_TradeManagerCities "éƒ½å¸‚ã®è¡¨ç¤º:"
+str_ldl_TradeManagerOwnCities "è‡ªå›½"
+str_ldl_TradeManagerFriendlyCities "å‹å¥½å›½"
+str_ldl_TradeManagerAllCities "å…¨ã¦ã®å›½"
+str_ldl_TradeManagerCitiesPerGood "è¡¨ç¤ºéƒ½å¸‚æ•°:"
 
 # Moved from info_str.txt, had an error (string[0] no good, need action[0])
-NEXT_EMAIL_PLAYER 			"ƒfƒXƒNƒgƒbƒv‚ÉƒZ[ƒu‚µ‚½ƒQ[ƒ€‚ğ{player[0].civ_name_plural}‚Ì{player[0].leader_name} ({action[0].name})‚É‘—M‚µ‚Ä‚­‚¾‚³‚¢¡"
+NEXT_EMAIL_PLAYER 			"ãƒ‡ã‚¹ã‚¯ãƒˆãƒƒãƒ—ã«ã‚»ãƒ¼ãƒ–ã—ãŸã‚²ãƒ¼ãƒ ã‚’{player[0].civ_name_plural}ã®{player[0].leader_name} ({action[0].name})ã«é€ä¿¡ã—ã¦ãã ã•ã„ï½¡"
 
 # Added strings for the science screen.
-str_ldl_ResearchGoal		"* –Ú•W:"
+str_ldl_ResearchGoal		"* ç›®æ¨™:"
 
 # TURN in all caps for control panel close button lable
-str_ldl_endbuttonTURN	"ƒ^[ƒ“"
+str_ldl_endbuttonTURN	"ã‚¿ãƒ¼ãƒ³"
 
 # String for not showing dialogs again.
-str_ldl_DontShowAgain		"‚±‚ÌƒƒbƒZ[ƒW‚ğÄ‚Ñ•\¦‚µ‚È‚¢¡"
+str_ldl_DontShowAgain		"ã“ã®ãƒ¡ãƒƒã‚»ãƒ¼ã‚¸ã‚’å†ã³è¡¨ç¤ºã—ãªã„ï½¡"
 
 # In science picker, when the advance gives you tile improvements:
-ADVANCE_GIVES_TILE_IMPROVEMENTS "’nŒ`‰ü‘P:"
+ADVANCE_GIVES_TILE_IMPROVEMENTS "åœ°å½¢æ”¹å–„:"
 
-str_ldl_RADAR_MAP_TRADE "–fˆÕ"
-str_ldl_RADAR_MAP_TERRAIN "’nŒ`"
+str_ldl_RADAR_MAP_TRADE "è²¿æ˜“"
+str_ldl_RADAR_MAP_TERRAIN "åœ°å½¢"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
@@ -142,45 +142,45 @@ AD_YEAR_FORMAT "AD %d"
 
 
 # Advanced Options Title
-str_ldl_AdvancedOptions "‚“x‚ÈƒIƒvƒVƒ‡ƒ“"
+str_ldl_AdvancedOptions "é«˜åº¦ãªã‚ªãƒ—ã‚·ãƒ§ãƒ³"
 
 #updated from ldl_str
-str_ldl_INFORMATION_DIALOG_TITLE 			"ƒQ[ƒ€‚ÌÚ×ƒf[ƒ^"
+str_ldl_INFORMATION_DIALOG_TITLE 			"ã‚²ãƒ¼ãƒ ã®è©³ç´°ãƒ‡ãƒ¼ã‚¿"
 
-str_COMPUTER_TURNS		"ˆ—’†..."
+str_COMPUTER_TURNS		"å‡¦ç†ä¸­..."
 
-str_ldl_CAPS_GREAT_LIBRARY	"•S‰È–“T"
+str_ldl_CAPS_GREAT_LIBRARY	"ç™¾ç§‘äº‹å…¸"
 
 #revised from ldl_str.txt
 str_code_TotalPollutionFormat "%d"
-str_ldl_CityWinHappiness "K•Ÿ“x"
-str_ldl_CityWinPollution "‰˜õƒŒƒxƒ‹:"
+str_ldl_CityWinHappiness "å¹¸ç¦åº¦"
+str_ldl_CityWinPollution "æ±šæŸ“ãƒ¬ãƒ™ãƒ«:"
 
 #revised from above to eliminate phrase 'Total: '
 str_code_CityWinTotalHappinessFormat "%d"
 
-str_ldl_Starving "‹Q‰ì"
+str_ldl_Starving "é£¢é¤“"
 
-str_ldl_reloadSlic "SlicÄÛ°ÄŞ"
-str_ReloadSlic_OK "Slic‚ÌÄƒ[ƒhŠ®—¹!"
-str_ReloadSlic_Fail "Slic‚ÌÄƒ[ƒh¸”s!  \•¶ƒGƒ‰[‚ğƒ`ƒFƒbƒN‚µ‚Ä‚­‚¾‚³‚¢!"
-str_ldl_scen_notes "’ˆÓ:"
+str_ldl_reloadSlic "Slicå†ï¾›ï½°ï¾„ï¾"
+str_ReloadSlic_OK "Slicã®å†ãƒ­ãƒ¼ãƒ‰å®Œäº†!"
+str_ReloadSlic_Fail "Slicã®å†ãƒ­ãƒ¼ãƒ‰å¤±æ•—!  æ§‹æ–‡ã‚¨ãƒ©ãƒ¼ã‚’ãƒã‚§ãƒƒã‚¯ã—ã¦ãã ã•ã„!"
+str_ldl_scen_notes "æ³¨æ„:"
 
 #Unit Manager Advisor Window Title -- this is completely new
-str_ldl_MilitaryAdvisor "ŒR–ƒAƒhƒoƒCƒU["
+str_ldl_MilitaryAdvisor "è»äº‹ã‚¢ãƒ‰ãƒã‚¤ã‚¶ãƒ¼"
 
 #Trade Manager Advisor Window Title -- this is completely new
-str_ldl_TradeAdvisor	"–fˆÕƒAƒhƒoƒCƒU["
+str_ldl_TradeAdvisor	"è²¿æ˜“ã‚¢ãƒ‰ãƒã‚¤ã‚¶ãƒ¼"
 
 #City Manager Advisor Window Title -- this is a revision from title to ALL CAPS
 # the original can be found in add_str, above.
-str_ldl_CityAdvisor	"“ssƒAƒhƒoƒCƒU["
-str_ldl_DeclareEmbargo "–fˆÕ‹Ö~"
-str_ldl_IW_CONFIRM_EMBARGO "{player[0].country_name}‚É–fˆÕ‹Ö~‚ğéŒ¾‚·‚éH"
-str_Goods_Generated "ŒğˆÕ•i‚Ì¶YŠ®—¹!"
-str_Goods_All_Gone "ŒğˆÕ•i‚ÌíœŠ®—¹!"
-str_ldl_RemoveGoods "‘SŒğˆÕ•i‚Ìíœ"
-str_ldl_GenerateGoods "ŒğˆÕ•i‚Ìì¬"
+str_ldl_CityAdvisor	"éƒ½å¸‚ã‚¢ãƒ‰ãƒã‚¤ã‚¶ãƒ¼"
+str_ldl_DeclareEmbargo "è²¿æ˜“ç¦æ­¢"
+str_ldl_IW_CONFIRM_EMBARGO "{player[0].country_name}ã«è²¿æ˜“ç¦æ­¢ã‚’å®£è¨€ã™ã‚‹ï¼Ÿ"
+str_Goods_Generated "äº¤æ˜“å“ã®ç”Ÿç”£å®Œäº†!"
+str_Goods_All_Gone "äº¤æ˜“å“ã®å‰Šé™¤å®Œäº†!"
+str_ldl_RemoveGoods "å…¨äº¤æ˜“å“ã®å‰Šé™¤"
+str_ldl_GenerateGoods "äº¤æ˜“å“ã®ä½œæˆ"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
@@ -190,46 +190,46 @@ str_ldl_GenerateGoods "ŒğˆÕ•i‚Ìì¬"
 #
 # Network strings: Commented out in ldl_str.txt, converted to ctp2 format
 #
-NETWORK_PLAYER_LEFT "{action[0].name}‚Í¤ƒQ[ƒ€‚ğ’†’f‚µ‚Ü‚µ‚½¡ƒvƒŒƒCƒ„[‚ªg—p‚µ‚Ä‚¢‚½Šù‘¶‚Ì’é‘‚Í¤ƒRƒ“ƒsƒ…[ƒ^ ƒvƒŒƒCƒ„[‚É‚æ‚Á‚Ä“¡‚³‚ê‚Ü‚·¡"
-NETWORK_PLAYER_JOINED "{action[0].name}‚Í¤{player[0].civ_name_plural}‚Ì“¡‚ğs‚Á‚Ä‚¢‚Ü‚·¡"
-NETWORK_DIFFERENT_PLAYER_JOINED "{action[0].name}‚Í¤{player[0].civ_name_plural}‚Æ‚µ‚ÄQ‰Á‚µ‚æ‚¤‚Æ‚µ‚Ä‚¢‚Ü‚·¡‚µ‚©‚µ¤‚±‚Ì’é‘‚Í¤Œ³X•Ê‚ÌƒvƒŒƒCƒ„[‚ªg—p‚µ‚Ä‚¢‚½‚à‚Ì‚Å‚·¡”Ş‚ÌQ‰Á‚ğ‹‘”Û‚µ‚Ü‚·‚©H"
-BUTTON_EJECT "‹‘”Û‚·‚é"
-BUTTON_LET_THEM_STAY "Q‰Á‚³‚¹‚é"
-NETWORK_YOU_ARE_NOW_HOST "‚±‚ÌƒQ[ƒ€‚ÌƒzƒXƒg‚É‚È‚è‚Ü‚µ‚½¡"
-NETWORK_NEW_HOST "{action[0].name}‚ª‚±‚ÌƒQ[ƒ€‚ÌƒzƒXƒg‚É‚È‚è‚Ü‚µ‚½¡"
-NETWORK_YOU_ARE_NOW_HOST "‚±‚ÌƒQ[ƒ€‚ÌƒzƒXƒg‚É‚È‚è‚Ü‚µ‚½¡"
-NETWORK_NEW_HOST "{action[0].name}‚ª‚±‚ÌƒQ[ƒ€‚ÌƒzƒXƒg‚É‚È‚è‚Ü‚µ‚½¡"
-NETWORK_SESSION_LOST "ƒzƒXƒg‚ÌÚ‘±‚ªØ‚ê‚½‚Ì‚Å¤ƒƒr[‚É–ß‚è‚Ü‚·¡"
-NETWORK_WAITING_ON_PLAYERS "ƒvƒŒƒCƒ„[‚ğ‘Ò‚Á‚Ä‚¢‚Ü‚·"
-NETWORK_WAITING_FOR_DATA "ƒf[ƒ^‚ğ‘Ò‚Á‚Ä‚¢‚Ü‚·"
-NETWORK_RESYNCING "“¯Šú‚ğæ‚Á‚Ä‚¢‚Ü‚·"
+NETWORK_PLAYER_LEFT "{action[0].name}ã¯ï½¤ã‚²ãƒ¼ãƒ ã‚’ä¸­æ–­ã—ã¾ã—ãŸï½¡ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒä½¿ç”¨ã—ã¦ã„ãŸæ—¢å­˜ã®å¸å›½ã¯ï½¤ã‚³ãƒ³ãƒ”ãƒ¥ãƒ¼ã‚¿ ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã«ã‚ˆã£ã¦çµ±æ²»ã•ã‚Œã¾ã™ï½¡"
+NETWORK_PLAYER_JOINED "{action[0].name}ã¯ï½¤{player[0].civ_name_plural}ã®çµ±æ²»ã‚’è¡Œã£ã¦ã„ã¾ã™ï½¡"
+NETWORK_DIFFERENT_PLAYER_JOINED "{action[0].name}ã¯ï½¤{player[0].civ_name_plural}ã¨ã—ã¦å‚åŠ ã—ã‚ˆã†ã¨ã—ã¦ã„ã¾ã™ï½¡ã—ã‹ã—ï½¤ã“ã®å¸å›½ã¯ï½¤å…ƒã€…åˆ¥ã®ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒä½¿ç”¨ã—ã¦ã„ãŸã‚‚ã®ã§ã™ï½¡å½¼ã®å‚åŠ ã‚’æ‹’å¦ã—ã¾ã™ã‹ï¼Ÿ"
+BUTTON_EJECT "æ‹’å¦ã™ã‚‹"
+BUTTON_LET_THEM_STAY "å‚åŠ ã•ã›ã‚‹"
+NETWORK_YOU_ARE_NOW_HOST "ã“ã®ã‚²ãƒ¼ãƒ ã®ãƒ›ã‚¹ãƒˆã«ãªã‚Šã¾ã—ãŸï½¡"
+NETWORK_NEW_HOST "{action[0].name}ãŒã“ã®ã‚²ãƒ¼ãƒ ã®ãƒ›ã‚¹ãƒˆã«ãªã‚Šã¾ã—ãŸï½¡"
+NETWORK_YOU_ARE_NOW_HOST "ã“ã®ã‚²ãƒ¼ãƒ ã®ãƒ›ã‚¹ãƒˆã«ãªã‚Šã¾ã—ãŸï½¡"
+NETWORK_NEW_HOST "{action[0].name}ãŒã“ã®ã‚²ãƒ¼ãƒ ã®ãƒ›ã‚¹ãƒˆã«ãªã‚Šã¾ã—ãŸï½¡"
+NETWORK_SESSION_LOST "ãƒ›ã‚¹ãƒˆã®æ¥ç¶šãŒåˆ‡ã‚ŒãŸã®ã§ï½¤ãƒ­ãƒ“ãƒ¼ã«æˆ»ã‚Šã¾ã™ï½¡"
+NETWORK_WAITING_ON_PLAYERS "ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’å¾…ã£ã¦ã„ã¾ã™"
+NETWORK_WAITING_FOR_DATA "ãƒ‡ãƒ¼ã‚¿ã‚’å¾…ã£ã¦ã„ã¾ã™"
+NETWORK_RESYNCING "åŒæœŸã‚’å–ã£ã¦ã„ã¾ã™"
 
 # This one is new.  Used as the "sender" of chat messages that are sent by the engine, not another player.
-NETWORK_SENDER_SYSTEM "ƒVƒXƒeƒ€"
+NETWORK_SENDER_SYSTEM "ã‚·ã‚¹ãƒ†ãƒ "
 
-str_ldl_AddStuff "ƒ†ƒjƒbƒg‚â‰ü‘P{İ‚Ì’Ç‰Á"
-str_ldl_SelectCity "“ss‚Ì‘I‘ğ!"
-str_ldl_AddPW "Œö‹¤˜J“­—Í‚Ì’Ç‰Á:"
-str_ldl_AddGold "ƒS[ƒ‹ƒh‚Ì’Ç‰Á:"
+str_ldl_AddStuff "ãƒ¦ãƒ‹ãƒƒãƒˆã‚„æ”¹å–„æ–½è¨­ã®è¿½åŠ "
+str_ldl_SelectCity "éƒ½å¸‚ã®é¸æŠ!"
+str_ldl_AddPW "å…¬å…±åŠ´åƒåŠ›ã®è¿½åŠ :"
+str_ldl_AddGold "ã‚´ãƒ¼ãƒ«ãƒ‰ã®è¿½åŠ :"
 
 # in Build Queue Editor Laod Screen
-str_ldl_LoadQueueColon "‘nİƒŠƒXƒg‚Ìƒ[ƒh:"
+str_ldl_LoadQueueColon "å‰µè¨­ãƒªã‚¹ãƒˆã®ãƒ­ãƒ¼ãƒ‰:"
 
 #Main title for Intelligence Dialog box
-str_ldl_IntelligenceTitle "î•ñûWŠˆ“®"
+str_ldl_IntelligenceTitle "æƒ…å ±åé›†æ´»å‹•"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
 ## Strings above sent to be localized 10/01/00
 ##############################################
-str_ldl_PosField "ˆÊ’u:"
+str_ldl_PosField "ä½ç½®:"
 
 
 #JBR1003 - moved from cut_str
-SENDER_KILLED_TRADE_ROUTE "{player[0].leader_name}‚Í¤{city[0].name}‚©‚ç{city[1].name}‚Ü‚Å{good[0].name}‚ğ‰^‚Ô–fˆÕƒ‹[ƒg‚ğ•úŠü‚µ‚Ü‚µ‚½¡"
-NETWORK_TIME_LEFT "c‚èŠÔ"
+SENDER_KILLED_TRADE_ROUTE "{player[0].leader_name}ã¯ï½¤{city[0].name}ã‹ã‚‰{city[1].name}ã¾ã§{good[0].name}ã‚’é‹ã¶è²¿æ˜“ãƒ«ãƒ¼ãƒˆã‚’æ”¾æ£„ã—ã¾ã—ãŸï½¡"
+NETWORK_TIME_LEFT "æ®‹ã‚Šæ™‚é–“"
 
-str_ldl_CityEspionage "“ss‚Ì’Tõ"
+str_ldl_CityEspionage "éƒ½å¸‚ã®æ¢ç´¢"
 str_ldl_NatlManagerHotKey "F1"
 str_ldl_EmpireManagerHotKey "F2"
 str_ldl_ScienceHotKey "F3"
@@ -260,104 +260,104 @@ str_ldl_SoundHotKey "ctl+v"
 str_ldl_GraphicsHotKey "ctl+f"
 str_ldl_GameplayHotKey "ctl+p"
 str_ldl_CityEspionageHotKey "ctl+e"
-str_ldl_FindMeButton "ˆÚ“®!"
+str_ldl_FindMeButton "ç§»å‹•!"
 str_ldl_FindX "X"
 str_ldl_FindY "Y"
-str_ldl_FindPosLabel "Œ»İˆÊ’u:"
-str_ldl_CityManager "“ssŠÇ—"
+str_ldl_FindPosLabel "ç¾åœ¨ä½ç½®:"
+str_ldl_CityManager "éƒ½å¸‚ç®¡ç†"
 
 # Shows up over main map in upper left corner to say whose turn it is right now (has a colon appended by code, followed by leader name).
-NETWORK_CURRENT_PLAYER "Œ»İ‚ÌƒvƒŒƒCƒ„["
-str_tbl_ldl_Open_City_Management "“ssŠÇ—"
-str_tbl_ldl_Open_Build_Queue "¶YŠÇ—"
-str_tbl_ldl_Open_Trade_Summary "–fˆÕ‚ÌŠT—v"
-str_tbl_ldl_Open_Dip_Wizard "V‚µ‚¢’ñˆÄ"
-str_tbl_ldl_Gaia "ƒKƒCƒA"
-str_tbl_ldl_Open_Wonders "µ•sv‹c"
-str_tbl_ldl_Open_Ranking "ƒ‰ƒ“ƒN"
-str_tbl_ldl_Msg_Tab "ƒƒbƒZ[ƒW ƒ^ƒu"
-str_tbl_ldl_TileImp_Tab "’nŒ`‰ü‘P"
-str_tbl_ldl_Open_Scenario_Editor "ƒVƒiƒŠƒI ƒGƒfƒBƒ^["
-str_tbl_ldl_Sound_Options "ƒTƒEƒ“ƒh ƒIƒvƒVƒ‡ƒ“"
-str_tbl_ldl_Graphics_Options "ƒOƒ‰ƒtƒBƒbƒN ƒIƒvƒVƒ‡ƒ“"
-str_tbl_ldl_Gameplay_Options "ƒQ[ƒ€ƒvƒŒƒC ƒIƒvƒVƒ‡ƒ“"
-str_tbl_ldl_Restart_Game "ƒQ[ƒ€‚ÌÄƒXƒ^[ƒg"
-str_tbl_ldl_New_Game "V‚µ‚¢ƒQ[ƒ€"
-str_tbl_ldl_Toggle_Radar "‘S‘Ìƒ}ƒbƒv‚Ì•\¦/”ñ•\¦"
-str_tbl_ldl_Toggle_Ctl_Panel "ºİÄÛ°Ù ÊßÈÙ‚Ì•\¦/”ñ•\¦"
-str_tbl_ldl_Toggle_All "‚·‚×‚Ä‚Ì•\¦/”ñ•\¦"
-str_tbl_ldl_Open_Army_Mgmt "ŒRŠÇ—‚Ì•\¦"
-str_ldl_UNIT_CONTROLS "ƒ†ƒjƒbƒg ƒRƒ“ƒgƒ[ƒ‹"
-str_ldl_GreatLibrary "•S‰È–“T"
+NETWORK_CURRENT_PLAYER "ç¾åœ¨ã®ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼"
+str_tbl_ldl_Open_City_Management "éƒ½å¸‚ç®¡ç†"
+str_tbl_ldl_Open_Build_Queue "ç”Ÿç”£ç®¡ç†"
+str_tbl_ldl_Open_Trade_Summary "è²¿æ˜“ã®æ¦‚è¦"
+str_tbl_ldl_Open_Dip_Wizard "æ–°ã—ã„ææ¡ˆ"
+str_tbl_ldl_Gaia "ã‚¬ã‚¤ã‚¢"
+str_tbl_ldl_Open_Wonders "ä¸ƒä¸æ€è­°"
+str_tbl_ldl_Open_Ranking "ãƒ©ãƒ³ã‚¯"
+str_tbl_ldl_Msg_Tab "ãƒ¡ãƒƒã‚»ãƒ¼ã‚¸ ã‚¿ãƒ–"
+str_tbl_ldl_TileImp_Tab "åœ°å½¢æ”¹å–„"
+str_tbl_ldl_Open_Scenario_Editor "ã‚·ãƒŠãƒªã‚ª ã‚¨ãƒ‡ã‚£ã‚¿ãƒ¼"
+str_tbl_ldl_Sound_Options "ã‚µã‚¦ãƒ³ãƒ‰ ã‚ªãƒ—ã‚·ãƒ§ãƒ³"
+str_tbl_ldl_Graphics_Options "ã‚°ãƒ©ãƒ•ã‚£ãƒƒã‚¯ ã‚ªãƒ—ã‚·ãƒ§ãƒ³"
+str_tbl_ldl_Gameplay_Options "ã‚²ãƒ¼ãƒ ãƒ—ãƒ¬ã‚¤ ã‚ªãƒ—ã‚·ãƒ§ãƒ³"
+str_tbl_ldl_Restart_Game "ã‚²ãƒ¼ãƒ ã®å†ã‚¹ã‚¿ãƒ¼ãƒˆ"
+str_tbl_ldl_New_Game "æ–°ã—ã„ã‚²ãƒ¼ãƒ "
+str_tbl_ldl_Toggle_Radar "å…¨ä½“ãƒãƒƒãƒ—ã®è¡¨ç¤º/éè¡¨ç¤º"
+str_tbl_ldl_Toggle_Ctl_Panel "ï½ºï¾ï¾„ï¾›ï½°ï¾™ ï¾Šï¾Ÿï¾ˆï¾™ã®è¡¨ç¤º/éè¡¨ç¤º"
+str_tbl_ldl_Toggle_All "ã™ã¹ã¦ã®è¡¨ç¤º/éè¡¨ç¤º"
+str_tbl_ldl_Open_Army_Mgmt "è»ç®¡ç†ã®è¡¨ç¤º"
+str_ldl_UNIT_CONTROLS "ãƒ¦ãƒ‹ãƒƒãƒˆ ã‚³ãƒ³ãƒˆãƒ­ãƒ¼ãƒ«"
+str_ldl_GreatLibrary "ç™¾ç§‘äº‹å…¸"
 str_control_key "ctrl"
 
-str_ldl_EnableAllMessages "‘SƒƒbƒZ[ƒW‚Ì•\¦"
+str_ldl_EnableAllMessages "å…¨ãƒ¡ãƒƒã‚»ãƒ¼ã‚¸ã®è¡¨ç¤º"
 
 
 #################################
 #status text for scenario editor#
 #################################
-str_SE_MapSize "[ƒ}ƒbƒv ƒTƒCƒY‚Ì•ÏX]‚ÅV‚µ‚¢ƒ}ƒbƒv‚ğƒ[ƒh"
-str_SE_YearSpinner "ƒ^[ƒ“” - ‘Î‰‚·‚é”N‚Ì‚½‚ß‚É[”N•\¦]‚ğQÆ"
-str_SE_YearDisplay "”N•\¦"
-str_SE_Difficulty "ƒQ[ƒ€‚Ì“ïˆÕ“x‚ğ‘I‘ğ"
-str_SE_Barbarians "ƒo[ƒoƒŠƒAƒ“‚Ì‹ºˆĞ‚ğ‘I‘ğ"
-str_SE_SaveMap "ƒ}ƒbƒv‚¾‚¯‚ğƒZ[ƒu"
-str_SE_LoadMap "ƒ}ƒbƒv‚¾‚¯‚ğƒ[ƒh"
-str_SE_SaveScenario "ƒQ[ƒ€‚Æ‚µ‚ÄƒVƒiƒŠƒI‚ğƒZ[ƒu"
-str_SE_LoadScenario "ƒVƒiƒŠƒI‚Ìƒ[ƒh"
-str_SE_WorldTab "¢ŠEƒ^ƒu - ‚·‚×‚Ä‚ÌƒOƒ[ƒoƒ‹ ƒIƒvƒVƒ‡ƒ“"
-str_SE_UnitTab "ƒ†ƒjƒbƒg ƒ^ƒu - ƒvƒŒƒCƒ„[‚Ìƒ†ƒjƒbƒg‚ğ•\¦"
-str_SE_CityTab "“ssƒ^ƒu - ƒvƒŒƒCƒ„[‚Ì“ss‚Ìì¬/•ÏX"
-str_SE_Civ_Button "’é‘ƒ^ƒu - ƒvƒŒƒCƒ„[‚ªİ’è‚ğ•ÏX"
-str_SE_Hut "ˆâÕ‚Ì”z’u/íœ"
-str_SE_River "‰Íì‚Ì”z’u/íœ"
-str_SE_Good1 "ŒğˆÕ•i1‚Ì”z’u/íœ"
-str_SE_Good2 "ŒğˆÕ•i2‚Ì”z’u/íœ"
-str_SE_Good3 "*ŒğˆÕ•i3‚Ì”z’u/íœ - terrain.txt‚Å’è‹`•K—v"
-str_SE_Good4 "*ŒğˆÕ•i4‚Ì”z’u/íœ - terrain.txt‚Å’è‹`•K—v"
-str_SE_Pollution "‰˜õ‚ÌƒIƒ“/ƒIƒt"
-str_SE_Land "’nãƒ†ƒjƒbƒg‚Ì•\¦"
-str_SE_Sea "ŠÍ‘Dƒ†ƒjƒbƒg‚Ì•\¦"
-str_SE_Air "q‹óƒ†ƒjƒbƒg‚Ì•\¦"
-str_SE_Special "”ñ’Êí/“Áêƒ†ƒjƒbƒg‚Ì•\¦"
-str_SE_PopSpinner "‘I‘ğ‚µ‚½“ss‚ÌlŒû‚ğİ’è"
-str_SE_AddBuildings "‘I‘ğ‚µ‚½“ss‚ÉŒš•¨‚ğ’Ç‰Á"
-str_SE_AddWonders "‘I‘ğ‚µ‚½“ss‚Éµ•sv‹c‚ğ’Ç‰Á"
-str_SE_PlayerSelect "ƒvƒŒƒCƒ„[‚Ì‘I‘ğ"
-str_SE_FullMode "ƒvƒŒƒCƒ„[‚ÅŠJnˆÊ’u‚ğw’è - ‘S‚Ä‚Ì‘‰Æ‚ª‘I‘ğo—ˆ‚Ü‚·"
-str_SE_NoCiv "ƒvƒŒƒCƒ„[‚ÅŠJnˆÊ’u‚ğw’è - ‘‰Æ‘I‘ğ‚Ío—ˆ‚Ü‚¹‚ñ"
-str_SE_WithCiv "‘‰Æ‚ÅŠJnˆÊ’u‚ğw’è¤ƒvƒŒƒCƒ„[‚Ì‘I‘ğ‚ào—ˆ‚Ü‚·"
-str_SE_JustCiv "‘‰Æ‚ÅŠJnˆÊ’u‚ğw’è¤ƒvƒŒƒCƒ„[‚Ì‘I‘ğ‚Ío—ˆ‚Ü‚¹‚ñ"
-str_SE_AddPW "Œö‹¤˜J“­—Í‚Ì’Ç‰Á - ”’l‚ğ“ü—Í‚µ‚ÄEnterƒL[‚ğ‰Ÿ‚·"
-str_SE_AddGold "ƒS[ƒ‹ƒh‚Ì’Ç‰Á - ”’l‚ğ“ü—Í‚µ‚ÄEnterƒL[‚ğ‰Ÿ‚·"
-str_SE_Erase "ƒ†ƒjƒbƒg‚Ü‚½‚Í“ss‚Ìíœ"
-str_SE_ClearWorld "ƒ}ƒbƒv‚Å‘S‚Ä‚Ì—¤’nƒ^ƒCƒ‹‚ğƒNƒŠƒA"
-str_SE_ReloadSlic "SLICƒtƒ@ƒCƒ‹‚ÌÄƒ[ƒh"
-str_SE_Fog "íê‚Ì–¶‚ÌƒIƒ“/ƒIƒt"
-str_SE_Copy "ƒRƒs[ ƒ‚[ƒh‚ğƒIƒ“ - ƒNƒŠƒbƒN ƒAƒ“ƒh ƒhƒ‰ƒbƒO‚Å—Ìˆæ‚ğ‘I‘ğ"
-str_SE_Paste "ƒy[ƒXƒg ƒ‚[ƒh‚ğƒIƒ“ - ƒJ[ƒ\ƒ‹‚Í‘I‘ğˆÊ’u‚Ì¶ã‚É”z’u"
-str_SE_SaveClip "‘I‘ğ—Ìˆæ‚ğƒNƒŠƒbƒv ƒ{[ƒh‚ÉƒZ[ƒu"
-str_SE_SmallBrush "1ƒ^ƒCƒ‹‚Ì”z’u"
-str_SE_MedBrush "2x2ƒ^ƒCƒ‹‚Ì”z’u"
-str_SE_LargeBrush "8x8ƒ^ƒCƒ‹‚Ì”z’u"
-str_SE_LoadClip "‘I‘ğ—Ìˆæ‚ğƒNƒŠƒbƒv ƒ{[ƒh‚©‚çƒ[ƒh"
-str_SE_Explore "‘S¢ŠE‚ğ’TŒŸÏ‚İ‚É"
-str_SE_Unexplore "‘S¢ŠE‚ğ–¢’TŒŸ‚É"
-str_SE_XWrap "X•ûŒü‚Ìƒ}ƒbƒv’[‚ÌÚ‘±ƒIƒ“/ƒIƒt"
-str_SE_YWrap "Y•ûŒü‚Ìƒ}ƒbƒv’[‚ÌÚ‘±ƒIƒ“/ƒIƒt"
-str_SE_Pos "ƒJ[ƒ\ƒ‹‚ÌŒ»İˆÊ’u"
-str_SE_LegalOnly "ƒvƒŒƒCƒ„[‚ªÀŒ»‚µ‚½i•à‚Ìƒ†ƒjƒbƒg‚¾‚¯‚ğ”z’u"
-str_SE_ShowLabels "ƒ‰ƒxƒ‹‚ÌƒIƒ“/ƒIƒt"
-str_SE_AddAdvances "ƒvƒŒƒCƒ„[‚Ìi•à‚ğ’Ç‰Á/íœ"
-str_SE_Nation "ƒvƒŒƒCƒ„[‚Ì‘‚ğ‘I‘ğ"
-str_SE_LeaderName "w“±Ò‚Ì–¼‘O‚ğ•\¦/”ñ•\¦"
-str_SE_CityName "‘I‘ğ‚µ‚½“ss‚Ì–¼‘O‚ğ•\¦/•ÏX"
-str_SE_FindPosX "XÀ•W‚Ì“ü—Í"
-str_SE_FindPosY "YÀ•W‚Ì“ü—Í"
-str_SE_FindMe "X¤YÀ•W‚ÅƒNƒŠƒbƒN‚µ‚½êŠ‚ğ•\¦"
-str_SE_RemoveGoods "ƒ}ƒbƒv‚©‚ç‘SŒğˆÕ•i‚ğíœ"
-str_SE_GenerateGoods "ƒ}ƒbƒv‚ÉŒğˆÕ•i‚ğ’Ç‰Á"
+str_SE_MapSize "[ãƒãƒƒãƒ— ã‚µã‚¤ã‚ºã®å¤‰æ›´]ã§æ–°ã—ã„ãƒãƒƒãƒ—ã‚’ãƒ­ãƒ¼ãƒ‰"
+str_SE_YearSpinner "ã‚¿ãƒ¼ãƒ³æ•° - å¯¾å¿œã™ã‚‹å¹´ã®ãŸã‚ã«[å¹´è¡¨ç¤º]ã‚’å‚ç…§"
+str_SE_YearDisplay "å¹´è¡¨ç¤º"
+str_SE_Difficulty "ã‚²ãƒ¼ãƒ ã®é›£æ˜“åº¦ã‚’é¸æŠ"
+str_SE_Barbarians "ãƒãƒ¼ãƒãƒªã‚¢ãƒ³ã®è„…å¨ã‚’é¸æŠ"
+str_SE_SaveMap "ãƒãƒƒãƒ—ã ã‘ã‚’ã‚»ãƒ¼ãƒ–"
+str_SE_LoadMap "ãƒãƒƒãƒ—ã ã‘ã‚’ãƒ­ãƒ¼ãƒ‰"
+str_SE_SaveScenario "ã‚²ãƒ¼ãƒ ã¨ã—ã¦ã‚·ãƒŠãƒªã‚ªã‚’ã‚»ãƒ¼ãƒ–"
+str_SE_LoadScenario "ã‚·ãƒŠãƒªã‚ªã®ãƒ­ãƒ¼ãƒ‰"
+str_SE_WorldTab "ä¸–ç•Œã‚¿ãƒ– - ã™ã¹ã¦ã®ã‚°ãƒ­ãƒ¼ãƒãƒ« ã‚ªãƒ—ã‚·ãƒ§ãƒ³"
+str_SE_UnitTab "ãƒ¦ãƒ‹ãƒƒãƒˆ ã‚¿ãƒ– - ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®ãƒ¦ãƒ‹ãƒƒãƒˆã‚’è¡¨ç¤º"
+str_SE_CityTab "éƒ½å¸‚ã‚¿ãƒ– - ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®éƒ½å¸‚ã®ä½œæˆ/å¤‰æ›´"
+str_SE_Civ_Button "å¸å›½ã‚¿ãƒ– - ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒè¨­å®šã‚’å¤‰æ›´"
+str_SE_Hut "éºè·¡ã®é…ç½®/å‰Šé™¤"
+str_SE_River "æ²³å·ã®é…ç½®/å‰Šé™¤"
+str_SE_Good1 "äº¤æ˜“å“1ã®é…ç½®/å‰Šé™¤"
+str_SE_Good2 "äº¤æ˜“å“2ã®é…ç½®/å‰Šé™¤"
+str_SE_Good3 "*äº¤æ˜“å“3ã®é…ç½®/å‰Šé™¤ - terrain.txtã§å®šç¾©å¿…è¦"
+str_SE_Good4 "*äº¤æ˜“å“4ã®é…ç½®/å‰Šé™¤ - terrain.txtã§å®šç¾©å¿…è¦"
+str_SE_Pollution "æ±šæŸ“ã®ã‚ªãƒ³/ã‚ªãƒ•"
+str_SE_Land "åœ°ä¸Šãƒ¦ãƒ‹ãƒƒãƒˆã®è¡¨ç¤º"
+str_SE_Sea "è‰¦èˆ¹ãƒ¦ãƒ‹ãƒƒãƒˆã®è¡¨ç¤º"
+str_SE_Air "èˆªç©ºãƒ¦ãƒ‹ãƒƒãƒˆã®è¡¨ç¤º"
+str_SE_Special "éé€šå¸¸/ç‰¹æ®Šãƒ¦ãƒ‹ãƒƒãƒˆã®è¡¨ç¤º"
+str_SE_PopSpinner "é¸æŠã—ãŸéƒ½å¸‚ã®äººå£ã‚’è¨­å®š"
+str_SE_AddBuildings "é¸æŠã—ãŸéƒ½å¸‚ã«å»ºç‰©ã‚’è¿½åŠ "
+str_SE_AddWonders "é¸æŠã—ãŸéƒ½å¸‚ã«ä¸ƒä¸æ€è­°ã‚’è¿½åŠ "
+str_SE_PlayerSelect "ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®é¸æŠ"
+str_SE_FullMode "ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã§é–‹å§‹ä½ç½®ã‚’æŒ‡å®š - å…¨ã¦ã®å›½å®¶ãŒé¸æŠå‡ºæ¥ã¾ã™"
+str_SE_NoCiv "ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã§é–‹å§‹ä½ç½®ã‚’æŒ‡å®š - å›½å®¶é¸æŠã¯å‡ºæ¥ã¾ã›ã‚“"
+str_SE_WithCiv "å›½å®¶ã§é–‹å§‹ä½ç½®ã‚’æŒ‡å®šï½¤ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®é¸æŠã‚‚å‡ºæ¥ã¾ã™"
+str_SE_JustCiv "å›½å®¶ã§é–‹å§‹ä½ç½®ã‚’æŒ‡å®šï½¤ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®é¸æŠã¯å‡ºæ¥ã¾ã›ã‚“"
+str_SE_AddPW "å…¬å…±åŠ´åƒåŠ›ã®è¿½åŠ  - æ•°å€¤ã‚’å…¥åŠ›ã—ã¦Enterã‚­ãƒ¼ã‚’æŠ¼ã™"
+str_SE_AddGold "ã‚´ãƒ¼ãƒ«ãƒ‰ã®è¿½åŠ  - æ•°å€¤ã‚’å…¥åŠ›ã—ã¦Enterã‚­ãƒ¼ã‚’æŠ¼ã™"
+str_SE_Erase "ãƒ¦ãƒ‹ãƒƒãƒˆã¾ãŸã¯éƒ½å¸‚ã®å‰Šé™¤"
+str_SE_ClearWorld "ãƒãƒƒãƒ—ã§å…¨ã¦ã®é™¸åœ°ã‚¿ã‚¤ãƒ«ã‚’ã‚¯ãƒªã‚¢"
+str_SE_ReloadSlic "SLICãƒ•ã‚¡ã‚¤ãƒ«ã®å†ãƒ­ãƒ¼ãƒ‰"
+str_SE_Fog "æˆ¦å ´ã®éœ§ã®ã‚ªãƒ³/ã‚ªãƒ•"
+str_SE_Copy "ã‚³ãƒ”ãƒ¼ ãƒ¢ãƒ¼ãƒ‰ã‚’ã‚ªãƒ³ - ã‚¯ãƒªãƒƒã‚¯ ã‚¢ãƒ³ãƒ‰ ãƒ‰ãƒ©ãƒƒã‚°ã§é ˜åŸŸã‚’é¸æŠ"
+str_SE_Paste "ãƒšãƒ¼ã‚¹ãƒˆ ãƒ¢ãƒ¼ãƒ‰ã‚’ã‚ªãƒ³ - ã‚«ãƒ¼ã‚½ãƒ«ã¯é¸æŠä½ç½®ã®å·¦ä¸Šã«é…ç½®"
+str_SE_SaveClip "é¸æŠé ˜åŸŸã‚’ã‚¯ãƒªãƒƒãƒ— ãƒœãƒ¼ãƒ‰ã«ã‚»ãƒ¼ãƒ–"
+str_SE_SmallBrush "1ã‚¿ã‚¤ãƒ«ã®é…ç½®"
+str_SE_MedBrush "2x2ã‚¿ã‚¤ãƒ«ã®é…ç½®"
+str_SE_LargeBrush "8x8ã‚¿ã‚¤ãƒ«ã®é…ç½®"
+str_SE_LoadClip "é¸æŠé ˜åŸŸã‚’ã‚¯ãƒªãƒƒãƒ— ãƒœãƒ¼ãƒ‰ã‹ã‚‰ãƒ­ãƒ¼ãƒ‰"
+str_SE_Explore "å…¨ä¸–ç•Œã‚’æ¢æ¤œæ¸ˆã¿ã«"
+str_SE_Unexplore "å…¨ä¸–ç•Œã‚’æœªæ¢æ¤œã«"
+str_SE_XWrap "Xæ–¹å‘ã®ãƒãƒƒãƒ—ç«¯ã®æ¥ç¶šã‚ªãƒ³/ã‚ªãƒ•"
+str_SE_YWrap "Yæ–¹å‘ã®ãƒãƒƒãƒ—ç«¯ã®æ¥ç¶šã‚ªãƒ³/ã‚ªãƒ•"
+str_SE_Pos "ã‚«ãƒ¼ã‚½ãƒ«ã®ç¾åœ¨ä½ç½®"
+str_SE_LegalOnly "ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒå®Ÿç¾ã—ãŸé€²æ­©ã®ãƒ¦ãƒ‹ãƒƒãƒˆã ã‘ã‚’é…ç½®"
+str_SE_ShowLabels "ãƒ©ãƒ™ãƒ«ã®ã‚ªãƒ³/ã‚ªãƒ•"
+str_SE_AddAdvances "ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®é€²æ­©ã‚’è¿½åŠ /å‰Šé™¤"
+str_SE_Nation "ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®å›½ã‚’é¸æŠ"
+str_SE_LeaderName "æŒ‡å°è€…ã®åå‰ã‚’è¡¨ç¤º/éè¡¨ç¤º"
+str_SE_CityName "é¸æŠã—ãŸéƒ½å¸‚ã®åå‰ã‚’è¡¨ç¤º/å¤‰æ›´"
+str_SE_FindPosX "Xåº§æ¨™ã®å…¥åŠ›"
+str_SE_FindPosY "Yåº§æ¨™ã®å…¥åŠ›"
+str_SE_FindMe "Xï½¤Yåº§æ¨™ã§ã‚¯ãƒªãƒƒã‚¯ã—ãŸå ´æ‰€ã‚’è¡¨ç¤º"
+str_SE_RemoveGoods "ãƒãƒƒãƒ—ã‹ã‚‰å…¨äº¤æ˜“å“ã‚’å‰Šé™¤"
+str_SE_GenerateGoods "ãƒãƒƒãƒ—ã«äº¤æ˜“å“ã‚’è¿½åŠ "
 str_SE_DebugAI "Show AI Army Goals"
 
 ### Changed Strings
@@ -366,83 +366,83 @@ str_SE_DebugAI "Show AI Army Goals"
 
 ### Trust Warning Messages ###
 ### Global Trust Loss ###
-TRUST_LOST_KILLED_CIVILIAN_UNIT		"{player[0].sir_cap}¤‰ä‘‚Í{player[1].civ_name_singular}‚Ì”ñŒR–ƒ†ƒjƒbƒg‚ğUŒ‚‚µ‚Ü‚µ‚½‚ª¤¢ŠE’†‚ª‚±‚Ìsˆ×‚ğí‘ˆ”Æß‚Æl‚¦‚Ä‚¢‚é‚æ‚¤‚Å‚·¡{player[1].civ_name_plural}‚¾‚¯‚Å‚Í‚È‚­¤‘¼‚Ì‘S‚Ä‚Ì‘‚Ü‚Å“{‚ç‚¹‚Ä‚µ‚Ü‚Á‚½‚æ‚¤‚Å‚·¡"
-TRUST_LOSS_UNPROVOKED_ATTACK		"{player[0].sir_cap}¤‰ä‘‚ÍŒx‚à’§”­‚à‚È‚­¤{player[1].civ_name_plural}‚ğUŒ‚‚µ‚Ü‚µ‚½I@‚±‚Ìsˆ×‚Íí¯‚É”½‚µ‚½— Ø‚èsˆ×‚¾‚Æ¤”Ş‚ç‚É‹­‚¢ÕŒ‚‚ğ—^‚¦‚½‚æ‚¤‚Å‚·¡‚à‚Á‚Æ–ï‰î‚È‚±‚Æ‚É¤¢ŠE’†‚ª‰ä‘‚ÌM—Š«‚É‹^–â‚ğ•ø‚¢‚Ä‚¢‚Ü‚·¡"
-MILITARY_PACT_BROKEN_BY_YOU 		"{player[0].sir_cap}¤‰ä‘‚Í{player[1].civ_name_singular}‚Ì‘Oü‚É•”‘à‚ğ‘—‚è‚ñ‚Å‚¢‚È‚¢‚½‚ß¤ŒR–‹¦’è‚ğ”j‚Á‚½‚±‚Æ‚É‚È‚è‚Ü‚·¡”Ş‚ç‚Í— Ø‚ç‚ê‚½‚ÆŠ´‚¶‚Ä‚¢‚Ü‚·¡"
-TRUST_LOSS_VIOLATED_PEACE_TREATY	"{player[0].sir_cap}¤{player[1].civ_name_plural}‚ğUŒ‚‚µ‚½‚½‚ß¤”Ş‚ç‚ÆŒ‹‚ñ‚¾•½˜ağ–ñ‚Éˆá”½‚µ‚½‚±‚Æ‚É‚È‚è‚Ü‚·I@”Ş‚ç‚ÍŒƒ“{‚µ‚Ä‚¨‚è¤‰ä‘‚ÉŒx‰ú‚·‚é‚æ‚¤‚É‘¼‚Ì‘X‚É‚àŒÄ‚Ñ‚©‚¯‚Ä‚¢‚é‚Éˆá‚¢‚ ‚è‚Ü‚¹‚ñ¡"
-ALLIANCE_BROKEN_BY_YOU 			"{player[0].sir_cap}¤‰ä‘‚Í{player[1].civ_name_plural}‚ÆŒ‹‚ñ‚¾“¯–¿‚Éˆá”½‚µ‚Ü‚µ‚½I@”Ş‚ç‚Í”ñí‚É“{‚Á‚Ä‚¢‚Ü‚·I@‚±‚Ì‚æ‚¤‚È‚â‚è•û‚ÅM—Š‚ğ“¥‚İ‚É‚¶‚ê‚Î¤‘¼‚Ì‘X‚à‰ä‘‚ğM—p‚µ‚È‚­‚È‚é‹°‚ê‚ª‚ ‚è‚Ü‚·I"
+TRUST_LOST_KILLED_CIVILIAN_UNIT		"{player[0].sir_cap}ï½¤æˆ‘å›½ã¯{player[1].civ_name_singular}ã®éè»äº‹ãƒ¦ãƒ‹ãƒƒãƒˆã‚’æ”»æ’ƒã—ã¾ã—ãŸãŒï½¤ä¸–ç•Œä¸­ãŒã“ã®è¡Œç‚ºã‚’æˆ¦äº‰çŠ¯ç½ªã¨è€ƒãˆã¦ã„ã‚‹ã‚ˆã†ã§ã™ï½¡{player[1].civ_name_plural}ã ã‘ã§ã¯ãªãï½¤ä»–ã®å…¨ã¦ã®å›½ã¾ã§æ€’ã‚‰ã›ã¦ã—ã¾ã£ãŸã‚ˆã†ã§ã™ï½¡"
+TRUST_LOSS_UNPROVOKED_ATTACK		"{player[0].sir_cap}ï½¤æˆ‘å›½ã¯è­¦å‘Šã‚‚æŒ‘ç™ºã‚‚ãªãï½¤{player[1].civ_name_plural}ã‚’æ”»æ’ƒã—ã¾ã—ãŸï¼ã€€ã“ã®è¡Œç‚ºã¯å¸¸è­˜ã«åã—ãŸè£åˆ‡ã‚Šè¡Œç‚ºã ã¨ï½¤å½¼ã‚‰ã«å¼·ã„è¡æ’ƒã‚’ä¸ãˆãŸã‚ˆã†ã§ã™ï½¡ã‚‚ã£ã¨å„ä»‹ãªã“ã¨ã«ï½¤ä¸–ç•Œä¸­ãŒæˆ‘å›½ã®ä¿¡é ¼æ€§ã«ç–‘å•ã‚’æŠ±ã„ã¦ã„ã¾ã™ï½¡"
+MILITARY_PACT_BROKEN_BY_YOU 		"{player[0].sir_cap}ï½¤æˆ‘å›½ã¯{player[1].civ_name_singular}ã®å‰ç·šã«éƒ¨éšŠã‚’é€ã‚Šè¾¼ã‚“ã§ã„ãªã„ãŸã‚ï½¤è»äº‹å”å®šã‚’ç ´ã£ãŸã“ã¨ã«ãªã‚Šã¾ã™ï½¡å½¼ã‚‰ã¯è£åˆ‡ã‚‰ã‚ŒãŸã¨æ„Ÿã˜ã¦ã„ã¾ã™ï½¡"
+TRUST_LOSS_VIOLATED_PEACE_TREATY	"{player[0].sir_cap}ï½¤{player[1].civ_name_plural}ã‚’æ”»æ’ƒã—ãŸãŸã‚ï½¤å½¼ã‚‰ã¨çµã‚“ã å¹³å’Œæ¡ç´„ã«é•åã—ãŸã“ã¨ã«ãªã‚Šã¾ã™ï¼ã€€å½¼ã‚‰ã¯æ¿€æ€’ã—ã¦ãŠã‚Šï½¤æˆ‘å›½ã«è­¦æˆ’ã™ã‚‹ã‚ˆã†ã«ä»–ã®å›½ã€…ã«ã‚‚å‘¼ã³ã‹ã‘ã¦ã„ã‚‹ã«é•ã„ã‚ã‚Šã¾ã›ã‚“ï½¡"
+ALLIANCE_BROKEN_BY_YOU 			"{player[0].sir_cap}ï½¤æˆ‘å›½ã¯{player[1].civ_name_plural}ã¨çµã‚“ã åŒç›Ÿã«é•åã—ã¾ã—ãŸï¼ã€€å½¼ã‚‰ã¯éå¸¸ã«æ€’ã£ã¦ã„ã¾ã™ï¼ã€€ã“ã®ã‚ˆã†ãªã‚„ã‚Šæ–¹ã§ä¿¡é ¼ã‚’è¸ã¿ã«ã˜ã‚Œã°ï½¤ä»–ã®å›½ã€…ã‚‚æˆ‘å›½ã‚’ä¿¡ç”¨ã—ãªããªã‚‹æã‚ŒãŒã‚ã‚Šã¾ã™ï¼"
 
 ### Nation-specific Trust Loss ###
-IA_BREAK_LEAVE_OUR_LANDS  		"{player[0].sir_cap}¤‰ä‘‚Í{player[1].civ_name_singular}‚Ì‘‹«‚ğN”Æ‚µ‚È‚¢‚Æ‡ˆÓ‚µ‚Ä‚¢‚Ü‚·¡—Ì“y‚Éƒ†ƒjƒbƒg‚ğN“ü‚³‚¹‚é‚È‚Ç‚Æ‚Í¤”Ş‚ç‚ğ‚í‚´‚í‚´“{‚ç‚¹‚½‚¢‚Ì‚Å‚·‚©H"
-TRUST_LOSS_FAIL_TO_WITHDRAW		"{player[0].sir_cap}¤‚Ü‚¾{player[1].civ_name_singular}‚Ì—Ì“y‚©‚ç•”‘à‚ğˆø‚«—g‚°‚Ä‚¢‚Ü‚¹‚ñ¡”Ş‚ç‚Ì•s–‚ª‚‚Ü‚Á‚Ä‚¢‚é‚æ‚¤‚Å‚·¡¡Œã‚Í¤‰ä‘‚Æ‚Ì‡ˆÓ‚É“ïF‚ğ¦‚·‚æ‚¤‚É‚È‚é‚Å‚µ‚å‚¤¡"
-TRUST_LOSS_FAIL_TO_STOP_PIRACY		"‰ä‘‚ª{player[1].civ_name_singular}‚Ì–fˆÕƒ‹[ƒg‚ÅŠC‘¯sˆ×‚ğ‘±‚¯‚Ä‚¢‚é‚½‚ß¤”Ş‚ç‚Í‰ä‘‚É‘‚µ‚İ‚ğŠ´‚¶‚Ä‚¢‚Ü‚·¡¡Œã¤{player[1].civ_name_plural}‚Í‰ä‘‚ğM—p‚µ‚È‚¢‚Å‚µ‚å‚¤¡"
-TRUST_LOSS_VIOLATED_CEASE_FIRE		"{player[0].sir_cap}¤‰ä‘‚Í{player[1].civ_name_plural}‚ÆŒ‹‚ñ‚¾’âí‹¦’è‚ğ”j‚è‚Ü‚µ‚½¡”Ş‚ç‚Í[‚¢‘‚µ‚İ‚ğŠ´‚¶‚Ä‚¢‚Ü‚·¡‚±‚ê‚Å”Ş‚ç‚Í¤‚à‚Í‚â‰ä‘‚ğM—p‚µ‚È‚¢‚Å‚µ‚å‚¤¡"
-TRUST_LOSS_VIOLATED_RESEARCH_PACT	"{player[0].sir_cap}¤Å‹ß‚Ì‰ä‘‚Ìs“®‚Í¤{player[1].civ_name_plural}‚ÆŒ‹‚ñ‚¾Œ¤‹†‹¦’è‚Éˆá”½‚µ‚Ä‚¢‚Ü‚·¡”Ş‚ç‚Í‰ä‘‚ğŒx‰ú‚µ‚Ä‚¨‚è¤‰ä‘‚Ì^ˆÓ‚É‹^‚¢‚ğ•ø‚¢‚Ä‚¢‚Ü‚·¡"
-TRUST_LOSS_VIOLATED_TRADE_PACT		"{player[0].sir_cap}¤{player[1].civ_name_plural}‚ÆŒ‹‚ñ‚¾–fˆÕ‹¦’è‚É‚æ‚é‚Æ¤‰ä‘‚ÌÅ‹ß‚ÌŠˆ“®‚Íˆá”½sˆ×‚É“–‚½‚è‚Ü‚·¡”Ş‚ç‚ÌM—Š‚ğ‚Â‚¯‚Ä‚µ‚Ü‚Á‚½‚Ì‚Å¤¡Œã‚µ‚Î‚ç‚­”Ş‚ç‚Ì“{‚è‚Í¡‚Ü‚ç‚È‚¢‚Å‚µ‚å‚¤I"
-ECOPACT_BROKEN_BY_YOU 			"{player[0].sir_cap}¤{player[1].country_name}‚ÆŒ‹‚ñ‚¾‰˜õ–h~‹¦’è‚Éˆá”½‚µ‚Ü‚µ‚½¡”Ş‚ç‚Í¤‰ä‘‚É•s‰õŠ´‚ğ•\‚µ‚Ä‚¢‚Ü‚·I"
+IA_BREAK_LEAVE_OUR_LANDS  		"{player[0].sir_cap}ï½¤æˆ‘å›½ã¯{player[1].civ_name_singular}ã®å›½å¢ƒã‚’ä¾µçŠ¯ã—ãªã„ã¨åˆæ„ã—ã¦ã„ã¾ã™ï½¡é ˜åœŸã«ãƒ¦ãƒ‹ãƒƒãƒˆã‚’ä¾µå…¥ã•ã›ã‚‹ãªã©ã¨ã¯ï½¤å½¼ã‚‰ã‚’ã‚ã–ã‚ã–æ€’ã‚‰ã›ãŸã„ã®ã§ã™ã‹ï¼Ÿ"
+TRUST_LOSS_FAIL_TO_WITHDRAW		"{player[0].sir_cap}ï½¤ã¾ã {player[1].civ_name_singular}ã®é ˜åœŸã‹ã‚‰éƒ¨éšŠã‚’å¼•ãæšã’ã¦ã„ã¾ã›ã‚“ï½¡å½¼ã‚‰ã®ä¸æº€ãŒé«˜ã¾ã£ã¦ã„ã‚‹ã‚ˆã†ã§ã™ï½¡ä»Šå¾Œã¯ï½¤æˆ‘å›½ã¨ã®åˆæ„ã«é›£è‰²ã‚’ç¤ºã™ã‚ˆã†ã«ãªã‚‹ã§ã—ã‚‡ã†ï½¡"
+TRUST_LOSS_FAIL_TO_STOP_PIRACY		"æˆ‘å›½ãŒ{player[1].civ_name_singular}ã®è²¿æ˜“ãƒ«ãƒ¼ãƒˆã§æµ·è³Šè¡Œç‚ºã‚’ç¶šã‘ã¦ã„ã‚‹ãŸã‚ï½¤å½¼ã‚‰ã¯æˆ‘å›½ã«æ†ã—ã¿ã‚’æ„Ÿã˜ã¦ã„ã¾ã™ï½¡ä»Šå¾Œï½¤{player[1].civ_name_plural}ã¯æˆ‘å›½ã‚’ä¿¡ç”¨ã—ãªã„ã§ã—ã‚‡ã†ï½¡"
+TRUST_LOSS_VIOLATED_CEASE_FIRE		"{player[0].sir_cap}ï½¤æˆ‘å›½ã¯{player[1].civ_name_plural}ã¨çµã‚“ã åœæˆ¦å”å®šã‚’ç ´ã‚Šã¾ã—ãŸï½¡å½¼ã‚‰ã¯æ·±ã„æ†ã—ã¿ã‚’æ„Ÿã˜ã¦ã„ã¾ã™ï½¡ã“ã‚Œã§å½¼ã‚‰ã¯ï½¤ã‚‚ã¯ã‚„æˆ‘å›½ã‚’ä¿¡ç”¨ã—ãªã„ã§ã—ã‚‡ã†ï½¡"
+TRUST_LOSS_VIOLATED_RESEARCH_PACT	"{player[0].sir_cap}ï½¤æœ€è¿‘ã®æˆ‘å›½ã®è¡Œå‹•ã¯ï½¤{player[1].civ_name_plural}ã¨çµã‚“ã ç ”ç©¶å”å®šã«é•åã—ã¦ã„ã¾ã™ï½¡å½¼ã‚‰ã¯æˆ‘å›½ã‚’è­¦æˆ’ã—ã¦ãŠã‚Šï½¤æˆ‘å›½ã®çœŸæ„ã«ç–‘ã„ã‚’æŠ±ã„ã¦ã„ã¾ã™ï½¡"
+TRUST_LOSS_VIOLATED_TRADE_PACT		"{player[0].sir_cap}ï½¤{player[1].civ_name_plural}ã¨çµã‚“ã è²¿æ˜“å”å®šã«ã‚ˆã‚‹ã¨ï½¤æˆ‘å›½ã®æœ€è¿‘ã®æ´»å‹•ã¯é•åè¡Œç‚ºã«å½“ãŸã‚Šã¾ã™ï½¡å½¼ã‚‰ã®ä¿¡é ¼ã‚’å‚·ã¤ã‘ã¦ã—ã¾ã£ãŸã®ã§ï½¤ä»Šå¾Œã—ã°ã‚‰ãå½¼ã‚‰ã®æ€’ã‚Šã¯æ²»ã¾ã‚‰ãªã„ã§ã—ã‚‡ã†ï¼"
+ECOPACT_BROKEN_BY_YOU 			"{player[0].sir_cap}ï½¤{player[1].country_name}ã¨çµã‚“ã æ±šæŸ“é˜²æ­¢å”å®šã«é•åã—ã¾ã—ãŸï½¡å½¼ã‚‰ã¯ï½¤æˆ‘å›½ã«ä¸å¿«æ„Ÿã‚’è¡¨ã—ã¦ã„ã¾ã™ï¼"
 
 # Filename prefix for quicksaves.
-QUICKSAVE_NAME "ƒNƒCƒbƒN ƒZ[ƒu"
+QUICKSAVE_NAME "ã‚¯ã‚¤ãƒƒã‚¯ ã‚»ãƒ¼ãƒ–"
 
 # Scenario editor <CHANGEME>
-str_ldl_Confirm_Restart		"ƒQ[ƒ€‚ğ–{“–‚ÉÄƒXƒ^[ƒg‚µ‚Ü‚·‚©H"
-REGARD_EVENT_WONDER "{player[0].civ_name_plural}‚Í¤‰ä‘‚ªŠ—L‚µ‚Ä‚¢‚é‘f°‚ç‚µ‚¢µ•sv‹c‚ÉŠ´“®‚µ‚Ä‚¨‚è‚Ü‚·¡"
+str_ldl_Confirm_Restart		"ã‚²ãƒ¼ãƒ ã‚’æœ¬å½“ã«å†ã‚¹ã‚¿ãƒ¼ãƒˆã—ã¾ã™ã‹ï¼Ÿ"
+REGARD_EVENT_WONDER "{player[0].civ_name_plural}ã¯ï½¤æˆ‘å›½ãŒæ‰€æœ‰ã—ã¦ã„ã‚‹ç´ æ™´ã‚‰ã—ã„ä¸ƒä¸æ€è­°ã«æ„Ÿå‹•ã—ã¦ãŠã‚Šã¾ã™ï½¡"
 
 # for the keymap screen
-str_tbl_ldl_Advanced_Options "‚“x‚ÈµÌß¼®İ"
+str_tbl_ldl_Advanced_Options "é«˜åº¦ãªï½µï¾Œï¾Ÿï½¼ï½®ï¾"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
-str_code_CantInitiateDiplomacyNow "©•ª‚Ìƒ^[ƒ“‚Å‚È‚¢ê‡¤‚ ‚é‚¢‚Í‘O‚Ì’ñˆÄ‚Ì•Ô–‚ğ‘Ò‚Á‚Ä‚¢‚éê‡¤V‚µ‚¢’ñˆÄ‚Í‘—M‚Å‚«‚Ü‚¹‚ñ¡"
+str_code_CantInitiateDiplomacyNow "è‡ªåˆ†ã®ã‚¿ãƒ¼ãƒ³ã§ãªã„å ´åˆï½¤ã‚ã‚‹ã„ã¯å‰ã®ææ¡ˆã®è¿”äº‹ã‚’å¾…ã£ã¦ã„ã‚‹å ´åˆï½¤æ–°ã—ã„ææ¡ˆã¯é€ä¿¡ã§ãã¾ã›ã‚“ï½¡"
 
 # Status text for minimize button on radar map
-STATUSBAR_MINIMAP_MINIMIZE "ƒEƒBƒ“ƒhƒE‚ÌÅ¬‰»/Å‘å‰»‚Í‚±‚±‚ğƒNƒŠƒbƒN"
-STATUSBAR_MINIMAP_ZOOM_OUT "ƒ~ƒjƒ}ƒbƒv‚ğk¬‚·‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_MINIMAP_ZOOM_IN "ƒ~ƒjƒ}ƒbƒv‚ğŠg‘å‚·‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-str_player_choice "ƒvƒŒƒCƒ„[‚Ì‘I‘ğ"
+STATUSBAR_MINIMAP_MINIMIZE "ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦ã®æœ€å°åŒ–/æœ€å¤§åŒ–ã¯ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯"
+STATUSBAR_MINIMAP_ZOOM_OUT "ãƒŸãƒ‹ãƒãƒƒãƒ—ã‚’ç¸®å°ã™ã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_MINIMAP_ZOOM_IN "ãƒŸãƒ‹ãƒãƒƒãƒ—ã‚’æ‹¡å¤§ã™ã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+str_player_choice "ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®é¸æŠ"
 
 # Entry on right click menu for the cargo view
-CONTEXT_VIEW_CARGO "  ‰İ•¨‚Ì•\¦"
+CONTEXT_VIEW_CARGO "  è²¨ç‰©ã®è¡¨ç¤º"
 
 # For netshell list header
-str_ldl_Settlers "ŠJ‘ñÒ"
+str_ldl_Settlers "é–‹æ‹“è€…"
 
 # Diplomacy Manager Embargo Button
-TOOLTIP_DIPMAN_TABLE_EMBARGO_BUTTON		"–fˆÕ‹Ö~‚ÌéŒ¾"
-STATUSBAR_DIPMAN_TABLE_EMBARGO_BUTTON		"‘¼‘‚É©‘‚Æ‚Ì–fˆÕ‚ğ‹Ö~‚·‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
+TOOLTIP_DIPMAN_TABLE_EMBARGO_BUTTON		"è²¿æ˜“ç¦æ­¢ã®å®£è¨€"
+STATUSBAR_DIPMAN_TABLE_EMBARGO_BUTTON		"ä»–å›½ã«è‡ªå›½ã¨ã®è²¿æ˜“ã‚’ç¦æ­¢ã™ã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
 
 # Default Build List Sequence
-BUILD_LIST_SEQUENCE_DEFAULT "ƒfƒtƒHƒ‹ƒg"
+BUILD_LIST_SEQUENCE_DEFAULT "ãƒ‡ãƒ•ã‚©ãƒ«ãƒˆ"
 
 # When units will be disbanded due to a government change, ask first:
-str_code_GovernmentChangeDisbandsUnits "V‚µ‚¢­¡‘Ì§‚É‚·‚é‚Æ¤ˆê•”‚Ìƒ†ƒjƒbƒg‚ª‰ğU‚µ‚Ä‚µ‚Ü‚¢‚Ü‚·‚ª¤–{“–‚É‚æ‚ë‚µ‚¢‚Å‚·‚©H"
+str_code_GovernmentChangeDisbandsUnits "æ–°ã—ã„æ”¿æ²»ä½“åˆ¶ã«ã™ã‚‹ã¨ï½¤ä¸€éƒ¨ã®ãƒ¦ãƒ‹ãƒƒãƒˆãŒè§£æ•£ã—ã¦ã—ã¾ã„ã¾ã™ãŒï½¤æœ¬å½“ã«ã‚ˆã‚ã—ã„ã§ã™ã‹ï¼Ÿ"
 
 # For the science picker
-ADVANCE_GIVES_GOVS "­¡‘Ì§:"
+ADVANCE_GIVES_GOVS "æ”¿æ²»ä½“åˆ¶:"
 
 # New Status text strings
-STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"ŒğˆÕ•i•Ê‚É“ss‚ğ•\¦‚·‚éê‡¤‚±‚ê‚ğg—p‚µ‚Ü‚·¡"
-STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"ó‚¯æ‚Á‚½‘‚ÅƒŠƒXƒg‚ğ•À‚Ñ‘Ö‚¦‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"‘nİƒŠƒXƒg‚Å‘Sƒ†ƒjƒbƒg‚â‰ü‘P{İ‚ğƒNƒŠƒA‚·‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"‘¼‘‚Ééí•z‚·‚éê‡‚Í¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"‚±‚Ì‘‚Ìî•ñ‚ğƒ`ƒFƒbƒN‚·‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_ARMYMAN_ADD_BUTTON					"•”‘à‚É‘I‘ğƒ†ƒjƒbƒg‚ğ’Ç‰Á‚·‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"•”‘à‚É‘Sƒ†ƒjƒbƒg‚ğ’Ç‰Á‚·‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_ARMYMAN_REMOVE_BUTTON					"•”‘à‚©‚ç‘I‘ğƒ†ƒjƒbƒg‚ğŠO‚·ê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"•”‘à‚©‚ç‘Sƒ†ƒjƒbƒg‚ğŠO‚·ê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_ARMYMAN_CLOSE_BUTTON					"ŒRŠÇ—‰æ–Ê‚ğ•Â‚¶‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
-STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"V‚µ‚¢•”‘à‚ğ•Ò¬‚·‚éê‡¤‚±‚±‚ğƒNƒŠƒbƒN‚µ‚Ü‚·¡"
+STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"äº¤æ˜“å“åˆ¥ã«éƒ½å¸‚ã‚’è¡¨ç¤ºã™ã‚‹å ´åˆï½¤ã“ã‚Œã‚’ä½¿ç”¨ã—ã¾ã™ï½¡"
+STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"å—ã‘å–ã£ãŸå›½ã§ãƒªã‚¹ãƒˆã‚’ä¸¦ã³æ›¿ãˆã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"å‰µè¨­ãƒªã‚¹ãƒˆã§å…¨ãƒ¦ãƒ‹ãƒƒãƒˆã‚„æ”¹å–„æ–½è¨­ã‚’ã‚¯ãƒªã‚¢ã™ã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"ä»–å›½ã«å®£æˆ¦å¸ƒå‘Šã™ã‚‹å ´åˆã¯ï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"ã“ã®å›½ã®æƒ…å ±ã‚’ãƒã‚§ãƒƒã‚¯ã™ã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_ARMYMAN_ADD_BUTTON					"éƒ¨éšŠã«é¸æŠãƒ¦ãƒ‹ãƒƒãƒˆã‚’è¿½åŠ ã™ã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"éƒ¨éšŠã«å…¨ãƒ¦ãƒ‹ãƒƒãƒˆã‚’è¿½åŠ ã™ã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_ARMYMAN_REMOVE_BUTTON					"éƒ¨éšŠã‹ã‚‰é¸æŠãƒ¦ãƒ‹ãƒƒãƒˆã‚’å¤–ã™å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"éƒ¨éšŠã‹ã‚‰å…¨ãƒ¦ãƒ‹ãƒƒãƒˆã‚’å¤–ã™å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_ARMYMAN_CLOSE_BUTTON					"è»ç®¡ç†ç”»é¢ã‚’é–‰ã˜ã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
+STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"æ–°ã—ã„éƒ¨éšŠã‚’ç·¨æˆã™ã‚‹å ´åˆï½¤ã“ã“ã‚’ã‚¯ãƒªãƒƒã‚¯ã—ã¾ã™ï½¡"
 
 # Fix for localization
-str_profile_EndTurnSound "ƒ^[ƒ“ ƒTƒEƒ“ƒh‚Ì’â~"
+str_profile_EndTurnSound "ã‚¿ãƒ¼ãƒ³ ã‚µã‚¦ãƒ³ãƒ‰ã®åœæ­¢"
 
 # For the context menu, lets you get the tile info window for squares with cities/units.
-CONTEXT_TILE_INFO "’nŒ`î•ñ"
+CONTEXT_TILE_INFO "åœ°å½¢æƒ…å ±"
 
 # One more reason for happiness display on city manager
-HAPPY_REASON_FEATS "µ•sv‹c‚ÌjÕ"
+HAPPY_REASON_FEATS "ä¸ƒä¸æ€è­°ã®ç¥ç¥­"
 
 # A different kind of disconnection message for network games
-NETWORK_ACTIVENET_LOST "ƒT[ƒo[‚ÌÚ‘±‚ªØ‚ê‚Ü‚µ‚½‚Ì‚Å¤ƒƒr[‚É–ß‚è‚Ü‚·¡"
+NETWORK_ACTIVENET_LOST "ã‚µãƒ¼ãƒãƒ¼ã®æ¥ç¶šãŒåˆ‡ã‚Œã¾ã—ãŸã®ã§ï½¤ãƒ­ãƒ“ãƒ¼ã«æˆ»ã‚Šã¾ã™ï½¡"
 
 ############################################################################
 #                 Here after,   Added by altered source project            #
@@ -451,6 +451,6 @@ NETWORK_ACTIVENET_LOST "ƒT[ƒo[‚ÌÚ‘±‚ªØ‚ê‚Ü‚µ‚½‚Ì‚Å¤ƒƒr[‚É–ß‚è‚Ü‚·¡"
 str_ldl_MusicHotKey "ctl+m"
 str_ldl_LanguageHotKey "Ctrl+j"
 # ctp2-redux: diplomatic advisor (diplomacy window)
-STATUSBAR_DIPMAN_ADVICE_DISPLAY	"ŠOŒğŒÚ–â‚©‚ç‚ÌƒAƒhƒoƒCƒXB‘S‘ÌA‚Ü‚½‚Í‘I‘ğ‚µ‚½‘‰Æ‚É‚Â‚¢‚Ä‚Ì‚à‚ÌB"
-STATUSBAR_DOMADV_PROD_FRANCHISES		"ŠO‘‚Ì“ss‚É‚ ‚é©‘‚Ìƒtƒ‰ƒ“ƒ`ƒƒƒCƒY‚©‚ç“¾‚ç‚ê‚é¶Y—Í‚Å‚·B‚Ü‚¸ƒ†ƒjƒbƒg‚ÌˆÛ‚Ég‚í‚êAc‚è‚ÍŒö‹¤–‹Æ‚É‰ñ‚³‚ê‚Ü‚·B"
-STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON		"ƒNƒŠƒbƒN‚·‚é‚ÆA‘S‹Zp‚Ìˆê——‚ÆAŒ¤‹†–Ú•W‚Ì’B¬‚É•K—v‚È–¢æ“¾‚Ì‹Zp‚ğŒ¤‹†‡‚É•À‚×‚½ˆê——‚ªØ‚è‘Ö‚í‚è‚Ü‚·B"
+STATUSBAR_DIPMAN_ADVICE_DISPLAY	"å¤–äº¤é¡§å•ã‹ã‚‰ã®ã‚¢ãƒ‰ãƒã‚¤ã‚¹ã€‚å…¨ä½“ã€ã¾ãŸã¯é¸æŠã—ãŸå›½å®¶ã«ã¤ã„ã¦ã®ã‚‚ã®ã€‚"
+STATUSBAR_DOMADV_PROD_FRANCHISES		"å¤–å›½ã®éƒ½å¸‚ã«ã‚ã‚‹è‡ªå›½ã®ãƒ•ãƒ©ãƒ³ãƒãƒ£ã‚¤ã‚ºã‹ã‚‰å¾—ã‚‰ã‚Œã‚‹ç”Ÿç”£åŠ›ã§ã™ã€‚ã¾ãšãƒ¦ãƒ‹ãƒƒãƒˆã®ç¶­æŒã«ä½¿ã‚ã‚Œã€æ®‹ã‚Šã¯å…¬å…±äº‹æ¥­ã«å›ã•ã‚Œã¾ã™ã€‚"
+STATUSBAR_SCIADV_MAIN_GOALPATH_BUTTON		"ã‚¯ãƒªãƒƒã‚¯ã™ã‚‹ã¨ã€å…¨æŠ€è¡“ã®ä¸€è¦§ã¨ã€ç ”ç©¶ç›®æ¨™ã®é”æˆã«å¿…è¦ãªæœªå–å¾—ã®æŠ€è¡“ã‚’ç ”ç©¶é †ã«ä¸¦ã¹ãŸä¸€è¦§ãŒåˆ‡ã‚Šæ›¿ã‚ã‚Šã¾ã™ã€‚"

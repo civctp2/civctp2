@@ -7,6 +7,7 @@
 class NetPlayer;
 class NetAddPlayer;
 
+#include <string>
 #include "net_packet.h"     // Packetizer
 class Player;
 
@@ -27,7 +28,7 @@ class NetAddPlayer : public Packetizer
 public:
 	NetAddPlayer(uint16 id, const char *name) {
 		m_id = id;
-		m_name = name;
+		m_name = name ? name : "";
 	}
 
 	NetAddPlayer() {}
@@ -35,7 +36,7 @@ public:
 	void Unpacketize(uint16 id, uint8 *buf, uint16 size);
 private:
 	uint16 m_id;
-	const char *m_name;
+	std::string m_name;
 };
 
 #endif

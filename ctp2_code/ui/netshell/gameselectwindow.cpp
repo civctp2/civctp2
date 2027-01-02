@@ -38,6 +38,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "LobbyText.h"
 
 #include "aui_ldl.h"
 #include "aui_uniqueid.h"
@@ -76,6 +77,31 @@ extern LoadSaveWindow *g_loadsaveWindow;
 
 GameSelectWindow *g_gameSelectWindow = NULL;
 StartSelectingWindow *g_startSelectingWindow = NULL;
+
+// Only generated labels may be shortened. User edits use the exact
+// byte budget of anet's NUL-terminated player and session fields.
+static void DefaultRoom(char (&name)[dp_SNAMELEN], ns_GameSetupListBox *list)
+{
+	ns_String format("strings.newgame");
+	for (unsigned number = 1; ; ++number)
+	{
+		const std::string title = LobbyText::Room(format.GetString(),
+			g_playersetup.GetName(), sizeof(name) - 1, number);
+		sint32 i = 0;
+		for (; list && i < list->NumItems(); ++i)
+		{
+			ns_GameSetupItem *item = static_cast<ns_GameSetupItem *>(list->GetItemByIndex(i));
+			NETFunc::GameSetup *game = static_cast<NETFunc::GameSetup *>(
+				item->GetNetShellObject()->GetNETFuncObject());
+			if (strnicmp(title.c_str(), game->GetName(), sizeof(name)) == 0) break;
+		}
+		if (!list || i == list->NumItems())
+		{
+			memcpy(name, title.c_str(), title.size() + 1);
+			return;
+		}
+	}
+}
 
 GameSelectWindow::GameSelectWindow(
 	AUI_ERRCODE *retval )
@@ -404,27 +430,7 @@ void GameSelectWindow::PasswordScreenDone( const MBCHAR *password )
 
 			if(sess->sessionType == 0) {
 				sess->sessionType = GAMEID;
-				char name[ dp_SNAMELEN + 1 ];
-				ns_String format( "strings.newgame" );
-
-				char truncname[ dp_PNAMELEN + 1 ];
-				strcpy( truncname, g_playersetup.GetName() );
-
-				sint32 trunclen = dp_SNAMELEN -
-					static_cast<sint32>( strlen( truncname ) + ( strlen( format.GetString() ) - 2  ) );
-
-				if ( trunclen < 0 )
-				{
-					memset( truncname, 0, sizeof( truncname ) );
-					strncpy(
-						truncname,
-						g_playersetup.GetName(),
-						strlen( truncname ) + trunclen );
-				}
-
-				sprintf( name, format.GetString(), truncname );
-
-				strcpy( sess->sessionName, name );
+				DefaultRoom(sess->sessionName, NULL);
 			}
 
 			mode = w->CONTINUE_CREATE;
@@ -734,52 +740,8 @@ void StartSelectingWindow::NewButtonAction::Execute(
 	nf_GameSetup *s = new nf_GameSetup;
 	if ( s )
 	{
-		char name[ dp_SNAMELEN + 1 ];
-		ns_String format( "strings.newgame" );
-
-		char truncname[ dp_PNAMELEN + 1 ];
-		strcpy( truncname, g_playersetup.GetName() );
-
-		sint32 trunclen = dp_SNAMELEN -
-			static_cast<sint32>( strlen( truncname ) + ( strlen( format.GetString() ) - 2  ) );
-
-		if ( trunclen < 0 )
-		{
-			memset( truncname, 0, sizeof( truncname ) );
-			strncpy(
-				truncname,
-				g_playersetup.GetName(),
-				strlen( truncname ) + trunclen );
-		}
-
-		sprintf( name, format.GetString(), truncname );
-
-		char test[ dp_SNAMELEN + 1 ];
-		strncpy( test, name, dp_SNAMELEN );
-		sint32 num = 2;
-		while ( 1 )
-		{
-			sint32 i;
-			for ( i = 0; i < listbox->NumItems(); i++ )
-			{
-				NETFunc::GameSetup *game = (NETFunc::GameSetup *)
-					((ns_GameSetupItem *)listbox->GetItemByIndex( i ))->
-					GetNetShellObject()->GetNETFuncObject();
-
-				char *existing = game->GetName();
-				if ( strnicmp( test, existing, dp_SNAMELEN ) == 0 )
-					break;
-			}
-
-			if ( i == listbox->NumItems() )
-			{
-				strncpy( name, test, dp_SNAMELEN );
-				break;
-			}
-
-			sprintf( test, "%s %d", name, num++ );
-		}
-
+		char name[dp_SNAMELEN];
+		DefaultRoom(name, listbox);
 		s->SetName( name );
 		//Special rules
 		s->SetBloodlust(g_theProfileDB->IsGenocideRule());
@@ -858,52 +820,8 @@ void gameselectwindow_scenarioExitCallback(aui_Control *control,
 	nf_GameSetup *s = new nf_GameSetup;
 	if ( s )
 	{
-		char name[ dp_SNAMELEN + 1 ];
-		ns_String format( "strings.newgame" );
-
-		char truncname[ dp_PNAMELEN + 1 ];
-		strcpy( truncname, g_playersetup.GetName() );
-
-		sint32 trunclen = dp_SNAMELEN -
-			static_cast<sint32>( strlen( truncname ) + ( strlen( format.GetString() ) - 2  ) );
-
-		if ( trunclen < 0 )
-		{
-			memset( truncname, 0, sizeof( truncname ) );
-			strncpy(
-				truncname,
-				g_playersetup.GetName(),
-				strlen( truncname ) + trunclen );
-		}
-
-		sprintf( name, format.GetString(), truncname );
-
-		char test[ dp_SNAMELEN + 1 ];
-		strncpy( test, name, dp_SNAMELEN );
-		sint32 num = 2;
-		while ( 1 )
-		{
-			sint32 i;
-			for ( i = 0; i < listbox->NumItems(); i++ )
-			{
-				NETFunc::GameSetup *game = (NETFunc::GameSetup *)
-					((ns_GameSetupItem *)listbox->GetItemByIndex( i ))->
-					GetNetShellObject()->GetNETFuncObject();
-
-				char *existing = game->GetName();
-				if ( strnicmp( test, existing, dp_SNAMELEN ) == 0 )
-					break;
-			}
-
-			if ( i == listbox->NumItems() )
-			{
-				strncpy( name, test, dp_SNAMELEN );
-				break;
-			}
-
-			sprintf( test, "%s %d", name, num++ );
-		}
-
+		char name[dp_SNAMELEN];
+		DefaultRoom(name, listbox);
 		s->SetName( name );
 		listbox->InsertItem( s );
 		listbox->SelectItem(listbox->FindItem(s));

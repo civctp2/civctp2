@@ -506,11 +506,7 @@ NewNameTheCityPopup {
 		int	widthpix	200
 		int	heightpix	20
 		string	pattern	"uptg20e.tga"
-		# Make sure that maxfieldlen same as used in:
-	    #    CityStatusWin:CityName 
-		#    CityPad:CityNameField 
-	    #    NameTheCityPop:TextField (640 and normal)
-		int	maxfieldlen	50
+		# The city name limit is set by c3_utilitydialogbox_NameCity.
 	}
 }
 

@@ -46,19 +46,6 @@ void BlockPop(MBCHAR *path)
 	*p = '\0';
 }
 
-void ui_TruncateString( aui_Control *control, const MBCHAR *str )
-{
-	std::string name(str);
-	if (!control->GetTextFont())
-		control->TextReloadFont();
-
-	aui_BitmapFont *font = control->GetTextFont();
-	if (font && !name.empty())
-		font->TruncateString(&name[0], control->Width());
-
-	control->SetText(name.c_str());
-}
-
 const MBCHAR *uiutils_ChooseLdl(const MBCHAR *firstChoice, const MBCHAR *fallback)
 {
 	if (aui_Ldl::IsValid(firstChoice))

@@ -31,6 +31,7 @@
 #include "c3.h"
 #include "ctp2_listitem.h"
 #include "ctp2_listbox.h"
+#include "DisplayText.h"
 
 #include "aui.h"
 
@@ -341,6 +342,28 @@ void ctp2_ListBox::RestoreSortPreference(const char * profileKey, sint32 default
 	GetHeaderSwitchByIndex(ascending ? value : -value)->SetState(ascending ? 1 : 2);
 }
 
+const MBCHAR *ctp2_ListBox::ColumnText(aui_Region *parent, sint32 column)
+{
+	if (!parent) return nullptr;
+	auto *cell = static_cast<aui_Control *>(parent->GetChildByIndex(column));
+	return cell ? cell->GetText() : nullptr;
+}
+
+void ctp2_ListBox::SetTextSortColumns(std::initializer_list<sint32> columns, SortText label)
+{
+	if (!label)
+		label = [](ctp2_ListItem *row, sint32 column) -> DisplayText::Label {
+			return ColumnText(row, column);
+		};
+	for (sint32 column : columns)
+	{
+		if (column < 0) continue;
+		if (static_cast<size_t>(column) >= m_textColumns.size())
+			m_textColumns.resize(static_cast<size_t>(column) + 1);
+		m_textColumns[column] = label;
+	}
+}
+
 AUI_ERRCODE ctp2_ListBox::SortByColumn(
 	sint32 column,
 	BOOL ascending )
@@ -374,6 +397,26 @@ AUI_ERRCODE ctp2_ListBox::SortByColumn(
 
 	if (m_numRows <= 1) return AUI_ERRCODE_OK;
 
+	if (static_cast<size_t>(column) < m_textColumns.size() && m_textColumns[column])
+	{
+		DisplayText::SortRows(m_numRows, ascending != FALSE,
+			[this, column](sint32 i) {
+				return m_textColumns[column](static_cast<ctp2_ListItem *>(GetItemByIndex(i)), column);
+			},
+			[this](sint32 a, sint32 b) { SwitchItems(a, b); });
+	}
+	else
+		SortByComparison();
+
+	RepositionItems();
+	if (follow)
+		EnsureItemVisible(GetSelectedItemIndex());
+
+	return AUI_ERRCODE_OK;
+}
+
+void ctp2_ListBox::SortByComparison()
+{
 	sint32 cycles = 0;
 	BOOL changed;
 	do
@@ -398,12 +441,6 @@ AUI_ERRCODE ctp2_ListBox::SortByColumn(
 		}
 	++cycles;
 	} while ( changed );
-
-	RepositionItems();
-	if (follow)
-		EnsureItemVisible(GetSelectedItemIndex());
-
-	return AUI_ERRCODE_OK;
 }
 
 AUI_ERRCODE ctp2_ListBox::Draw(aui_Surface *surf, sint32 x, sint32 y)

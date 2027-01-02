@@ -9,6 +9,7 @@
 #include "net_array.h"
 #include "pointerlist.h"
 
+// Anet game ID, shared with netshell_game.h and anet.inf.
 #define CIV3_SPECIES 1504
 
 enum SESSION_STATE {

@@ -30,6 +30,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Utf8.h"
 #include "aui_textbase.h"
 
 #include "aui_ui.h"
@@ -233,22 +234,17 @@ AUI_ERRCODE aui_TextBase::InitCommon(
 	m_textpointsize = fontsize;
 	m_textbold = bold;
 	m_textitalic = italic;
-	m_textCodePage = TextEncoding::Language().CodePage();
+
 
 	if ( text )
 	{
-		m_curLength = static_cast<uint32>(strlen( text ));
-
-		if ( m_curLength > m_maxLength )
-			m_curLength = m_maxLength;
-
 		m_text = new MBCHAR[ m_maxLength + 1 ];
 		Assert( m_text != NULL );
 		if ( !m_text ) return AUI_ERRCODE_MEMALLOCFAILED;
 
 		memset( m_text, '\0', m_maxLength + 1 );
 
-		strncpy( m_text, text, m_maxLength );
+		m_curLength = static_cast<uint32>(Utf8::Copy(m_text, m_maxLength + 1, text));
 	}
 	else
 	{
@@ -283,39 +279,33 @@ AUI_ERRCODE aui_TextBase::SetText(
 	Assert( text != NULL );
 	if ( !text ) return AUI_ERRCODE_INVALIDPARAM;
 
-	memset( m_text, '\0', m_maxLength + 1 );
-
-	if ( maxlen > m_maxLength ) maxlen = m_maxLength;
-	strncpy( m_text, text, maxlen );
-
-	m_curLength = static_cast<uint32>(strlen( m_text ));
+	// A fitted label needs the original after a resize. The ordinary
+	// buffer contract and explicit input limits are otherwise unchanged.
+	const bool fit = (m_textflags & k_AUI_BITMAPFONT_DRAWFLAG_ELLIPSIS) != 0;
+	const uint32 limit = fit || maxlen < m_maxLength ? maxlen : m_maxLength;
+	const size_t length = Utf8::Prefix(text, limit);
+	if (length > m_maxLength)
+	{
+		MBCHAR *replacement = new MBCHAR[length + 1];
+		memcpy(replacement, text, length);
+		delete[] m_text;
+		m_text = replacement;
+		m_maxLength = static_cast<uint32>(length);
+	}
+	else
+		memmove(m_text, text, length);
+	memset(m_text + length, 0, m_maxLength + 1 - length);
+	m_curLength = static_cast<uint32>(length);
 
 	return AUI_ERRCODE_OK;
 }
-AUI_ERRCODE	aui_TextBase::SetText2(const MBCHAR *fmt,...)
+
+AUI_ERRCODE aui_TextBase::SetFittedText(const MBCHAR *text, TextFit::Position position)
 {
-
-	Assert(fmt != NULL );
-	if ( !fmt )
-		return AUI_ERRCODE_INVALIDPARAM;
-
-	va_list          v_args;
-
-	MBCHAR			 buff[256];
-
-	buff[255]='\0';
-
-	va_start(v_args, fmt);
-#ifdef WIN32
-	_vsnprintf(buff,sizeof(buff) - 1, fmt, v_args);
-#else
-	vsnprintf(buff,sizeof(buff) - 1, fmt, v_args);
-#endif
-	va_end( v_args );
-
-	SetText(buff);
-
-	return AUI_ERRCODE_OK;
+	m_textflags &= ~k_AUI_BITMAPFONT_DRAWFLAG_WORDWRAP;
+	m_textflags |= k_AUI_BITMAPFONT_DRAWFLAG_ELLIPSIS;
+	m_ellipsis = position;
+	return SetText(text);
 }
 
 AUI_ERRCODE aui_TextBase::AppendText(MBCHAR const * text)
@@ -324,7 +314,7 @@ AUI_ERRCODE aui_TextBase::AppendText(MBCHAR const * text)
 	if ( !text ) return AUI_ERRCODE_INVALIDPARAM;
 
 	Assert( m_curLength + strlen( text ) <= m_maxLength );
-	strncat( m_text, text, m_maxLength - m_curLength );
+	Utf8::Copy(m_text + m_curLength, m_maxLength - m_curLength + 1, text);
 
 	m_curLength = static_cast<uint32>(strlen( m_text ));
 
@@ -343,13 +333,6 @@ void aui_TextBase::SetTextFont(MBCHAR const * ttffile)
 void aui_TextBase::SetTextFontSize( sint32 pointSize )
 {
 	m_textpointsize = pointSize;
-	m_textreload = TRUE;
-}
-
-
-void aui_TextBase::SetTextFontCodePage(uint32 codePage)
-{
-	m_textCodePage = codePage;
 	m_textreload = TRUE;
 }
 
@@ -380,8 +363,7 @@ void aui_TextBase::TextReloadFont( void )
 		m_textttffile,
 		m_textpointsize,
 		m_textbold,
-		m_textitalic,
-		m_textCodePage );
+		m_textitalic );
 
 	m_textfont = g_ui->LoadBitmapFont( descriptor );
 	Assert( m_textfont != NULL );
@@ -406,9 +388,22 @@ AUI_ERRCODE aui_TextBase::DrawThisText(
 	RECT *destRect )
 {
 
-	if ( !m_text ) return AUI_ERRCODE_OK;
+	if (!m_text || !*m_text) return AUI_ERRCODE_OK;
 
 	if ( m_textreload ) TextReloadFont();
+
+	// A one-line control must not draw through its neighbour. Fit a copy
+	// at draw time so resizing and changing the font use the original.
+	const MBCHAR *label = m_text;
+	std::string fitted;
+	const sint32 width = destRect->right - destRect->left;
+	if (m_textflags & k_AUI_BITMAPFONT_DRAWFLAG_ELLIPSIS)
+	{
+		label = TextFit::Label(m_text, m_ellipsis, fitted, [this, width](const char *candidate)
+		{
+			return m_textfont->GetStringWidth(candidate) <= width;
+		});
+	}
 
 	if ( m_textshadow )
 	{
@@ -418,7 +413,7 @@ AUI_ERRCODE aui_TextBase::DrawThisText(
 			destSurf,
 			&shadowRect,
 			NULL,
-			m_text,
+			label,
 			m_textflags,
 			m_textshadowcolor,
 			m_textunderline );
@@ -430,7 +425,7 @@ AUI_ERRCODE aui_TextBase::DrawThisText(
 		destSurf,
 		destRect,
 		NULL,
-		m_text,
+		label,
 		m_textflags,
 		m_textcolor,
 		m_textunderline );

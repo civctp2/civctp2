@@ -135,12 +135,12 @@ ScenarioWindow::ScenarioWindow(AUI_ERRCODE *retval, const MBCHAR *ldlBlock)
 	m_newScenWindow->SetType(AUI_WINDOW_TYPE_POPUP);
 }
 
-// Only translate the list labels. Saves and the editor use the original names.
+// List labels are independent of the catalog key used by saves.
 static void SetScenarioText(ctp2_Static *box, const MBCHAR *directory, const MBCHAR *fileName,
                             const MBCHAR *name, const MBCHAR *description)
 {
 	ScenarioText text;
-	if (text.LoadLocalized(directory, fileName)) {
+	if (text.LoadDisplay(directory, fileName)) {
 		name = text.name;
 		description = text.description;
 	}
@@ -451,7 +451,7 @@ void ScenarioWindow::ScenarioSelect(aui_Control *control, uint32 action, uint32 
 				if(s_ScenarioWindow->GetMode() == SCENARIO_WINDOW_MODE_LOAD_SCEN) {
 
 
-					SetProfileFromScenario();
+					if (!SetProfileFromScenario()) return;
 
 					if (s_ScenarioWindow->GetExitCallback()) {
 						s_ScenarioWindow->GetExitCallback()(control, action, data, cookie);
@@ -502,9 +502,8 @@ void ScenarioWindow::OkPress(aui_Control *control, uint32 action, uint32 data, C
 	if (action != uint32(AUI_BUTTON_ACTION_EXECUTE)) return;
 
 	if (s_ScenarioWindow->GetMode() == SCENARIO_WINDOW_MODE_LOAD_SCEN) {
+		if (!SetProfileFromScenario()) return;
 		if (!scenarioscreen_removeMyWindow(action)) return;
-
-		SetProfileFromScenario();
 
 
 		if (s_ScenarioWindow->GetExitCallback()) {
@@ -620,42 +619,10 @@ void ScenarioWindow::BackPress(aui_Control *control, uint32 action, uint32 data,
 	}
 }
 
-void ScenarioWindow::SetProfileFromScenario( void )
+bool ScenarioWindow::SetProfileFromScenario( void )
 {
-	if (s_ScenarioWindow) {
-		if (s_ScenarioWindow->GetScenario() != NULL) {
-
-			g_civPaths->SetCurScenarioPath(s_ScenarioWindow->GetScenario()->m_path);
-
-
-			g_civPaths->SetCurScenarioPackPath(s_ScenarioWindow->GetScenarioPack()->m_path);
-
-			g_theProfileDB->SetIsScenario(TRUE);
-
-			strcpy(g_scenarioName, s_ScenarioWindow->GetScenario()->m_name);
-
-			g_civApp->CleanupAppDB();
-			g_civApp->InitializeAppDB((*(CivArchive *)(NULL)));
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-		}
-	}
+	return s_ScenarioWindow && g_civScenarios->SelectScenario(
+		s_ScenarioWindow->GetScenarioPack(), s_ScenarioWindow->GetScenario());
 }
 
 void ScenarioWindow::LoadScenarioGame( void )

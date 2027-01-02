@@ -46,6 +46,9 @@
 #include "aui_action.h"
 #include "aui_blitter.h"
 #include "aui_control.h"
+#ifdef __AUI_USE_DIRECTX__
+#include "aui_textfield.h"
+#endif
 #include "aui_dirtylist.h"
 #include "aui_joystick.h"
 #include "aui_keyboard.h"
@@ -1590,6 +1593,17 @@ AUI_ERRCODE aui_UI::HandleWindowsMessage(
 	if ( hwnd == m_hwnd )
 	switch( message )
 	{
+	case WM_COMMAND:
+		// Native edits paint off screen. Refresh the AUI copy on change
+		// even if the caret (and its blink redraw) is in a different field.
+		if (HIWORD(wParam) == EN_CHANGE && IsChildWin(reinterpret_cast<HWND>(lParam)))
+		{
+			aui_TextField *field = reinterpret_cast<aui_TextField *>(
+				GetWindowLongPtrW(reinterpret_cast<HWND>(lParam), GWLP_USERDATA));
+			if (field) field->ShouldDraw();
+		}
+		break;
+
 	case WM_PAINT:
 		PAINTSTRUCT ps;
 		BeginPaint( hwnd, &ps );

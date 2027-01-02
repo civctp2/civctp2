@@ -216,6 +216,9 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "ArchiveText.h"
+#include "QueueFile.h"
+#include "Utf8.h"
 #include "citydata.h"
 
 #include "AdvanceRecord.h"
@@ -594,7 +597,7 @@ CityData::CityData(PLAYER_INDEX owner, Unit hc, const MapPoint &center_point)
 
 CityData::~CityData()
 {
-	if (!m_home_city.IsValid() || m_home_city.CD() == this)
+	if (g_theTradePool && (!m_home_city.IsValid() || m_home_city.CD() == this))
 	{
 		//DPRINTF(k_DBG_GAMESTATE, ("Killing City %lx\n", uint32(m_home_city)));
 
@@ -958,21 +961,16 @@ void CityData::Serialize(CivArchive &archive)
 	m_sellingResources.Serialize(archive);
 	m_happy->Serialize(archive);
 
-	sint32 len; // Must be sint32, otherwise it breaks the savegame format
+	g_theStringDB->SerializeReference(archive, m_nameSource);
 	if(archive.IsStoring())
 	{
-		len = static_cast<sint32>(strlen(m_name) + 1);
-		archive << len;
-		archive.Store((uint8*)m_name, len * sizeof(MBCHAR));
-
+		ArchiveText::Store(archive, m_name, k_MAX_NAME_LEN, "city name");
 		archive.Store((uint8*)m_distanceToGood, sizeof(sint32) * g_theResourceDB->NumRecords());
 		archive.Store((uint8*)&m_defensiveBonus, sizeof(double)); // Should be PutDOUBLE
 	}
 	else
 	{
-		archive >> len;
-		m_name = new MBCHAR[len];
-		archive.Load((uint8*)m_name, len * sizeof(MBCHAR));
+		m_name = ArchiveText::Load(archive, k_MAX_NAME_LEN, "city name");
 
 		sint32 const    ressourceNum    = m_collectingResources.GetNum();
 
@@ -1139,13 +1137,13 @@ void CityData::Initialize(sint32 settlerType)
 	if(name != k_CITY_NAME_UNDEFINED)
 	{
 		MBCHAR s[k_MAX_NAME_LEN];
-		civData->GetCityName(name, s);
+		const StringId source = civData->GetCityName(name, s);
 		civData->UseCityName(name);
-		SetName(s);
+		SetName(s, source);
 	}
 	else
 	{
-		SetName(GetName());
+		SetName(GetName() ? GetName() : "");
 	}
 
 	FindBestSpecialists();
@@ -1505,7 +1503,6 @@ void CityData::Copy(CityData *copy)
 
 	// Let's copy the buld queue the old way. Anyway, this CityData copying looks very dubious
 	m_build_queue = copy->m_build_queue;
-	m_build_queue.SetName(copy->m_build_queue.GetName());
 	m_tradeSourceList = copy->m_tradeSourceList;
 	m_tradeDestinationList = copy->m_tradeDestinationList;
 
@@ -1516,7 +1513,7 @@ void CityData::Copy(CityData *copy)
 
 	m_happy->Copy(copy->m_happy);
 
-	SetNameLocal(copy->m_name);
+	SetNameLocal(copy->m_name, copy->m_nameSource);
 	memcpy(m_distanceToGood, copy->m_distanceToGood, sizeof(sint32) * g_theResourceDB->NumRecords());
 	m_defensiveBonus = copy->m_defensiveBonus;
 
@@ -7021,9 +7018,15 @@ bool CityData::IsSellingResourceTo(sint32 resource, Unit & destination) const
 
 sint32 CityData::LoadQueue(const MBCHAR *file)
 {
+	QueueFile queue;
+	return file && queue.Read(SavePath::FromUtf8(file)) ? LoadQueue(queue) : 0;
+}
+
+sint32 CityData::LoadQueue(const QueueFile &queue)
+{
 	m_build_category_before_load_queue = GetBuildQueue()->GetHead() != NULL ? GetBuildQueue()->GetHead()->m_category : k_GAME_OBJ_TYPE_NOTHING;
 
-	sint32 r = m_build_queue.Load(file);
+	sint32 r = m_build_queue.Load(queue);
 
 	m_build_queue.SetOwner(m_owner);
 
@@ -7207,16 +7210,36 @@ void CityData::ResetCityOwner(sint32 owner)
 	}
 }
 
-void CityData::SetNameLocal(const MBCHAR *name)
+bool CityData::MatchesName(StringId key, const MBCHAR *label) const
 {
-	delete[] m_name;
-	m_name = new MBCHAR[strlen(name) + 1];
-	strncpy(m_name, name, strlen(name) + 1);
+	// An automatic name still denotes its original resource after a
+	// language switch. Other aliases and player names retain the script's
+	// existing text comparison; never infer a key from the spelling.
+	return (m_nameSource != STRING_INDEX_INVALID && m_nameSource == key) ||
+	       (m_name && label && !stricmp(m_name, label));
 }
 
-void CityData::SetName(const MBCHAR *name)
+void CityData::SetNameLocal(const MBCHAR *name, StringId source)
 {
-	SetNameLocal(name);
+	if (!name) return;
+	const size_t length = strlen(name);
+	if (length >= k_MAX_NAME_LEN || !Utf8::Valid(name, length))
+	{
+		c3errors_ErrorDialog("City", "Expected a UTF-8 name of at most %d bytes.", k_MAX_NAME_LEN - 1);
+		return;
+	}
+
+	// The caller can pass the current name.
+	MBCHAR *copy = new MBCHAR[length + 1];
+	memcpy(copy, name, length + 1);
+	delete[] m_name;
+	m_name = copy;
+	m_nameSource = source;
+}
+
+void CityData::SetName(const MBCHAR *name, StringId source)
+{
+	SetNameLocal(name, source);
 	if(g_network.IsHost())
 	{
 		g_network.SendCityName(this);
