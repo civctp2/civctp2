@@ -191,6 +191,524 @@ namespace
         return a_GamePixels * g_tileScale;
     }
 
+    /// Runtime toggle for Paint.NET-style linear transparency gradient edge blending.
+    /// Enabled by default; set CTP2_GRADIENT_BLEND=0 to disable for A/B comparison.
+    bool IsGradientBlendEnabled()
+    {
+        static sint32 s_enabled = -1;
+        if (s_enabled < 0)
+        {
+            const char *env = getenv("CTP2_GRADIENT_BLEND");
+            s_enabled = (env && atoi(env) == 0) ? 0 : 1;
+        }
+        return s_enabled != 0;
+    }
+
+    inline bool IsOpenWaterTilesetIdx(uint16 a_TilesetIndex)
+    {
+        return (a_TilesetIndex >= 10 && a_TilesetIndex <= 12)
+            || (a_TilesetIndex >= 14 && a_TilesetIndex <= 16)
+            || a_TilesetIndex == 23 || a_TilesetIndex == 24;
+    }
+
+    /// True when linear transparency gradients replace legacy checkerboard
+    /// m_transitions strips for this edge (all land biomes + WATER_BEACH=13).
+    /// Only open water (10..12, 14..16, 23, 24) keeps native m_transitions.
+    inline bool UseGradientForEdge(uint16 a_TileIdx, uint16 a_NeighborIdx)
+    {
+        return IsGradientBlendEnabled()
+            && !IsOpenWaterTilesetIdx(a_TileIdx)
+            && !IsOpenWaterTilesetIdx(a_NeighborIdx);
+    }
+
+    /// Blend a tile's four diamond edges with its actual neighboring tile's
+    /// DisplayTileNum() pixels (not flat stock *99 buffers) using a symmetric
+    /// Paint.NET-style linear transparency gradient with exact 5-bit midpoint
+    /// slope across the shared seam. Includes land<->WATER_BEACH(13) while
+    /// leaving WATER_BEACH orientation untouched.
+    /// Transition index mapping (tiledmap.cpp SetTransition): 0=SW, 1=NW, 2=NE, 3=SE.
+    void BlendTileEdges16(
+        TiledMap *      a_Map,
+        const MapPoint &a_Pos,
+        TileSet *       a_TileSet,
+        TileInfo *      a_TileInfo,
+        uint16          a_TilesetIndex,
+        uint8 *         a_SurfBase,
+        sint32          a_SurfPitch,
+        sint32          a_XPos,
+        sint32          a_YPos,
+        sint32          a_DestWidth,
+        sint32          a_DestHeight,
+        double          a_Scale,
+        bool            a_Scaled,
+        bool            a_ApplyFog,
+        Pixel16         a_FogColor,
+        sint32          a_FogBlend)
+    {
+        if (!IsGradientBlendEnabled() || !a_Map || !a_TileSet || !a_TileInfo || !a_SurfBase)
+        {
+            return;
+        }
+
+        if (IsOpenWaterTilesetIdx(a_TilesetIndex))
+        {
+            return;
+        }
+
+        static const WORLD_DIRECTION kTransDirs[k_NUM_TRANSITIONS] = {
+            SOUTHWEST, NORTHWEST, NORTHEAST, SOUTHEAST
+        };
+
+        Pixel16 * nBuf[k_NUM_TRANSITIONS];
+        bool hasDiff = false;
+        for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
+        {
+            nBuf[i] = NULL;
+            MapPoint nPos;
+            if (!a_Pos.GetNeighborPosition(kTransDirs[i], nPos))
+            {
+                continue;
+            }
+            TileInfo * ni = a_Map->GetTileInfo(nPos);
+            if (!ni)
+            {
+                continue;
+            }
+            uint16 nIdx = static_cast<uint16>(
+                g_theTerrainDB->Get(ni->GetDisplayTerrainType())->GetTilesetIndex());
+            if (IsOpenWaterTilesetIdx(nIdx)
+                || ni->GetDisplayTileNum() == a_TileInfo->GetDisplayTileNum())
+            {
+                continue;
+            }
+            BaseTile * nb = a_TileSet->GetBaseTile(ni->GetDisplayTileNum());
+            if (!nb)
+            {
+                nb = a_TileSet->GetBaseTile(static_cast<uint16>((nIdx * 100) + 99));
+            }
+            if (!nb)
+            {
+                nb = a_TileSet->GetBaseTile(nIdx);
+            }
+            nBuf[i] = nb ? nb->GetTileData() : NULL;
+            if (nBuf[i])
+            {
+                hasDiff = true;
+            }
+        }
+        if (!hasDiff)
+        {
+            return;
+        }
+
+        sint32 rowStart[k_TILE_PIXEL_HEIGHT];
+        sint32 rowWidth[k_TILE_PIXEL_HEIGHT];
+        {
+            sint32 acc = 0;
+            for (sint32 ry = 0; ry < k_TILE_PIXEL_HEIGHT; ++ry)
+            {
+                sint32 sx = StartPixel(ry);
+                sint32 rw = k_TILE_PIXEL_WIDTH - 2 * sx;
+                rowStart[ry] = acc;
+                rowWidth[ry] = rw;
+                acc += rw;
+            }
+        }
+
+        // Smooth symmetric Paint.NET linear transparency ramp: 6 horizontal px
+        // per side (12 px horizontal ~ 5.4 px perpendicular across the seam).
+        const sint32 kFullEdgeBlendPx = 6;
+        sint32 edgePx = (a_DestWidth == k_TILE_PIXEL_WIDTH)
+                            ? kFullEdgeBlendPx
+                            : (kFullEdgeBlendPx * a_DestWidth + (k_TILE_PIXEL_WIDTH / 2)) / k_TILE_PIXEL_WIDTH;
+        if (edgePx < 2)
+        {
+            edgePx = 2;
+        }
+        else if (edgePx > kFullEdgeBlendPx)
+        {
+            edgePx = kFullEdgeBlendPx;
+        }
+
+        // Exact 5-bit factor for pixelutils_Blend16 (shifts alpha >> 3):
+        // for edgePx=6, d=0..5 -> factor [15,12,9,7,4,1] (3..47% neighbor | 53..97% self).
+        auto edgeAlpha = [edgePx](sint32 d) -> uint8 {
+            sint32 factor = (16 * (2 * (edgePx - d) - 1) + edgePx) / (2 * edgePx);
+            return static_cast<uint8>((factor > 0 ? factor : 0) << 3);
+        };
+
+        const sint32 halfH        = k_TILE_PIXEL_HEIGHT >> 1;
+        const uint32 blendRgbMask = pixelutils_GetBlend16RGBMask();
+        const uint8  fogAlpha     = static_cast<uint8>(a_FogBlend << 3);
+
+        if (!a_Scaled)
+        {
+            Pixel16 * rowPtr = reinterpret_cast<Pixel16 *>(a_SurfBase + a_YPos * a_SurfPitch + 2 * a_XPos);
+            for (sint32 y = 0; y < k_TILE_PIXEL_HEIGHT; ++y)
+            {
+                sint32 startX = StartPixel(y);
+                sint32 endX   = k_TILE_PIXEL_WIDTH - startX;
+                sint32 rowW   = rowWidth[y];
+                sint32 oppY   = k_TILE_PIXEL_HEIGHT - 1 - y;
+                sint32 oppOff = rowStart[oppY];
+                sint32 oppW   = rowWidth[oppY];
+                Pixel16 * lBuf = nBuf[(y < halfH) ? 1 : 0]; // NW : SW
+                Pixel16 * rBuf = nBuf[(y < halfH) ? 2 : 3]; // NE : SE
+                if (lBuf || rBuf)
+                {
+                    sint32 halfW = rowW >> 1;
+                    sint32 lim = (edgePx < halfW) ? edgePx : halfW;
+                    if (oppW < lim)
+                    {
+                        lim = oppW;
+                    }
+                    if (lBuf)
+                    {
+                        for (sint32 d = 0; d < lim; ++d)
+                        {
+                            uint8 alpha = edgeAlpha(d);
+                            sint32 x = startX + d;
+                            Pixel16 np = lBuf[oppOff + oppW - 1 - d];
+                            if (np >= k_NUM_TRANSITIONS)
+                            {
+                                if (a_ApplyFog)
+                                {
+                                    np = pixelutils_Blend16(a_FogColor, np, fogAlpha, blendRgbMask);
+                                }
+                                rowPtr[x] = pixelutils_Blend16(rowPtr[x], np, alpha, blendRgbMask);
+                            }
+                        }
+                    }
+                    if (rBuf)
+                    {
+                        for (sint32 d = 0; d < lim; ++d)
+                        {
+                            uint8 alpha = edgeAlpha(d);
+                            sint32 x = endX - 1 - d;
+                            Pixel16 np = rBuf[oppOff + d];
+                            if (np >= k_NUM_TRANSITIONS)
+                            {
+                                if (a_ApplyFog)
+                                {
+                                    np = pixelutils_Blend16(a_FogColor, np, fogAlpha, blendRgbMask);
+                                }
+                                rowPtr[x] = pixelutils_Blend16(rowPtr[x], np, alpha, blendRgbMask);
+                            }
+                        }
+                    }
+                }
+                rowPtr += (a_SurfPitch >> 1);
+            }
+            return;
+        }
+
+        sint32 vaccum   = a_DestHeight * 2 - k_TILE_PIXEL_HEIGHT;
+        sint32 vincx    = a_DestHeight * 2;
+        sint32 vincxy   = (a_DestHeight - k_TILE_PIXEL_HEIGHT) * 2;
+        sint32 vdestpos = a_YPos;
+        sint32 vend     = k_TILE_PIXEL_HEIGHT - 1;
+        sint32 rightX[kFullEdgeBlendPx];
+        sint32 rightOpp[kFullEdgeBlendPx];
+
+        for (sint32 vpos1 = 0; vpos1 < vend; ++vpos1)
+        {
+            sint32 startX = StartPixel(vpos1);
+            sint32 endX   = k_TILE_PIXEL_WIDTH - startX;
+
+            if (vaccum < 0)
+            {
+                vaccum += vincx;
+            }
+            else
+            {
+                Pixel16 * lBuf = nBuf[(vpos1 < halfH) ? 1 : 0]; // NW : SW
+                Pixel16 * rBuf = nBuf[(vpos1 < halfH) ? 2 : 3]; // NE : SE
+                if (lBuf || rBuf)
+                {
+                    sint32 oppY   = k_TILE_PIXEL_HEIGHT - 1 - vpos1;
+                    sint32 oppOff = rowStart[oppY];
+                    sint32 oppW   = rowWidth[oppY];
+                    Pixel16 * rowPtr = reinterpret_cast<Pixel16 *>(a_SurfBase + vdestpos * a_SurfPitch);
+                    sint32 haccum   = a_DestWidth * 2 - k_TILE_PIXEL_WIDTH;
+                    sint32 hincx    = a_DestWidth * 2;
+                    sint32 hincxy   = (a_DestWidth - k_TILE_PIXEL_WIDTH) * 2;
+                    sint32 hdestpos = a_XPos + static_cast<sint32>(static_cast<double>(startX) * a_Scale);
+                    sint32 emitted  = 0;
+
+                    for (sint32 hpos = startX; hpos < endX; ++hpos)
+                    {
+                        if (haccum < 0)
+                        {
+                            haccum += hincx;
+                        }
+                        else
+                        {
+                            haccum += hincxy;
+                            sint32 localX = hpos - startX;
+                            if (lBuf && emitted < edgePx && localX < oppW)
+                            {
+                                uint8 alpha = edgeAlpha(emitted);
+                                Pixel16 np = lBuf[oppOff + oppW - 1 - localX];
+                                if (np >= k_NUM_TRANSITIONS)
+                                {
+                                    if (a_ApplyFog)
+                                    {
+                                        np = pixelutils_Blend16(a_FogColor, np, fogAlpha, blendRgbMask);
+                                    }
+                                    rowPtr[hdestpos] = pixelutils_Blend16(rowPtr[hdestpos], np, alpha, blendRgbMask);
+                                }
+                            }
+                            if (rBuf)
+                            {
+                                sint32 slot = emitted % edgePx;
+                                rightX[slot]   = hdestpos;
+                                rightOpp[slot] = (localX < oppW) ? (oppOff + localX) : -1;
+                            }
+                            if (!rBuf && emitted + 1 >= edgePx)
+                            {
+                                break;
+                            }
+                            ++emitted;
+                            ++hdestpos;
+                        }
+                    }
+
+                    if (rBuf)
+                    {
+                        sint32 halfE = emitted >> 1;
+                        sint32 lim = (edgePx < halfE) ? edgePx : halfE;
+                        for (sint32 d = 0; d < lim; ++d)
+                        {
+                            sint32 slot = (emitted - 1 - d) % edgePx;
+                            sint32 oppIdx = rightOpp[slot];
+                            if (oppIdx < 0)
+                            {
+                                continue;
+                            }
+                            uint8 alpha = edgeAlpha(d);
+                            Pixel16 np = rBuf[oppIdx];
+                            if (np >= k_NUM_TRANSITIONS)
+                            {
+                                if (a_ApplyFog)
+                                {
+                                    np = pixelutils_Blend16(a_FogColor, np, fogAlpha, blendRgbMask);
+                                }
+                                sint32 x = rightX[slot];
+                                rowPtr[x] = pixelutils_Blend16(rowPtr[x], np, alpha, blendRgbMask);
+                            }
+                        }
+                    }
+                }
+                vaccum += vincxy;
+                ++vdestpos;
+            }
+        }
+    }
+
+    // 5-bit factors in pixelutils_Blend16 (alpha >> 3, divided by 32):
+    //   144 -> 18/32 (56.25%) soft translucent bank on pixels bordering transparency
+    //   184 -> 23/32 (71.88%) feather ring 1px inside the bank
+    //   216 -> 27/32 (84.38%) richer river core letting terrain subtly show through
+    uint8 const k_RIVER_EDGE_ALPHA       = 144;
+    uint8 const k_RIVER_INNER_EDGE_ALPHA = 184;
+    uint8 const k_RIVER_CORE_ALPHA       = 216;
+
+    struct RiverAlphaMask
+    {
+        const uint8 * data;
+        sint32        width;
+        sint32        start;
+        sint32        end;
+
+        RiverAlphaMask()
+        : data(NULL), width(0), start(0), end(-1) {}
+
+        uint8 AlphaAt(sint32 a_Col, sint32 a_Row) const
+        {
+            if (!data || a_Col < 0 || a_Col >= width || a_Row < start || a_Row > end)
+            {
+                return 0;
+            }
+            return data[(a_Row - start) * width + a_Col];
+        }
+    };
+
+    bool IsRiverOverlayData(TiledMap const * a_Map, Pixel16 const * a_Data)
+    {
+        if (!a_Map || !a_Data)
+        {
+            return false;
+        }
+
+        TileSet * primary = a_Map->GetTileSetForPlane(0);
+        for (sint32 plane = 0; plane < k_MAX_MAP_PLANES; ++plane)
+        {
+            TileSet * ts = a_Map->GetTileSetForPlane(plane);
+            if (!ts || (plane > 0 && ts == primary))
+            {
+                continue;
+            }
+            const uint16 numRivers = ts->GetNumRiverTransforms();
+            for (uint16 i = 0; i < numRivers; ++i)
+            {
+                if (ts->GetRiverData(i) == a_Data)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    RiverAlphaMask BuildRiverAlphaMaskIfRiver(TiledMap const * a_Map, Pixel16 const * a_Data)
+    {
+        RiverAlphaMask mask;
+        if (!IsRiverOverlayData(a_Map, a_Data))
+        {
+            return mask;
+        }
+
+        const uint16 start = static_cast<uint16>(a_Data[0]);
+        const uint16 end   = static_cast<uint16>(a_Data[1]);
+        if (end < start)
+        {
+            return mask;
+        }
+
+        const sint32 rows     = static_cast<sint32>(end - start) + 1;
+        const sint32 maxRows  = k_TILE_GRID_HEIGHT * 2;
+        const sint32 maxWidth = k_TILE_GRID_WIDTH * 2;
+        if (rows <= 0 || rows > maxRows)
+        {
+            return mask;
+        }
+
+        const Pixel16 * table     = a_Data + 2;
+        const Pixel16 * dataStart = table + rows;
+
+        sint32 width = 0;
+        for (sint32 r = 0; r < rows; ++r)
+        {
+            if (static_cast<sint16>(table[r]) == -1)
+            {
+                continue;
+            }
+            const Pixel16 * runData = dataStart + table[r];
+            sint32 col = 0;
+            Pixel16 tag;
+            do
+            {
+                tag = *runData++;
+                const sint32 len  = tag & 0x00FF;
+                const sint32 mode = (tag & 0x0F00) >> 8;
+                if (mode == k_TILE_COPY_RUN_ID)
+                {
+                    if (col + len > width)
+                    {
+                        width = col + len;
+                    }
+                    runData += len;
+                }
+                col += len;
+            } while ((tag & 0xF000) == 0 && col < maxWidth);
+        }
+
+        if (width <= 0)
+        {
+            return mask;
+        }
+        if (width > maxWidth)
+        {
+            width = maxWidth;
+        }
+
+        static std::vector<uint8> s_alpha;
+        s_alpha.assign(static_cast<size_t>(width) * static_cast<size_t>(rows), 0);
+
+        for (sint32 r = 0; r < rows; ++r)
+        {
+            if (static_cast<sint16>(table[r]) == -1)
+            {
+                continue;
+            }
+            uint8 * rowAlpha = &s_alpha[static_cast<size_t>(r) * static_cast<size_t>(width)];
+            const Pixel16 * runData = dataStart + table[r];
+            sint32 col = 0;
+            Pixel16 tag;
+            do
+            {
+                tag = *runData++;
+                const sint32 len  = tag & 0x00FF;
+                const sint32 mode = (tag & 0x0F00) >> 8;
+                if (mode == k_TILE_COPY_RUN_ID)
+                {
+                    const sint32 endCol = (col + len < width) ? (col + len) : width;
+                    for (sint32 c = col; c < endCol; ++c)
+                    {
+                        rowAlpha[c] = 255;
+                    }
+                    runData += len;
+                }
+                col += len;
+            } while ((tag & 0xF000) == 0 && col < width);
+        }
+
+        // Pass 1: pixels 4-connected to transparency become the soft bank edge.
+        // Writing k_RIVER_EDGE_ALPHA (!= 0) preserves the == 0 predicate for later pixels.
+        for (sint32 r = 0; r < rows; ++r)
+        {
+            const sint32 rowOff = r * width;
+            for (sint32 c = 0; c < width; ++c)
+            {
+                if (s_alpha[rowOff + c] != 255)
+                {
+                    continue;
+                }
+                const bool touchesEmpty =
+                    (c == 0) || (c == width - 1) || (r == 0) || (r == rows - 1) ||
+                    (s_alpha[rowOff + c - 1] == 0) ||
+                    (s_alpha[rowOff + c + 1] == 0) ||
+                    (s_alpha[rowOff - width + c] == 0) ||
+                    (s_alpha[rowOff + width + c] == 0);
+                if (touchesEmpty)
+                {
+                    s_alpha[rowOff + c] = k_RIVER_EDGE_ALPHA;
+                }
+            }
+        }
+
+        // Pass 2: pixels 1 step inside the bank (4-connected to edge or diagonal to empty)
+        // receive the intermediate feather alpha; remaining interior gets core alpha.
+        // Neither written value equals 0 or k_RIVER_EDGE_ALPHA, so iteration order is invariant.
+        for (sint32 r = 0; r < rows; ++r)
+        {
+            const sint32 rowOff = r * width;
+            for (sint32 c = 0; c < width; ++c)
+            {
+                if (s_alpha[rowOff + c] != 255)
+                {
+                    continue;
+                }
+                const bool nearEdge =
+                    (s_alpha[rowOff + c - 1] == k_RIVER_EDGE_ALPHA) ||
+                    (s_alpha[rowOff + c + 1] == k_RIVER_EDGE_ALPHA) ||
+                    (s_alpha[rowOff - width + c] == k_RIVER_EDGE_ALPHA) ||
+                    (s_alpha[rowOff + width + c] == k_RIVER_EDGE_ALPHA) ||
+                    (s_alpha[rowOff - width + c - 1] == 0) ||
+                    (s_alpha[rowOff - width + c + 1] == 0) ||
+                    (s_alpha[rowOff + width + c - 1] == 0) ||
+                    (s_alpha[rowOff + width + c + 1] == 0);
+                s_alpha[rowOff + c] = nearEdge ? k_RIVER_INNER_EDGE_ALPHA : k_RIVER_CORE_ALPHA;
+            }
+        }
+
+        mask.data  = &s_alpha[0];
+        mask.width = width;
+        mask.start = static_cast<sint32>(start);
+        mask.end   = static_cast<sint32>(end);
+        return mask;
+    }
+
     /// Manager class to acquire and release a surface lock.
     /// Using a RAII pattern to release the lock when leaving scope.
     class SurfaceLock
@@ -1133,8 +1651,11 @@ sint32 TiledMap::DrawBlendedTile(aui_Surface *surface, const MapPoint &pos,sint3
     Pixel16 *   t[k_NUM_TRANSITIONS];
     for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
     {
-        t[i]    = GetTileSetForPlane(m_viewPlane)->GetTransitionData
-                    (tilesetIndex_short, tileInfo->GetTransition(i), i);
+        uint16 nIdx = tileInfo->GetTransition(i);
+        t[i] = UseGradientForEdge(tilesetIndex_short, nIdx)
+                   ? NULL
+                   : GetTileSetForPlane(m_viewPlane)->GetTransitionData
+                         (tilesetIndex_short, nIdx, i);
     }
 
 	BaseTile *  transitionBuffer    =
@@ -1183,6 +1704,24 @@ sint32 TiledMap::DrawBlendedTile(aui_Surface *surface, const MapPoint &pos,sint3
 			*pDestPixel = pixelutils_Blend16(color, srcPixel, blend << 3, blendRgbMask);
 		}
 	}
+
+	BlendTileEdges16(
+		this,
+		pos,
+		GetTileSetForPlane(m_viewPlane),
+		tileInfo,
+		tilesetIndex_short,
+		pSurfBase,
+		surfPitch,
+		xpos,
+		ypos,
+		k_TILE_PIXEL_WIDTH,
+		k_TILE_PIXEL_HEIGHT,
+		1.0,
+		false,
+		true,
+		color,
+		blend);
 
 	return 0;
 }
@@ -1252,8 +1791,11 @@ void TiledMap::DrawBlendedTileScaled(aui_Surface *surface, const MapPoint &pos, 
     Pixel16 *   t[k_NUM_TRANSITIONS];
     for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
     {
-        t[i]    = GetTileSetForPlane(m_viewPlane)->GetTransitionData
-                    (tilesetIndex_short, tileInfo->GetTransition(i), i);
+        uint16 nIdx = tileInfo->GetTransition(i);
+        t[i] = UseGradientForEdge(tilesetIndex_short, nIdx)
+                   ? NULL
+                   : GetTileSetForPlane(m_viewPlane)->GetTransitionData
+                         (tilesetIndex_short, nIdx, i);
     }
 
 	BaseTile *  transitionBuffer    =
@@ -1353,6 +1895,24 @@ void TiledMap::DrawBlendedTileScaled(aui_Surface *surface, const MapPoint &pos, 
 		}
 		vpos2++;
 	}
+
+	BlendTileEdges16(
+		this,
+		pos,
+		GetTileSetForPlane(m_viewPlane),
+		tileInfo,
+		tilesetIndex_short,
+		pSurfBase,
+		surfPitch,
+		x,
+		y,
+		destWidth,
+		destHeight,
+		m_scale,
+		true,
+		true,
+		color,
+		blend);
 }
 
 sint32 TiledMap::DrawBlendedOverlay(aui_Surface *surface, Pixel16 *data, sint32 x, sint32 y,
@@ -1390,6 +1950,8 @@ sint32 TiledMap::DrawBlendedOverlay(aui_Surface *surface, Pixel16 *data, sint32 
     if (x >= surfWidth - k_TILE_GRID_WIDTH) return 0;
     if (y >= surfHeight - k_TILE_GRID_HEIGHT) return 0;
 
+	const RiverAlphaMask riverMask = BuildRiverAlphaMaskIfRiver(this, data);
+	const bool useRiverBlend = (riverMask.data != NULL);
 	uint32    blendRgbMask  = pixelutils_GetBlend16RGBMask();
 	uint32    shadowRgbMask = pixelutils_GetShadow16RGBMask();
 	uint16    start         = (uint16)*data++;
@@ -1406,26 +1968,39 @@ sint32 TiledMap::DrawBlendedOverlay(aui_Surface *surface, Pixel16 *data, sint32 
             (surfBase + ((y + j) * surfPitch) + (x * 2));
 
 		Pixel16 *   rowData = dataStart + table[j-start];
+		sint32      col     = 0;
 		Pixel16		tag;
 
 		do {
 			tag = *rowData++;
 
 			switch ((tag & 0x0F00) >> 8) {
-				case k_TILE_SKIP_RUN_ID	:
-						destPixel += (tag & 0x00FF);
+				case k_TILE_SKIP_RUN_ID	: {
+						const sint32 len = (tag & 0x00FF);
+						destPixel += len;
+						col += len;
+					}
 					break;
 				case k_TILE_COPY_RUN_ID			: {
 						short len = (tag & 0x00FF);
 
 						for (short i=0; i<len; i++) {
 							if (!(flags & k_OVERLAY_FLAG_SHADOWSONLY)) {
-								*destPixel++ = pixelutils_Blend16(color, *rowData, blend << 3, blendRgbMask);
+								Pixel16 blended = pixelutils_Blend16(color, *rowData, static_cast<uint8>(blend << 3), blendRgbMask);
+								if (useRiverBlend) {
+									uint8 alpha = riverMask.AlphaAt(col, j);
+									if (alpha == 0) alpha = k_RIVER_CORE_ALPHA;
+									*destPixel = pixelutils_Blend16(*destPixel, blended, alpha, blendRgbMask);
+								} else {
+									*destPixel = blended;
+								}
+								destPixel++;
 								rowData++;
 							} else {
 								rowData++;
 								destPixel++;
 							}
+							col++;
 						}
 
 					}
@@ -1440,6 +2015,7 @@ sint32 TiledMap::DrawBlendedOverlay(aui_Surface *surface, Pixel16 *data, sint32 
 								destPixel++;
 							}
 						}
+						col += len;
 					}
 					break;
 			}
@@ -1490,6 +2066,8 @@ void TiledMap::DrawBlendedOverlayScaled(aui_Surface *surface,Pixel16 *data, sint
 
 	surfBase += (surfPitch * y + x * 2);
 
+	const RiverAlphaMask riverMask = BuildRiverAlphaMaskIfRiver(this, data);
+	const bool useRiverBlend = (riverMask.data != NULL);
 	uint32    blendRgbMask = pixelutils_GetBlend16RGBMask();
 	uint16    vstart       = (uint16)*data++;
 	uint16    end          = (uint16)*data++;
@@ -1544,7 +2122,15 @@ void TiledMap::DrawBlendedOverlayScaled(aui_Surface *surface,Pixel16 *data, sint
 					if (pixel1 != k_MEDIUM_KEY || pixel2 != k_MEDIUM_KEY || pixel3 != k_MEDIUM_KEY || pixel4 != k_MEDIUM_KEY) {
 
 						pixel = pixel3;
-						*destPixel = pixelutils_Blend16(color, pixel, blend << 3, blendRgbMask);
+						if (useRiverBlend) {
+							const uint8 alpha = riverMask.AlphaAt(hpos, vpos1);
+							if (alpha > 0) {
+								const Pixel16 fogged = pixelutils_Blend16(color, pixel, static_cast<uint8>(blend << 3), blendRgbMask);
+								*destPixel = pixelutils_Blend16(*destPixel, fogged, alpha, blendRgbMask);
+							}
+						} else {
+							*destPixel = pixelutils_Blend16(color, pixel, blend << 3, blendRgbMask);
+						}
 					}
 
 					pixel1 = pixel3;
@@ -1892,6 +2478,9 @@ sint32 TiledMap::DrawDitheredOverlay(aui_Surface *surface, Pixel16 *data, sint32
     if (x >= surface->Width() - k_TILE_GRID_WIDTH) return 0;
     if (y >= surface->Height() - k_TILE_GRID_HEIGHT) return 0;
 
+    const RiverAlphaMask riverMask = BuildRiverAlphaMaskIfRiver(this, data);
+    const bool useRiverBlend = (riverMask.data != NULL);
+    uint32    blendRgbMask  = pixelutils_GetBlend16RGBMask();
     uint32    shadowRgbMask = pixelutils_GetShadow16RGBMask();
 	uint8   * surfBase      = m_surfBase;
 	sint32    surfPitch     = m_surfPitch;
@@ -1908,14 +2497,18 @@ sint32 TiledMap::DrawDitheredOverlay(aui_Surface *surface, Pixel16 *data, sint32
 		unsigned short * destPixel  =
             (unsigned short *)(surfBase + ((y + j) * surfPitch) + (x * 2));
 		Pixel16 *       rowData     = dataStart + table[j-start];
+		sint32          col         = 0;
 
 		Pixel16		tag;
 		do {
 			tag = *rowData++;
 
 			switch ((tag & 0x0F00) >> 8) {
-				case k_TILE_SKIP_RUN_ID	:
-						destPixel += (tag & 0x00FF);
+				case k_TILE_SKIP_RUN_ID	: {
+						const sint32 len = (tag & 0x00FF);
+						destPixel += len;
+						col += len;
+					}
 					break;
 				case k_TILE_COPY_RUN_ID			: {
 						short len = (tag & 0x00FF);
@@ -1924,10 +2517,18 @@ sint32 TiledMap::DrawDitheredOverlay(aui_Surface *surface, Pixel16 *data, sint32
 							destPixel++;
 
 						for (short i=0; i<len; i++) {
-							if (i & 0x01)
-								*destPixel = color;
+							if (i & 0x01) {
+								if (useRiverBlend) {
+									uint8 alpha = riverMask.AlphaAt(col, j);
+									if (alpha == 0) alpha = k_RIVER_CORE_ALPHA;
+									*destPixel = pixelutils_Blend16(*destPixel, color, alpha, blendRgbMask);
+								} else {
+									*destPixel = color;
+								}
+							}
 							destPixel++;
 							rowData++;
+							col++;
 						}
 
 					}
@@ -1938,6 +2539,7 @@ sint32 TiledMap::DrawDitheredOverlay(aui_Surface *surface, Pixel16 *data, sint32
 							*destPixel = pixelutils_Shadow16(*destPixel, shadowRgbMask);
 							destPixel++;
 						}
+						col += len;
 					}
 					break;
 			}
@@ -1964,6 +2566,9 @@ void TiledMap::DrawDitheredOverlayScaled(aui_Surface *surface, Pixel16 *data, si
 	Pixel16		emptyRow[k_TILE_EMPTY_ROW_SIZE];
 	tileset_EmptyRow(emptyRow, k_TILE_GRID_WIDTH);
 
+	const RiverAlphaMask riverMask = BuildRiverAlphaMaskIfRiver(this, data);
+	const bool useRiverBlend = (riverMask.data != NULL);
+	const uint32 blendRgbMask = pixelutils_GetBlend16RGBMask();
 	sint32      surfPitch   = m_surfPitch;
 	uint8 *     surfBase    = m_surfBase + (y * surfPitch + x * 2);
 	uint16		vstart      = (uint16)*data++;
@@ -2020,8 +2625,16 @@ void TiledMap::DrawDitheredOverlayScaled(aui_Surface *surface, Pixel16 *data, si
 
 					if (pixel1 != k_MEDIUM_KEY || pixel2 != k_MEDIUM_KEY || pixel3 != k_MEDIUM_KEY || pixel4 != k_MEDIUM_KEY)
 					{
-						if ((hdestpos+vdestpos) & 0x01)
-							*destPixel = color;
+						if ((hdestpos+vdestpos) & 0x01) {
+							if (useRiverBlend) {
+								const uint8 alpha = riverMask.AlphaAt(hpos, vpos1);
+								if (alpha > 0) {
+									*destPixel = pixelutils_Blend16(*destPixel, color, alpha, blendRgbMask);
+								}
+							} else {
+								*destPixel = color;
+							}
+						}
 					}
 
 					pixel1 = pixel3;
@@ -2298,6 +2911,9 @@ sint32 TiledMap::DrawOverlay(aui_Surface *surface, Pixel16 *data, sint32 x, sint
 	if (!surfBase || x >= surfWidth || y >= surfHeight)
 		return 0;
 
+	const RiverAlphaMask riverMask = BuildRiverAlphaMaskIfRiver(this, data);
+	const bool useRiverBlend = (riverMask.data != NULL);
+	const uint32 blendRgbMask = pixelutils_GetBlend16RGBMask();
 	const uint32 shadowRgbMask = pixelutils_GetShadow16RGBMask();
 	const uint16 start = *data++;
 	const uint16 end = *data++;
@@ -2313,6 +2929,7 @@ sint32 TiledMap::DrawOverlay(aui_Surface *surface, Pixel16 *data, sint32 x, sint
 		Pixel16 *dest = reinterpret_cast<Pixel16 *>(surfBase + (y + row) * surfPitch) + x;
 		const Pixel16 *runData = dataStart + table[row - start];
 		sint32 remaining = surfWidth - x;
+		sint32 col = 0;
 		Pixel16 tag;
 		do
 		{
@@ -2326,7 +2943,21 @@ sint32 TiledMap::DrawOverlay(aui_Surface *surface, Pixel16 *data, sint32 x, sint
 
 				case k_TILE_COPY_RUN_ID:
 					if (!(flags & k_OVERLAY_FLAG_SHADOWSONLY))
-						std::copy(runData, runData + visible, dest);
+					{
+						if (useRiverBlend)
+						{
+							for (sint32 i = 0; i < visible; ++i)
+							{
+								uint8 alpha = riverMask.AlphaAt(col + i, row);
+								if (alpha == 0) alpha = k_RIVER_CORE_ALPHA;
+								dest[i] = pixelutils_Blend16(dest[i], runData[i], alpha, blendRgbMask);
+							}
+						}
+						else
+						{
+							std::copy(runData, runData + visible, dest);
+						}
+					}
 					runData += length;
 					break;
 
@@ -2341,6 +2972,7 @@ sint32 TiledMap::DrawOverlay(aui_Surface *surface, Pixel16 *data, sint32 x, sint
 
 			dest += visible;
 			remaining -= visible;
+			col += visible;
 		} while (remaining > 0 && (tag & 0xF000) == 0);
 	}
 	return 0;
@@ -2870,6 +3502,9 @@ void TiledMap::DrawScaledOverlay(aui_Surface *surface, Pixel16 *data, sint32 x, 
 		return;
 	}
 
+	const RiverAlphaMask riverMask = BuildRiverAlphaMaskIfRiver(this, data);
+	const bool useRiverBlend = (riverMask.data != NULL);
+	const uint32 blendRgbMask = pixelutils_GetBlend16RGBMask();
 	surfBase += (y * surfPitch + x * 2);
 
 	uint16      vstart      = (uint16)*data++;
@@ -2928,7 +3563,14 @@ void TiledMap::DrawScaledOverlay(aui_Surface *surface, Pixel16 *data, sint32 x, 
 
 						pixel = pixel3;
 
-						*destPixel = pixel;
+						if (useRiverBlend) {
+							const uint8 alpha = riverMask.AlphaAt(hpos, vpos1);
+							if (alpha > 0) {
+								*destPixel = pixelutils_Blend16(*destPixel, pixel, alpha, blendRgbMask);
+							}
+						} else {
+							*destPixel = pixel;
+						}
 					}
 
 					pixel1 = pixel3;
@@ -3124,8 +3766,11 @@ void TiledMap::DrawTransitionTile(aui_Surface *surface, const MapPoint &pos, sin
 	Pixel16	*   tileData[k_NUM_TRANSITIONS];
     for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
     {
-	    tileData[i] = GetTileSetForPlane(m_viewPlane)->GetTransitionData
-                        (tilesetIndex_short, tileInfo->GetTransition(i), i);
+        uint16 nIdx = tileInfo->GetTransition(i);
+	    tileData[i] = UseGradientForEdge(tilesetIndex_short, nIdx)
+                          ? NULL
+                          : GetTileSetForPlane(m_viewPlane)->GetTransitionData
+                                (tilesetIndex_short, nIdx, i);
     }
 
 	BaseTile *  transitionBuffer =
@@ -3242,6 +3887,24 @@ L1:
 			pDestPixel += (surfPitch>>1);
 		}
 	}
+
+	BlendTileEdges16(
+		this,
+		pos,
+		GetTileSetForPlane(m_viewPlane),
+		tileInfo,
+		tilesetIndex_short,
+		pSurfBase,
+		surfPitch,
+		xpos,
+		ypos,
+		k_TILE_PIXEL_WIDTH,
+		k_TILE_PIXEL_HEIGHT,
+		1.0,
+		false,
+		false,
+		0,
+		0);
 }
 
 void TiledMap::DrawTransitionTileScaled(aui_Surface *surface, const MapPoint &pos, sint32 x, sint32 y, sint32 destWidth, sint32 destHeight)
@@ -3301,8 +3964,11 @@ void TiledMap::DrawTransitionTileScaled(aui_Surface *surface, const MapPoint &po
     Pixel16 * t[k_NUM_TRANSITIONS];
     for (uint16 i = 0; i < k_NUM_TRANSITIONS; ++i)
     {
-        t[i] = GetTileSetForPlane(m_viewPlane)->GetTransitionData
-                (tilesetIndex_short, tileInfo->GetTransition(i), i);
+        uint16 nIdx = tileInfo->GetTransition(i);
+        t[i] = UseGradientForEdge(tilesetIndex_short, nIdx)
+                   ? NULL
+                   : GetTileSetForPlane(m_viewPlane)->GetTransitionData
+                         (tilesetIndex_short, nIdx, i);
     }
 
 	BaseTile *  transitionBuffer    =
@@ -3404,6 +4070,24 @@ void TiledMap::DrawTransitionTileScaled(aui_Surface *surface, const MapPoint &po
 
         vpos2++;
 	}
+
+	BlendTileEdges16(
+		this,
+		pos,
+		GetTileSetForPlane(m_viewPlane),
+		tileInfo,
+		tilesetIndex_short,
+		surfBase,
+		surfPitch,
+		x,
+		y,
+		destWidth,
+		destHeight,
+		m_scale,
+		true,
+		false,
+		0,
+		0);
 }
 
 #if 0   // Unused (for water animations?)
