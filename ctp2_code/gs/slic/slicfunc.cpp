@@ -8083,6 +8083,43 @@ SFN_ERROR Slic_ClearUnitStatModifiers::Call(SlicArgList *args)
 	return SFN_ERROR_OK;
 }
 
+// GetUnitBattlesWon(unit) -> int
+// Returns the number of battles won by this surviving combat unit.
+SFN_ERROR Slic_GetUnitBattlesWon::Call(SlicArgList *args)
+{
+	if(args->Count() != 1)
+		return SFN_ERROR_NUM_ARGS;
+
+	Unit u;
+	if(!args->GetUnit(0, u))
+		return SFN_ERROR_TYPE_ARGS;
+
+	m_result.m_int = (u.IsValid() && u.GetData()) ? u.GetData()->GetBattlesWon() : 0;
+	return SFN_ERROR_OK;
+}
+
+// SetUnitBattlesWon(unit, count) -> int
+// Sets the battles-won counter for a unit (clamped >= 0). Returns 1 on success.
+SFN_ERROR Slic_SetUnitBattlesWon::Call(SlicArgList *args)
+{
+	if(args->Count() != 2)
+		return SFN_ERROR_NUM_ARGS;
+
+	Unit u;
+	sint32 count = 0;
+	if(!args->GetUnit(0, u) || !args->GetInt(1, count))
+		return SFN_ERROR_TYPE_ARGS;
+
+	if(!u.IsValid() || !u.AccessData()) {
+		m_result.m_int = 0;
+		return SFN_ERROR_OK;
+	}
+
+	u.AccessData()->SetBattlesWon(count);
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
 // HealUnit(unit, amount)
 // Adds amount hit points to the unit, up to its maximum hit points. Heal(unit)
 // restores all of them and DamageUnit(unit, hp) removes them through the

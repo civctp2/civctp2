@@ -1024,6 +1024,8 @@ void SlicEngine::AddBuiltinFunctions()
 	// Unit stat modifier builtins
 	m_functionHash->Add(new Slic_ModifyUnitStat);
 	m_functionHash->Add(new Slic_ClearUnitStatModifiers);
+	m_functionHash->Add(new Slic_GetUnitBattlesWon);
+	m_functionHash->Add(new Slic_SetUnitBattlesWon);
 	m_functionHash->Add(new Slic_HealUnit);
 	// Script-driven targeting
 	m_functionHash->Add(new Slic_BeginTargetMode);

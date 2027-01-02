@@ -249,6 +249,7 @@ private:
 	sint32              m_defenseModifier;
 	sint32              m_hpMaxModifier;
 	sint32              m_moveModifier;
+	sint32              m_battlesWon;
 
 	MapPoint            m_pos;
 
@@ -363,6 +364,9 @@ public:
 	bool AddStatModifier(const UNIT_STAT_MODIFIER stat, const sint32 delta);
 	void ClearStatModifiers();
 	void ClampStatsToMax();
+	sint32 GetBattlesWon() const { return m_battlesWon; }
+	void IncrementBattlesWon() { m_battlesWon++; }
+	void SetBattlesWon(sint32 count) { m_battlesWon = (count > 0) ? count : 0; }
 
 	double GetMovementPoints() const { return m_movement_points; };
 	void   SetMovementPoints(double mp);
