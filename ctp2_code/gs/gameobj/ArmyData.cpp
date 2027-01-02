@@ -13477,27 +13477,30 @@ void ArmyData::BarbarianSpawning()
 		}
 	}
 
-	// This should be risk level depending //EMOD added Risk 10-25-2006
-	if(g_theDifficultyDB->Get(g_theGameSettings->GetDifficulty())->GetBarbarianCities())
+	if (m_owner == PLAYER_INDEX_VANDALS
+	    && (g_theGameSettings->IsBarbarianCities()
+	        || g_theDifficultyDB->Get(g_theGameSettings->GetDifficulty())->GetBarbarianCities())
+	    && !g_theWorld->GetCity(m_pos))
 	{
-		if(g_rand->Next(10000) < risk->GetBarbarianChance() * 10000)
+		for (i = 0; i < m_nElements; i++)
 		{
-			for(i = 0; i < m_nElements; i++)
+			if (!m_array[i].IsEntrenched())
+				continue;
+
+			// One roll per army, even if several units are entrenched.
+			if (g_rand->Next(10000) < Barbarians::CityChance(*risk) * 10000)
 			{
-				if(m_array[i].IsEntrenched()
-				&&!g_theWorld->GetCity(m_pos)
-				&& m_owner == PLAYER_INDEX_VANDALS
-				){
-					g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_CreateCity,
-					    GEA_Player, PLAYER_INDEX_VANDALS,
-					    GEA_MapPoint, m_pos,
-					    GEA_Int, CAUSE_NEW_CITY_GOODY_HUT,
-					    GEA_Int, -1,
-					    GEA_End);
-				}
+				g_gevManager->AddEvent(GEV_INSERT_AfterCurrent, GEV_CreateCity,
+				    GEA_Player, PLAYER_INDEX_VANDALS,
+				    GEA_MapPoint, m_pos,
+				    GEA_Int, CAUSE_NEW_CITY_GOODY_HUT,
+				    GEA_Int, -1,
+				    GEA_End);
 			}
+			break;
 		}
 	}
+
 	// Barbarian leader spawn
 	// This should be risk level depending ADDED EMOD 10-05-2006
 	if(m_owner == PLAYER_INDEX_VANDALS)

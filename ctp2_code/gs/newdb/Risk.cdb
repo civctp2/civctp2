@@ -37,6 +37,7 @@ Risk{
 
     #Chance of barbarians appearing at random
     float   BarbarianChance             aka BARBARIAN_CHANCE
+    Bit(Float) BarbarianCityChance      # Defaults to BarbarianChance in older mods
 
     int     BarbarianUnitRankMax        aka BARBARIAN_RANK_MAX
     int     BarbarianUnitRankMin        aka BARBARIAN_RANK_MIN

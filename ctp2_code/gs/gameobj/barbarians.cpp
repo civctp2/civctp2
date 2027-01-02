@@ -100,6 +100,12 @@ bool SomeoneCanHave(const UnitRecord *rec)
 	}
 */
 
+double Barbarians::CityChance(const RiskRecord &risk)
+{
+	double chance;
+	return risk.GetBarbarianCityChance(chance) ? chance : risk.GetBarbarianChance();
+}
+
 sint32 Barbarians::ChooseUnitType()
 {
 	const RiskRecord *risk = g_theRiskDB->Get(g_theGameSettings->GetRisk());

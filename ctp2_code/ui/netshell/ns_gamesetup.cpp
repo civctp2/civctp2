@@ -88,6 +88,7 @@ void nf_GameSetup::Init( void ) {
 	SetDynamicJoin(0);
 
 	SetBloodlust(0);
+	SetBarbarianCities(false);
 
 
 	SetPollution(1);
@@ -177,11 +178,14 @@ void nf_GameSetup::Pack()
 	count = ( m_numAvailWonders >> 3 ) + 1;
 	for ( i = 0; i < count; i++ )
 		Push( m_excludedWonders[ i ] );
+
+	Push( m_barbarianCities );
 }
 
 void nf_GameSetup::Unpack()
 {
 	GameSetup::Unpack();
+	SetBarbarianCities(false);
 
 	if(m_size < 1)
 		return;
@@ -235,6 +239,10 @@ void nf_GameSetup::Unpack()
 	count = ( m_numAvailWonders >> 3 ) + 1;
 	for ( i = 0; i < count; i++ )
 		Pop( m_excludedWonders[ i ] );
+
+	// Older lobbies omit this trailing setting.
+	if (m_first < m_body + m_size)
+		Pop( m_barbarianCities );
 }
 
 sint32 nf_GameSetup::GetSavedHumanCount() const
@@ -304,8 +312,8 @@ void nf_GameSetup::WriteToFile(FILE *saveFile) const
 	c3files_fwrite(&space, sizeof(space), 1, saveFile);
 	c3files_fwrite(&m_numAvailWonders, sizeof(m_numAvailWonders), 1, saveFile);
 	c3files_fwrite(&m_excludedWonders, sizeof(m_excludedWonders), 1, saveFile);
-
-	c3files_fwrite(&space, sizeof(space), 1, saveFile);
+	// Use the last reserved byte so older setups keep their layout.
+	c3files_fwrite(&m_barbarianCities, sizeof(m_barbarianCities), 1, saveFile);
 }
 
 void nf_GameSetup::ReadFromFile(FILE *saveFile)
@@ -354,8 +362,8 @@ void nf_GameSetup::ReadFromFile(FILE *saveFile)
 	c3files_fread(&space, sizeof(space), 1, saveFile);
 	c3files_fread(&m_numAvailWonders, sizeof(m_numAvailWonders), 1, saveFile);
 	c3files_fread(&m_excludedWonders, sizeof(m_excludedWonders), 1, saveFile);
-
-	c3files_fread(&space, sizeof(space), 1, saveFile);
+	// Use the last reserved byte so older setups keep their layout.
+	c3files_fread(&m_barbarianCities, sizeof(m_barbarianCities), 1, saveFile);
 }
 
 ns_GameSetup::ns_GameSetup(nf_GameSetup * game)

@@ -3388,6 +3388,7 @@ str_tbl_ldl_RuleDetail_OneCityChallenge		"One City Challenge\nNo human player ca
 str_tbl_ldl_RuleDetail_RiotsCreateBarbarians	"Riots Create Barbarians\nWhen a city riots there is a chance of barbarians appearing near the city. The chance is increased with the barbarian level and further increased if your civilization has a conflicting city style (or culture) with the city."
 str_tbl_ldl_RuleDetail_RiotsKillPopulation	"Riots Kill Population\nWhen a city of size 10 or greater riots there is a chance of people being killed in the city."
 str_tbl_ldl_RuleDetail_BarbsSpawnBarbs		"Barbarians Spawn Barbarians\nIncreases the chance of more barbarians appearing."
+str_tbl_ldl_RuleDetail_BarbarianCities		"À chaque tour, les barbares retranchés peuvent fonder une ville."
 str_tbl_ldl_RuleDetail_NonRandomCivs		"Non-Random AI Nations\nAI civilizations will be chosen in order (rather than at random) from the civilization database. See civilisation.txt for the order of all civilizations."
 str_tbl_ldl_RuleDetail_Upgrade			"Unit Upgrading\nAllows players to upgrade units using gold savings. See the Great Library on each unit for upgrade types, and the Upgrade article in the GL for an explanation on the use and costs of upgrading."
 str_tbl_ldl_RuleDetail_NewCombat		"New Combat\nDuring battle the defending army's front line will only use their defense rating, and the attacking army's front line will only use their attack rating. Veteran units will also receive a defensive boost."
@@ -3403,10 +3404,10 @@ str_tbl_ldl_SectarianHappiness_Off		"Pas de mécontentement si styles ville en co
 str_SE_DebugAI					"débogage AI"
 str_SE_ShowEnemyHealth				"Montrer barre de Santé ennemie"
 str_tbl_ldl_AICityDefenderBonus_Off		"Pas de bonus défensif pour villes AI"		# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_Off			"Barbares retranchés créent villes - Désactivé"	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_Off			"Villes barbares - Non"	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_Off			"Barbares retranchés créent amén. cases - Désactivé"	# Entrenched barbarians create an imp
 str_tbl_ldl_AICityDefenderBonus_On		"Bonus défensif pour villes AI - Activé"	# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_On			"Barbares retranchés créent villes - Activé"	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_On			"Villes barbares - Oui"	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_On			"Barbares retranchés créent amén. cases - Activé"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"Les navires AI ne coulent pas"			# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"Les navires AI peuvent couler"			# AI ships don't sink

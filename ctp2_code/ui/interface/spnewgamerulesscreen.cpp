@@ -69,6 +69,10 @@
 
 #include "profileDB.h"
 #include "StrDB.h"
+#include "Barbarians.h"
+#include "RiskRecord.h"
+
+#include <cstdio>
 
 #include "spnewgamewindow.h"
 #include "spnewgamerulesscreen.h"
@@ -92,6 +96,7 @@ static aui_Switch		*s_genocide			= NULL,
 						*s_revoltinsurgent  = NULL,
 						*s_revoltcasualty   = NULL,
 						*s_barbspawn		= NULL,
+						*s_barbCities	= NULL,
 						*s_NonRandomCivs	= NULL,
 						*s_Upgrade			= NULL,
 						*s_NewCombat		= NULL,
@@ -138,12 +143,36 @@ static bool srls_PointerOverControl(aui_Control *control)
 	    && p.y >= rect.top  && p.y < rect.bottom;
 }
 
+// Details 0..15 (including Ages) come from RuleDetailsStringTable.
+static const sint32 k_BarbarianCitiesDetail = 16;
+
+std::string spnewgamerulesscreen_BarbarianCitiesHelp(const char *separator)
+{
+	const char *intro = g_theStringDB->GetNameStr("str_tbl_ldl_RuleDetail_BarbarianCities");
+	std::string help = intro ? intro : "";
+	for (sint32 i = 0; i < g_theRiskDB->NumRecords(); ++i)
+	{
+		const RiskRecord &risk = *g_theRiskDB->Get(i);
+		char chance[24];
+		std::snprintf(chance, sizeof(chance), " %.0f%%", Barbarians::CityChance(risk) * 100.0);
+		help += i == 0 ? "\n" : separator;
+		help += risk.GetNameText();
+		help += chance;
+	}
+	return help;
+}
+
 // rule < 0 shows the "hover an option" hint instead of a rule description
 static void spnewgamerulesscreen_ShowRuleDetail(sint32 rule)
 {
 	if (!m_ruleDetails || !m_ruleDetailsStrings) return;
 
-	if (rule >= 0)
+	if (rule == k_BarbarianCitiesDetail)
+	{
+		m_ruleDetails->Show();
+		m_ruleDetails->SetText(spnewgamerulesscreen_BarbarianCitiesHelp(", ").c_str());
+	}
+	else if (rule >= 0)
 	{
 		m_ruleDetails->Show();
 		m_ruleDetails->SetText(m_ruleDetailsStrings->GetString(rule));
@@ -176,6 +205,7 @@ enum
 	R_UNITGOLD,
 	R_CITYGOLD,
 	R_NOCITYLIMIT,
+	R_BARBCITIES,
 	GP_TOTAL
 };
 
@@ -196,6 +226,7 @@ static uint32 check[] =
 	R_UNITGOLD,
 	R_CITYGOLD,
 	R_NOCITYLIMIT,
+	R_BARBCITIES,
 
 	GP_TOTAL
 };
@@ -212,6 +243,7 @@ sint32 spnewgamerulesscreen_updateData()
 	s_revoltinsurgent->SetState( g_theProfileDB->IsRevoltInsurgents        () );
 	s_revoltcasualty ->SetState( g_theProfileDB->IsRevoltCasualties        () );
 	s_barbspawn      ->SetState( g_theProfileDB->IsBarbarianSpawnsBarbarian() );
+	s_barbCities     ->SetState( g_theProfileDB->IsBarbarianCities() );
 	s_NonRandomCivs  ->SetState( g_theProfileDB->IsNonRandomCivs           () );
 	s_Upgrade        ->SetState( g_theProfileDB->IsUpgrade                 () );
 	s_NewCombat      ->SetState( g_theProfileDB->IsNewCombat               () );
@@ -269,6 +301,7 @@ static AUI_ERRCODE spnewgamerulesscreen_Initialize(aui_Control::ControlActionCal
 	s_revoltinsurgent	= spNew_aui_Switch(&errcode, windowBlock, "RevoltInsurgents",    spnewgamerulesscreen_checkPress, &check[R_INSURGENT    ]); //emod5
 	s_revoltcasualty	= spNew_aui_Switch(&errcode, windowBlock, "RevoltCasualties",    spnewgamerulesscreen_checkPress, &check[R_CASUALTY     ]); //emod5
 	s_barbspawn			= spNew_aui_Switch(&errcode, windowBlock, "BarbSpawn",           spnewgamerulesscreen_checkPress, &check[R_BARBSPAWN    ]); //emod5
+	s_barbCities		= spNew_aui_Switch(&errcode, windowBlock, "BarbarianCities",    spnewgamerulesscreen_checkPress, &check[R_BARBCITIES   ]);
 	s_NonRandomCivs		= spNew_aui_Switch(&errcode, windowBlock, "NonRandomCivs",       spnewgamerulesscreen_checkPress, &check[R_NonRandomCivs]); //emod5
 	s_Upgrade			= spNew_aui_Switch(&errcode, windowBlock, "Upgrade",             spnewgamerulesscreen_checkPress, &check[R_UPGRADE      ]); //emod5
 	s_NewCombat			= spNew_aui_Switch(&errcode, windowBlock, "NewCombat",           spnewgamerulesscreen_checkPress, &check[R_NEWCOMBAT    ]);
@@ -328,6 +361,7 @@ AUI_ERRCODE spnewgamerulesscreen_Cleanup()
 	mycleanup(s_revoltinsurgent);
 	mycleanup(s_revoltcasualty);
 	mycleanup(s_barbspawn);
+	mycleanup(s_barbCities);
 	mycleanup(s_NonRandomCivs);
 	mycleanup(s_Upgrade);
 	mycleanup(s_NewCombat);
@@ -387,6 +421,7 @@ void spnewgamerulesscreen_checkPress(aui_Control *control, uint32 action, uint32
 		case R_INSURGENT    : rule =  5; break;
 		case R_CASUALTY     : rule =  6; break;
 		case R_BARBSPAWN    : rule =  7; break;
+		case R_BARBCITIES   : rule = k_BarbarianCitiesDetail; break;
 		case R_NonRandomCivs: rule =  8; break;
 		case R_UPGRADE      : rule =  9; break;
 		case R_NEWCOMBAT    : rule = 10; break;
@@ -429,6 +464,7 @@ void spnewgamerulesscreen_checkPress(aui_Control *control, uint32 action, uint32
 		case R_INSURGENT    : func = &ProfileDB::SetRevoltInsurgents        ; break;
 		case R_CASUALTY     : func = &ProfileDB::SetRevoltCasualties        ; break;
 		case R_BARBSPAWN    : func = &ProfileDB::SetBarbarianSpawnsBarbarian; break;
+		case R_BARBCITIES   : func = &ProfileDB::SetBarbarianCities         ; break;
 		case R_NonRandomCivs: func = &ProfileDB::SetNonRandomCivs           ; break;
 		case R_UPGRADE      : func = &ProfileDB::SetUpgrade                 ; break;
 		case R_NEWCOMBAT    : func = &ProfileDB::SetNewCombat               ; break;

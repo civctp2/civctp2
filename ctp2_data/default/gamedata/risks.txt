@@ -115,6 +115,7 @@ RISK_RAGING_HORDES {
 	HutMinGold 350
 	
 	BarbarianChance 0.20   #Chance of barbarians appearing at random
+	BarbarianCityChance 0.15  # Chance per turn for an entrenched barbarian army
 
 	BarbarianUnitRankMax 8
 	BarbarianUnitRankMin 15

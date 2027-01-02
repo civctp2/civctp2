@@ -96,6 +96,7 @@ GameSettings::GameSettings()
 
 	if (g_network.IsActive() || g_network.IsNetworkLaunch())
 	{
+		SetBarbarianCities(g_network.GetBarbarianCities());
 		m_startingAge = g_network.GetStartingAge();
 		m_endingAge   = g_network.GetEndingAge();
 	}
@@ -108,6 +109,7 @@ GameSettings::GameSettings()
 		// single-player game shares and which the setup screens rewrite.
 		sint32 const maxAge = g_theAgeDB->NumRecords() - 1;
 
+		SetBarbarianCities(g_theProfileDB->IsBarbarianCities() != 0);
 		m_startingAge = g_theProfileDB->GetSPStartingAge();
 		if (m_startingAge < 0 || m_startingAge > maxAge)
 		{
@@ -182,6 +184,7 @@ void GameSettings::SaveToProfile() const
 	g_theProfileDB->SetRevoltInsurgents(IsRevoltInsurgents());
 	g_theProfileDB->SetRevoltCasualties(IsRevoltCasualties());
 	g_theProfileDB->SetBarbarianSpawnsBarbarian(IsBarbarianSpawnsBarbarian());
+	g_theProfileDB->SetBarbarianCities(IsBarbarianCities());
 	g_theProfileDB->SetUpgrade(IsUpgrade());
 	g_theProfileDB->SetNewCombat(IsNewCombat());
 	g_theProfileDB->SetGoldPerUnitSupport(IsGoldPerUnitSupport());

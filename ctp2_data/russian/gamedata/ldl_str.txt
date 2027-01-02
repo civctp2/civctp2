@@ -3342,6 +3342,7 @@ str_tbl_ldl_RuleDetail_OneCityChallenge		"Один город\nВы не сможете создавать от
 str_tbl_ldl_RuleDetail_RiotsCreateBarbarians	"Варвары при бунтах\nКогда в городе вспыхивает бунт, поблизости могут появиться варвары. Чем выше уровень угрозы варваров, тем это вероятнее. Риск ещё выше, если стиль или культура города отличаются от принятых в вашей державе."
 str_tbl_ldl_RuleDetail_RiotsKillPopulation	"Гибель при бунтах\nВо время бунта в городе размером 10 и более могут погибнуть жители."
 str_tbl_ldl_RuleDetail_BarbsSpawnBarbs		"Подмога варварам\nНовые варвары будут появляться чаще."
+str_tbl_ldl_RuleDetail_BarbarianCities		"Каждый ход укрепившиеся варвары могут основать город."
 str_tbl_ldl_RuleDetail_NonRandomCivs		"Державы ИИ по порядку\nКомпьютерным игрокам достанутся державы в том порядке, в каком они перечислены в файле civilisation.txt."
 str_tbl_ldl_RuleDetail_Upgrade			"Модернизация отрядов\nНа модернизацию отрядов можно тратить золото из казны. В Великой библиотеке указаны варианты модернизации для каждого отряда. О том, как её провести и во сколько она обойдётся, читайте в статье «Модернизация»."
 str_tbl_ldl_RuleDetail_NewCombat		"Новая система боя\nВ бою у отрядов первой линии со стороны обороняющихся учитывается только защита, а со стороны наступающих — только атака. Ветераны получают прибавку к защите."
@@ -3357,10 +3358,10 @@ str_tbl_ldl_SectarianHappiness_Off		"Недовольство чужим стилем города — выкл."		
 str_SE_DebugAI					"отладка"
 str_SE_ShowEnemyHealth				"показать"
 str_tbl_ldl_AICityDefenderBonus_Off		"Без бонуса ИИ к защите городов"			# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_Off			"Варвары основывают города — выкл."	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_Off			"    Города варваров выкл."	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_Off			"Варвары улучшают местность — выкл."	# Entrenched barbarians create an imp
 str_tbl_ldl_AICityDefenderBonus_On		"Бонус ИИ к защите городов — вкл."			# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_On			"Варвары основывают города — вкл."	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_On			"    Города варваров вкл."	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_On			"Варвары улучшают местность — вкл."	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"Корабли ИИ не тонут"				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"Корабли ИИ могут затонуть"				# AI ships don't sink

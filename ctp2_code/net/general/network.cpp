@@ -291,6 +291,7 @@ Network::Network() :
 	m_nsPlayerInfo = new PointerList<NSPlayerInfo>;
 	m_nsAIPlayerInfo = new PointerList<NSAIPlayerInfo>;
 
+	m_barbarianCities = false;
 	m_startingAge = 0;
 
 	m_condensePopMoves = FALSE;
@@ -436,6 +437,7 @@ Network::Cleanup()
 		m_nsAIPlayerInfo->DeleteAll();
 	}
 
+	m_barbarianCities = false;
 	m_startingAge = 0;
 
 	m_enactedDiplomaticRequests->Clear();

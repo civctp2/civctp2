@@ -3387,6 +3387,7 @@ str_tbl_ldl_RuleDetail_OneCityChallenge		"一城挑战\n 人类玩家无法建造城市。"
 str_tbl_ldl_RuleDetail_RiotsCreateBarbarians	"城市暴乱产生野蛮人 \n 当城市暴乱时有机会在附近生成野蛮人，野蛮人的实力随着你的市民对城市风格或文化的不满而增长。"
 str_tbl_ldl_RuleDetail_RiotsKillPopulation	"城市暴乱损失人口\n 规模为10或更大的城市暴乱时有几率损失人口。"
 str_tbl_ldl_RuleDetail_BarbsSpawnBarbs		"允许野蛮人繁衍\n 提高野蛮人出没的几率。"
+str_tbl_ldl_RuleDetail_BarbarianCities		"坚守阵地的野蛮人每回合都有机会建立城市。"
 str_tbl_ldl_RuleDetail_NonRandomCivs		"禁止随机AI国家\n AI的文明将从文明数据库中选择 (而非随机) 。参见civilisation.txt。"
 str_tbl_ldl_RuleDetail_Upgrade			"单位升级\n 允许玩家使用黄金储备升级单位。参考大图书馆中单位升级的类型，以及更多关于升级和花费的意见。"
 str_tbl_ldl_RuleDetail_NewCombat		"新战斗\n 战斗中防御部队的第一排仅使用其防御率，攻击部队的第一排仅使用其攻击率，资深部队也会有防御加权。"
@@ -3402,10 +3403,10 @@ str_tbl_ldl_SectarianHappiness_Off		"城市风格抵触导致不开心 - 关"		# Conflicting
 str_SE_DebugAI					"调试"
 str_SE_ShowEnemyHealth				"显示"
 str_tbl_ldl_AICityDefenderBonus_Off		"AI城市防御加权 - 关"			# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_Off			"允许野蛮人移居城市 - 关"	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_Off			"野蛮人城市 - 关"	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_Off			"允许野蛮人建造设施 - 关"	# Entrenched barbarians create an imp
 str_tbl_ldl_AICityDefenderBonus_On		"AI城市防御加权 - 开"			# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_On			"允许野蛮人移居城市 - 开"	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_On			"野蛮人城市 - 开"	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_On			"允许野蛮人建造设施 - 开"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI船只沉没 - 开 "				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI船只沉没 - 关"				# AI ships don't sink

@@ -913,11 +913,22 @@ SPNewGameRulesScreen {
 		}
 	}
 
+	BarbarianCities:GAMEPLAY_CHECKBOX {
+		int	ypix	260
+		int	xpix	325
+		int	widthpix	275
+
+		stringtable {
+			string	string0	"str_tbl_ldl_BarbarianCities_Off"
+			string	string1	"str_tbl_ldl_BarbarianCities_On"
+		}
+	}
+
 	RuleDetail:CTP2_STANDARD_FONT {
 		int	xpix		30
-		int	ypix		260
+		int	ypix		288
 		int	widthpix	570
-		int	heightpix	128
+		int	heightpix	92
 
 		string	just		"center"
 		bool	vertcenter	TRUE

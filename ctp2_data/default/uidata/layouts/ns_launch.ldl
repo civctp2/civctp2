@@ -1059,6 +1059,26 @@ ruleswindow:nswindow_popup {
 
 #		}
 
+		barbariancitiesswitch:nstoggleswitch {
+			int	xpix	30
+			int	ypix	162
+			int	fontsize	8
+
+			stringtable {
+				string	string0	"str_tbl_ldl_BarbarianCities_Off"
+				string	string1	"str_tbl_ldl_BarbarianCities_On"
+			}
+		}
+
+		barbariancitieshelp:CTP2_STANDARD_FONT {
+			int	xpix	20
+			int	ypix	254
+			int	widthpix	215
+			int	heightpix	116
+			string	just	"center"
+			bool	wordwrap	TRUE
+		}
+
 		goldstatictext:nsstatictext {
 
 			string	just	"left"

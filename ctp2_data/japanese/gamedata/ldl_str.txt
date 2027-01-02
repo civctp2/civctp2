@@ -3581,6 +3581,7 @@ str_tbl_ldl_RuleDetail_OneCityChallenge		"One City Challenge\nNo human player ca
 str_tbl_ldl_RuleDetail_RiotsCreateBarbarians	"Riots Create Barbarians\nWhen a city riots there is a chance of barbarians appearing near the city. The chance is increased with the barbarian level and further increased if your civilization has a conflicting city style (or culture) with the city."
 str_tbl_ldl_RuleDetail_RiotsKillPopulation	"Riots Kill Population\nWhen a city of size 10 or greater riots there is a chance of people being killed in the city."
 str_tbl_ldl_RuleDetail_BarbsSpawnBarbs		"Barbarians Spawn Barbarians\nIncreases the chance of more barbarians appearing."
+str_tbl_ldl_RuleDetail_BarbarianCities		"–h”õ‚ğŒÅ‚ß‚½–ì”Øl‚Í–ˆƒ^[ƒ“Aˆê’è‚ÌŠm—¦‚Å“ss‚ğŒšİ‚·‚éB"
 str_tbl_ldl_RuleDetail_NonRandomCivs		"Non-Random AI Nations\nAI civilizations will be chosen in order (rather than at random) from the civilization database. See civilisation.txt for the order of all civilizations."
 str_tbl_ldl_RuleDetail_Upgrade			"Unit Upgrading\nAllows players to upgrade units using gold savings. See the Great Library on each unit for upgrade types, and the Upgrade article in the GL for an explanation on the use and costs of upgrading."
 str_tbl_ldl_RuleDetail_NewCombat		"New Combat\nDuring battle the defending army's front line will only use their defense rating, and the attacking army's front line will only use their attack rating. Veteran units will also receive a defensive boost."
@@ -3596,10 +3597,10 @@ str_tbl_ldl_SectarianHappiness_Off		"Conflicting Citystyle Unhappiness - Off"		#
 str_SE_DebugAI					"debug"
 str_SE_ShowEnemyHealth				"show"
 str_tbl_ldl_AICityDefenderBonus_Off		"No AI City Defense Bonus"			# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_Off			"Entrenched Barbarians settle cities - Off"	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_Off			"–ì”Øl‚Ì“ss - ƒIƒt"	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_Off			"Entrenched Barbarians create Tile Imps - Off"	# Entrenched barbarians create an imp
 str_tbl_ldl_AICityDefenderBonus_On		"AI City Defense bonus - On"			# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_On			"Entrenched Barbarians settle cities - On"	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_On			"–ì”Øl‚Ì“ss - ƒIƒ“"	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_On			"Entrenched Barbarians create Tile Imps - On"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI ships don't sink"				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink

@@ -393,6 +393,8 @@ public:
 	sint32 GetStartingAge() { return m_startingAge; }
 	void SetEndingAge(sint32 age) { m_endingAge = age; }
 	sint32 GetEndingAge() { return m_endingAge; }
+	void SetBarbarianCities(bool enabled) { m_barbarianCities = enabled; }
+	bool GetBarbarianCities() const { return m_barbarianCities; }
 
 	BOOL CondensePopMoves() { return m_condensePopMoves; }
 	void SetCondensePopMoves(BOOL on);
@@ -544,6 +546,7 @@ private:
 
 	sint32 m_startingAge;
 	sint32 m_endingAge;
+	bool m_barbarianCities;
 
 	BOOL m_condensePopMoves;
 

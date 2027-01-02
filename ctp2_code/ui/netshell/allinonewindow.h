@@ -212,6 +212,8 @@ public:
 		CONTROL_RULESSHEET,
 
 		CONTROL_BLOODLUSTSWITCH,
+		CONTROL_BARBARIANCITIESSWITCH,
+		CONTROL_BARBARIANCITIESHELP,
 
 
 		CONTROL_POLLUTIONSWITCH,
@@ -330,6 +332,7 @@ protected:
     AUI_ACTION_BASIC(DynamicJoinSwitchAction);
     AUI_ACTION_BASIC(HandicappingSwitchAction);
 	AUI_ACTION_BASIC(BloodlustSwitchAction);
+	AUI_ACTION_BASIC(BarbarianCitiesSwitchAction);
     AUI_ACTION_BASIC(PollutionSwitchAction);
     AUI_ACTION_BASIC(CivPointsButtonAction);
     AUI_ACTION_BASIC(PwPointsButtonAction);

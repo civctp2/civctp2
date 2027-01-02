@@ -55,7 +55,7 @@ class CivArchive;
 #define k_GameSettings_GoldPerUnitSupport_Bit        0x00000100
 #define k_GameSettings_GoldPerCity_Bit               0x00000200
 #define k_GameSettings_NoCityLimit_Bit               0x00000400
-#define k_GameSettings_Unused_Bit                    0x00000800
+#define k_GameSettings_BarbarianCities_Bit           0x00000800
 
 class GameSettings
 {
@@ -105,6 +105,7 @@ public:
 	void SetRevoltInsurgents         (bool insurgents)  { if(insurgents)  AddFlag2(k_GameSettings_RevoltInsurgents_Bit);         else RemoveFlag2(k_GameSettings_RevoltInsurgents_Bit);         }
 	void SetRevoltCasualties         (bool casualties)  { if(casualties)  AddFlag2(k_GameSettings_RevoltCasualties_Bit);         else RemoveFlag2(k_GameSettings_RevoltCasualties_Bit);         }
 	void SetBarbarianSpawnsBarbarian (bool barbs)       { if(barbs)       AddFlag2(k_GameSettings_BarbarianSpawnsBarbarian_Bit); else RemoveFlag2(k_GameSettings_BarbarianSpawnsBarbarian_Bit); }
+	void SetBarbarianCities          (bool barbs)       { if(barbs)       AddFlag2(k_GameSettings_BarbarianCities_Bit); else RemoveFlag2(k_GameSettings_BarbarianCities_Bit); }
 	void SetUpgrade                  (bool upgrade)     { if(upgrade)     AddFlag2(k_GameSettings_Upgrade_Bit);                  else RemoveFlag2(k_GameSettings_Upgrade_Bit);                  }
 	void SetNewCombat                (bool newCombat)   { if(newCombat)   AddFlag2(k_GameSettings_NewCombat_Bit);                else RemoveFlag2(k_GameSettings_NewCombat_Bit);                }
 	void SetGoldPerUnitSupport       (bool goldSupport) { if(goldSupport) AddFlag2(k_GameSettings_GoldPerUnitSupport_Bit);       else RemoveFlag2(k_GameSettings_GoldPerUnitSupport_Bit);       }
@@ -132,6 +133,7 @@ public:
 	bool IsRevoltInsurgents()         const { return HasFlag2(k_GameSettings_RevoltInsurgents_Bit);         }
 	bool IsRevoltCasualties()         const { return HasFlag2(k_GameSettings_RevoltCasualties_Bit);         }
 	bool IsBarbarianSpawnsBarbarian() const { return HasFlag2(k_GameSettings_BarbarianSpawnsBarbarian_Bit); }
+	bool IsBarbarianCities()          const { return HasFlag2(k_GameSettings_BarbarianCities_Bit); }
 	bool IsUpgrade()                  const { return HasFlag2(k_GameSettings_Upgrade_Bit);                  }
 	bool IsNewCombat()                const { return HasFlag2(k_GameSettings_NewCombat_Bit);                }
 	bool IsGoldPerUnitSupport()       const { return HasFlag2(k_GameSettings_GoldPerUnitSupport_Bit);       }
