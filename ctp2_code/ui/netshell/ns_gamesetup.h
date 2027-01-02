@@ -78,6 +78,9 @@ public:
 	sint8  GetBloodlust     ()                      const { return m_bloodlust;                   }
 	void   SetBloodlust     (sint8  bloodlust)            {        m_bloodlust = bloodlust;       }
 
+	bool   GetBarbarianCities() const { return m_barbarianCities != 0; }
+	void   SetBarbarianCities(bool enable) { m_barbarianCities = enable; }
+
 	sint8  GetPollution     ()                      const { return m_pollution;                   }
 	void   SetPollution     (sint8  pollution)            {        m_pollution = pollution;       }
 
@@ -216,6 +219,7 @@ private:
 	sint8 m_excludedImprovements[ ( k_IMPROVEMENTS_MAX >> 3 ) + 1 ];
 	sint32 m_numAvailWonders;
 	sint8 m_excludedWonders[ ( k_WONDERS_MAX >> 3 ) + 1 ];
+	sint8 m_barbarianCities;
 };
 
 class ns_GameSetup : public ns_Object<nf_GameSetup, ns_GameSetup>

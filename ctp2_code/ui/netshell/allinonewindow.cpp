@@ -555,6 +555,22 @@ AUI_ERRCODE AllinoneWindow::CreateControls( void )
 	control = new aui_Switch(
 		&errcode,
 		aui_UniqueId(),
+		"ruleswindow.rulessheet.barbariancitiesswitch" );
+	Assert( AUI_NEWOK(control,errcode) );
+	if ( !AUI_NEWOK(control,errcode) ) return errcode;
+	m_controls[ CONTROL_BARBARIANCITIESSWITCH ] = control;
+
+	control = new c3_Static(
+		&errcode,
+		aui_UniqueId(),
+		"ruleswindow.rulessheet.barbariancitieshelp" );
+	Assert( AUI_NEWOK(control,errcode) );
+	if ( !AUI_NEWOK(control,errcode) ) return errcode;
+	m_controls[ CONTROL_BARBARIANCITIESHELP ] = control;
+
+	control = new aui_Switch(
+		&errcode,
+		aui_UniqueId(),
 		"ruleswindow.rulessheet.pollutionswitch" );
 	Assert( AUI_NEWOK(control,errcode) );
 	if ( !AUI_NEWOK(control,errcode) ) return errcode;
@@ -717,6 +733,7 @@ AUI_ERRCODE AllinoneWindow::CreateControls( void )
 	m_controls[ CONTROL_DYNAMICJOINSWITCH ]->SetAction(new DynamicJoinSwitchAction);
 	m_controls[ CONTROL_HANDICAPPINGSWITCH ]->SetAction(new HandicappingSwitchAction);
 	m_controls[ CONTROL_BLOODLUSTSWITCH ]->SetAction(new BloodlustSwitchAction);
+	m_controls[ CONTROL_BARBARIANCITIESSWITCH ]->SetAction(new BarbarianCitiesSwitchAction);
 	m_controls[ CONTROL_POLLUTIONSWITCH ]->SetAction(new PollutionSwitchAction);
 	m_controls[ CONTROL_AGESBUTTON ]->SetAction(new AgesButtonAction);
 	m_controls[ CONTROL_MAPSIZEBUTTON ]->SetAction(new MapSizeButtonAction);
@@ -2618,6 +2635,9 @@ void AllinoneWindow::UpdateDisplay( void )
 	((aui_Switch *)m_controls[ CONTROL_BLOODLUSTSWITCH ])->SetState(
 		g_gamesetup.GetBloodlust() );
 
+	((aui_Switch *)m_controls[ CONTROL_BARBARIANCITIESSWITCH ])->SetState(
+		g_gamesetup.GetBarbarianCities() );
+
 	((aui_Switch *)m_controls[ CONTROL_POLLUTIONSWITCH ])->SetState(
 		g_gamesetup.GetPollution() );
 	((c3_EditButton *)m_controls[ CONTROL_CIVPOINTSBUTTON ])->SetValue(
@@ -3630,6 +3650,7 @@ void AllinoneWindow_SetupGameForLaunch( void )
 	g_network.SetStartingAge(agesscreen_getStartAge());
 	g_network.SetEndingAge(agesscreen_getEndAge());
 	g_network.SetDynamicJoin(g_gamesetup.GetDynamicJoin());
+	g_network.SetBarbarianCities(g_gamesetup.GetBarbarianCities());
 	ns_ScenarioInfo *scenInfo = g_allinoneWindow->GetScenarioInfo();
 
 	if(scenInfo->isScenario) {
@@ -3674,6 +3695,12 @@ void AllinoneWindow::RulesButtonAction::Execute(
 {
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
 
+	// A joining player can read the settings but the switches are disabled.
+	AllinoneWindow *w = g_allinoneWindow;
+	if (!w) return;
+	w->FindControl(CONTROL_BARBARIANCITIESHELP)->SetText(
+		w->FindControl(CONTROL_BARBARIANCITIESSWITCH)->IsDisabled()
+			? spnewgamerulesscreen_BarbarianCitiesHelp("\n").c_str() : "");
 	g_ui->AddWindow( g_rulesWindow );
 }
 
@@ -4220,6 +4247,33 @@ void AllinoneWindow::BloodlustSwitchAction::Execute(
 	w->UpdateGameSetup(true);
 }
 
+void AllinoneWindow::BarbarianCitiesSwitchAction::Execute(
+	aui_Control *control,
+	uint32 action,
+	uint32 data )
+{
+	AllinoneWindow *w = g_allinoneWindow;
+	if (!w) return;
+
+	if (action == 0)
+	{
+		w->FindControl(CONTROL_BARBARIANCITIESHELP)->SetText(
+			control->IsActive() ? spnewgamerulesscreen_BarbarianCitiesHelp("\n").c_str() : "");
+		g_rulesWindow->ShouldDraw(k_AUI_REGION_DRAWFLAG_UPDATE);
+		return;
+	}
+
+	if (action != AUI_SWITCH_ACTION_ON && action != AUI_SWITCH_ACTION_OFF) return;
+	if (w->GetMode() != CREATE || !g_netfunc->IsHost()) return;
+
+	bool enabled = static_cast<aui_Switch *>(control)->GetState() != 0;
+	if (enabled == g_gamesetup.GetBarbarianCities()) return;
+
+	g_theProfileDB->SetBarbarianCities(enabled);
+	g_gamesetup.SetBarbarianCities(enabled);
+	w->UpdateGameSetup(true);
+}
+
 void AllinoneWindow::PollutionSwitchAction::Execute(
 	aui_Control *control,
 	uint32 action,
@@ -4629,6 +4683,7 @@ void AllinoneWindow::MoreRulesButtonAction::Execute(
 {
 	if ( action != (uint32)AUI_BUTTON_ACTION_EXECUTE ) return;
 	
+	g_theProfileDB->SetBarbarianCities(g_gamesetup.GetBarbarianCities());
 	spnewgamerulesscreen_displayMyWindow(AllinoneMoreRulesCallback);
 }
 
@@ -4650,6 +4705,7 @@ void AllinoneMoreRulesCallback(
 	if ( w->GetMode() == w->CREATE )
 	{
 		g_gamesetup.SetBloodlust(g_theProfileDB->IsGenocideRule());
+		g_gamesetup.SetBarbarianCities(g_theProfileDB->IsBarbarianCities() != 0);
 		g_gamesetup.SetPollution(static_cast<char>(g_theProfileDB->IsPollutionRule()));
 
 		g_gamesetup.SetStartAge(static_cast<char>(agesscreen_getStartAge()));

@@ -783,6 +783,7 @@ void StartSelectingWindow::NewButtonAction::Execute(
 		s->SetName( name );
 		//Special rules
 		s->SetBloodlust(g_theProfileDB->IsGenocideRule());
+		s->SetBarbarianCities(g_theProfileDB->IsBarbarianCities() != 0);
 		s->SetPollution(static_cast<char>(g_theProfileDB->IsPollutionRule()));
 
 		//Ages

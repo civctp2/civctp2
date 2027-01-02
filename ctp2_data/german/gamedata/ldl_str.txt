@@ -3388,6 +3388,7 @@ str_tbl_ldl_RuleDetail_OneCityChallenge		"Eine-Stadt-Herausforderung\nIhr könnt 
 str_tbl_ldl_RuleDetail_RiotsCreateBarbarians	"Aufruhr lässt Barbaren erscheinen\nWenn in einer Stadt Aufruhr herscht, so treten die Aufrührer den Babaren bei und die Gefahr steigt, dass Barbaren nahe der Stadt auftauchen. Die Gefahr steigt um so höher der gewählte Babaren Grad ist und hängt auch davon ab ob die Stadt aus der selben Kultur stammt wie ihre Heimatzivilisation."
 str_tbl_ldl_RuleDetail_RiotsKillPopulation	"Durch Aufruhr sterben Einwohner\nWenn in einer Stadt Aufruhr herscht, so besteht die Gefahr, dass Einwohner sterben, wenn die Stadt größer als 10 ist."
 str_tbl_ldl_RuleDetail_BarbsSpawnBarbs		"Babaren vermehren sich\nWenn bereits Barbaren auf der Karte sind, besteht eine erhöhte Gefahr, dass sie sich weiter vermehren."
+str_tbl_ldl_RuleDetail_BarbarianCities		"Verschanzte Barbaren können jede Runde eine Stadt gründen."
 str_tbl_ldl_RuleDetail_NonRandomCivs		"Computerzivilisationen nach Liste wählen\nComputerzivilisationen werden nach der Reihenfolge ausgewählt (statt zufällig) wie sie in der Datenbank aufgeführt sind. Für weitere Details sehet civilisation.txt."
 str_tbl_ldl_RuleDetail_Upgrade			"Einheiten modernisieren\nErlaubt allen Spielern ihre Einheiten gegen Gold aufzurüsten. Schauet in der Großen Bibliothek nach, welche Einheiten wie modernisiert werden können, und wie Einheitenmodernisieren im Einzelnen funktioniert."
 str_tbl_ldl_RuleDetail_NewCombat		"Neues Kampfsystem\nIm neuen Kampfsystem benutzen die Einheiten einer verteitigeden Armee ihre Verteitigungspunkte anstatt ihre Angriffspunkte um den Angriff zurückzuschlagen. Veteraneneinheiten erhalten ebenfalls einen Verteitigungsbonus."
@@ -3403,10 +3404,10 @@ str_tbl_ldl_SectarianHappiness_Off		"No Conflicting citystyle Unhappiness"		# Co
 str_SE_DebugAI					"debug"
 str_SE_ShowEnemyHealth				"show"
 str_tbl_ldl_AICityDefenderBonus_Off		"No AI City Defense Bonus"			# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_Off			"Entrenched Barbarians settle cities - Off"	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_Off			"Barbarenstädte - Aus"	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_Off			"Entrenched Barbarians create Tile Imps - Off"	# Entrenched barbarians create an imp
 str_tbl_ldl_AICityDefenderBonus_On		"AI City Defense bonus - On"			# AI population adds to city defenses
-str_tbl_ldl_BarbarianCities_On			"Entrenched Barbarians settle cities - On"	# Entrenched barbarians create a city
+str_tbl_ldl_BarbarianCities_On			"Barbarenstädte - Ein"	# Entrenched barbarians create a city
 str_tbl_ldl_BarbarianCamps_On			"Entrenched Barbarians create Tile Imps - On"	# Entrenched barbarians create an imp
 str_tbl_ldl_AINoSinking_On			"AI ships don't sink"				# AI ships don't sink
 str_tbl_ldl_AINoSinking_Off			"AI ships can sink"				# AI ships don't sink

@@ -833,6 +833,7 @@ static void SaveMPGame(SaveInfo *saveInfo)
 		setup.SetSavedId(nf_GameSetup::k_HotseatCopySavedId);
 		setup.SetPollution(g_theGameSettings->IsPollution());
 		setup.SetBloodlust(g_theGameSettings->IsGenocide());
+		setup.SetBarbarianCities(g_theGameSettings->IsBarbarianCities());
 		setup.SetStartAge(static_cast<sint8>(g_theGameSettings->GetStartingAge()));
 		setup.SetEndAge(static_cast<sint8>(g_theGameSettings->GetEndingAge()));
 		setup.SetMapSize(static_cast<sint8>(g_theProfileDB->GetMapSize()));

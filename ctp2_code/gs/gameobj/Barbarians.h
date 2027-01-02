@@ -38,11 +38,13 @@
 
 
 class MapPoint;
+class RiskRecord;
 
 typedef sint32 PLAYER_INDEX;
 
 class Barbarians {
 public:
+	static double CityChance(const RiskRecord &risk);
 	static sint32 ChooseUnitType();
 	static bool AddBarbarians(const MapPoint &point, PLAYER_INDEX meat,
 	                          bool fromGoodyHut);
