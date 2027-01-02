@@ -98,9 +98,9 @@ public:
 		return m_gameLoaded;
 	};
 
-	const MBCHAR *GetLoadedGamePath() const
+	const SavePath &GetLoadedGameFolder() const
 	{
-		return m_loadedGamePath;
+		return m_loadedGameFolder;
 	}
 
 	bool		IsInBackground(void) const;
@@ -143,6 +143,7 @@ public:
 private:
 	void		CleanupAppUI(void);
 	void		CleanupGame(bool keepScenInfo);
+	void		CancelGameLoad();
 	void		CleanupGameUI(void);
 	void 		InitializeAppUI(void);
 	sint32  	InitializeGameUI(void);
@@ -161,7 +162,7 @@ private:
 	bool		m_dbLoaded;
 	bool		m_gameLoaded;
 	MBCHAR		m_sourceSaveId[9];
-	MBCHAR		m_loadedGamePath[_MAX_PATH] = {};
+	SavePath	m_loadedGameFolder;
 	bool		m_aiFinishedThisTurn;
 	bool		m_inBackground;
 	bool		m_isKeyboardScrolling;

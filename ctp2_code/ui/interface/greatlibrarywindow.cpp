@@ -83,7 +83,6 @@
 
 #include "wonderutil.h"
 
-#include "text_hasher.h"
 
 #include "ResourceRecord.h"
 
@@ -203,7 +202,7 @@ AUI_ERRCODE GreatLibraryWindow::Idle ( void )
 //              filename				: name of the text to interpret
 //              so						: ?
 //
-// Globals    : m_great_library_info	: great library database
+// Globals    : s_library	: great library database
 //
 // Returns    : sint32 (bool)			: function result
 //
@@ -220,7 +219,7 @@ sint32 GreatLibraryWindow::LoadText(ctp2_HyperTextBox *textbox, char *filename, 
     if (textbox)
     {
         char const *    text    =
-            GreatLibrary::s_great_library_info->Look_Up_Data(filename);
+            GreatLibrary::Lookup(filename);
 
         if (text == NULL)
         {
@@ -488,7 +487,7 @@ char const * GreatLibraryWindow::GetIconRecText
 
         if (filename)
         {
-    		return GreatLibrary::s_great_library_info->Look_Up_Data(filename);
+            return GreatLibrary::Lookup(filename);
         }
 	}
 

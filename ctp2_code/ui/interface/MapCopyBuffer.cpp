@@ -27,6 +27,8 @@
 
 #include "c3.h"
 #include "MapCopyBuffer.h"
+#include "MessageBoxDialog.h"
+#include <vector>
 #include "MapPoint.h"
 #include "Cell.h"
 #include "World.h"
@@ -116,61 +118,77 @@ void MapCopyBuffer::Paste(MapPoint &pos)
 	}
 }
 
-void MapCopyBuffer::Save(const MBCHAR *fileName)
+namespace
 {
-	FILE *f = fopen(fileName, "w");
-	Assert(f);
-	if(!f) return;
+	bool ClipHeader(FILE *file)
+	{
+		char header[16];
+		return file && fgets(header, sizeof(header), file) &&
+		       (!strcmp(header, "CTP2CLIP\n") || !strcmp(header, "CTP2CLIP\r\n"));
+	}
+}
 
-	fprintf(f, "CTP2CLIP\n");
-	fprintf(f, "%d,%d\n", m_width, m_height);
-	sint32 x, y;
-	for(x = 0; x < m_width; x++) {
-		for(y = 0; y < m_height; y++) {
-			fwrite(&m_cells[x][y], 1, sizeof(CellInfo), f);
+void MapCopyBuffer::Save(const MBCHAR *filename, const SavePath::Stamp &confirmed)
+{
+	const SavePath path = SavePath::FromUtf8(filename);
+	if (!path.Matches(confirmed)) return;
+	if (confirmed.present)
+	{
+		FILE *current = path.Open();
+		const bool clip = ClipHeader(current);
+		if (current) fclose(current);
+		if (!clip)
+		{
+			MessageBoxDialog::Information("SAVE_NAME_UNAVAILABLE", nullptr);
+			return;
 		}
 	}
-	fclose(f);
+	SavePath temporary;
+	FILE *file = path.OpenTemporary(temporary);
+	if (file)
+	{
+		bool ok = fprintf(file, "CTP2CLIP\n%d,%d\n", m_width, m_height) > 0;
+		for (sint32 x = 0; ok && x < m_width; ++x)
+			ok = fwrite(m_cells[x], sizeof(CellInfo), m_height, file) == static_cast<size_t>(m_height);
+		ok = fclose(file) == 0 && ok;
+		if (ok && path.Matches(confirmed) && temporary.Replace(path)) return;
+		temporary.Remove();
+	}
+	MessageBoxDialog::Information("SAVE_FAILED_TO_SAVE", nullptr);
 }
 
 void MapCopyBuffer::Load(const MBCHAR *filename)
 {
-	FILE *f = fopen(filename, "r");
-	Assert(f);
-	if(!f) return;
-
-	MBCHAR line[_MAX_PATH];
-	if(fscanf(f, "%s\n", line) != 1) {
-		Assert(FALSE);
-		fclose(f);
-		return;
-	}
-
-	Assert(strcmp(line, "CTP2CLIP") == 0);
-	if(strcmp(line, "CTP2CLIP") != 0) {
-		fclose(f);
-		return;
-	}
-
-	sint32 w, h;
-	if(fscanf(f, "%d,%d\n", &w, &h) != 2) {
-		fclose(f);
-		return;
-	}
-
-	SetSize(w, h);
-
-	sint32 x, y;
-	size_t r;
-	for(x = 0; x < m_width; x++) {
-		for(y = 0; y < m_height; y++) {
-			r = fread(&m_cells[x][y], 1, sizeof(CellInfo), f);
-			Assert(r == sizeof(CellInfo));
-			if(r != sizeof(CellInfo)) {
-				fclose(f);
-				return;
-			}
+	const SavePath path = SavePath::FromUtf8(filename);
+	SavePath::Stamp seen;
+	if (!path.Observe(seen) || !seen.present) return;
+	FILE *file = path.Open();
+	char line[64];
+	int w, h;
+	// Do not consume a leading space or line break in binary cell data.
+	bool ok = ClipHeader(file) && fgets(line, sizeof(line), file) &&
+	          sscanf(line, "%d,%d", &w, &h) == 2 && w > 0 && h > 0;
+	std::vector<CellInfo> cells;
+	if (ok)
+	{
+		const long start = ftell(file);
+		const uint64 count = static_cast<uint64>(w) * h;
+		ok = start >= 0 && seen.bytes >= static_cast<uint64>(start) &&
+		     count <= (seen.bytes - start) / sizeof(CellInfo) &&
+		     count * sizeof(CellInfo) == seen.bytes - start && count <= cells.max_size();
+		if (ok)
+		{
+			cells.resize(static_cast<size_t>(count));
+			ok = fread(cells.data(), sizeof(CellInfo), cells.size(), file) == cells.size();
 		}
 	}
-	fclose(f);
+	if (file) fclose(file);
+	if (!ok)
+	{
+		MessageBoxDialog::Information("LOAD_FAILED_TO_LOAD_GAME", nullptr);
+		return;
+	}
+	SetSize(w, h);
+	for (sint32 x = 0; x < m_width; ++x)
+		memcpy(m_cells[x], cells.data() + static_cast<size_t>(x) * h, sizeof(CellInfo) * h);
 }

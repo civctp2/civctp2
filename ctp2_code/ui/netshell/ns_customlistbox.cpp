@@ -41,7 +41,6 @@
 
 #include "c3_button.h"
 #include "aui_stringtable.h"
-#include "aui_bitmapfont.h"
 #include "ns_gplayer.h"
 #include "ns_aiplayer.h"
 
@@ -202,7 +201,7 @@ ns_TransportListBox::ns_TransportListBox (
 	}
 
 	sint32 lasttime = 0;
-	FILE *f = c3files_fopen(C3DIR_APPBASE, "nstrnsprt.cfg", "rb" );
+	FILE *f = c3files_fopen(C3DIR_APPBASE, "nstrnsprt-utf8.cfg", "rb" );
 	if ( f )
 	{
 		sint32 test = 0;
@@ -224,7 +223,7 @@ ns_TransportListBox::~ns_TransportListBox()
 	sint32 lasttime = GetSelectedItemIndex();
 	if ( 0 <= lasttime && lasttime < NumItems() )
 	{
-		FILE *f = c3files_fopen(C3DIR_APPBASE, "nstrnsprt.cfg", "wb" );
+		FILE *f = c3files_fopen(C3DIR_APPBASE, "nstrnsprt-utf8.cfg", "wb" );
 		if ( f )
 		{
 
@@ -721,18 +720,7 @@ void ns_GPlayerListBox::UpdateHPlayerItem(
 	item->GetLaunchedItem()->
 		SetImage( player->IsReadyToLaunch() ? g_netshell->GetTrueBmp() : 0 );
 
-	MBCHAR name[ dp_PNAMELEN + 1 ];
-	strncpy( name, player->GetName(), dp_PNAMELEN );
-
-	if ( !item->GetNameItem()->GetTextFont() )
-		item->GetNameItem()->TextReloadFont();
-
-	item->GetNameItem()->GetTextFont()->TruncateString(
-		name,
-		item->GetNameItem()->Width() );
-
-	item->GetNameItem()->
-		SetText( name );
+	item->GetNameItem()->SetFittedText(player->GetName());
 
 	MBCHAR ping[ 10 ];
 	sprintf( ping, "%d", player->GetLatency() );
@@ -778,17 +766,8 @@ AUI_ERRCODE ns_ListBox<NETFunc::Player, ns_Player>::StoreAppropriateData(
 		{
 		case ns_Accessor<NETFunc::Player>::STRING:
 			{
-				MBCHAR name[dp_PNAMELEN + 1];
-				strncpy(name, * reinterpret_cast<MBCHAR const * *>(dataPtr), dp_PNAMELEN);
-
-				if (!item->GetTextFont())
-				{
-					item->TextReloadFont();
-				}
-
-				item->GetTextFont()->TruncateString(name, item->Width());
 				item->SetTextBold(netShellObject->IsMine());
-				return item->SetText(name);
+				return item->SetFittedText(*reinterpret_cast<MBCHAR const **>(dataPtr));
 			}
 
 		case ns_Accessor<NETFunc::Player>::INT:
@@ -980,18 +959,7 @@ void ns_AIPlayerListBox::UpdateHPlayerItem(
 	item->GetLaunchedItem()->
 		SetImage( g_netshell->GetTrueBmp() );
 
-	MBCHAR name[ dp_PNAMELEN + 1 ];
-	strncpy( name, player->GetName(), dp_PNAMELEN );
-
-	if ( !item->GetNameItem()->GetTextFont() )
-		item->GetNameItem()->TextReloadFont();
-
-	item->GetNameItem()->GetTextFont()->TruncateString(
-		name,
-		item->GetNameItem()->Width() );
-
-	item->GetNameItem()->
-		SetText( name );
+	item->GetNameItem()->SetFittedText(player->GetName());
 
 	static ns_String aiString( "strings.ai" );
 	item->GetPingItem()->

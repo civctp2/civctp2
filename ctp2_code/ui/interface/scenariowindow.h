@@ -90,7 +90,7 @@ public:
 	static void NewScenOk(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
 	static void NewScenCancel(aui_Control *control, uint32 action, uint32 data, Cookie cookie );
 
-	static void SetProfileFromScenario( void );
+	static bool SetProfileFromScenario( void );
 	static void LoadScenarioGame( void );
 
 public:

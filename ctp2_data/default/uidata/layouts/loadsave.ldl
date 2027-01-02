@@ -96,11 +96,11 @@ LoadSaveWindow {
 
 		GameTextBox {
 
-			int	xpix	74
+			int	xpix	76
 
 			int	ypix	4
 
-			int	widthpix	231
+			int	widthpix	229
 
 			int	heightpix	16
 
@@ -129,11 +129,11 @@ LoadSaveWindow {
 
 		SaveTextBox {
 
-			int	xpix	74
+			int	xpix	76
 
 			int	ypix	27
 
-			int	widthpix	231
+			int	widthpix	229
 
 			int	heightpix	16
 
@@ -162,11 +162,11 @@ LoadSaveWindow {
 
 		NoteTextBox {
 
-			int	xpix	74
+			int	xpix	76
 
 			int	ypix	50
 
-			int	widthpix	231
+			int	widthpix	229
 
 			int	heightpix	16
 

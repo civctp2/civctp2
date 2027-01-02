@@ -76,6 +76,7 @@ class CityData;
 #include "Unit.h"
 
 #include "BldQue.h"
+#include "dbtypes.h"
 #include "HappyTracker.h"           // HAPPY_REASON
 
 #include "UnitDynArr.h"
@@ -177,6 +178,9 @@ private:
 	// Pointers 4 byte in a 32 bit program, 8 byte in a 64 bit program
 	Happy            *m_happy;
 	MBCHAR           *m_name;
+	// Only the first, unsuffixed, automatically assigned name has an
+	// origin. Explicit edits always replace it with a literal.
+	StringId          m_nameSource = STRING_INDEX_INVALID;
 	sint32           *m_distanceToGood;
 	sint32           *m_ringFood;
 	sint32           *m_ringProd;
@@ -400,6 +404,7 @@ public:
 	bool GetMilitaryContribution() { return m_contribute_military; }
 
 	sint32 LoadQueue(const MBCHAR *file);
+	sint32 LoadQueue(const struct QueueFile &queue);
 	sint32 SaveQueue(const MBCHAR *file);
 
 	BuildQueue *GetBuildQueue(void) { return &m_build_queue; }
@@ -550,7 +555,9 @@ public:
 	Happy *GetHappy(void) { return (m_happy); }
 
 	MBCHAR *GetName(void) { return (m_name); }
-	void SetName(const MBCHAR *name);
+	void SetName(const MBCHAR *name, StringId source = STRING_INDEX_INVALID);
+	StringId NameSource() const { return m_nameSource; }
+	bool MatchesName(StringId key, const MBCHAR *label) const;
 
 	void GetPop(sint32 &p)const { p = m_population; }
 
@@ -1038,7 +1045,7 @@ private:
 	void ChangeSlaveOrigins(sint32 delta, PLAYER_INDEX origin);
 	sint32 UnknownSlaveCount() const;
 
-	void    SetNameLocal(const MBCHAR *name);
+	void    SetNameLocal(const MBCHAR *name, StringId source);
 	bool    IsBankrupting(void) const;
 	bool    PayWages(bool projectedOnly);
 

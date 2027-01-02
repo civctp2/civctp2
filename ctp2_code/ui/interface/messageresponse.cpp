@@ -430,29 +430,9 @@ AUI_ERRCODE MessageResponseDropdown::InitCommon( const MBCHAR *ldlBlock, Message
 
 	m_submitButton->TextReloadFont();
 
-	if (const MBCHAR * submitText = window->GetMessage()->AccessData()->GetSubmitString())
-	{
-		m_submitButton->SetText(submitText);
-	}
-
 	m_submitButton->SetAction(m_action);
 
 	window->AddControl(m_submitButton);
-
-#if 0
-	// This code block determines the maximum length of all submit button texts,
-	// but the resulting textlength is never used.
-	aui_BitmapFont *    font        = m_submitButton->GetTextFont();
-	Assert(font);
-	sint32              textlength  = g_messageRespButtonWidth;
-	sint32              i           = 0;
-
-	while (SlicButton * subButton = window->GetMessage()->AccessData()->GetButton(i++))
-	{
-		textlength  = std::max<sint32>
-		                (textlength, font->GetStringWidth(subButton->GetName()));
-	}
-#endif
 
 	sprintf( buttonBlock, "%s.%s", ldlBlock, "StandardResponseDropdown" );
 	m_dropdown = new c3_DropDown( &errcode, aui_UniqueId(), buttonBlock );

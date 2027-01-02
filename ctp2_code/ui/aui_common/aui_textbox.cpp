@@ -1,4 +1,5 @@
 #include "c3.h"
+#include "Graphemes.h"
 #include "aui_ui.h"
 #include "aui_uniqueid.h"
 #include "aui_static.h"
@@ -122,21 +123,13 @@ AUI_ERRCODE aui_TextBox::AppendText
 	Assert( text != NULL );
 	if ( !text ) return AUI_ERRCODE_INVALIDPARAM;
 
-	if ( !strlen( text ) ) return AppendText(" ", color, bold, italic );
+	if ( !*text ) return AppendText(" ", color, bold, italic );
 
 	m_curColor = color;
 	m_curBold = bold;
 	m_curItalic = italic;
 
-	CalculateAppendedItems( text );
-
-	Assert( m_curLength + strlen( text ) <= m_maxLength );
-
-	strncat( m_text, text, m_maxLength - m_curLength );
-
-	m_curLength =  static_cast<sint32>(strlen( m_text ));
-
-	return AUI_ERRCODE_OK;
+	return CalculateAppendedItems(text);
 }
 
 AUI_ERRCODE aui_TextBox::CalculateItems(const MBCHAR * text)
@@ -161,80 +154,55 @@ AUI_ERRCODE aui_TextBox::CalculateItems(const MBCHAR * text)
 
 	if ( cur == stop ) return AUI_ERRCODE_OK;
 
-	size_t length = 0;
 	aui_Static **itemPtr = m_items + m_curItem;
-
+	while (cur < stop)
 	{
-		do
+		const MBCHAR *begin = cur;
+		AUI_ERRCODE result = m_textfont->WrapLine(cur, stop, m_width);
+		if (!AUI_SUCCESS(result)) return result;
+
+		if (++m_numItems > k_AUI_TEXTBOX_MAXITEMS)
 		{
-			const MBCHAR *start = cur;
-			RECT wrap = { 0, 0, m_width, 0 };
-			POINT penPos = { 0, 0 };
+			m_numItems = k_AUI_TEXTBOX_MAXITEMS;
+			RemoveItem((*itemPtr)->Id());
+		}
 
-			m_textfont->GetLineInfo(
-				&wrap,
-				&penPos,
-				NULL,
-				NULL,
-				&start,
-				stop,
-				TRUE);
+		(*itemPtr)->SetText(begin, static_cast<uint32>(cur - begin));
 
-			length = start - cur;
+		COLORREF color = m_curColor;
 
-			if (!length)
-			{
-				const MBCHAR * token = FindNextToken(cur, " \t\n", 1);
-				if (token)
-					length = token - cur + 1;
-				else
-					length = stop - cur;
-			}
+		if ( color == k_AUI_UI_NOCOLOR )
+		{
+			if ( !m_curItem )
+				color = m_items[ k_AUI_TEXTBOX_MAXITEMS - 1 ]->
+					GetTextColor();
+			else
+				color = (*(itemPtr - 1))->GetTextColor();
+		}
+		(*itemPtr)->SetTextColor( color );
 
-			Assert(cur + length <= stop);
-			if (cur + length > stop) length = stop - cur;
+		(*itemPtr)->SetTextBold( m_curBold );
 
-			MBCHAR * tempCopy = new MBCHAR[length + 1];
-			std::copy(cur, cur + length, tempCopy);
-			tempCopy[length] = '\0';   // ctp2-redux: was '0', the copy had no end (lobby chat)
+		(*itemPtr)->SetTextItalic( m_curItalic );
 
-			if (++m_numItems > k_AUI_TEXTBOX_MAXITEMS)
-			{
-				m_numItems = k_AUI_TEXTBOX_MAXITEMS;
-				RemoveItem((*itemPtr)->Id());
+		AddItem( (aui_Item *)*itemPtr++ );
 
-				memmove(m_text, m_text + m_maxLength - length, length);
-				memset(m_text + m_maxLength - length, '\0', length + 1);
-			}
-
-			(*itemPtr)->SetText(tempCopy);
-			delete[] tempCopy;
-
-			COLORREF color = m_curColor;
-
-			if ( color == k_AUI_UI_NOCOLOR )
-			{
-				if ( !m_curItem )
-					color = m_items[ k_AUI_TEXTBOX_MAXITEMS - 1 ]->
-						GetTextColor();
-				else
-					color = (*(itemPtr - 1))->GetTextColor();
-			}
-			(*itemPtr)->SetTextColor( color );
-
-			(*itemPtr)->SetTextBold( m_curBold );
-
-			(*itemPtr)->SetTextItalic( m_curItalic );
-
-			AddItem( (aui_Item *)*itemPtr++ );
-
-			if ( ++m_curItem == k_AUI_TEXTBOX_MAXITEMS )
-			{
-				m_curItem = 0;
-				itemPtr = m_items;
-			}
-		} while ( (cur += length) < stop );
+		if ( ++m_curItem == k_AUI_TEXTBOX_MAXITEMS )
+		{
+			m_curItem = 0;
+			itemPtr = m_items;
+		}
 	}
+
+	// The ring is the source of truth after an old row has scrolled out.
+	// Rebuild only after consuming the input, which may alias m_text.
+	std::string retained;
+	const sint32 first = m_numItems == k_AUI_TEXTBOX_MAXITEMS ? m_curItem : 0;
+	for (sint32 i = 0; i < m_numItems; ++i)
+		retained += m_items[(first + i) % k_AUI_TEXTBOX_MAXITEMS]->GetText();
+	if (retained.size() > m_maxLength)
+		retained.erase(0, Utf8::Graphemes(retained.c_str()).Ceil(retained.size() - m_maxLength));
+	aui_TextBase::SetText(retained.c_str());
 
 	if ( moveToEnd ) rangerValue = m_verticalRanger->GetMaximumY();
 	m_verticalRanger->SetValue( 0, rangerValue );

@@ -22,7 +22,7 @@ Installation
   3. Play: start ctp2_program\ctp\x64\ctp2.exe (best make a shortcut to
      it; the GOG shortcut and GOG Galaxy still start the original game).
      Window instead of full screen: put the line WindowedMode=Yes into
-     ctp2_program\ctp\userprofile.txt.
+     ctp2_program\ctp\userprofile-utf8.txt.
 
 HD graphics and videos (optional)
   Start ctp2-redux-hd-setup.bat in the game folder. The setup asks for the
@@ -69,7 +69,7 @@ Installation
   3. Spielen: ctp2_program\ctp\x64\ctp2.exe starten (am besten eine
      Verknüpfung dazu anlegen; die GOG-Verknüpfung und GOG Galaxy starten
      weiterhin das Originalspiel).
-     Fenster statt Vollbild: in ctp2_program\ctp\userprofile.txt die Zeile
+     Fenster statt Vollbild: in ctp2_program\ctp\userprofile-utf8.txt die Zeile
      WindowedMode=Yes eintragen.
 
 HD-Grafik und -Videos (freiwillig)

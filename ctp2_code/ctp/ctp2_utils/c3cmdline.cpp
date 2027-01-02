@@ -42,6 +42,7 @@
 #include "c3.h"
 #ifdef _PLAYTEST
 #include "c3cmdline.h"
+#include "Graphemes.h"
 
 #include <cstdio>
 #include <cstring>
@@ -3095,16 +3096,15 @@ void ChatCommand::Execute(sint32 argc, char **argv)
 {
 	MBCHAR str[k_MAX_CHAT_LEN + 1];
 	size_t pos = 0;
-
-	for(sint32 i = 1; i < argc; i++) {
-		if(pos + strlen(argv[i]) >= static_cast<size_t>(g_theProfileDB->GetChatMaxLength()))
-			break;
-		memcpy(&str[pos], argv[i], strlen(argv[i]));
-		pos += strlen(argv[i]);
-		str[pos++] = ' ';
+	for (sint32 i = 1; i < argc; ++i) {
+		const size_t length = strlen(argv[i]);
+		if (pos + (i > 1 ? 1 : 0) + length >= sizeof(str)) return;
+		if (i > 1) str[pos++] = ' ';
+		memcpy(str + pos, argv[i], length);
+		pos += length;
 	}
 	str[pos] = 0;
-	g_network.SendChatText(str, strlen(str));
+	g_network.SendChatText(str, pos);
 }
 
 void ReadinessCommand::Execute(sint32 argc, char **argv)
@@ -5897,7 +5897,7 @@ void FastRoundCommand::Execute(sint32 argc, char **argv)
 				}
 			}
 #else
-          	while (PeekMessage(&msg, gHwnd, 0, 0, PM_REMOVE) && !g_letUIProcess) {
+			while (PeekMessageW(&msg, gHwnd, 0, 0, PM_REMOVE) && !g_letUIProcess) {
 
 			    if (msg.message == WM_QUIT) {
 				    gDone = TRUE;
@@ -5905,10 +5905,10 @@ void FastRoundCommand::Execute(sint32 argc, char **argv)
 			    TranslateMessage(&msg);
 
 				if (msg.message == WM_CHAR) {
-					if ((MBCHAR)msg.wParam == 0x1B)
+					if (msg.wParam == VK_ESCAPE)
 						i = n;
 				}
-			    DispatchMessage(&msg);
+			    DispatchMessageW(&msg);
     		}
 #endif
        		g_letUIProcess = FALSE;
@@ -6294,6 +6294,8 @@ void DRayTestCode::Execute(sint32 argc, char **argv)
 CommandLine::CommandLine()
 {
 	m_len = 0;
+	m_buf[0] = 0;
+	m_addingKey = false;
 	m_displayHelp = FALSE;
 	m_persistent = FALSE;
 	m_displayCityResources = FALSE;
@@ -6530,16 +6532,21 @@ void CommandLine::DisplayMem()
 #endif
 }
 
-BOOL
-CommandLine::AddKey(char c)
+BOOL CommandLine::AddKey(char c)
 {
+	const char key[] = { c, '\0' };
+	return AddText(key);
+}
 
-	if(m_addingKey)
-		return FALSE;
-
+BOOL CommandLine::AddText(const char *text)
+{
+	if (m_addingKey) return FALSE;
 	m_addingKey = true;
 
-	switch(c) {
+	const size_t bytes = strlen(text);
+	BOOL active = TRUE;
+	switch (bytes == 1 ? *text : 0)
+	{
 	case '\r':
 	case '\n':
 		m_buf[m_len] = 0;
@@ -6547,36 +6554,37 @@ CommandLine::AddKey(char c)
 		Execute();
 		Clear();
 		Draw();
-		if (!m_persistent)
-			if (g_statusWindow)
-				g_statusWindow->Hide();
-		m_addingKey = false;
-		return m_persistent;
+		if (!m_persistent && g_statusWindow) g_statusWindow->Hide();
+		active = m_persistent;
+		break;
 	case 8:
-		if(m_len > 0) {
-			m_len--;
+		if (m_len > 0)
+		{
+			m_len = static_cast<sint32>(Utf8::Graphemes(m_buf).Left(m_len));
+			m_buf[m_len] = 0;
 		}
-		if (g_statusWindow)
-			g_statusWindow->Draw();
-		m_addingKey = false;
-		return TRUE;
+		if (g_statusWindow) g_statusWindow->Draw();
+		break;
 	case 27:
 		m_len = 0;
-		if (g_statusWindow)
-			g_statusWindow->Draw();
-		m_addingKey = false;
-		return FALSE;
-    default:
-		if(c == '~') {
-			m_addingKey = false;
-			return FALSE;
+		m_buf[0] = 0;
+		if (g_statusWindow) g_statusWindow->Draw();
+		active = FALSE;
+		break;
+	case '~':
+		active = FALSE;
+		break;
+	default:
+		if (bytes && bytes < sizeof(m_buf) - m_len)
+		{
+			memcpy(m_buf + m_len, text, bytes);
+			m_len += static_cast<sint32>(bytes);
+			Draw();
 		}
-
-		m_buf[m_len++] = c;
-		Draw();
-		m_addingKey = false;
-		return TRUE;
+		break;
 	}
+	m_addingKey = false;
+	return active;
 }
 
 void
@@ -6584,63 +6592,36 @@ CommandLine::Clear()
 {
 	m_len = 0;
 	m_buf[m_len] = 0;
-	while(m_argc > 0) {
-		delete [] m_argv[m_argc - 1];
-		m_argc--;
-	}
 	if (g_statusWindow)
 		g_statusWindow->Draw();
 }
 
-sint32
-CommandLine::Parse()
+// The command runs synchronously and Clear() follows it. Keep arguments
+// in the line buffer and only interpret ASCII delimiters.
+sint32 CommandLine::Parse()
 {
-	sint32 p = 0;
-	sint32 state = 0;
-	char curarg[1024];
-	int argpos = 0;
+	sint32 argc = 0;
+	char *read = m_buf;
+	char *write = m_buf;
+	while (*read)
+	{
+		while (*read == ' ' || *read == '\t') ++read;
+		if (!*read) break;
+		if (argc == sizeof(m_argv) / sizeof(m_argv[0])) return 0;
 
-	while(isspace(m_buf[p])) p++;
-
-	for(; p < m_len; p++) {
-		switch(state) {
-		case 0:
-			if(isspace(m_buf[p])) {
-				m_argv[m_argc] = new char[argpos + 1];
-				strncpy(m_argv[m_argc], curarg, argpos);
-				m_argv[m_argc][argpos] = 0;
-				m_argc++;
-				state = 1;
-			} else if(m_buf[p] == '"') {
-				state = 2;
-			} else {
-				curarg[argpos++] = m_buf[p];
-			}
-			break;
-		case 1:
-			if(!isspace(m_buf[p])) {
-				argpos = 0;
-				curarg[argpos++] = m_buf[p];
-				state = 0;
-			}
-			break;
-		case 2:
-			if(m_buf[p] == '"') {
-				state = 0;
-			} else {
-				curarg[argpos] = m_buf[p];
-			}
-			break;
-
+		m_argv[argc++] = write;
+		bool quoted = false;
+		while (*read)
+		{
+			const char ch = *read++;
+			if (ch == '"') quoted = !quoted;
+			else if (!quoted && (ch == ' ' || ch == '\t')) break;
+			else *write++ = ch;
 		}
+		if (quoted) return 0;
+		*write++ = 0;
 	}
-	if((state == 0 || state == 2) && argpos > 0) {
-		m_argv[m_argc] = new char[argpos + 1];
-		strncpy(m_argv[m_argc], curarg, argpos);
-		m_argv[m_argc][argpos] = 0;
-		m_argc++;
-	}
-	return m_argc;
+	return argc;
 }
 
 BOOL
@@ -6663,13 +6644,14 @@ CommandLine::PartialMatch(const char* x, const char* y)
 void
 CommandLine::Execute()
 {
-	if(Parse() > 0) {
+	const sint32 argc = Parse();
+	if (argc > 0 && *m_argv[0]) {
 		sint32 cmd = 0;
 		while(commands[cmd].m_name != NULL) {
 			if(PartialMatch(commands[cmd].m_name, m_argv[0])) {
 				DPRINTF(k_DBG_INFO, ("Executing command: %s\n",
 									 commands[cmd].m_name));
-				commands[cmd].m_handler->Execute(m_argc, m_argv);
+				commands[cmd].m_handler->Execute(argc, m_argv);
 				break;
 			}
 			cmd++;

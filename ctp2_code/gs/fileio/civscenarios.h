@@ -11,19 +11,23 @@
 #define k_SCENARIO_DESC_MAX				512
 
 #define k_SCENARIO_PACK_LIST_FILENAME	"packlist.txt"
-#define k_SCENARIO_FOLDER_PREFIX		"scen"
 #define k_SCENARIO_INFO_FILENAME		"scenario.txt"
 
 #define k_SCENARIO_DEFAULT_SAVED_GAME_NAME	"savegame.c2g"
+
+#include <string>
 
 struct ScenarioText {
 	MBCHAR name[k_SCENARIO_NAME_MAX];
 	MBCHAR description[k_SCENARIO_DESC_MAX];
 
-	bool LoadLocalized(const MBCHAR *directory, const MBCHAR *fileName);
+	bool LoadDisplay(const MBCHAR *directory, const MBCHAR *fileName);
 };
 
 struct Scenario {
+	// Stable across translations and installation roots. Empty if not portable.
+	const std::string &SaveKey() const { return m_key; }
+	std::string m_key;
 	MBCHAR		m_path[_MAX_PATH];
 	MBCHAR		m_name[k_SCENARIO_NAME_MAX];
 	MBCHAR		m_description[k_SCENARIO_DESC_MAX];
@@ -58,7 +62,7 @@ public:
 	~CivScenarios();
 
 	void	LoadScenarioData(Scenario *scenario, MBCHAR *scenPath);
-	void	LoadScenarioPackData(ScenarioPack *pack, MBCHAR *packPath);
+	void	LoadScenarioPackData(ScenarioPack *pack, const class SavePath &packPath);
 	void	LoadData(void);
 
 	void	ClearData(void);
@@ -73,11 +77,12 @@ public:
 
 
 
-	BOOL FindScenario(MBCHAR *scenarioName, ScenarioPack **pack, Scenario **scen);
+	BOOL FindScenario(const MBCHAR *key, ScenarioPack **pack, Scenario **scen, bool allowTitle = false);
 
-	BOOL FindScenarioFromSaveFile(MBCHAR *saveFile, ScenarioPack **pack, Scenario **scen);
+	BOOL FindScenarioFromSaveFile(const class SavePath &saveFile, ScenarioPack **pack, Scenario **scen);
 
 
+	bool SelectScenario(ScenarioPack *pack, Scenario *scen);
 	static bool FindSavedGame(const MBCHAR *directory, SavePath &path);
 	BOOL ScenarioHasSavedGame(Scenario *scen);
 

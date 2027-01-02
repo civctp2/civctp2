@@ -31,6 +31,7 @@
 #include "c3.h"
 #include "ctpai.h"
 #include "net_civ.h"
+#include "NetText.h"
 #include "network.h"
 #include "net_util.h"
 
@@ -59,11 +60,6 @@ void NetCivilization::Packetize(uint8 *buf, uint16 &size)
 	PUSHBYTE((uint8)m_data->m_gender);
 	PUSHSHORT((uint16)m_data->m_civ);
 	PUSHSTRING(m_data->m_leader_name);
-	PUSHSTRING(m_data->m_civilisation_name);
-	PUSHSTRING(m_data->m_country_name);
-	PUSHSTRING(m_data->m_singular_name);
-	PUSHSTRING(m_data->m_personality_description);
-
 	uint16 numCityNames = (uint16)g_theCivilisationDB->Get(m_data->m_civ)->GetNumCityName();
 	PUSHSHORT(numCityNames);
 	sint32 i;
@@ -74,50 +70,36 @@ void NetCivilization::Packetize(uint8 *buf, uint16 &size)
 
 void NetCivilization::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 {
-	sint32 pos = 0;
+	// Instance ID, owner, gender, record, optional player name and city counters.
+	if (size < 14 || !g_player || !g_theCivilisationDB || !g_theCivilisationPool) return;
+	uint16 pos = 0;
 	uint16 packid;
-	uint16 tmp ;
 	PULLID(packid);
-	Assert(packid == k_PACKET_CIVILIZATION_ID);
+	if (packid != k_PACKET_CIVILIZATION_ID) return;
 	Civilisation cid;
-
 	PULLLONGTYPE(cid, Civilisation);
+	uint8 owner, gender;
+	PULLBYTE(owner);
+	PULLBYTE(gender);
+	uint16 civ;
+	PULLSHORT(civ);
+	std::string leader;
+	if (owner >= k_MAX_PLAYERS || !g_player[owner] || civ >= g_theCivilisationDB->NumRecords() ||
+	    !NetText::Read(buf, size, pos, k_MAX_NAME_LEN, leader) || size - pos < 2) return;
+	uint16 count;
+	PULLSHORT(count);
+	if (count > k_MAX_CityName || count != size - pos ||
+	    count != g_theCivilisationDB->Get(civ)->GetNumCityName()) return;
 
 	g_network.CheckReceivedObject((uint32)cid);
-
-	if(!g_theCivilisationPool)
-		return;
-
-	if(!g_theCivilisationPool->IsValid(cid)) {
-		m_data = new CivilisationData(cid);
-	} else {
-		m_data = g_theCivilisationPool->AccessData(cid);
-	}
-
+	m_data = g_theCivilisationPool->IsValid(cid)
+	         ? g_theCivilisationPool->AccessData(cid) : new CivilisationData(cid);
 	m_data->m_id = (uint32)cid;
-	PULLBYTETYPE(m_data->m_owner, PLAYER_INDEX);
-	PULLBYTETYPE(m_data->m_gender, GENDER);
-	PULLSHORT(tmp) ;
-	m_data->m_civ = static_cast<sint32>(tmp);
-	PULLSTRING(m_data->m_leader_name);
-	PULLSTRING(m_data->m_civilisation_name);
-	PULLSTRING(m_data->m_country_name);
-	PULLSTRING(m_data->m_singular_name);
-	PULLSTRING(m_data->m_personality_description);
-	// ctp2-redux: the names are shown and copied into buffers of 256 and less
-	net_Cut(m_data->m_leader_name, k_NET_MAX_NAME);
-	net_Cut(m_data->m_civilisation_name, k_NET_MAX_NAME);
-	net_Cut(m_data->m_country_name, k_NET_MAX_NAME);
-	net_Cut(m_data->m_singular_name, k_NET_MAX_NAME);
-	net_Cut(m_data->m_personality_description, 255);
-
-	uint16 numCityNames;
-	PULLSHORT(numCityNames);
-	NET_CHECK(numCityNames <= k_MAX_CityName);   // ctp2-redux: fills a fixed array
-	sint32 i;
-	for(i = 0; i < numCityNames; i++) {
-		PULLBYTE(m_data->m_cityname_count[i]);
-	}
+	m_data->m_owner = owner;
+	m_data->m_gender = static_cast<GENDER>(gender);
+	m_data->m_civ = civ;
+	m_data->SetLeaderName(leader.c_str());
+	memcpy(m_data->m_cityname_count, buf + pos, count);
 
 	Player *player = g_player[NET_PLAYER(m_data->m_owner)];
 	const bool needsCivilisation = !g_theCivilisationPool->IsValid(*player->m_civilisation);
@@ -143,22 +125,24 @@ void NetSetLeaderName::Packetize(uint8 *buf, uint16 &size)
 	PUSHID(k_PACKET_SET_LEADER_NAME_ID);
 
 	PUSHBYTE(m_player);
-	PUSHSTRING(g_player[m_player]->m_civilisation->GetLeaderName());
+	PUSHSTRING(g_player[m_player]->m_civilisation->GetData()->LeaderOverride());
 }
 
 void NetSetLeaderName::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 {
+	if (size < 5) return;
 	sint32 pos = 0;
 	uint16 packid;
 	PULLID(packid);
-	Assert(packid == k_PACKET_SET_LEADER_NAME_ID);
+	if (packid != k_PACKET_SET_LEADER_NAME_ID) return;
 
-	MBCHAR nbuf[k_MAX_NAME_LEN];   // ctp2-redux: SetLeaderName copies it into k_MAX_NAME_LEN
 	PULLBYTE(m_player);
-	PULLSTRING(nbuf);
-	net_Cut(nbuf, k_NET_MAX_NAME);
-	if(g_player[NET_PLAYER(m_player)]) {
-		g_player[NET_PLAYER(m_player)]->m_civilisation->AccessData()->SetLeaderName(nbuf);
+	uint16 length;
+	PULLSHORT(length);
+	if (m_player >= k_MAX_PLAYERS || !NetText::ValidTail(buf, size, pos, length, k_MAX_NAME_LEN)) return;
+	const std::string name(reinterpret_cast<const char *>(buf + pos), length);
+	if(g_player[m_player]) {
+		g_player[m_player]->m_civilisation->AccessData()->SetLeaderName(name.c_str());
 
 		if(g_networkPlayersScreen) {
 			g_networkPlayersScreen->UpdateData();

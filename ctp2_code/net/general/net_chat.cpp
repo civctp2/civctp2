@@ -29,6 +29,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "NetText.h"
 #include "net_chat.h"
 #include "net_util.h"
 #include "network.h"
@@ -68,36 +69,25 @@ NetChat::Packetize(uint8 *buf, uint16 &size)
 void
 NetChat::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 {
-	if (size < 9) return;
-	Assert(MAKE_CIV3_ID(buf[0], buf[1]) == k_PACKET_CHAT_ID);
+	// Packet ID, destination mask, length and sender.
+	if (size < 9 || MAKE_CIV3_ID(buf[0], buf[1]) != k_PACKET_CHAT_ID) return;
 
 	sint32 pos = 2;
 	PULLLONG(m_destmask);
 	PULLSHORT(m_len);
 	PULLBYTE(m_from);
-	// ctp2-redux: the text length and the sender come from the packet
-	NET_CHECK(m_len >= 0 && m_len <= k_MAX_CHAT_LEN);
-	net_Need(pos, m_len * sizeof(MBCHAR), size);
-	NET_CHECK(pos + static_cast<sint32>(m_len * sizeof(MBCHAR)) == size);
-	net_PlayerIndex(m_from);
+	if (m_from >= k_MAX_PLAYERS || !NetText::ValidTail(buf, size, pos, m_len, k_MAX_CHAT_LEN + 1)) return;
 	if(g_network.IsHost()) {
 		sint32 sender = g_network.IdToIndex(id);
 		if (sender < 0 || sender >= k_MAX_PLAYERS) return;
 		Assert(m_from == sender);
 		m_from = (uint8)sender;
 	}
-	if(m_str)
-		delete [] m_str;
+	delete [] m_str;
 
 	m_str = new MBCHAR[m_len + 1];
 	memcpy(m_str, &buf[pos], m_len);
 	m_str[m_len] = 0;
-	pos += m_len * sizeof(MBCHAR);
-	// ctp2-redux: no longer than the chat input allows (also when passed on)
-	if(m_len > k_MAX_CHAT_LEN) {
-		m_len = k_MAX_CHAT_LEN;
-		m_str[m_len] = 0;
-	}
 
 	if(g_network.IsHost()) {
 		for(sint32 p = 0; p < k_MAX_PLAYERS; p++) {

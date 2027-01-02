@@ -30,6 +30,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Utf8.h"
 #include "c3_utilitydialogbox.h"
 
 #include "aui.h"
@@ -182,27 +183,11 @@ void C3UtilityTextFieldButtonActionCallback( aui_Control *control, uint32 action
 				(action == AUI_TEXTFIELD_ACTION_EXECUTE)))
 	{
 
-		MBCHAR *resultText = new MBCHAR[256];
-
-		popup->m_text->GetFieldText(resultText, 256);
-
-		if (!strlen(resultText))
-		{
-
-			delete[] resultText;
-			resultText = NULL;
-			if(popup->m_wantEmpties) {
-				popup->m_callback(resultText, TRUE, popup->GetData());
-				popup->RemoveWindow();
-			}
-			return;
-		}
-		else if (popup->m_callback)
-		{
-			popup->m_callback(resultText, TRUE, popup->GetData());
-
-			popup->RemoveWindow();
-		}
+		const std::string result = popup->m_text->GetFieldText();
+		if (result.empty() && !popup->m_wantEmpties) return;
+		if (popup->m_callback)
+			popup->m_callback(result.empty() ? NULL : result.c_str(), TRUE, popup->GetData());
+		popup->RemoveWindow();
 	}
 	if ((c3_Button*)control == popup->m_window->Cancel())
 	{
@@ -419,7 +404,6 @@ void c3_UtilityCityListPopup::RemoveWindow( void )
 
 sint32 c3_UtilityCityListPopup::UpdateData( void )
 {
-	MBCHAR strbuf[256];
 	MBCHAR ldlBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
 	sint32 curPlayer = g_selected_item->GetVisiblePlayer();
 
@@ -432,8 +416,7 @@ sint32 c3_UtilityCityListPopup::UpdateData( void )
 
 	for ( sint32 i = 0 ; i < cityList->Num() ; i++ )
 	{
-		strcpy(strbuf, (*cityList)[i].GetData()->GetCityData()->GetName());
-		m_list->AddItem(new SingleListItem(&retval, strbuf, i, ldlBlock));
+		m_list->AddItem(new SingleListItem(&retval, (*cityList)[i].GetName(), i, ldlBlock));
 	}
 
 	return 0;
@@ -544,7 +527,6 @@ void c3_PiracyPopup::RemoveWindow( void )
 
 sint32 c3_PiracyPopup::UpdateData( void )
 {
-	MBCHAR strbuf[256];
 	MBCHAR ldlBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
 	sint32 curPlayer = g_selected_item->GetVisiblePlayer();
 
@@ -558,8 +540,7 @@ sint32 c3_PiracyPopup::UpdateData( void )
 
 	for ( sint32 i = 0 ; i < cityList->Num() ; i++ )
 	{
-		strcpy(strbuf, (*cityList)[i].GetData()->GetCityData()->GetName());
-		m_list->AddItem(new SingleListItem(&retval, strbuf, i, ldlBlock));
+		m_list->AddItem(new SingleListItem(&retval, (*cityList)[i].GetName(), i, ldlBlock));
 	}
 
 	return 0;
@@ -705,7 +686,7 @@ c3_UtilityTextFieldPopup::c3_UtilityTextFieldPopup
 
 	if (defaultText)
 	{
-		m_default_text = new MBCHAR[256];
+		m_default_text = new MBCHAR[strlen(defaultText) + 1];
 		strcpy(m_default_text, defaultText);
 	}
 
@@ -1318,7 +1299,6 @@ sint32 c3_UtilityPlayerListPopup::UpdateData( void )
 	MBCHAR ldlBlock[k_AUI_LDL_MAXBLOCK + 1];
 	strcpy(ldlBlock, "DoubleListItem");
 
-	MBCHAR strbuf[256];
 	AUI_ERRCODE		retval;
 
 	m_list->Clear();
@@ -1327,10 +1307,9 @@ sint32 c3_UtilityPlayerListPopup::UpdateData( void )
 	{
 		if (g_player[i])
         {
-			strcpy(strbuf, g_player[i]->GetLeaderName());
             m_list->AddItem(new DoubleListItem
                                 (&retval,
-                                 strbuf,
+                                 g_player[i]->GetLeaderName(),
                                  i,
                                  g_network.GetStatusString(i),
                                  ldlBlock
@@ -1400,11 +1379,11 @@ AUI_ERRCODE DoubleListItem::InitCommonLdl(const MBCHAR *name, sint32 value, cons
 	MBCHAR			block[ k_AUI_LDL_MAXBLOCK + 1 ];
 	AUI_ERRCODE		retval;
 
-	strcpy(m_name, name);
+	Utf8::Copy(m_name, sizeof(m_name), name);
 	m_value = value;
 
 	if ( text ) {
-		strcpy( m_text, text );
+		Utf8::Copy(m_text, sizeof(m_text), text);
 	}
 	else {
 		strcpy( m_text, "" );
@@ -1427,7 +1406,7 @@ void DoubleListItem::Update(void)
 	c3_Static *subItem;
 
 	subItem = (c3_Static *)GetChildByIndex(0);
-	subItem->SetText(m_name);
+	subItem->SetFittedText(m_name);
 
 	subItem = (c3_Static *)GetChildByIndex(1);
 	subItem->SetText(m_text);
@@ -1455,12 +1434,8 @@ sint32 DoubleListItem::Compare(c3_ListItem *item2, uint32 column)
 		    c3_Static * i1 = (c3_Static *)this->GetChildByIndex(column);
 		    c3_Static * i2 = (c3_Static *)item2->GetChildByIndex(column);
 
-	        MBCHAR			strbuf1[256];
-		    strcpy(strbuf1,i1->GetText());
-	        MBCHAR			strbuf2[256];
-		    strcpy(strbuf2,i2->GetText());
-
-		    return (strbuf1[0] - strbuf2[0]);
+		    return static_cast<unsigned char>(i1->GetText()[0])
+		         - static_cast<unsigned char>(i2->GetText()[0]);
         }
 	}
 }
@@ -1497,34 +1472,22 @@ void NameTheCityDialogBoxCallback(const MBCHAR * text, sint32 val2, void *data)
 
 void c3_utilitydialogbox_NameCity(Unit city)
 {
-	MBCHAR		nameText[k_MAX_NAME_LEN];
-
 	if (!city.IsValid()) return;
 
 	s_unit = city;
-
-	strcpy(nameText, city.GetData()->GetCityData()->GetName());
-
-	if ( !s_nameTheCityPopup ) {
-
+	const MBCHAR *name = city.GetName();
+	if (!s_nameTheCityPopup)
+	{
 		s_nameTheCityPopup = new c3_UtilityTextFieldPopup(NameTheCityDialogBoxCallback,
-									NULL,
-									nameText,
-									NULL,
-									"NewNameTheCityPopup"
-									);
-	} else {
-
-		if (s_nameTheCityPopup->m_default_text) {
-			delete [] s_nameTheCityPopup->m_default_text;
-			s_nameTheCityPopup->m_default_text = new MBCHAR[strlen(nameText) + 1];
-			strcpy(s_nameTheCityPopup->m_default_text, nameText);
-
-			s_nameTheCityPopup->UpdateData();
-
-			s_nameTheCityPopup->m_text->SetKeyboardFocus();
-			s_nameTheCityPopup->m_text->SelectAll();
-		}
+			NULL, name, NULL, "NewNameTheCityPopup");
+		s_nameTheCityPopup->m_text->SetMaxFieldLen(k_MAX_NAME_LEN);
+	}
+	else
+	{
+		delete[] s_nameTheCityPopup->m_default_text;
+		s_nameTheCityPopup->m_default_text = new MBCHAR[strlen(name) + 1];
+		strcpy(s_nameTheCityPopup->m_default_text, name);
+		s_nameTheCityPopup->m_text->SetKeyboardFocus();
 	}
 
 	s_nameTheCityPopup->DisplayWindow();

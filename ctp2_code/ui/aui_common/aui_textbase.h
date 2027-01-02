@@ -35,6 +35,8 @@
 #ifndef AUI_TEXTBASE_H__
 #define AUI_TEXTBASE_H__
 
+#include "TextFit.h"
+
 class aui_TextBase;
 
 #define k_AUI_TEXTBASE_DEFAULTMAXLENGTH			256
@@ -127,7 +129,8 @@ public:
 		const MBCHAR *text,
 		uint32 len = 0xffffffff );
 
-	AUI_ERRCODE	SetText2(const MBCHAR *fmt,...);
+	// Keep the full label for sorting and resizing. Fit a copy when drawn.
+	AUI_ERRCODE SetFittedText(const MBCHAR *text, TextFit::Position position = TextFit::End);
 
 	virtual AUI_ERRCODE AppendText(const MBCHAR * text);
 
@@ -150,7 +153,6 @@ public:
 
 	virtual void SetTextFont(const MBCHAR * ttffile);
 	virtual void SetTextFontSize( sint32 pointSize );
-	void SetTextFontCodePage(uint32 codePage);
 	void SetTextBold( sint32 bold );
 	void SetTextItalic( sint32 italic );
 
@@ -184,10 +186,10 @@ protected:
 
 	BOOL		m_textreload;
 	MBCHAR		m_textttffile[ MAX_PATH + 1 ];
+	TextFit::Position m_ellipsis = TextFit::End;
 	sint32		m_textpointsize;
 	sint32		m_textbold;
 	sint32		m_textitalic;
-	uint32		m_textCodePage;
 };
 
 #endif

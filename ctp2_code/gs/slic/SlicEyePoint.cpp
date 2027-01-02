@@ -26,6 +26,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "ArchiveText.h"
 #include "SlicEyePoint.h"
 #include "civarchive.h"
 #include "colorset.h"
@@ -36,6 +37,7 @@
 #include "UnitPool.h"
 #include "SlicEngine.h"
 #include "SlicObject.h"
+#include "slicif.h"
 #include "SlicSegment.h"
 #include "director.h"
 
@@ -112,46 +114,20 @@ void SlicEyePoint::Serialize(CivArchive &archive)
 	m_point.Serialize(archive);
 	m_message->Serialize(archive);
 	m_unit.Serialize(archive);
-	sint32 l;
 	if(archive.IsStoring()) {
-		if(m_name) {
-			l = static_cast<sint32>(strlen(m_name) + 1);
-			archive << l;
-			archive.Store((uint8*)m_name, l);
-		} else {
-			l = 0;
-			archive << l;
-		}
-
-		if(m_segment) {
-			l = static_cast<sint32>(strlen(m_segment->GetName()) + 1);
-			archive << l;
-			archive.Store((uint8*)m_segment->GetName(), l);
-		} else {
-			l = 0;
-			archive << l;
-		}
+		ArchiveText::Store(archive, m_name, k_MAX_TEXT_LEN, "map link", ArchiveText::ZeroIfAbsent);
+		ArchiveText::Store(archive, m_segment ? m_segment->GetName() : NULL,
+		                   k_MAX_SLIC_STRING, "map link script", ArchiveText::ZeroIfAbsent);
 		archive << m_recipient;
 
 		archive << m_data;
 		sint32 t = (sint32)m_type;
 		archive << t;
 	} else {
-		archive >> l;
-		if(l > 0) {
-			m_name = new char[l];
-			archive.Load((uint8*)m_name, l);
-		} else {
-			m_name = NULL;
-		}
-		archive >> l;
-		if(l > 0 && l < 1024) {
-			char segname[1024];
-			archive.Load((uint8*)segname, l);
-			m_segment = g_slicEngine->GetSegment(segname);
-		} else {
-			m_segment = NULL;
-		}
+		m_name = ArchiveText::Load(archive, k_MAX_TEXT_LEN, "map link", ArchiveText::ZeroIfAbsent);
+		char *segment = ArchiveText::Load(archive, k_MAX_SLIC_STRING, "map link script", ArchiveText::ZeroIfAbsent);
+		m_segment = segment ? g_slicEngine->GetSegment(segment) : NULL;
+		delete [] segment;
 
 		archive >> m_recipient;
 		archive >> m_data;

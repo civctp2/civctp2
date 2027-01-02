@@ -65,7 +65,9 @@ int main_RestoreGame(const MBCHAR *filename);
 void main_HideTaskBar(void);
 void main_RestoreTaskBar(void);
 
-std::basic_string<TCHAR> main_GetExeName();
+#ifdef WIN32
+bool main_SetGameDirectory();
+#endif
 
 int radar_Initialize(void);
 

@@ -493,11 +493,7 @@ void CityControlPanel::UpdateBuildItem()
 		return;
 	}
 
-	MBCHAR tempStr[100];
-	strncpy(tempStr, GetBuildName(head), 99);
-	tempStr[99] = 0;
-	m_buildItemLabel->GetTextFont()->TruncateString(tempStr, m_buildItemLabel->Width());
-	m_buildItemLabel->SetText(tempStr);
+	m_buildItemLabel->SetFittedText(GetBuildName(head));
 
 	const MBCHAR *buildIconName = GetBuildIcon(head);
 	if (buildIconName && strcmp(buildIconName, "NULL"))
@@ -686,7 +682,7 @@ void CityControlPanel::UpdateCityList()
 		// Set the cityname as text
 		ctp2_Static *label = static_cast<ctp2_Static*>(
 			listItem->GetChildByIndex(0));
-		label->SetText(player->GetCityFromIndex(cityIndex).GetName());
+		label->SetFittedText(player->GetCityFromIndex(cityIndex).GetName());
 
 		// Fill userdata of the dropdown list with the city ID
 		listItem->SetUserData(player->GetCityFromIndex(cityIndex).m_id);

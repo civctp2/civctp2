@@ -40,15 +40,19 @@
 #include "SelItem.h"
 #include "player.h"
 #include "primitives.h"
+#include "c3errors.h"
+#include "ScenarioCalendar.h"
+#include "ScenarioDisplay.h"
 #include "colorset.h"           // g_colorSet
 #include "gamefile.h"           // g_isScenario
 #include "CivPaths.h"           // g_civPaths
 #include "Diffcly.h"            // diffutil_GetYearFromTurn
 #include "GameSettings.h"       // g_theGameSettings
 
-sTurnLengthOverride *TurnYearStatus::s_pTurnLengthOverride    = NULL;
-uint32               TurnYearStatus::s_turnLengthOverrideSize = 0;
-bool                 TurnYearStatus::s_useCustomYear          = false;
+namespace
+{
+	ScenarioCalendar calendar;
+}
 
 const MBCHAR *TurnYearStatus::GetCurrentYear()
 {
@@ -64,7 +68,7 @@ const MBCHAR *TurnYearStatus::GetCurrentYear()
 const MBCHAR *TurnYearStatus::GetPastYearString(sint32 year)
 {
 	sint32 round = -1;
-	if (s_useCustomYear && s_pTurnLengthOverride && g_theGameSettings)
+	if (!calendar.Empty() && g_theGameSettings)
 	{
 		// Custom years are listed by round: the first round that reached this year
 		sint32 const diff = g_theGameSettings->GetDifficulty();
@@ -80,65 +84,15 @@ const MBCHAR *TurnYearStatus::GetPastYearString(sint32 year)
 
 const MBCHAR *TurnYearStatus::GetYearString(sint32 currentYear, sint32 round)
 {
+	if (!calendar.Empty()) return calendar.Label(round);
+
 	static MBCHAR buf[1024];
-
-	if(s_useCustomYear && s_pTurnLengthOverride)
-	{
-		if(round >= 0)
-		{
-			if((unsigned) round >= s_turnLengthOverrideSize)
-			{
-				round = s_turnLengthOverrideSize - 1;
-			}
-			strcpy(buf, s_pTurnLengthOverride[round].text);
-		}
-		else
-		{
-			buf[0] = 0;
-		}
-	}
-	else
-	{
-		if(currentYear == 0)
-		{
-			currentYear = 1;
-		}
-
-		AUI_ERRCODE         errcode         = AUI_ERRCODE_OK;
-		aui_StringTable *   table           = new aui_StringTable(&errcode, "YearStrings");
-		sint32 const        yearStringIndex = (currentYear < 0) ? 0 : 1;
-		sprintf(buf, "%d%s", abs(currentYear), table->GetString(yearStringIndex));
-		delete table;
-	}
-
+	if (currentYear == 0) currentYear = 1;
+	AUI_ERRCODE errcode = AUI_ERRCODE_OK;
+	aui_StringTable table(&errcode, "YearStrings");
+	const std::string text = std::to_string(abs(currentYear)) + table.GetString(currentYear < 0 ? 0 : 1);
+	Utf8::Copy(buf, sizeof(buf), text.c_str());
 	return buf;
-
-#if 0
-
-	std::stringstream yearString;
-
-	if (s_useCustomYear && g_pTurnLengthOverride)
-	{
-		uint32 round = NewTurnCount::GetCurrentRound();
-		if (round > s_turnLengthOverrideSize)
-		{
-			round = s_turnLengthOverrideSize;
-		}
-
-		yearString << s_pTurnLengthOverride[round].text << std::ends;
-	}
-	else
-	{
-
-		yearString << abs(currentYear) << " "
-			<< ((currentYear < 0) ?
-			g_theStringDB->GetNameStr("str_tbl_ldl_BC") :
-			g_theStringDB->GetNameStr("str_tbl_ldl_AD"))
-			<< std::ends;
-	}
-
-	return(yearString.str());
-#endif
 }
 
 const MBCHAR *TurnYearStatus::GetCurrentRound()
@@ -147,77 +101,31 @@ const MBCHAR *TurnYearStatus::GetCurrentRound()
 	sint32 round = g_player[g_selected_item->GetVisiblePlayer()] ?
 	                   g_player[g_selected_item->GetVisiblePlayer()]->m_current_round :
 	                   NewTurnCount::GetCurrentRound();
-	sprintf(buf, "%d %s", round, g_theStringDB->GetNameStr("str_ldl_Turns"));
+	const std::string label = std::to_string(round) + " " + g_theStringDB->GetNameStr("str_ldl_Turns");
+	Utf8::Copy(buf, sizeof(buf), label.c_str());
 	return buf;
-#if 0
-
-	std::stringstream roundString;
-	roundString << NewTurnCount::GetCurrentRound() << " "
-		<< g_theStringDB->GetNameStr("str_ldl_Turns")
-		<< std::ends;
-
-	return(roundString.str());
-#endif
 }
 
 void TurnYearStatus::BuildTurnLengthOverride()
 {
-	if (g_isScenario || (g_scenarioName && *g_scenarioName))
+	calendar.Clear();
+	const char *directory = g_civPaths->GetCurScenarioPath();
+	if (!directory || !*directory || (!g_isScenario && !*g_scenarioName)) return;
+
+	const SavePath folder(directory);
+	const auto source = ScenarioDisplay::Load(folder, g_civPaths->GetLocalizedPath(),
+		"turnlength.txt", [](FILE *file) { return calendar.Load(file); });
+	if (source == ScenarioDisplay::Source::Invalid)
 	{
-		MBCHAR overridePath[_MAX_PATH];
-		sprintf(overridePath, "%s%s%s", g_civPaths->GetCurScenarioPath(), FILE_SEP, "turnlength.txt");
-
-		s_useCustomYear = false;
-
-		FILE *fp = fopen(overridePath, "r");
-		if (fp)
-		{
-			sint32 count = 0;
-
-			while (!feof(fp))
-			{
-				char dummy[256];
-				if (fscanf(fp, "%[^'\n']\n", dummy))
-				{
-					count++;
-				}
-				else
-				{
-					break;
-				}
-			}
-
-			if (count)
-			{
-				MBCHAR dummy[1024];
-				s_pTurnLengthOverride = new sTurnLengthOverride[count];
-				s_turnLengthOverrideSize = count;
-				rewind(fp);
-
-				for (int i = 0; i < count; i++)
-				{
-					fscanf(fp, "%d,%[^'\n']\n", &(s_pTurnLengthOverride[i].turn), &dummy);
-					memset(s_pTurnLengthOverride[i].text, 0, 32);
-					strncpy(s_pTurnLengthOverride[i].text, dummy, 31);
-				}
-			}
-
-			s_useCustomYear = true;
-
-			fclose(fp);
-		}
-	}
-	else
-	{
-		CleanupTurnLengthOverride();
+		const std::string text = "Expected UTF-8 lines of the form turn,label in turnlength.txt under "
+		                       + folder.Utf8Path();
+		c3errors_Notify("Scenario", text.c_str());
 	}
 }
 
 void TurnYearStatus::CleanupTurnLengthOverride()
 {
-	s_useCustomYear = false;
-	delete [] s_pTurnLengthOverride;
-	s_pTurnLengthOverride = NULL;
+	calendar.Clear();
 }
 
 TurnYearStatus::TurnYearStatus(const MBCHAR *ldlBlock)
@@ -242,20 +150,8 @@ void TurnYearStatus::Update()
 	switch(m_displayType)
 	{
 		case DISPLAY_YEAR:
-			if (s_useCustomYear && s_pTurnLengthOverride)
-			{
-				uint32 round = NewTurnCount::GetCurrentRound();
-				if (round > s_turnLengthOverrideSize)
-				{
-					round = s_turnLengthOverrideSize;
-				}
-
-				m_turnYearStatus->SetText(s_pTurnLengthOverride[round].text);
-			}
-			else
-			{
-				m_turnYearStatus->SetText(GetCurrentYear());
-			}
+			m_turnYearStatus->SetText(calendar.Empty() ? GetCurrentYear()
+			                        : calendar.Label(NewTurnCount::GetCurrentRound()));
 			break;
 		case DISPLAY_TURN:
 

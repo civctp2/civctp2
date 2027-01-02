@@ -6,6 +6,7 @@
 #define __C3_UTILITYDIALOGBOX_H__
 
 #include "c3_listitem.h"
+#include "dbtypes.h"
 #include "aui_action.h"
 #include "keyboardhandler.h"
 
@@ -359,7 +360,7 @@ public:
 	virtual sint32 Compare(c3_ListItem *item2, uint32 column);
 
 private:
-	MBCHAR			m_name[256];
+	MBCHAR			m_name[k_MAX_NAME_LEN];
 	sint32			m_value;
 	MBCHAR			m_text[_MAX_PATH];
 };

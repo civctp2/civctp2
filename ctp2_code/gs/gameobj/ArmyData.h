@@ -53,6 +53,7 @@
 class ArmyData;
 
 #include "GameObj.h"
+#include "ArmyLabel.h"
 #include "Unit.h"
 #include "TradeRoute.h"
 #include "cellunitlist.h"
@@ -116,7 +117,6 @@ private:
     UnitDynamicArray          *m_attackedByDefenders;  // Unused but serialized
     PointerList<Order>        *m_orders;               // Used and serialized
     PointerList<KillRecord>   *m_killMeSoon;           // Used
-    MBCHAR                    *m_name;                 // Used and serialized
     MBCHAR                    *m_debugString;          // Used for debugging
     Agent                     *m_agent;                // Not serialized - the Agent currently wrapping this army, if any; set/cleared by Agent's constructor/destructor
 
@@ -133,6 +133,7 @@ private:
     Goal                      *m_transferGoalFrom;
 
     // Should be all 32 bit on all systems
+    ArmyLabel                  m_name;
     PLAYER_INDEX               m_owner;                // Used and serialized
     sint32                     m_reentryTurn;          // Used and serialized, could be reduced to uint8 by only storing the difference to the current turn
     MapPoint                   m_pos;                  // Used and serialized
@@ -570,7 +571,9 @@ public:
     void StopPirating();
 
     const MBCHAR *GetName() const;
-    void SetName(const MBCHAR *name);
+    bool SetName(const MBCHAR *name);
+    ArmyLabel &NameLabel() { return m_name; }
+    const ArmyLabel &NameLabel() const { return m_name; }
 
     bool PlayerCanSee(const PLAYER_INDEX playerId) const;
 

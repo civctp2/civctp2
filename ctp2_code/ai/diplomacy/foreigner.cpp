@@ -32,6 +32,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "diplomacyarchive.h"
 #include "Foreigner.h"
 
 #include <functional>
@@ -155,20 +156,7 @@ void Foreigner::Load(CivArchive & archive)
 	m_negotiationEvents.clear();
 	for (i = 0; i < size; i++)
 	{
-		if (g_saveFileVersion >= 60)
-		{
-			archive.Load((uint8 *) &negotiation, sizeof(NegotiationEvent));
-		}
-		else
-		{
-			OldNegotiationEvent oldnegotiation;
-			archive.Load((uint8 *) &oldnegotiation, sizeof(OldNegotiationEvent));
-			negotiation.proposal = oldnegotiation.proposal;
-			negotiation.response = oldnegotiation.response;
-			negotiation.agreement = oldnegotiation.agreement;
-			negotiation.threat = oldnegotiation.threat;
-			negotiation.round = 0;
-		}
+		DiplomacyArchive::Load(archive, negotiation);
 		m_negotiationEvents.push_back(negotiation);
 	}
 
@@ -273,11 +261,11 @@ void Foreigner::Save(CivArchive & archive, const Response *otherResponse) const
 		 negotiation_iter != m_negotiationEvents.end();
 		 ++negotiation_iter)
 	{
-		archive.Store((uint8 *) &(*negotiation_iter), sizeof(NegotiationEvent));
+		DiplomacyArchive::Store(archive, *negotiation_iter);
 	}
 
 	if (savePending)
-		archive.Store((uint8 *) &pending, sizeof(NegotiationEvent));
+		DiplomacyArchive::Store(archive, pending);
 
 	archive << m_hotwarAttackedMe;
 	archive << m_coldwarAttackedMe;

@@ -205,7 +205,7 @@ public:
 		const MBCHAR *ldlBlock,
 		ControlActionCallback *ActionFunc = NULL,
 		Cookie cookie = nullptr,
-		const char *filename = "nsplayer.cfg");
+		const char *filename = "nsplayer-utf8.cfg");
 };
 
 class ns_GameSetupListBox:public ns_FileDataListBox<nf_GameSetup, ns_GameSetup> {
@@ -216,7 +216,7 @@ public:
 		const MBCHAR *ldlBlock,
 		ControlActionCallback *ActionFunc = NULL,
 		Cookie cookie = nullptr,
-		const char *filename = "nsgame.cfg");
+		const char *filename = "nsgame-utf8.cfg");
 };
 
 class ns_AIPlayerSetupListBox:public ns_FileDataListBox<nf_AIPlayer, ns_AIPlayerSetup> {
@@ -227,7 +227,7 @@ public:
 		const MBCHAR *ldlBlock,
 		ControlActionCallback *ActionFunc = NULL,
 		Cookie cookie = nullptr,
-		const char *filename = "nsai.cfg");
+		const char *filename = "nsai-utf8.cfg");
 };
 
 class ns_SessionListBox:public ns_ListBox<NETFunc::Session, ns_Session> {

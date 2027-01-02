@@ -24,6 +24,7 @@ unzip = find_program('unzip')
 compiler = meson.get_compiler('cpp')
 win32 = compiler.has_header('windows.h')
 
+add_project_arguments('-DUTF8PROC_STATIC', language : 'c')
 incdir = []
 main_dependencies = []
 use_ld = []
@@ -306,6 +307,11 @@ main_sources = [
 	'gs/world/WrlEnv.cpp',
 	'gs/world/WrlImprove.cpp',
 	'gs/world/WrlUnit.cpp',
+	'libs/utf8proc/utf8proc.c',
+	'gs/fileio/SavePath.cpp',
+	'gs/fileio/DisplayText.cpp',
+	'gs/fileio/Utf8.cpp',
+	'gs/fileio/Graphemes.cpp',
 	'gs/fileio/CivPaths.cpp',
 	'gs/fileio/civscenarios.cpp',
 	'gs/fileio/GameFile.cpp',

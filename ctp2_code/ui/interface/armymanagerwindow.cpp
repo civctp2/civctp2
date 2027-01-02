@@ -41,7 +41,6 @@
 #include "c3ui.h"
 
 #include "Army.h"
-#include "UIUtils.h"
 #include "ArmyData.h"
 #include "ArmyPool.h"
 
@@ -224,13 +223,11 @@ void ArmyManagerWindow::Toggle()
 void ArmyManagerWindow::RenameArmy()
 {
 	if(m_army.IsValid()) {
-		MBCHAR buf[32];
 		ctp2_TextField *tf = (ctp2_TextField *)aui_Ldl::GetObject(s_armyWindowBlock, "ArmyName");
 		if(tf) {
-			tf->GetFieldText(buf, 31);
-			if(buf[0] != 0 && strcmp(m_army->GetName(), buf) != 0) {
-				m_army->SetName(buf);
-			}
+			const std::string name = tf->GetFieldText();
+			if (!name.empty() && name != m_army->GetName() && m_army->SetName(name.c_str()))
+				g_network.SendArmyName(m_army);
 		}
 	}
 }
@@ -416,6 +413,7 @@ void ArmyManagerWindow::UpdateArmyName()
 	if(tf) {
 		if(m_army.IsValid()) {
 			tf->Enable(TRUE);
+			tf->SetMaxFieldLen(ArmyLabel::Capacity);
 			tf->SetFieldText(m_army->GetName());
 		} else {
 			tf->Enable(FALSE);
@@ -439,7 +437,7 @@ void ArmyManagerWindow::UpdateArmyItem(ctp2_ListItem * item)
 	}
 
 	ctp2_Static * name = (ctp2_Static *)box->GetChildByIndex(0);
-	ui_TruncateString(name, node->m_army.IsValid() ? node->m_army->GetName() : "---");
+	name->SetFittedText(node->m_army.IsValid() ? node->m_army->GetName() : "---");
 
 	ctp2_Static * numberOfUnits = (ctp2_Static *)box->GetChildByIndex(1);
 	MBCHAR numberOfUnitsText[20];

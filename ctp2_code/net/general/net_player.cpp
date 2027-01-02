@@ -2,6 +2,7 @@
 
 #include "net_player.h"
 #include "net_util.h"
+#include "NetText.h"
 
 #include "player.h"
 #include "Advances.h"
@@ -237,21 +238,18 @@ void NetAddPlayer::Packetize(uint8 *buf, uint16 &size)
 	size = 0;
 	PUSHID(k_PACKET_ADD_PLAYER_ID);
 	PUSHSHORT(m_id);
-	PUSHSTRING(m_name);
+	PUSHSTRING(m_name.c_str());
 }
 
 void NetAddPlayer::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 {
 	uint16 pos = 0;
 	uint16 packid;
+	if (size < 6) return;
 	PULLID(packid);
-	Assert(packid == k_PACKET_ADD_PLAYER_ID);
+	if (packid != k_PACKET_ADD_PLAYER_ID) return;
 
 	PULLSHORT(m_id);
-	MBCHAR name[k_MAX_NAME_LEN];   // ctp2-redux: the size of the names it ends in
-	PULLSTRING(name);
-	net_Cut(name, k_NET_MAX_NAME);
-
-	g_network.AddPlayer(m_id, name);
-	Assert(pos == size);
+	if (!NetText::Read(buf, size, pos, k_MAX_NAME_LEN, m_name) || pos != size) return;
+	g_network.AddPlayer(m_id, m_name.c_str());
 }

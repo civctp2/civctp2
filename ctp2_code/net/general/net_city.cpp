@@ -35,6 +35,9 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "NetText.h"
+#include "StrDB.h"
+#include "net_crc.h"
 
 #include "network.h"
 #include "net_city.h"
@@ -342,20 +345,25 @@ void NetCityName::Packetize(uint8* buf, uint16 &size)
 	size = 0;
 	PUSHID(k_PACKET_CITY_NAME_ID);
 	PUSHLONG((uint32)m_cityData->m_home_city);
+	const char *key = g_theStringDB->ReferenceKey(m_cityData->NameSource());
+	PUSHSTRING(key);
 	PUSHSTRING(m_cityData->GetName());
 }
 
 void NetCityName::Unpacketize(uint16 id, uint8* buf, uint16 size)
 {
-	sint32 pos = 0;
+	uint16 pos = 0;
 	uint16 packid;
+	// Packet ID, city ID and two counted strings.
+	if (size < 10) return;
 	PULLID(packid);
-	Assert(packid == k_PACKET_CITY_NAME_ID);
+	if (packid != k_PACKET_CITY_NAME_ID) return;
 	Unit home_city;
 	PULLLONGTYPE(home_city, Unit);
-	char name[k_MAX_NAME_LEN];
-	PULLSTRING(name);
-	net_Cut(name, k_NET_MAX_NAME);   // ctp2-redux: city names are shown everywhere
+	StringId source;
+	std::string name;
+	if (!NetCRC::ReadStringKey(buf, size, pos, source) ||
+	    !NetText::Read(buf, size, pos, k_MAX_NAME_LEN, name) || pos != size) return;
 	if(g_theUnitPool->IsValid(home_city))
 	{
 		if(!home_city->GetCityData())
@@ -371,7 +379,7 @@ void NetCityName::Unpacketize(uint16 id, uint8* buf, uint16 size)
 		}
 		else
 		{
-			home_city.GetData()->GetCityData()->SetNameLocal(name);
+			home_city.GetData()->GetCityData()->SetNameLocal(name.c_str(), source);
 			if(g_network.IsHost())
 			{
 				g_network.Block(home_city.GetOwner());

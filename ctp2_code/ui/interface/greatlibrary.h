@@ -115,7 +115,6 @@ class ctp2_ListBox;
 
 class GreatLibraryWindow;
 class ctp2_Window;
-template <class DATA_TYPE> class Text_Hasher;
 class SlicContext;
 
 //----------------------------------------------------------------------------
@@ -164,7 +163,9 @@ public:
 
 	static void Initialize_Great_Library_Data();
 	static void Shutdown_Great_Library_Data();
-	static void Load_Great_Library();
+	static const char *Lookup(const char *key);
+
+	static bool ReadLink(const MBCHAR *tag, const MBCHAR *end, sint32 &db, sint32 &index);
 
 	static int Get_Database_From_Name
 	(
@@ -176,8 +177,6 @@ public:
 		int             which_database,
 		char const *    object_name
 	);
-
-	static Text_Hasher<char *> * s_great_library_info;
 
 	void Back();
 	void Forward();
@@ -194,7 +193,7 @@ public:
 	void    HandleSetGoal(void);
 
 	MBCHAR const *  GetItemName(int database, int item) const;      // lexicographic index
-    MBCHAR const *  GetObjectName(int database, int index) const;   // database index
+	static MBCHAR const *GetObjectName(int database, int index);   // database index
 	MBCHAR const *  GetSelectionName() const;
 
 	void SetCategoryName

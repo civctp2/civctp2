@@ -38,7 +38,7 @@
 # Modifications from the original Activision code:
 #
 # - Moved diplomacy message strings to info_str.txt and updated them
-#   to CTP2 format. - Mar. 25th 2005 Martin Gühmann 
+#   to CTP2 format. - Mar. 25th 2005 Martin GÃ¼hmann 
 # 
 #----------------------------------------------------------------------------
 

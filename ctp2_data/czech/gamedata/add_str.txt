@@ -20,12 +20,12 @@
 # Modifications from the original Activision code:
 #
 # - Removed diplomatic photo strings as they have been already moved back
-#   to civ_str.txt. - 7th April 2005 Martin G¸hmann
+#   to civ_str.txt. - 7th April 2005 Martin G√ºhmann
 # - Moved BUILD_LIST_SEQUENCE_DEFAULT to gl_str.txt.
-#   - 7th April 2005 Martin G¸hmann
-# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin G¸hmann
-# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin G¸hmann)
-# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin G¸hmann)
+#   - 7th April 2005 Martin G√ºhmann
+# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin G√ºhmann
+# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin G√ºhmann)
+# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin G√ºhmann)
 #
 #----------------------------------------------------------------------------
 
@@ -41,20 +41,20 @@ str_ldl_MultiplayerDisclaimer	"Activision recommends a maximum of 4 players for 
 str_ldl_AutoCenter_On	"AutoCentr Zapnout"
 str_ldl_AutoCenter_Off	"AutoCentr Vypnout"
 
-str_ldl_ShowPoliticalBorders_On	"Zobrazit PolitickÈ Hranice"
-str_ldl_ShowPoliticalBorders_Off	"Skr˝t PolitickÈ Hranice"
+str_ldl_ShowPoliticalBorders_On	"Zobrazit Politick√© Hranice"
+str_ldl_ShowPoliticalBorders_Off	"Skr√Ωt Politick√© Hranice"
 
-str_ldl_ShowTradeRoutes_On			"Zobrazit ObchodnÌ Cesty"
-str_ldl_ShowTradeRoutes_Off			"Skr˝t ObchodnÌ Cesty"
+str_ldl_ShowTradeRoutes_On			"Zobrazit Obchodn√≠ Cesty"
+str_ldl_ShowTradeRoutes_Off			"Skr√Ωt Obchodn√≠ Cesty"
 
 # Got lost somehow, City manager button.
 str_ldl_DisbandUnit                 "Rozpustit"
 
 # City advisor
-# str_ldl_CityAdvisor "Mestsk˝ Poradce"
+# str_ldl_CityAdvisor "Mestsk√Ω Poradce"
 
 # City Window
-str_ldl_CityWindowUpkeep "⁄drzba"
+str_ldl_CityWindowUpkeep "√ödrzba"
 
 # Dip wizard strings
 # Gets displayed on the "Accept" button depending on context
@@ -67,19 +67,19 @@ str_ldl_Cities_ "Cities:"
 
 # Info screen score tab list headers.  I don't know how to label these.  This is just so there's something
 # here for someone who does.
-str_ldl_SCORE_VALUE "V˝pocet:"
+str_ldl_SCORE_VALUE "V√Ωpocet:"
 str_ldl_SCORE_TOTAL "Skore:"
 
 # List headers on wonder tab of info screen
 str_ldl_InfoScreenWonder "Div"
 str_ldl_InfoScreenYear "Rok"
 str_ldl_InfoScreenCity "Mesto"
-str_ldl_InfoScreenPlayer "Hr·c"
+str_ldl_InfoScreenPlayer "Hr√°c"
 str_ldl_INFO_WONDER_TAB "Divy"
 
 
-str_ldl_DipDetails_EmbassyReq			"Potreba VelvyslanectvÌ"
-str_ldl_RADAR_MAP_FILTER	"Filtrov·no"
+str_ldl_DipDetails_EmbassyReq			"Potreba Velvyslanectv√≠"
+str_ldl_RADAR_MAP_FILTER	"Filtrov√°no"
 
 # Replaces string in ldl_str.txt, changed to Status from Modifiers
 str_ldl_CityWinStatisticsTab "Status"
@@ -89,29 +89,29 @@ str_ldl_CityWinStatisticsTab "Status"
 #str_code_CityWinTotalHappinessFormat "Total: %d"
 
 str_code_QueryRebuildCapitol "Are you sure you wish to rebuild your capitol?"
-str_code_QuerySwitchProduction "ZmÏnit typ produkce? (MÏsto ztratÌ %d%% nahromadÏnÈ produkce)"
+str_code_QuerySwitchProduction "Zmƒõnit typ produkce? (Mƒõsto ztrat√≠ %d%% nahromadƒõn√© produkce)"
 
 # Trade manager strings
 str_ldl_TradeManagerCities "Zobrazit mesta:"
-str_ldl_TradeManagerOwnCities "VlastnÌ"
-str_ldl_TradeManagerFriendlyCities "Pr·telskÈ"
+str_ldl_TradeManagerOwnCities "Vlastn√≠"
+str_ldl_TradeManagerFriendlyCities "Pr√°telsk√©"
 str_ldl_TradeManagerAllCities "Vsechny"
-str_ldl_TradeManagerCitiesPerGood "Mest za jedno zbozÌ:"
+str_ldl_TradeManagerCitiesPerGood "Mest za jedno zboz√≠:"
 
 # Added strings for the science screen.
-str_ldl_ResearchGoal		"* CÌl:"
+str_ldl_ResearchGoal		"* C√≠l:"
 
 # TURN in all caps for control panel close button lable
 str_ldl_endbuttonTURN	"KOLO"
 
 # String for not showing dialogs again.
-str_ldl_DontShowAgain		"Tuto zpr·vu uz nezobrazuj."
+str_ldl_DontShowAgain		"Tuto zpr√°vu uz nezobrazuj."
 
 # In science picker, when the advance gives you tile improvements:
-ADVANCE_GIVES_TILE_IMPROVEMENTS "VylepsenÌ terÈnu:"
+ADVANCE_GIVES_TILE_IMPROVEMENTS "Vylepsen√≠ ter√©nu:"
 
 str_ldl_RADAR_MAP_TRADE "Obchod"
-str_ldl_RADAR_MAP_TERRAIN "TerÈn"
+str_ldl_RADAR_MAP_TERRAIN "Ter√©n"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
@@ -123,22 +123,22 @@ AD_YEAR_FORMAT "%d AD"
 
 
 # Advanced Options Title
-str_ldl_AdvancedOptions "POKROCIL… NASTAVENÕ"
+str_ldl_AdvancedOptions "POKROCIL√â NASTAVEN√ç"
 
 #updated from ldl_str
 str_ldl_INFORMATION_DIALOG_TITLE 			"S T A T I S T I C S"
 
-str_COMPUTER_TURNS		"Hraje PocÌtac..."
+str_COMPUTER_TURNS		"Hraje Poc√≠tac..."
 
 #revised from ldl_str.txt
 str_code_TotalPollutionFormat "%d"
-str_ldl_CityWinHappiness "N·lada:"
-str_ldl_CityWinPollution "ZnecistenÌ:"
+str_ldl_CityWinHappiness "N√°lada:"
+str_ldl_CityWinPollution "Znecisten√≠:"
 
 #revised from above to eliminate phrase 'Total: '
 str_code_CityWinTotalHappinessFormat "%d"
 
-str_ldl_Starving "HladovÌ"
+str_ldl_Starving "Hladov√≠"
 
 str_ldl_reloadSlic "Reload Slic"
 str_ReloadSlic_OK "Slic Reload OK!"
@@ -146,20 +146,20 @@ str_ReloadSlic_Fail "Slic Reload Fail!  Check for syntax errors!"
 str_ldl_scen_notes "POZN:"
 
 #Unit Manager Advisor Window Title -- this is completely new
-str_ldl_MilitaryAdvisor "VOJENSK› PORADCE"
+str_ldl_MilitaryAdvisor "VOJENSK√ù PORADCE"
 
 #Trade Manager Advisor Window Title -- this is completely new
-str_ldl_TradeAdvisor	"OBCHODNÕ R¡DCE"
+str_ldl_TradeAdvisor	"OBCHODN√ç R√ÅDCE"
 
 #City Manager Advisor Window Title -- this is a revision from title to ALL CAPS
 # the original can be found in add_str, above.
-str_ldl_CityAdvisor	"MESTSK› R¡DCE"
+str_ldl_CityAdvisor	"MESTSK√ù R√ÅDCE"
 str_ldl_DeclareEmbargo "Embargo"
-str_ldl_IW_CONFIRM_EMBARGO "Vyhl·sit embargo na {player[0].country_name}?"
-str_Goods_Generated "ZbozÌ generov·no OK!"
-str_Goods_All_Gone "ZbozÌ Vymaz·no OK!"
-str_ldl_RemoveGoods "Vymazat vsechno zbozÌ"
-str_ldl_GenerateGoods "Generovat ZbozÌ"
+str_ldl_IW_CONFIRM_EMBARGO "Vyhl√°sit embargo na {player[0].country_name}?"
+str_Goods_Generated "Zboz√≠ generov√°no OK!"
+str_Goods_All_Gone "Zboz√≠ Vymaz√°no OK!"
+str_ldl_RemoveGoods "Vymazat vsechno zboz√≠"
+str_ldl_GenerateGoods "Generovat Zboz√≠"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
@@ -168,11 +168,11 @@ str_ldl_GenerateGoods "Generovat ZbozÌ"
 
 str_ldl_AddStuff "A D D  S T U F F"
 str_ldl_SelectCity "Vyber Mesto!"
-str_ldl_AddPW "Pridat VerejnÈ Pr·ce:"
+str_ldl_AddPW "Pridat Verejn√© Pr√°ce:"
 str_ldl_AddGold "Pridat Zlato:"
 
 # in Build Queue Editor Laod Screen
-str_ldl_LoadQueueColon "Nahr·t Frontu:"
+str_ldl_LoadQueueColon "Nahr√°t Frontu:"
 
 #Main title for Intelligence Dialog box
 str_ldl_IntelligenceTitle "I N T E L I G E N C E"
@@ -183,7 +183,7 @@ str_ldl_IntelligenceTitle "I N T E L I G E N C E"
 ##############################################
 str_ldl_PosField "Pos:"
 
-str_ldl_CityEspionage "Spion·z Mesta"
+str_ldl_CityEspionage "Spion√°z Mesta"
 str_ldl_NatlManagerHotKey "F1"
 str_ldl_EmpireManagerHotKey "F2"
 str_ldl_ScienceHotKey "F3"
@@ -219,31 +219,31 @@ str_ldl_CityEspionageHotKey "ctl+e"
 str_ldl_FindMeButton "Locate!"
 str_ldl_FindX "X"
 str_ldl_FindY "Y"
-str_ldl_FindPosLabel "NajÌt Poz:"
+str_ldl_FindPosLabel "Naj√≠t Poz:"
 str_ldl_CityManager "Manazer Mesta"
 
 # Shows up over main map in upper left corner to say whose turn it is right now (has a colon appended by code, followed by leader name).
-str_tbl_ldl_Open_City_Management "Manazer Mest·"
-str_tbl_ldl_Open_Build_Queue "Mestsk· StavebnÌ Fronta"
-str_tbl_ldl_Open_Trade_Summary "ObchodnÌ Prehled"
-str_tbl_ldl_Open_Dip_Wizard "Nov˝ N·vrh"
+str_tbl_ldl_Open_City_Management "Manazer Mest√°"
+str_tbl_ldl_Open_Build_Queue "Mestsk√° Stavebn√≠ Fronta"
+str_tbl_ldl_Open_Trade_Summary "Obchodn√≠ Prehled"
+str_tbl_ldl_Open_Dip_Wizard "Nov√Ω N√°vrh"
 str_tbl_ldl_Gaia "Gaia"
 str_tbl_ldl_Open_Wonders "Divy"
-str_tbl_ldl_Open_Ranking "PoradÌ"
+str_tbl_ldl_Open_Ranking "Porad√≠"
 str_tbl_ldl_Msg_Tab "Message Tab"
-str_tbl_ldl_TileImp_Tab "TerÈnnÌ VylepsenÌ"
-str_tbl_ldl_Open_Scenario_Editor "Editor ScÈn·re"
-str_tbl_ldl_Sound_Options "NastavenÌ Zvuku"
-str_tbl_ldl_Graphics_Options "GrafickÈ nastavenÌ"
-str_tbl_ldl_Gameplay_Options "HernÌ NastavenÌ"
+str_tbl_ldl_TileImp_Tab "Ter√©nn√≠ Vylepsen√≠"
+str_tbl_ldl_Open_Scenario_Editor "Editor Sc√©n√°re"
+str_tbl_ldl_Sound_Options "Nastaven√≠ Zvuku"
+str_tbl_ldl_Graphics_Options "Grafick√© nastaven√≠"
+str_tbl_ldl_Gameplay_Options "Hern√≠ Nastaven√≠"
 str_tbl_ldl_Restart_Game "Restartovat Hru"
-str_tbl_ldl_New_Game "Nov· Hra"
-str_tbl_ldl_Toggle_Radar "Schovat/Uk·zat Radar"
-str_tbl_ldl_Toggle_Ctl_Panel "Schovat/Uk·zat KontrolnÌ Panel"
-str_tbl_ldl_Toggle_All "Schovat/Uk·zat Vse"
-str_tbl_ldl_Open_Army_Mgmt "OtevrÌt Arm·dnÌ Manazer"
-str_ldl_UNIT_CONTROLS "OVL¡D¡NÕ JEDNOTKY"
-str_ldl_GreatLibrary "Velk· Knihovna"
+str_tbl_ldl_New_Game "Nov√° Hra"
+str_tbl_ldl_Toggle_Radar "Schovat/Uk√°zat Radar"
+str_tbl_ldl_Toggle_Ctl_Panel "Schovat/Uk√°zat Kontroln√≠ Panel"
+str_tbl_ldl_Toggle_All "Schovat/Uk√°zat Vse"
+str_tbl_ldl_Open_Army_Mgmt "Otevr√≠t Arm√°dn√≠ Manazer"
+str_ldl_UNIT_CONTROLS "OVL√ÅD√ÅN√ç JEDNOTKY"
+str_ldl_GreatLibrary "Velk√° Knihovna"
 str_control_key "ctrl"
 
 str_ldl_EnableAllMessages "Enable all messages"
@@ -255,106 +255,106 @@ str_ldl_EnableAllMessages "Enable all messages"
 str_SE_MapSize "Zmena Velikosti Mapy nahraje novou mapu"
 str_SE_YearSpinner "Pocet Kol - Ukaz Rok for corresponding year"
 str_SE_YearDisplay "Zobrazit Rok"
-str_SE_Difficulty "Vyber hernÌ ObtÌznost"
+str_SE_Difficulty "Vyber hern√≠ Obt√≠znost"
 str_SE_Barbarians "Vyber barbarskou Hrozbu"
 str_SE_SaveMap "Uloz JEN Mapu"
 str_SE_LoadMap "Nahrej JEN Mapu"
-str_SE_SaveScenario "Uloz scÈn·r do ulozenÈ hry"
-str_SE_LoadScenario "Nahr·t scÈn·r"
-str_SE_WorldTab "Svetov· Tab - vsechny glob·lnÌ nastavenÌ"
-str_SE_UnitTab "Tab jednotek - umÌstit jednotky nejakÈho hr·ce"
-str_SE_CityTab "Mestsk· Tab - vytvorit/zmenit mesta pro nejakÈho hr·ce"
-str_SE_Civ_Button "RÌssk· Tab - zmenit nastavenÌ pro vsechny hr·ce"
-str_SE_Hut "UmÌstit/vymazat Ruiny"
+str_SE_SaveScenario "Uloz sc√©n√°r do ulozen√© hry"
+str_SE_LoadScenario "Nahr√°t sc√©n√°r"
+str_SE_WorldTab "Svetov√° Tab - vsechny glob√°ln√≠ nastaven√≠"
+str_SE_UnitTab "Tab jednotek - um√≠stit jednotky nejak√©ho hr√°ce"
+str_SE_CityTab "Mestsk√° Tab - vytvorit/zmenit mesta pro nejak√©ho hr√°ce"
+str_SE_Civ_Button "R√≠ssk√° Tab - zmenit nastaven√≠ pro vsechny hr√°ce"
+str_SE_Hut "Um√≠stit/vymazat Ruiny"
 str_SE_River "Place/remove Reky"
-str_SE_Good1 "UmÌstit/vymazat zbozÌ 1"
-str_SE_Good2 "UmÌstit/vymazat zbozÌ 2"
-str_SE_Good3 "*UmÌstit/vymazat zbozÌ 3 - you must define this in terrain.txt"
-str_SE_Good4 "*UmÌstit/vymazat zbozÌ 4 - you must define this in terrain.txt"
-str_SE_Pollution "Zmenit zbecistenÌ zap/vyp"
-str_SE_Land "Zobrazit PozemnÌ Jednotky"
-str_SE_Sea "Zobrazit N·mornÌ Jednotky"
-str_SE_Air "Zobrazit VzdusnÈ Jednotky"
-str_SE_Special "Zobrazit NezarazenÈ/SpecialnÌ jednotky"
-str_SE_PopSpinner "Nastavit populaci vybranÈho mesta"
-str_SE_AddBuildings "Pridat stavby do vybranÈho mesta"
-str_SE_AddWonders "Pridat div do vybranÈho mesta"
-str_SE_PlayerSelect "Vybrat hr·ce"
-str_SE_FullMode "UmÌstit poc·tecnÌ lokaci hr·ce, s n·rodnostnÌ volbou, pro vsechny n·rody"
-str_SE_NoCiv "UmÌstit poc·tecnÌ lokaci hr·ce, bez n·rodnostnÌ volby"
-str_SE_WithCiv "UmÌstit poc·tecnÌ lokaci podle n·roda, s volbou hr·ce"
-str_SE_JustCiv "UmÌstit poc·tecnÌ lokaci podle n·roda, regardless of player"
-str_SE_AddPW "Pridat VerejnÈ Pr·ce - vloz cÌslo a stiskni 'Enter'"
-str_SE_AddGold "pridat Zkati - vloz cÌslo a stiskni 'Enter'"
+str_SE_Good1 "Um√≠stit/vymazat zboz√≠ 1"
+str_SE_Good2 "Um√≠stit/vymazat zboz√≠ 2"
+str_SE_Good3 "*Um√≠stit/vymazat zboz√≠ 3 - you must define this in terrain.txt"
+str_SE_Good4 "*Um√≠stit/vymazat zboz√≠ 4 - you must define this in terrain.txt"
+str_SE_Pollution "Zmenit zbecisten√≠ zap/vyp"
+str_SE_Land "Zobrazit Pozemn√≠ Jednotky"
+str_SE_Sea "Zobrazit N√°morn√≠ Jednotky"
+str_SE_Air "Zobrazit Vzdusn√© Jednotky"
+str_SE_Special "Zobrazit Nezarazen√©/Specialn√≠ jednotky"
+str_SE_PopSpinner "Nastavit populaci vybran√©ho mesta"
+str_SE_AddBuildings "Pridat stavby do vybran√©ho mesta"
+str_SE_AddWonders "Pridat div do vybran√©ho mesta"
+str_SE_PlayerSelect "Vybrat hr√°ce"
+str_SE_FullMode "Um√≠stit poc√°tecn√≠ lokaci hr√°ce, s n√°rodnostn√≠ volbou, pro vsechny n√°rody"
+str_SE_NoCiv "Um√≠stit poc√°tecn√≠ lokaci hr√°ce, bez n√°rodnostn√≠ volby"
+str_SE_WithCiv "Um√≠stit poc√°tecn√≠ lokaci podle n√°roda, s volbou hr√°ce"
+str_SE_JustCiv "Um√≠stit poc√°tecn√≠ lokaci podle n√°roda, regardless of player"
+str_SE_AddPW "Pridat Verejn√© Pr√°ce - vloz c√≠slo a stiskni 'Enter'"
+str_SE_AddGold "pridat Zkati - vloz c√≠slo a stiskni 'Enter'"
 str_SE_Erase "Vymazat nejakou jednotku nebo mesto"
-str_SE_ClearWorld "Vynmazat ze sveta vsechny pozemnÌ ctverecky"
+str_SE_ClearWorld "Vynmazat ze sveta vsechny pozemn√≠ ctverecky"
 str_SE_ReloadSlic "Reload SLIC soubory"
 str_SE_Fog "Nastavit Fog of War zap/vyp "
-str_SE_Copy "Nastavit Copy mod ZAP -klikni a t·hni na vybranÈ ˙zemÌ"
-str_SE_Paste "Nastavit Paste mod ZAP  - kursor umÌstÌ vlevo nahore volby"
-str_SE_SaveClip "Ulozit vybr·nÈ ˙zemÌ do Clipboardu"
-str_SE_SmallBrush "RozmÌstenÌ jednotlivÈho ctverecku"
+str_SE_Copy "Nastavit Copy mod ZAP -klikni a t√°hni na vybran√© √∫zem√≠"
+str_SE_Paste "Nastavit Paste mod ZAP  - kursor um√≠st√≠ vlevo nahore volby"
+str_SE_SaveClip "Ulozit vybr√°n√© √∫zem√≠ do Clipboardu"
+str_SE_SmallBrush "Rozm√≠sten√≠ jednotliv√©ho ctverecku"
 str_SE_MedBrush "2x2 ctverce"
 str_SE_LargeBrush "8x8 ctverce"
-str_SE_LoadClip "Nahr·t volbu z clipboardu"
-str_SE_Explore "Nastavit ˙pln˝ Prozkouman˝ svet"
-str_SE_Unexplore "Nastavit ˙pln˝ Neprozkouman˝ svet"
+str_SE_LoadClip "Nahr√°t volbu z clipboardu"
+str_SE_Explore "Nastavit √∫pln√Ω Prozkouman√Ω svet"
+str_SE_Unexplore "Nastavit √∫pln√Ω Neprozkouman√Ω svet"
 str_SE_XWrap "Zvol X vlek ZAP/VYP"
 str_SE_YWrap "Zvol Y vlek ZAP/VYP"
 str_SE_Pos "Tato pozice kurzoru"
-str_SE_LegalOnly "UmÌstit jen ty jednotky, pro kterÈ hr·c m· tech. pokrok"
-str_SE_ShowLabels "Zvolit pojmenov·nÌ ZAP/VYP"
-str_SE_AddAdvances "Pridat/Vymazat hr·covy tech. pokrok"
-str_SE_Nation "Vyber hr·cuv St·t"
-str_SE_LeaderName "Zobraz/Zmen jmÈno vudce"
-str_SE_CityName "Zobraz/Zmen jmÈno vybranÈho mesta"
-str_SE_FindPosX "Vloz X koordin·ty"
-str_SE_FindPosY "Vloz Y koordin·ty"
-str_SE_FindMe "Klikni na centrum X,Y koordin·tu"
-str_SE_RemoveGoods "Vymaz vsechno zbozÌ z mapy"
-str_SE_GenerateGoods "Pridej do mapy zbozÌ"
+str_SE_LegalOnly "Um√≠stit jen ty jednotky, pro kter√© hr√°c m√° tech. pokrok"
+str_SE_ShowLabels "Zvolit pojmenov√°n√≠ ZAP/VYP"
+str_SE_AddAdvances "Pridat/Vymazat hr√°covy tech. pokrok"
+str_SE_Nation "Vyber hr√°cuv St√°t"
+str_SE_LeaderName "Zobraz/Zmen jm√©no vudce"
+str_SE_CityName "Zobraz/Zmen jm√©no vybran√©ho mesta"
+str_SE_FindPosX "Vloz X koordin√°ty"
+str_SE_FindPosY "Vloz Y koordin√°ty"
+str_SE_FindMe "Klikni na centrum X,Y koordin√°tu"
+str_SE_RemoveGoods "Vymaz vsechno zboz√≠ z mapy"
+str_SE_GenerateGoods "Pridej do mapy zboz√≠"
 str_SE_DebugAI "Show AI Army Goals"
 
 # Filename prefix for quicksaves.
 QUICKSAVE_NAME "QUICKSAVE"
 
 # Scenario editor <CHANGEME>
-str_ldl_Confirm_Restart		"TÌmto restartujete hru, jste si jist˝ sv˝m cinem?"
+str_ldl_Confirm_Restart		"T√≠mto restartujete hru, jste si jist√Ω sv√Ωm cinem?"
 
 # for the keymap screen
-str_tbl_ldl_Advanced_Options "PokrocilÈ NastavenÌ"
+str_tbl_ldl_Advanced_Options "Pokrocil√© Nastaven√≠"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
 str_code_CantInitiateDiplomacyNow "You cannot send a new proposal when it is not your turn, or when you are waiting for a response to a previous proposal."
 
 # Status text for minimize button on radar map
 STATUSBAR_MINIMAP_MINIMIZE "Klikni zde pro minimalizaci/maximalizaci okna"
-str_player_choice "Volba Hr·ce"
+str_player_choice "Volba Hr√°ce"
 
 # Entry on right click menu for the cargo view
-CONTEXT_VIEW_CARGO "  Zobrazit N·klad"
+CONTEXT_VIEW_CARGO "  Zobrazit N√°klad"
 
 # For netshell list header
-str_ldl_Settlers "OsadnÌci"
+str_ldl_Settlers "Osadn√≠ci"
 
 # When units will be disbanded due to a government change, ask first:
 str_code_GovernmentChangeDisbandsUnits "Enacting this government will cause some of your units to be disbanded, are you sure you wish to enact it?"
 
 # For the science picker
-ADVANCE_GIVES_GOVS "Formy Vl·dy:"
+ADVANCE_GIVES_GOVS "Formy Vl√°dy:"
 
 # New Status text strings
 STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"Use this to set the cities shown per good."
 STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"Click here to sort list by the nations that receive them."
-STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"Klikni zde pro vymaz·nÌ vsech polozek ze stavebnÌ fronty."
-STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"Klikni zde pro vyhl·senÌ v·lky cizÌ zemi."
+STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"Klikni zde pro vymaz√°n√≠ vsech polozek ze stavebn√≠ fronty."
+STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"Klikni zde pro vyhl√°sen√≠ v√°lky ciz√≠ zemi."
 STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"Click here to check intelligence on this nation."
-STATUSBAR_ARMYMAN_ADD_BUTTON					"Klikni zde pro prid·nÌ vybranÈ jednotky do tÈto arm·dy."
-STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"Klikni zde pro prid·nÌ vsech jednotek do tÈto arm·dy.."
-STATUSBAR_ARMYMAN_REMOVE_BUTTON					"Klikni zde pro vymaz·nÌ oznacen˝ch jednotek v tÈto arm·de."
-STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"Klikni zde pro vymaz·nÌ vsech jednotek z tÈto arm·dy."
-STATUSBAR_ARMYMAN_CLOSE_BUTTON					"Klikni zde pro uzavrenÌ manazeru arm·dy."
-STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Klikni zde pro vytvorenÌ novÈ arm·dy."
+STATUSBAR_ARMYMAN_ADD_BUTTON					"Klikni zde pro prid√°n√≠ vybran√© jednotky do t√©to arm√°dy."
+STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"Klikni zde pro prid√°n√≠ vsech jednotek do t√©to arm√°dy.."
+STATUSBAR_ARMYMAN_REMOVE_BUTTON					"Klikni zde pro vymaz√°n√≠ oznacen√Ωch jednotek v t√©to arm√°de."
+STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"Klikni zde pro vymaz√°n√≠ vsech jednotek z t√©to arm√°dy."
+STATUSBAR_ARMYMAN_CLOSE_BUTTON					"Klikni zde pro uzavren√≠ manazeru arm√°dy."
+STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Klikni zde pro vytvoren√≠ nov√© arm√°dy."
 
 # For the context menu, lets you get the tile info window for squares with cities/units.
 CONTEXT_TILE_INFO "Map Info"
@@ -362,4 +362,4 @@ CONTEXT_TILE_INFO "Map Info"
 str_ldl_EditQueueReallyDelete "Permanently delete Queue %s?"
 
 
-TRADE_ROUTE_NO_PATH "Mezi tÏmito mÏsty nebyla nalezena obchodnÌ cesta. Prozkoumejte trasu, kter· je spojuje, a zkuste to znovu."
+TRADE_ROUTE_NO_PATH "Mezi tƒõmito mƒõsty nebyla nalezena obchodn√≠ cesta. Prozkoumejte trasu, kter√° je spojuje, a zkuste to znovu."

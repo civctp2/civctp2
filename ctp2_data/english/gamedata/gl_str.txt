@@ -41,8 +41,8 @@
 # - Added new age strings.
 # - Added new city style strings.
 # - Moved build list sequence strings from ldl_str.txt and add_str.txt.
-#   - Mar. 7th 2005 Martin Gühmann 
-# - Moved risk strings from junk_str.txt. (Aug 31st 2005 Martin Gühmann)
+#   - Mar. 7th 2005 Martin GÃ¼hmann 
+# - Moved risk strings from junk_str.txt. (Aug 31st 2005 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 
@@ -161,7 +161,7 @@ WONDER_PYRAMIDS					"Pyramids"
 WONDER_RAMAYANA					"Ramayana"
 WONDER_GREAT_WALL				"Great Wall"
 WONDER_THE_APPIAN_WAY				"The Appian Way"
-WONDER_CHICHEN_ITZA				"Chichén Itzá"
+WONDER_CHICHEN_ITZA				"ChichÃ©n ItzÃ¡"
 WONDER_CENTRAL_MATTER_DECOMPILER		"Central Matter Decompiler"
 WONDER_THE_FORBIDDEN_CITY			"Forbidden City"
 WONDER_ARISTOTLES_LYCEUM			"Aristotle's Lyceum"

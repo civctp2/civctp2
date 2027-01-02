@@ -49,7 +49,7 @@
 <font1>   Asmodean   J Bytheway 
 <font1>       kaan   Keygen     
 <font1>    Locutus   MarkG      
-<font1>      Martin Gühmann     
+<font1>      Martin GÃ¼hmann     
 <font3> 
 <font0> PROGRAMMING
 <font1>       ahenobarb   Andrii Kmit
@@ -58,7 +58,7 @@
 <font1>     henshall828   J Bytheway 
 <font1>    Jacob Gruber   jonwil     
 <font1>            kaan   LynxAbraxas
-<font1>  Martin Gühmann   MrBaggins
+<font1>  Martin GÃ¼hmann   MrBaggins
 <font1> NelsonAndBronte   Peter Triggs
 <font1>         ptitSeb   William Deurwaarder
 ;
@@ -70,7 +70,7 @@
 <font1> Harlan Thompson
 <font1> Kull
 <font1> LynxAbraxas
-<font1> Martin Gühmann
+<font1> Martin GÃ¼hmann
 <font1> Nordicus
 <font1> OnePresent
 <font1> PinkFriend
@@ -91,7 +91,7 @@
 <font1> 
 <font0> LOCALIZATION
 <font1>         4thmoon   Gilgamensch    
-<font1>      J Bytheway   Martin Gühmann 
+<font1>      J Bytheway   Martin GÃ¼hmann 
 <font1>        Tamerlin   sandro         
 <font1>               Solver             
 <font3>
@@ -116,7 +116,7 @@
 <font1> DDowell   ErichG
 <font1> Fromafar   J Bytheway
 <font1> Joss   Locutus  kaan
-<font1> Martin Gühmann   mjs0
+<font1> Martin GÃ¼hmann   mjs0
 <font1> MrBaggins   Peter Triggs
 <font1> RalphTrickey   Raster
 <font1> Solver   vovan
@@ -128,7 +128,7 @@
 <font1> closms
 <font1> Leland
 <font1> LynxAbraxas
-<font1> Martin Gühmann
+<font1> Martin GÃ¼hmann
 <font1> Johannes Sixt
 <font1> uppi    ptitSeb
 ;
@@ -150,7 +150,7 @@
 <font1> Immortal Wombat   J Bytheway   Jedies   johnc214
 <font1> jonwil   kaan   Keygen   LDiCesare
 <font1> Locutus   Lui2   LynxAbraxas   Maquiladora
-<font1> Martin Gühmann   mindlar   mog   MrBaggins
+<font1> Martin GÃ¼hmann   mindlar   mog   MrBaggins
 <font1> NelsonAndBronte   Peter Triggs   SMIFFGIG   Solver
 <font1> Tamerlin   The Big Mc   tyrantpimp   visu
 <font1>
@@ -377,7 +377,7 @@
 <font0>	GERMAN	LOCALIZATION
 <font1>	NATASCHA CONRAD,	Localization Director
 <font1>	BETTINA BUTCHER,	Localization Coordinator
-<font1>	KLAUS MÜLLER,	Localization Coordinator
+<font1>	KLAUS MÃœLLER,	Localization Coordinator
 <font1>
 <font0>	LOCALIZATION BY
 <font1)	MB OFFICE SERVICE
@@ -460,7 +460,7 @@
 <font1>	
 <font1>				
 <font0>	ACTIVISION QUALITY ASSURANCE
-<font1>	SIÔN RODRIGUEZ Y GIBSON,	Project Lead 
+<font1>	SIÃ”N RODRIGUEZ Y GIBSON,	Project Lead 
 <font1>	MATT POWERS,	Manager of PC Titles 
 <font1>	NADINE THEUZILLOT,	Senior Project Lead
 <font1>	JOHN SHERWOOD,	Acting Senior Lead

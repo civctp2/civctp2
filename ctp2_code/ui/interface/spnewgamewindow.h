@@ -110,7 +110,7 @@ class aui_StringTable;
 // Declarations
 //----------------------------------------------------------------------------
 
-sint32      spnewgamescreen_displayMyWindow();
+sint32      spnewgamescreen_displayMyWindow(bool keepScenario = false);
 sint32      spnewgamescreen_removeMyWindow(uint32 action);
 sint32      spnewgamescreen_setPlayerName( const MBCHAR *name );
 AUI_ERRCODE spnewgamescreen_Initialize( void );

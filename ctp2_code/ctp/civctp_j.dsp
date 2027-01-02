@@ -10185,7 +10185,7 @@ SOURCE=..\ui\interface\String_Search.h
 # End Source File
 # Begin Source File
 
-SOURCE=..\ui\interface\Text_Hasher.h
+SOURCE=..\ui\interface\GreatLibraryText.h
 # End Source File
 # Begin Source File
 
@@ -11336,10 +11336,6 @@ SOURCE=.\ctp2_rsrc\icon1.ico
 # Begin Source File
 
 SOURCE=.\ctp2_rsrc\icon2.ico
-# End Source File
-# Begin Source File
-
-SOURCE=..\gs\utility\japanese.h
 # End Source File
 # End Target
 # End Project

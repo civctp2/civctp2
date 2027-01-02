@@ -426,6 +426,11 @@ ScenarioEditor::ScenarioEditor(AUI_ERRCODE *err)  //called by intialize does sam
 
 	aui_Ldl::SetActionFuncAndCookie(s_scenarioEditorBlock, "UniversalControls.FogButton", FogButton, nullptr);
 
+	for (const char *field : {"CityExtraControls.CityField", "CivExtraControls.LeaderField"})
+	{
+		ctp2_TextField *input = static_cast<ctp2_TextField *>(aui_Ldl::GetObject(s_scenarioEditorBlock, field));
+		if (input) input->SetMaxFieldLen(k_MAX_NAME_LEN);
+	}
 	aui_Ldl::SetActionFuncAndCookie(s_scenarioEditorBlock, "CityExtraControls.CityField", CityName, nullptr);
 	aui_Ldl::SetActionFuncAndCookie(s_scenarioEditorBlock, "CivExtraControls.LeaderField", LeaderName, nullptr);
 
@@ -1599,7 +1604,7 @@ bool ScenarioEditor::UpdateAddList(SCEN_ADD addtype)
 			}
 			if(haveCity) {
 				ctp2_Static *tb = (ctp2_Static *)aui_Ldl::GetObject(s_scenarioAddStuffBlock, "AddStuffTitle");
-				tb->SetText(city.CD()->GetName());
+				tb->SetFittedText(city.CD()->GetName());
 			}
 			break;
 		case SCEN_ADD_WONDERS:
@@ -1622,7 +1627,7 @@ bool ScenarioEditor::UpdateAddList(SCEN_ADD addtype)
 			}
 			if(haveCity) {
 				ctp2_Static *tb = (ctp2_Static *)aui_Ldl::GetObject(s_scenarioAddStuffBlock, "AddStuffTitle");
-				tb->SetText(city.CD()->GetName());
+				tb->SetFittedText(city.CD()->GetName());
 			}
 			break;
 		case SCEN_ADD_ADVANCES:
@@ -1645,7 +1650,7 @@ bool ScenarioEditor::UpdateAddList(SCEN_ADD addtype)
 			Player *p = g_player[g_selected_item->GetVisiblePlayer()];
 			if(p) {
 				ctp2_Static *tb = (ctp2_Static *)aui_Ldl::GetObject(s_scenarioAddStuffBlock, "AddStuffTitle");
-				tb->SetText(p->m_civilisation->GetLeaderName());
+				tb->SetFittedText(p->m_civilisation->GetLeaderName());
 			}
 			break;
 	}
@@ -2353,7 +2358,7 @@ void ScenarioEditor::LoadMap(aui_Control *control, uint32 action, uint32 data, C
 	}
 
 	MBCHAR path[_MAX_PATH];
-	g_civPaths->GetSavePath(C3SAVEDIR_MAP, path);
+	if (!g_civPaths->GetSavePath(C3SAVEDIR_MAP, path)) return;
 	s_scenarioEditor->m_fileDialog->Open(FILE_DIALOG_LOAD, FileAction, (void *)k_SCEN_FILE_LOAD_MAP, path);
 
 	WhackScreen();
@@ -2370,7 +2375,7 @@ void ScenarioEditor::SaveMap(aui_Control *control, uint32 action, uint32 data, C
 		s_scenarioEditor->m_fileDialog = new FileDialog();
 	}
 	MBCHAR path[_MAX_PATH];
-	g_civPaths->GetSavePath(C3SAVEDIR_MAP, path);
+	if (!g_civPaths->GetSavePath(C3SAVEDIR_MAP, path)) return;
 	s_scenarioEditor->m_fileDialog->Open(FILE_DIALOG_SAVE, FileAction, (void *)k_SCEN_FILE_SAVE_MAP, path);
 }
 
@@ -2691,7 +2696,7 @@ void ScenarioEditor::SaveClip(aui_Control *control, uint32 action, uint32 data, 
 	}
 
 	MBCHAR path[_MAX_PATH];
-	g_civPaths->GetSavePath(C3SAVEDIR_CLIPS, path);
+	if (!g_civPaths->GetSavePath(C3SAVEDIR_CLIPS, path)) return;
 	s_scenarioEditor->m_fileDialog->Open(FILE_DIALOG_SAVE, FileAction, (void *)k_SCEN_FILE_SAVE_CLIP, path);
 }
 
@@ -2706,7 +2711,7 @@ void ScenarioEditor::LoadClip(aui_Control *control, uint32 action, uint32 data, 
 	}
 
 	MBCHAR path[_MAX_PATH];
-	g_civPaths->GetSavePath(C3SAVEDIR_CLIPS, path);
+	if (!g_civPaths->GetSavePath(C3SAVEDIR_CLIPS, path)) return;
 	s_scenarioEditor->m_fileDialog->Open(FILE_DIALOG_LOAD, FileAction, (void *)k_SCEN_FILE_LOAD_CLIP, path);
 }
 
@@ -2733,16 +2738,15 @@ void ScenarioEditor::FileAction(FileDialog *dialog, uint32 action, const MBCHAR 
 
 				Player *p = g_player[g_selected_item->GetVisiblePlayer()];
 
-				MBCHAR leaderName[k_MAX_NAME_LEN];
-				strcpy(leaderName, p->GetLeaderName());
+				const std::string leaderName = p->m_civilisation->GetData()->LeaderOverride();
 
 				plgroup->SetSelectedItem(p->m_civilisation->GetCivilisation());
 
 
-				p->m_civilisation->AccessData()->SetLeaderName(leaderName);
+				p->m_civilisation->AccessData()->SetLeaderName(leaderName.c_str());
 
 				if(g_selected_item->GetVisiblePlayer() == g_theProfileDB->GetPlayerIndex()) {
-					g_theProfileDB->SetLeaderName(leaderName);
+					g_theProfileDB->SetLeaderName(p->m_civilisation->GetLeaderName());
 				}
 
 				ctp2_TextField *tf = (ctp2_TextField *)aui_Ldl::GetObject(s_scenarioEditorBlock, "CivExtraControls.LeaderField");
@@ -2756,7 +2760,7 @@ void ScenarioEditor::FileAction(FileDialog *dialog, uint32 action, const MBCHAR 
 		case k_SCEN_FILE_SAVE_MAP:
 		{
 			MapFile mf;
-			mf.Save(filePath);
+			mf.Save(filePath, &dialog->Selection());
 			break;
 		}
 		case k_SCEN_FILE_LOAD_CLIP:
@@ -2774,7 +2778,7 @@ void ScenarioEditor::FileAction(FileDialog *dialog, uint32 action, const MBCHAR 
 			if(!s_scenarioEditor->m_copyBuffer) {
 				return;
 			}
-			s_scenarioEditor->m_copyBuffer->Save(filePath);
+			s_scenarioEditor->m_copyBuffer->Save(filePath, dialog->Selection());
 			break;
 		}
 		default:
@@ -3087,8 +3091,8 @@ void ScenarioEditor::CityName(aui_Control *control, uint32 action, uint32 data, 
 
 	ctp2_TextField *tf = (ctp2_TextField *)control;
 
-	MBCHAR newName[_MAX_PATH];
-	tf->GetFieldText(newName, _MAX_PATH);
+	MBCHAR newName[k_MAX_NAME_LEN];
+	tf->GetFieldText(newName, sizeof(newName));
 	if(newName[0] != 0) {
 		Unit city;
 		if(g_selected_item->GetSelectedCity(city)) {
@@ -3105,8 +3109,8 @@ void ScenarioEditor::LeaderName(aui_Control *control, uint32 action, uint32 data
 
 	ctp2_TextField *tf = (ctp2_TextField *)control;
 
-	MBCHAR newName[_MAX_PATH];
-	tf->GetFieldText(newName, _MAX_PATH);
+	MBCHAR newName[k_MAX_NAME_LEN];
+	tf->GetFieldText(newName, sizeof(newName));
 
 	if(g_player[g_selected_item->GetVisiblePlayer()]
 	&& newName[0] != 0

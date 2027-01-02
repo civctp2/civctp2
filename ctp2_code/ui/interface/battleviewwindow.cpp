@@ -874,7 +874,7 @@ void BattleViewWindow::SetupBattle(Battle *battle)
 		m_battleView->SetCityImage(cityImage);
 		delete cityTable;
 
-		m_cityName->SetText(battle->GetCityName());
+		m_cityName->SetFittedText(battle->GetCityName());
 		m_cityName->Show();
 
 	} else {

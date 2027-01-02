@@ -34,7 +34,7 @@
 // - Added but not implented 999CivStartedWarWithUs using an unused string
 //   that notifis the player that a civ declared war on him.
 // - Added messages for failed slave raids, one for an alive slave and another
-//   for a killed slaver. (9-Feb-2008 Martin Gühmann)
+//   for a killed slaver. (9-Feb-2008 Martin GÃ¼hmann)
 //
 //----------------------------------------------------------------------------
 

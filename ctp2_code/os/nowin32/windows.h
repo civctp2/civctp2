@@ -238,7 +238,6 @@ typedef struct hwnd_t* HWND;
 
 
 /* stub functions */
-char* _fullpath(char*, const char*, size_t);
 void _splitpath(const char*,char*,char*,char*,char*);
 void CopyRect(RECT *dest, RECT *src);
 uint32 GetTickCount();
@@ -258,7 +257,6 @@ int stricmp(const char* s1, const char* s2);
 #ifndef strnicmp
 int strnicmp(const char *str1, const char *str2, size_t n);
 #endif
-int _stricoll(const char *str1, const char *str2);
 char* strupr(char* str);
 
 #endif

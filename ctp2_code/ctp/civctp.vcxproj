@@ -4011,8 +4011,23 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">Disabled</Optimization>
     </ClCompile>
-    <ClCompile Include="..\gs\fileio\SavePath.cpp" />
-    <ClCompile Include="..\gs\fileio\TextEncoding.cpp" />
+    <ClCompile Include="..\gs\fileio\SavePath.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\libs\utf8proc\utf8proc.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <CompileAs>CompileAsC</CompileAs>
+      <PreprocessorDefinitions>UTF8PROC_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\gs\fileio\DisplayText.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\gs\fileio\Graphemes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\gs\fileio\Utf8.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\gs\fileio\CivPaths.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|Win32'">MaxSpeed</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|x64'">MaxSpeed</Optimization>
@@ -16748,6 +16763,7 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">Disabled</Optimization>
     </ClCompile>
     <ClCompile Include="..\ui\interface\String_Search.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|Win32'">MaxSpeed</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|x64'">MaxSpeed</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Logging|ARM64'">MaxSpeed</Optimization>
@@ -19730,6 +19746,7 @@
     <ClInclude Include="..\ai\diplomacy\diplomacyutil.h" />
     <ClInclude Include="..\ai\diplomacy\Diplomat.h" />
     <ClInclude Include="..\ai\diplomacy\DiplomatTypes.h" />
+    <ClInclude Include="..\ai\diplomacy\diplomacyarchive.h" />
     <ClInclude Include="..\ai\diplomacy\DStateEvent.h" />
     <ClInclude Include="..\ai\diplomacy\excesscitygift.h" />
     <ClInclude Include="..\ai\diplomacy\Foreigner.h" />
@@ -19816,8 +19833,31 @@
     <ClInclude Include="..\gs\events\GameEventHook.h" />
     <ClInclude Include="..\gs\events\GameEventManager.h" />
     <ClInclude Include="..\gs\events\GameEventTypes.h" />
+    <ClInclude Include="LaunchOptions.h" />
+    <ClInclude Include="..\gs\fileio\ArchiveRecord.h" />
+    <ClInclude Include="..\gs\fileio\ArchiveText.h" />
+    <ClInclude Include="..\gs\fileio\AssetPath.h" />
+    <ClInclude Include="..\gs\fileio\QueueFile.h" />
+    <ClInclude Include="..\gs\fileio\ScenarioCalendar.h" />
+    <ClInclude Include="..\gs\fileio\ScenarioCatalog.h" />
+    <ClInclude Include="..\gs\fileio\ScenarioDisplay.h" />
+    <ClInclude Include="..\gs\fileio\TextFormat.h" />
+    <ClInclude Include="..\gs\fileio\TextResource.h" />
+    <ClInclude Include="..\gs\gameobj\ArmyLabel.h" />
+    <ClInclude Include="..\gs\utility\MapArchive.h" />
+    <ClInclude Include="..\gs\utility\MapText.h" />
+    <ClInclude Include="..\gs\utility\SlicText.h" />
+    <ClInclude Include="..\libs\utf8proc\utf8proc.h" />
+    <ClInclude Include="..\net\general\NetText.h" />
+    <ClInclude Include="..\ui\aui_common\HexFont.h" />
+    <ClInclude Include="..\ui\aui_common\TextFit.h" />
+    <ClInclude Include="..\ui\interface\MessagePreview.h" />
+    <ClInclude Include="..\ui\netshell\LobbyText.h" />
+    <ClInclude Include="..\ui\netshell\RoomProtocol.h" />
     <ClInclude Include="..\gs\fileio\SavePath.h" />
-    <ClInclude Include="..\gs\fileio\TextEncoding.h" />
+    <ClInclude Include="..\gs\fileio\DisplayText.h" />
+    <ClInclude Include="..\gs\fileio\Graphemes.h" />
+    <ClInclude Include="..\gs\fileio\Utf8.h" />
     <ClInclude Include="..\gs\fileio\CivPaths.h" />
     <ClInclude Include="..\gs\fileio\CivScenarios.h" />
     <ClInclude Include="..\gs\fileio\GameFile.h" />
@@ -20418,7 +20458,7 @@
     <ClInclude Include="..\ui\interface\statswindow.h" />
     <ClInclude Include="..\ui\interface\StatusBar.h" />
     <ClInclude Include="..\ui\interface\String_Search.h" />
-    <ClInclude Include="..\ui\interface\Text_Hasher.h" />
+    <ClInclude Include="..\ui\interface\GreatLibraryText.h" />
     <ClInclude Include="..\ui\interface\tileimptracker.h" />
     <ClInclude Include="..\ui\interface\TilesControlPanel.h" />
     <ClInclude Include="..\ui\interface\timelinetab.h" />
@@ -20525,6 +20565,7 @@
     <ClInclude Include="fingerprint\Verify.h" />
   </ItemGroup>
   <ItemGroup>
+    <Manifest Include="ctp2_rsrc\utf8.manifest" />
     <ResourceCompile Include="ctp2_rsrc\civ3.rc">
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">ctp2_rsrc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug-SDL|Win32'">ctp2_rsrc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>

@@ -41,7 +41,7 @@
 // Library dependencies
 //----------------------------------------------------------------------------
 
-#include <string>
+// None
 
 //----------------------------------------------------------------------------
 // Export overview
@@ -251,6 +251,7 @@ public:
 	void AddNewUnit(sint32 owner, Unit u);
 	void Enqueue(UnitData*, CityData*, BOOL isInitial = FALSE);
 	void SendCityName(CityData *city);
+	void SendArmyName(const Army &army);
 	void MoveUnit(UnitData *data, const MapPoint &p);
 	void Enqueue(Cell*, sint32 x, sint32 y);
 
@@ -421,10 +422,10 @@ public:
 
 	BOOL TeamsEnabled() { return m_teamsEnabled; }
 
-	void SendJoinedMessage(MBCHAR *name, sint32 player);
+	void SendJoinedMessage(const MBCHAR *name, sint32 player);
 	void SendWrongPlayerJoinedMessage(MBCHAR *name, sint32 player);
 	void SendLeftMessage(const MBCHAR *name, sint32 player);
-	void SendNewHostMessage(MBCHAR *name, sint32 player);
+	void SendNewHostMessage(const MBCHAR *name, sint32 player);
 
 	void ProcessNewPlayer(uint16 id);
 

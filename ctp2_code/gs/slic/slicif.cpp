@@ -604,7 +604,6 @@ void slicif_add_op(SOP op, ...)
 			*((int *)s_code_ptr) = ival;
 			s_code_ptr += sizeof(int);
 
-			slicif_check_string_argument();
 			s_argValuePushed = false;
 			s_argSymbol = NULL;
 
@@ -622,7 +621,6 @@ void slicif_add_op(SOP op, ...)
 			*((int *)s_code_ptr) = symval->GetIndex();
 			s_code_ptr += sizeof(int);
 
-			slicif_check_hard_string_argument();
 			s_argValuePushed = false;
 			s_argSymbol = NULL;
 			break;
@@ -2158,14 +2156,6 @@ void slicif_check_num_args()
 			return;
 		}
 	}
-}
-
-void slicif_check_string_argument()
-{
-}
-
-void slicif_check_hard_string_argument()
-{
 }
 
 //----------------------------------------------------------------------------

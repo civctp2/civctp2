@@ -116,6 +116,7 @@
 #include "message.h"
 #include "messageactions.h"             // message_EyeAction
 #include "MessageData.h"        // MessageData::GetTimeStamp
+#include "MessagePreview.h"
 #include "TurnYearStatus.h"     // TurnYearStatus::GetPastYearString
 #include "aui_bitmapfont.h"     // aui_BitmapFont
 
@@ -172,6 +173,7 @@
 #include "trademanager.h"
 
 #include "MainControlPanel.h"
+#include "CityControlPanel.h"
 #include "EditQueue.h"
 #include "diplomacywindow.h"
 #include "dipwizard.h"
@@ -2335,71 +2337,24 @@ void ControlPanelWindow::AddMessage(Message &message, bool initializing)
 
 	staticThing = (ctp2_Static *)staticContainer->GetChildByIndex(1);
 
-	// The date first: the message's time stamp is the year it was sent
-	MBCHAR tempStr[2 * k_MAX_MSG_LEN];
-	memset((char *)tempStr, 0, sizeof(tempStr));
-	snprintf(tempStr, k_MAX_MSG_LEN, "%s: ",
-	         TurnYearStatus::GetPastYearString(message.AccessData()->GetTimeStamp()));
-	size_t const dateLength = strlen(tempStr);
-	strncpy(tempStr + dateLength, message.GetText(), k_MAX_MSG_LEN - 1);
-
-	MBCHAR *begin,*end;
-	size_t length;
-	while(strchr(tempStr,'<'))
-	{
-		begin=strchr(tempStr,'<');
-		end=strchr(begin,'>');
-		if(begin && end)
-		{
-			length=strlen(end);
-			memmove(begin,end+1,length);
-		}
-		else
-		{
-			break;
-		}
-	}
-
-	begin = tempStr;
-
-	while(*begin)
-	{
-		if(*begin < ' ' && *begin>0)
-		{
-			*begin=' ';
-		}
-		begin++;
-	}
+	std::string preview = MessagePreview::Format(
+		TurnYearStatus::GetPastYearString(message.AccessData()->GetTimeStamp()), message.GetText());
 	staticThing->TextReloadFont();
 
 	// Two lines, as the item is tall enough for them: break the first where
 	// word wrap would, and cut only the second short
 	aui_BitmapFont * font  = staticThing->GetTextFont();
 	sint32 const     width = staticThing->Width();
-	const MBCHAR *   rest  = tempStr;
-	const MBCHAR *   stop  = tempStr + strlen(tempStr);
+	const MBCHAR *   start = preview.c_str();
+	const MBCHAR *   rest  = start;
+	const MBCHAR *   stop  = start + preview.size();
 	RECT             wrap  = { 0, 0, width, 0 };
 	POINT            pen   = { 0, 0 };
 	font->GetLineInfo(&wrap, &pen, NULL, NULL, &rest, stop);
-	if (rest != stop && rest > tempStr)
-	{
-		size_t const firstLength = rest - tempStr;
-		if (tempStr[firstLength - 1] == ' ')
-		{
-			tempStr[firstLength - 1] = '\n';
-		}
-		else
-		{
-			memmove(tempStr + firstLength + 1, tempStr + firstLength, strlen(tempStr + firstLength) + 1);
-			tempStr[firstLength] = '\n';
-		}
-		font->TruncateString(tempStr + firstLength + 1, width);
-	}
-	else
-	{
-		font->TruncateString(tempStr, width);
-	}
-	staticThing->SetText(tempStr);
+	const size_t line = (rest != stop && rest > start)
+	                  ? MessagePreview::BreakLine(preview, rest - start) : 0;
+	font->TruncateString(&preview[line], width);
+	staticThing->SetText(preview.c_str());
 	staticThing->SetTextColor(message.IsRead()?g_colorSet->GetColorRef(COLOR_GRAY):g_colorSet->GetColorRef(COLOR_BLACK));
 
 	ctp2_Static *tabLabel;
@@ -3335,6 +3290,13 @@ void ControlPanelWindow::AdjustToScreen()
 	Move(basex,basey);
 }
 
+static void SetControlLabel(aui_Control *control, const MBCHAR *label)
+{
+	if (!control) return;
+	control->SetText(label ? label : "");
+	control->ShouldDraw(TRUE);
+}
+
 void ControlPanelWindow::SetControlText(aui_Control *control, const MBCHAR *fmt, ...)
 {
 	if ((control==NULL)||(fmt==NULL))
@@ -3344,11 +3306,10 @@ void ControlPanelWindow::SetControlText(aui_Control *control, const MBCHAR *fmt,
 	char			 text[512];
 
 	va_start(v_args, fmt);
-	vsprintf(text,fmt,v_args);
+	const int length = vsnprintf(text, sizeof(text), fmt, v_args);
 	va_end( v_args );
 
-	control->SetText(text);
-	control->ShouldDraw(TRUE);
+	if (length >= 0 && size_t(length) < sizeof(text)) SetControlLabel(control, text);
 }
 
 void ControlPanelWindow::PollCIVStatus()
@@ -3375,7 +3336,7 @@ void ControlPanelWindow::PollCIVStatus()
 	SetControlText((aui_Control *)m_turnsToAdvance,"%d",turnLeft );
 
 	if (rec!=NULL)
-		SetControlText((aui_Control *)m_currentAdvance,"%s",rec->GetNameText());
+		SetControlLabel(m_currentAdvance, rec->GetNameText());
 }
 
 void ControlPanelWindow::PollUNITStatus()
@@ -3508,9 +3469,9 @@ ControlPanelWindow::CityPanelRedisplay()
 	sint32 pop;
 	double happiness	=c->GetHappiness();
 	sint32 growth		=c->GetGrowthRate();
-	BuildQueue		*q	=c->GetBuildQueue();
-
-	MBCHAR  *buildName		=q->GetName();
+	const BuildNode *head = c->GetBuildQueue()->GetHead();
+	const MBCHAR *buildName = head ? CityControlPanel::GetBuildName(head)
+	                               : g_theStringDB->GetNameStr("str_ldl_ND_EMPTY");
 	sint32  buildRemaining	=c->HowMuchLonger();
 
 	c->GetPop(pop);;
@@ -3518,7 +3479,7 @@ ControlPanelWindow::CityPanelRedisplay()
 	SetControlText((aui_Control *)m_cityHappiness  ,"%3.2f",happiness);
 	SetControlText((aui_Control *)m_cityPopulation ,"%d",pop);
 	SetControlText((aui_Control *)m_cityGrowth	   ,"%d",growth);
-	SetControlText((aui_Control *)m_buildingItem   ,buildName);
+	SetControlLabel(m_buildingItem, buildName);
 	SetControlText((aui_Control *)m_turnsRemaining ,"%d",buildRemaining);
 }
 
@@ -3609,11 +3570,11 @@ void ControlPanelWindow::UnitPanelRedisplay()
 
 	BuildUnitListBox();
 
-	SetControlText((aui_Control *)m_unitType	,"%s"	,name.c_str());
+	SetControlLabel(m_unitType, name.c_str());
 	SetControlText((aui_Control *)m_unitAttack	,"%3.2f",attack  );
 	SetControlText((aui_Control *)m_unitDefense	,"%3.2f",defense );
 	SetControlText((aui_Control *)m_unitMove	,"%3.2f",movement);
-	SetControlText((aui_Control *)m_unitStatus	,"%s"	,order);
+	SetControlLabel(m_unitStatus, order);
 
 	if (unit.IsValid())
 	{

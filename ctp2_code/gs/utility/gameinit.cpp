@@ -1838,17 +1838,16 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 	                                                 sint16(g_theWorld->GetYHeight()),
 	                                                 g_theWorld->IsYwrap());
 
+	// Destructors may look up earlier entries in their own pool. Publish
+	// each empty pool before filling it, also on the partial-load path.
+	g_theUnitPool = new UnitPool();
 	if (archive && loadEverything)
-		g_theUnitPool = new UnitPool(*archive);
-	else
-		g_theUnitPool = new UnitPool();
-	Assert(g_theUnitPool);
+		g_theUnitPool->Serialize(*archive);
 
-	if(archive && loadEverything)
-		g_theArmyPool = new ArmyPool(*archive);
-	else
-		g_theArmyPool = new ArmyPool();
-	Assert(g_theArmyPool);
+	g_theArmyPool = new ArmyPool();
+	if (archive && loadEverything)
+		g_theArmyPool->Serialize(*archive);
+	if (archive) archive->CheckLoad();
 
 	if(archive && loadEverything)
 		g_theUnitPool->RebuildQuadTree();
@@ -1902,8 +1901,12 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 
 	if (archive)
     {
-        delete g_slicEngine;
-        g_slicEngine = new SlicEngine(*archive);
+		// Symbol and segment readers need the engine during deserialization.
+		// Keep it owned even if a nested record cannot be loaded.
+		allocated::clear(g_slicEngine);
+		g_slicEngine = new SlicEngine();
+		g_slicEngine->Serialize(*archive);
+		archive->CheckLoad();
 		g_slicEngine->PostSerialize();
 	}
     else
@@ -1955,11 +1958,9 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 	}
 	Assert(g_theDiplomaticRequestPool) ;
 
+	g_theCivilisationPool = new CivilisationPool();
 	if (archive && loadEverything)
-		g_theCivilisationPool = new CivilisationPool(*archive) ;
-	else
-		g_theCivilisationPool = new CivilisationPool() ;
-	Assert(g_theCivilisationPool) ;
+		g_theCivilisationPool->Serialize(*archive);
 
 	if (archive && loadEverything && (g_saveFileVersion < 55))
     {
@@ -1971,14 +1972,13 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
     }
 	Assert(g_theAgreementPool) ;
 
-	delete g_theMessagePool;
+	allocated::clear(g_theMessagePool);
+	g_theMessagePool = new MessagePool();
 	if (archive && loadEverything)
-		g_theMessagePool = new MessagePool(*archive) ;
-	else
-		g_theMessagePool = new MessagePool() ;
-	Assert(g_theMessagePool) ;
+		g_theMessagePool->Serialize(*archive);
+	if (archive) archive->CheckLoad();
 
-	delete g_theCriticalMessagesPrefs;
+	allocated::clear(g_theCriticalMessagesPrefs);
 	g_theCriticalMessagesPrefs = new CriticalMessagesPrefs() ;
 	Assert(g_theCriticalMessagesPrefs) ;
 
@@ -2021,7 +2021,7 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 
 	if (archive)
     {
-		delete g_exclusions;
+		allocated::clear(g_exclusions);
 		g_exclusions = new Exclusions(*archive);
 	}
     else
@@ -2086,6 +2086,7 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 			g_deadPlayer->AddTail(new Player(*archive));
 		}
 
+		archive->CheckLoad();
 		// Runtime stat modifiers are not serialized; clamp loaded HP/move to reduced maxima.
 		for (i = 0; i < k_MAX_PLAYERS; i++)
 		{
@@ -2401,6 +2402,7 @@ sint32 gameinit_Initialize(sint32 mWidth, sint32 mHeight, CivArchive *archive)
 		CtpAi::Load(*archive);
 		GameFile::LoadSlaveOrigins(*archive);
 		g_eventTracker->LoadWonderBuilderNames(*archive);
+		archive->CheckLoad();
 		createRobotInterface = false;
 		if(!g_theProfileDB->IsAIOn()) {
 

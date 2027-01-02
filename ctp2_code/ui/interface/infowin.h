@@ -25,6 +25,7 @@ enum {
 	k_INFOWIN_POLLUTION_SETTING
 };
 
+#include <string>
 #include "aui_action.h"     // AUI_ACTION_BASIC
 #include "c3_listitem.h"    // c3_ListItem
 #include "Unit.h"           // Unit
@@ -58,10 +59,6 @@ private:
 	Unit			m_city;
 	sint32			m_index;
 
-	MBCHAR			m_name[256];
-	MBCHAR			m_civ_name[256];
-	sint32			m_size;
-
 };
 
 
@@ -78,7 +75,7 @@ public:
 	virtual void Update(void);
 
 	sint32	GetIndex( void ) { return m_index; }
-	const MBCHAR	*GetName( void ) { return m_name; }
+	const MBCHAR	*GetName( void ) { return m_name.c_str(); }
 	void	SetIndex( sint32 index ) { m_index = index; }
 
 protected:
@@ -93,7 +90,7 @@ public:
 
 private:
 	sint32			m_index;
-	MBCHAR			m_name[256];
+	std::string     m_name;
 };
 
 class InfoWonderListItem : public c3_ListItem
@@ -213,6 +210,5 @@ sint32 infowin_ChangeDataSetting( sint32 type );
 sint32 infowin_DisplayLab( void );
 sint32 infowin_GetCivScore( sint32 player );
 sint32 infowin_LabReady( void );
-sint32 infowin_GetWonderCityName( sint32 index, MBCHAR *name);
 
 #endif

@@ -1,5 +1,4 @@
 #include "c3.h"
-#include <string>
 #include "aui_ui.h"
 #include "aui_uniqueid.h"
 #include "aui_ldl.h"
@@ -94,11 +93,7 @@ AUI_ERRCODE aui_TipWindow::SetTipText(const MBCHAR *text)
 	{
 		const MBCHAR *lineEnd = strchr(lineStart, '\n');
 
-		std::string line = (lineEnd != NULL)
-			? std::string(lineStart, static_cast<size_t>(lineEnd - lineStart))
-			: std::string(lineStart);
-
-		sint32 lineWidth = font->GetStringWidth(line.c_str());
+		const sint32 lineWidth = font->GetStringWidth(lineStart, lineEnd);
 		if(lineWidth > width)
 			width = lineWidth;
 

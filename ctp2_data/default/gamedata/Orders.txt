@@ -20,10 +20,10 @@
 //
 // - UnitPretest of ORDER_REFUEL is now NoFuelThenCrash (outcommented until it works)
 // - UnitPretest of ORDER_PARADROP is now CanParadrop
-//   - April 24th 2005 Martin Gühmann
-// - Fixed targets of Sue and Injoin orders. (29-Oct-2007 Martin Gühmann)
-// - Separated the Settle event drom the Settle in City event. (19-Feb-2008 Martin Gühmann)
-// - Added ORDER_UPGRADE (13-Sep-2008 Martin Gühmann)
+//   - April 24th 2005 Martin GÃ¼hmann
+// - Fixed targets of Sue and Injoin orders. (29-Oct-2007 Martin GÃ¼hmann)
+// - Separated the Settle event drom the Settle in City event. (19-Feb-2008 Martin GÃ¼hmann)
+// - Added ORDER_UPGRADE (13-Sep-2008 Martin GÃ¼hmann)
 //
 //----------------------------------------------------------------------------
 

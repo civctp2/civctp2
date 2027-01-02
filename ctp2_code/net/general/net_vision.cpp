@@ -36,6 +36,7 @@
 
 #include "gstypes.h"        // TERRAIN_TYPES
 #include "net_util.h"
+#include "NetText.h"
 #include "Vision.h"
 #include "player.h"         // g_player
 #include "tiledmap.h"       // g_tiledMap
@@ -419,15 +420,17 @@ void NetUnseenCell::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		NET_PLAYER(m_ucell->m_cityOwner);
 		PULLSHORT(m_ucell->m_citySpriteIndex);
 
-		PULLNEWSTRING(m_ucell->m_cityName);
-		if(m_ucell->m_cityName)
-			net_Cut(m_ucell->m_cityName, k_NET_MAX_NAME);
-
-
-
-
-
-
+		std::string name;
+		if (!NetText::Read(buf, size, pos, k_MAX_NAME_LEN, name) || size - pos < 2)
+		{
+			delete m_ucell;
+			return;
+		}
+		if (!name.empty())
+		{
+			m_ucell->m_cityName = new MBCHAR[name.size() + 1];
+			memcpy(m_ucell->m_cityName, name.c_str(), name.size() + 1);
+		}
 
 		uint16 dbIndex;
 		PULLSHORT(dbIndex);

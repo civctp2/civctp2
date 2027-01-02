@@ -312,6 +312,7 @@ AUI_ERRCODE AllinoneWindow::CreateControls( void )
 	Assert( AUI_NEWOK(control,errcode) );
 	if ( !AUI_NEWOK(control,errcode) ) return errcode;
 	m_controls[ CONTROL_GAMENAMETEXTFIELD ] = control;
+	static_cast<C3TextField *>(control)->SetMaxFieldLen(dp_SNAMELEN);
 
 	control = new aui_Static(
 		&errcode,
@@ -1568,11 +1569,7 @@ BOOL AllinoneWindow::AssignTribe(
 				StringId sid = isFemale ?
 					g_theCivilisationDB->Get(civ)->GetLeaderNameFemale():
 					g_theCivilisationDB->Get(civ)->GetLeaderNameMale();
-				MBCHAR leader[ dp_PNAMELEN + 1 ];
-				strncpy( leader, g_theStringDB->GetNameStr( sid ), dp_PNAMELEN);
-
-				leader[dp_PNAMELEN] = 0;
-				aiplayer->SetName( leader );
+				aiplayer->SetName(g_theStringDB->GetNameStr(sid));
 			}
 
 			aiplayer->SetTribe( index );

@@ -31,6 +31,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Utf8.h"
 #include "c3errors.h"
 
 #include "Globals.h"
@@ -298,19 +299,19 @@ void AgreementData::ExtractPlayer(sint32 indexId, sint32 memberId, MBCHAR *sExpa
 	switch (memberId)
 	{
 		case 0 :
-			strcpy(sExpanded, civ->GetLeaderName()) ;
+			Utf8::Copy(sExpanded, _MAX_PATH, civ->GetLeaderName()) ;
 			break ;
 
 		case 1 :
-			civ->GetSingularCivName(sExpanded) ;
+			Utf8::Copy(sExpanded, _MAX_PATH, civ->GetSingularCivName()) ;
 			break ;
 
 		case 2 :
-			civ->GetPluralCivName(sExpanded) ;
+			Utf8::Copy(sExpanded, _MAX_PATH, civ->GetPluralCivName()) ;
 			break ;
 
 		case 3 :
-			civ->GetCountryName(sExpanded) ;
+			Utf8::Copy(sExpanded, _MAX_PATH, civ->GetCountryName()) ;
 			break ;
 
 		case 4 :

@@ -34,12 +34,12 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "DisplayText.h"
 #include "unitmanager.h"
 
 #include <algorithm>
 
 #include "Army.h"
-#include "UIUtils.h"
 #include "ArmyData.h"
 #include "aui.h"
 #include "aui_blitter.h"
@@ -88,8 +88,8 @@ bool UnitManager::sm_statsTabVisible = true;
 #define k_UNITMAN_STATS 0
 #define k_UNITMAN_TACTICAL 1
 
-#define k_STATS_ICON_COL 0
-#define k_STATS_NAME_COL 1
+#define k_UNIT_ICON_COL 0
+#define k_UNIT_NAME_COL 1
 #define k_STATS_COUNT_COL 2
 #define k_STATS_TYPE_COL 3
 #define k_STATS_SUPPORT_COL 4
@@ -98,8 +98,6 @@ bool UnitManager::sm_statsTabVisible = true;
 #define k_STATS_D_COL 7
 #define k_STATS_M_COL 8
 
-#define k_TACTICAL_ICON_COL 0
-#define k_TACTICAL_NAME_COL 1
 #define k_TACTICAL_ARMY_COL 2
 #define k_TACTICAL_ORDER_COL 3
 #define k_TACTICAL_LOCATION_COL 4
@@ -108,6 +106,12 @@ bool UnitManager::sm_statsTabVisible = true;
 #define k_ADVICE_CATEGORY_COL 0
 #define k_ADVICE_PERCENT_COL 1
 #define k_ADVICE_TOTAL_COL 2
+
+static DisplayText::Label UnitColumnLabel(ctp2_ListItem *row, sint32 column)
+{
+	if (column == k_UNIT_ICON_COL) column = k_UNIT_NAME_COL;
+	return ctp2_ListBox::ColumnText(row->GetChildByIndex(0), column);
+}
 
 UnitManager::UnitManager(AUI_ERRCODE *err)
 {
@@ -125,6 +129,7 @@ UnitManager::UnitManager(AUI_ERRCODE *err)
 	if(m_statsList) {
 		m_statsList->SetMultiSelect(TRUE);
 		m_statsList->SetActionFuncAndCookie(StatsList, this);
+		m_statsList->SetTextSortColumns({k_UNIT_NAME_COL, k_UNIT_ICON_COL, k_STATS_TYPE_COL}, UnitColumnLabel);
 		m_statsList->RestoreSortPreference("SortUnitStats");
 	}
 
@@ -133,6 +138,8 @@ UnitManager::UnitManager(AUI_ERRCODE *err)
 	if(m_tacticalList) {
 		m_tacticalList->SetActionFuncAndCookie(TacticalList, nullptr);
 		m_tacticalList->SetMultiSelect(TRUE);
+		m_tacticalList->SetTextSortColumns({k_UNIT_NAME_COL, k_UNIT_ICON_COL, k_TACTICAL_ARMY_COL,
+		                                    k_TACTICAL_ORDER_COL, k_TACTICAL_LOCATION_COL}, UnitColumnLabel);
 		m_tacticalList->RestoreSortPreference("SortUnitTactical");
 	}
 
@@ -156,7 +163,10 @@ UnitManager::UnitManager(AUI_ERRCODE *err)
 	m_adviceList = (ctp2_ListBox *)aui_Ldl::GetObject(s_unitManagerAdviceBlock, "List");
 	Assert(m_adviceList);
 	if (m_adviceList)
+	{
+		m_adviceList->SetTextSortColumns({k_ADVICE_CATEGORY_COL});
 		m_adviceList->RestoreSortPreference("SortUnitAdvice");
+	}
 
 	m_adviceWindow->Move(m_window->X() - m_adviceWindow->Width(), m_window->Y());
 
@@ -321,7 +331,7 @@ void UnitManager::UpdateStatsList()
 				}
 
 				ctp2_Static * child;
-				child = (ctp2_Static *) box->GetChildByIndex(k_STATS_ICON_COL);
+				child = (ctp2_Static *) box->GetChildByIndex(k_UNIT_ICON_COL);
 				if (child)
 				{
 					if (rec->GetDefaultIcon())
@@ -339,7 +349,7 @@ void UnitManager::UpdateStatsList()
 					}
 				}
 
-				child = (ctp2_Static *) box->GetChildByIndex(k_STATS_NAME_COL);
+				child = (ctp2_Static *) box->GetChildByIndex(k_UNIT_NAME_COL);
 				if (child) {
 					child->SetText((MBCHAR *)rec->GetNameText());
 				}
@@ -439,7 +449,7 @@ void UnitManager::UpdateTacticalList()
 		}
 
 		ctp2_Static * child;
-		child = (ctp2_Static *) box->GetChildByIndex(k_STATS_ICON_COL);
+		child = (ctp2_Static *) box->GetChildByIndex(k_UNIT_ICON_COL);
 		if (child)
 		{
 			const UnitRecord *rec = u.GetDBRec();
@@ -458,7 +468,7 @@ void UnitManager::UpdateTacticalList()
 			}
 		}
 
-		child = (ctp2_Static *) box->GetChildByIndex(k_TACTICAL_NAME_COL);
+		child = (ctp2_Static *) box->GetChildByIndex(k_UNIT_NAME_COL);
 		if (child) {
 			child->SetText(u.GetDBRec()->GetNameText());
 		}
@@ -466,7 +476,7 @@ void UnitManager::UpdateTacticalList()
 		child = (ctp2_Static *) box->GetChildByIndex(k_TACTICAL_ARMY_COL);
 		if (child)
 		{
-			ui_TruncateString(child, u.GetArmy().IsValid() ? u.GetArmy()->GetName() : "-");
+			child->SetFittedText(u.GetArmy().IsValid() ? u.GetArmy()->GetName() : "-");
 		}
 
 		child = (ctp2_Static *) box->GetChildByIndex(k_TACTICAL_ORDER_COL);
@@ -484,7 +494,7 @@ void UnitManager::UpdateTacticalList()
 			if (u.Flag(k_UDF_IN_SPACE)) {
 				child->SetText(g_theStringDB->GetNameStr("UNIT_LOCATION_IN_SPACE"));
 			} else if(g_theWorld->GetCell(u.RetPos())->GetCity().IsValid()) {
-				child->SetText(g_theWorld->GetCell(u.RetPos())->GetCity().GetName());
+				child->SetFittedText(g_theWorld->GetCell(u.RetPos())->GetCity().GetName());
 			} else {
 				child->SetText(g_theStringDB->GetNameStr("UNIT_LOCATION_IN_FIELD"));
 			}
@@ -706,9 +716,6 @@ sint32 UnitManager::CompareStatItems(ctp2_ListItem *item1, ctp2_ListItem *item2,
 	const UnitRecord *rec2 = g_theUnitDB->Get(idx2);
 
 	switch(column) {
-		case k_STATS_NAME_COL:
-		case k_STATS_ICON_COL:
-			return stricmp(rec1->GetNameText(), rec2->GetNameText());
 		case k_STATS_COUNT_COL:
 		{
 			Player *pl = g_player[g_selected_item->GetVisiblePlayer()];
@@ -727,10 +734,6 @@ sint32 UnitManager::CompareStatItems(ctp2_ListItem *item1, ctp2_ListItem *item2,
 			}
 			return count1 - count2;
 		}
-
-		case k_STATS_TYPE_COL:
-			return stricmp(g_theStringDB->GetNameStr(rec1->GetCategory()),
-						   g_theStringDB->GetNameStr(rec2->GetCategory()));
 
 		case k_STATS_SUPPORT_COL:
 			return rec1->GetShieldHunger() - rec2->GetShieldHunger();
@@ -759,62 +762,6 @@ sint32 UnitManager::CompareTacticalItems(ctp2_ListItem *item1, ctp2_ListItem *it
 		return 0;
 
 	switch(column) {
-		case k_TACTICAL_NAME_COL:
-		case k_TACTICAL_ICON_COL:
-			return stricmp(u1.GetName(), u2.GetName());
-
-		case k_TACTICAL_ARMY_COL:
-		{
-			const MBCHAR *a1name = u1.GetArmy().IsValid() ? u1.GetArmy()->GetName() : "-";
-			const MBCHAR *a2name = u2.GetArmy().IsValid() ? u2.GetArmy()->GetName() : "-";
-			return stricmp(a1name, a2name);
-		}
-
-		case k_TACTICAL_ORDER_COL:
-		{
-			StringId o1;
-			if(!u1->GetCurrentOrderString(o1)) {
-				if(!g_theStringDB->GetStringID("UNIT_ORDER_NONE", o1)) {
-					return 0;
-				}
-			}
-
-			StringId o2;
-			if(!u2->GetCurrentOrderString(o2)) {
-				if(!g_theStringDB->GetStringID("UNIT_ORDER_NONE", o2)) {
-					return 0;
-				}
-			}
-
-			return stricmp(g_theStringDB->GetNameStr(o1),
-						   g_theStringDB->GetNameStr(o2));
-		}
-
-		case k_TACTICAL_LOCATION_COL:
-		{
-			Unit c1 = g_theWorld->GetCell(u1.RetPos())->GetCity();
-			Unit c2 = g_theWorld->GetCell(u2.RetPos())->GetCity();
-
-			const MBCHAR *l1name, *l2name;
-			if(u1.Flag(k_UDF_IN_SPACE)) {
-				l1name = g_theStringDB->GetNameStr("UNIT_LOCATION_IN_SPACE");
-			} else if(c1.IsValid()) {
-				l1name = c1.GetName();
-			} else {
-				l1name = g_theStringDB->GetNameStr("UNIT_LOCATION_IN_FIELD");
-			}
-
-			if(u2.Flag(k_UDF_IN_SPACE)) {
-				l2name = g_theStringDB->GetNameStr("UNIT_LOCATION_IN_SPACE");
-			} else if(c2.IsValid()) {
-				l2name = c2.GetName();
-			} else {
-				l2name = g_theStringDB->GetNameStr("UNIT_LOCATION_IN_FIELD");
-			}
-
-			return stricmp(l1name, l2name);
-		}
-
 		case k_TACTICAL_HEALTH_COL:
 		{
 
@@ -835,9 +782,6 @@ sint32 UnitManager::CompareAdviceItems(ctp2_ListItem *item1, ctp2_ListItem *item
 	UnitManagerCategoryInfo *info2 = (UnitManagerCategoryInfo *)item2->GetUserDataPtr();
 
 	switch(column) {
-		case k_ADVICE_CATEGORY_COL:
-			return stricmp(g_theStringDB->GetNameStr(info1->stringId),
-						   g_theStringDB->GetNameStr(info2->stringId));
 		case k_ADVICE_PERCENT_COL:
 		case k_ADVICE_TOTAL_COL:
 

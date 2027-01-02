@@ -45,6 +45,7 @@
 #include "ctp2_Static.h"
 
 #include "LanguageRecord.h"
+#include "DisplayText.h"
 #include "StrDB.h"
 
 LanguageScreen* LanguageScreen::s_languageScreen = NULL;
@@ -194,7 +195,7 @@ sint32 LanguageScreen::CompareItems(ctp2_ListItem *item1, ctp2_ListItem *item2, 
 	ctp2_Static *text1 = (ctp2_Static *)item1->GetChildByIndex(0);
 	ctp2_Static *text2 = (ctp2_Static *)item2->GetChildByIndex(0);
 
-	return _stricoll(text1->GetText(), text2->GetText());
+	return DisplayText::Compare(text1->GetText(), text2->GetText());
 }
 
 void LanguageScreen::ItemSelected(aui_Control *control, uint32 action, uint32 data, Cookie cookie)

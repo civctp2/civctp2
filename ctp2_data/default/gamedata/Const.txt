@@ -21,9 +21,9 @@
 # - Added MAX_MATCH_LIST_CYCLES
 # - Added MIN_TURNS_BETWEEN_REVOLT
 # - Set back CARAVAN_COEF devision by 10 is now done inside the executable.
-#   - May 7th 2005 Martin Gühmann
-# - Made the meridians symetrical. (29-Oct-2007 Martin Gühmann)
-# - Increase the city is watchful period to 7 turns. (06-Sep-2008 Martin Gühmann)
+#   - May 7th 2005 Martin GÃ¼hmann
+# - Made the meridians symetrical. (29-Oct-2007 Martin GÃ¼hmann)
+# - Increase the city is watchful period to 7 turns. (06-Sep-2008 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 

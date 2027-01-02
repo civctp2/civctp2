@@ -24,6 +24,8 @@
 
 #include "c3.h"
 #include "net_diplomacy.h"
+#include "diplomacyarchive.h"
+#include "net_crc.h"
 
 #include "network.h"
 #include "net_packet.h"
@@ -38,7 +40,31 @@
 
 namespace
 {
-    uint8 const     END_MARKER  = 0xff;
+	const uint8 END_MARKER = 0xff;
+	const uint8 SNAPSHOT_VERSION = 2;
+
+	// Use exactly the same fields as the save format. A null reference
+	// occupies just a zero length. Packet lengths are in bytes.
+	template<class T>
+	void WriteKeys(T &record, uint8 *buf, uint16 &size)
+	{
+		DiplomacyArchive::Keys(record, [&](StringId id)
+		{
+			const char *key = g_theStringDB->ReferenceKey(id);
+			PUSHSTRING(key);
+		});
+	}
+
+	template<class T>
+	bool ReadKeys(T &record, uint8 *buf, uint16 &pos, uint16 size)
+	{
+		bool valid = true;
+		DiplomacyArchive::Keys(record, [&](StringId &id)
+		{
+			if (valid) valid = NetCRC::ReadStringKey(buf, size, pos, id);
+		});
+		return valid;
+	}
 }
 
 void netdiplomacy_PacketizeArgument(DiplomacyArg &arg, uint8 *buf, uint16 &size)
@@ -173,7 +199,7 @@ void NetDipState::Packetize(uint8 *buf, uint16 &size)
 {
 	size = 0;
 	PUSHID(k_PACKET_DIP_STATE_ID);
-	PUSHBYTE(1); // Snapshot format, separate from executable DP/DR messages.
+	PUSHBYTE(SNAPSHOT_VERSION); // Snapshot format, separate from executable DP/DR messages.
 	PUSHBYTE(m_player);
 	PUSHBYTE(m_other);
 	PUSHBYTE(m_receiverHasInitiative ? 1 : 0);
@@ -183,9 +209,6 @@ void NetDipState::Packetize(uint8 *buf, uint16 &size)
 	PUSHLONG(m_proposal.senderId);
 	PUSHLONG(m_proposal.receiverId);
 	netdiplomacy_PacketizeProposalData(m_proposal.detail, buf, size);
-	PUSHLONG(m_proposal.explainStrId);
-	PUSHLONG(m_proposal.adviceStrId);
-	PUSHLONG(m_proposal.newsStrId);
 	PUSHLONG(m_response.id);
 	PUSHSHORT(m_response.priority);
 	PUSHLONG(m_response.senderId);
@@ -193,18 +216,17 @@ void NetDipState::Packetize(uint8 *buf, uint16 &size)
 	PUSHLONG(m_response.type);
 	netdiplomacy_PacketizeProposalData(m_response.counter, buf, size);
 	netdiplomacy_PacketizeThreatData(m_response.threat, buf, size);
-	PUSHLONG(m_response.explainStrId);
-	PUSHLONG(m_response.adviceStrId);
-	PUSHLONG(m_response.newsStrId);
+	WriteKeys(m_proposal, buf, size);
+	WriteKeys(m_response, buf, size);
 }
 
 void NetDipState::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 {
-	// One fixed-size entry is applied only inside the host's full snapshot.
+	// One entry is applied only inside the host's full snapshot.
 	const uint16 argumentSize = 1 + 7 * 4 + 8;
 	const uint16 proposalDataSize = 2 * (1 + argumentSize) + 1;
-	const uint16 packetSize = 10 + 26 + proposalDataSize + 30 + proposalDataSize + 4 + argumentSize;
-	if (size != packetSize || !g_network.IsClient() || g_network.ReadyToStart() || !g_network.IsHostId(id)) return;
+	const uint16 minimumSize = 10 + 14 + proposalDataSize + 18 + proposalDataSize + 4 + argumentSize + 6 * 2;
+	if (size < minimumSize || !g_network.IsClient() || g_network.ReadyToStart() || !g_network.IsHostId(id)) return;
 	uint16 packid, pos = 0;
 	uint8 version, initiative;
 	PULLID(packid);
@@ -212,7 +234,7 @@ void NetDipState::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLBYTE(m_player);
 	PULLBYTE(m_other);
 	PULLBYTE(initiative);
-	if (packid != k_PACKET_DIP_STATE_ID || version != 1 || initiative > 1 ||
+	if (packid != k_PACKET_DIP_STATE_ID || version != SNAPSHOT_VERSION || initiative > 1 ||
 	    m_player <= 0 || m_player >= k_MAX_PLAYERS || m_other <= 0 || m_other >= k_MAX_PLAYERS ||
 	    m_player == m_other || !g_player[m_player] || !g_player[m_other]) return;
 	PULLLONG(m_nextId);
@@ -221,9 +243,6 @@ void NetDipState::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLLONG(m_proposal.senderId);
 	PULLLONG(m_proposal.receiverId);
 	netdiplomacy_UnpacketizeProposalData(m_proposal.detail, buf, pos, size);
-	PULLLONG(m_proposal.explainStrId);
-	PULLLONG(m_proposal.adviceStrId);
-	PULLLONG(m_proposal.newsStrId);
 	PULLLONG(m_response.id);
 	PULLSHORT(m_response.priority);
 	PULLLONG(m_response.senderId);
@@ -231,9 +250,8 @@ void NetDipState::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	PULLLONGTYPE(m_response.type, RESPONSE_TYPE);
 	netdiplomacy_UnpacketizeProposalData(m_response.counter, buf, pos, size);
 	netdiplomacy_UnpacketizeThreatData(m_response.threat, buf, pos, size);
-	PULLLONG(m_response.explainStrId);
-	PULLLONG(m_response.adviceStrId);
-	PULLLONG(m_response.newsStrId);
+	if (!ReadKeys(m_proposal, buf, pos, size) ||
+	    !ReadKeys(m_response, buf, pos, size) || pos != size) return;
 	if (m_nextId < 0 || m_proposal.detail.first_type >= PROPOSAL_MAX || m_proposal.detail.second_type >= PROPOSAL_MAX ||
 	    m_response.type < RESPONSE_INVALID || m_response.type >= RESPONSE_MAX ||
 	    m_response.counter.first_type >= PROPOSAL_MAX || m_response.counter.second_type >= PROPOSAL_MAX ||
@@ -338,11 +356,15 @@ void NetDipResponse::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 namespace
 {
-	// Header (4), records (98 each), end marker (1), optional trailer (9).
 	// A developed game can have more agreements than one send buffer can hold.
-	// 80 records fit both Packetizer's 8192-byte buffer and ChunkList's reserve.
-	const size_t k_AGREEMENTS_PER_PACKET = 80;
-	const uint16 k_AGREEMENT_RECORD_SIZE = 98;
+	// Budget each part in bytes, including the header, end marker and
+	// trailer. Splitting a snapshot never reorders or applies its entries.
+	const size_t k_AGREEMENT_PACKET_BYTES = 8192;
+	const size_t k_AGREEMENT_OVERHEAD = 2 + 1 + 2 + 1 + 9;
+	const size_t k_AGREEMENT_FIXED_BYTES = 90;
+	const size_t k_AGREEMENT_MIN_BYTES = k_AGREEMENT_FIXED_BYTES + 2 * 2;
+	const size_t k_AGREEMENTS_PER_PACKET =
+		(k_AGREEMENT_PACKET_BYTES - k_AGREEMENT_OVERHEAD) / k_AGREEMENT_MIN_BYTES;
 	const uint16 k_AGREEMENT_TRAILER = 0x414d;
 
 	struct AgreementSnapshot
@@ -382,6 +404,7 @@ void NetAgreementMatrix::AppendPackets(PointerList<Packetizer> &packets, const A
 	if (maxPlayers < 0 || maxPlayers > k_MAX_PLAYERS) return;
 
 	const uint32 snapshot = ++nextSnapshot;
+	size_t bytes = k_AGREEMENT_OVERHEAD;
 	uint16 part = 0;
 	NetAgreementMatrix *packet = new NetAgreementMatrix;
 	packet->m_maxPlayers = maxPlayers;
@@ -403,17 +426,24 @@ void NetAgreementMatrix::AppendPackets(PointerList<Packetizer> &packets, const A
 					if (SameAgreement(agreement, old)) continue;
 				}
 				else if (agreement == AgreementMatrix::s_badAgreement) continue;
-				if (packet->m_entries.size() == k_AGREEMENTS_PER_PACKET)
+				Entry item = { p1, p2, prop, agreement };
+				size_t entryBytes = k_AGREEMENT_FIXED_BYTES;
+				DiplomacyArchive::Keys(item.agreement, [&](StringId key)
+				{
+					entryBytes += 2 + strlen(g_theStringDB->ReferenceKey(key));
+				});
+				if (bytes + entryBytes > k_AGREEMENT_PACKET_BYTES)
 				{
 					packets.AddTail(packet);
+					bytes = k_AGREEMENT_OVERHEAD;
 					packet = new NetAgreementMatrix;
 					packet->m_maxPlayers = maxPlayers;
 					packet->m_snapshot = snapshot;
 					packet->m_part = ++part;
 					packet->m_delta = before != NULL;
 				}
-				Entry entry = { p1, p2, prop, agreement };
-				packet->m_entries.push_back(entry);
+				bytes += entryBytes;
+				packet->m_entries.push_back(item);
 			}
 		}
 	}
@@ -438,6 +468,7 @@ void NetAgreementMatrix::Packetize(uint8 *buf, uint16 &size)
 {
 	size = 0;
 	PUSHID(k_PACKET_DIP_AGREEMENT_MATRIX_ID);
+	PUSHBYTE(SNAPSHOT_VERSION);
 	PUSHSHORT(m_maxPlayers);
 	Assert(m_entries.size() <= k_AGREEMENTS_PER_PACKET);
 	for (size_t i = 0; i < m_entries.size(); ++i)
@@ -453,11 +484,9 @@ void NetAgreementMatrix::Packetize(uint8 *buf, uint16 &size)
 		PUSHSHORT(ag.start);
 		PUSHSHORT(ag.end);
 		netdiplomacy_PacketizeProposalData(ag.proposal, buf, size);
-		PUSHLONG(ag.explainStrId);
-		PUSHLONG(ag.newsStrId);
+		WriteKeys(ag, buf, size);
 	}
 	PUSHBYTE(END_MARKER);
-	// Old receivers stop at END_MARKER and can still read the bounded records.
 	PUSHSHORT(k_AGREEMENT_TRAILER);
 	PUSHLONG(m_snapshot);
 	PUSHSHORT(m_part);
@@ -468,8 +497,11 @@ void NetAgreementMatrix::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 {
 	uint16 packid, pos = 0;
 	sint16 maxPlayers;
-	if (size < 5) { Reset(); return; }
+	if (size < k_AGREEMENT_OVERHEAD || size > k_AGREEMENT_PACKET_BYTES) { Reset(); return; }
+	uint8 version;
 	PULLID(packid);
+	PULLBYTE(version);
+	if (version != SNAPSHOT_VERSION) { Reset(); return; }
 	PULLSHORT(maxPlayers);
 	if (packid != k_PACKET_DIP_AGREEMENT_MATRIX_ID || maxPlayers < 0 || maxPlayers > k_MAX_PLAYERS)
 	{ Reset(); return; }
@@ -481,7 +513,7 @@ void NetAgreementMatrix::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		Entry entry;
 		PULLBYTE(entry.player);
 		if (entry.player == END_MARKER) break;
-		if (size - pos < k_AGREEMENT_RECORD_SIZE - 1) { Reset(); return; }
+		if (size - pos < k_AGREEMENT_MIN_BYTES - 1) { Reset(); return; }
 		PULLBYTE(entry.other);
 		PULLBYTE(entry.type);
 		if (entry.player >= maxPlayers || entry.other >= maxPlayers ||
@@ -494,8 +526,7 @@ void NetAgreementMatrix::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		PULLSHORT(ag.start);
 		PULLSHORT(ag.end);
 		netdiplomacy_UnpacketizeProposalData(ag.proposal, buf, pos, size);
-		PULLLONG(ag.explainStrId);
-		PULLLONG(ag.newsStrId);
+		if (!ReadKeys(ag, buf, pos, size)) { Reset(); return; }
 		if (ag.senderId == 0xff && ag.receiverId == 0xff)
 			ag = AgreementMatrix::s_badAgreement; // A delta can explicitly delete a slot.
 		entries.push_back(entry);
@@ -504,7 +535,6 @@ void NetAgreementMatrix::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 	uint32 snapshot = 0;
 	uint16 part = 0;
 	uint8 last = 1;
-	if (pos != size) // A legacy packet without a trailer is one complete snapshot.
 	{
 		if (size - pos != 9 || entries.size() > k_AGREEMENTS_PER_PACKET) { Reset(); return; }
 		uint16 trailer;
@@ -513,7 +543,7 @@ void NetAgreementMatrix::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 		PULLSHORT(part);
 		PULLBYTE(last);
 		if (trailer != k_AGREEMENT_TRAILER || last > 3 ||
-			part > k_MAX_PLAYERS * (k_MAX_PLAYERS - 1) * (PROPOSAL_MAX - 1) / k_AGREEMENTS_PER_PACKET)
+			part > k_MAX_PLAYERS * (k_MAX_PLAYERS - 1) * (PROPOSAL_MAX - 1))
 		{ Reset(); return; }
 	}
 

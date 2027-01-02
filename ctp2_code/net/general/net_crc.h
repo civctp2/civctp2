@@ -34,6 +34,7 @@
 #ifndef __NET_CRC_H__
 #define __NET_CRC_H__
 #include "net_packet.h"
+#include "dbtypes.h"
 
 #define k_MAX_DBS 42
 
@@ -46,9 +47,11 @@ public:
 	void Packetize(uint8 *buf, uint16 &size);
 	void Unpacketize(uint16 id, uint8 *buf, uint16 size);
 
+	static bool ReadStringKey(const uint8 *buf, uint16 size, uint16 &pos, StringId &id);
+
 private:
 	sint32 SerializeDBs();
-	void Error(const char *buf);
+	static void Error(const char *buf, const char *key = NULL);
 
 	sint32 m_startAt, m_stopAt;
 	uint32 m_db_crc[k_MAX_DBS][4];

@@ -557,14 +557,7 @@ AUI_ERRCODE LobbyWindow::Idle( void )
 
 			aui_Control *item = m_controls[ CONTROL_CURRENTSERVERTEXTFIELD ];
 
-			MBCHAR servern[ 100 + 1 ];
-			strncpy( servern, NETFunc::s_servername, 100 );
-
-			if ( !item->GetTextFont() ) item->TextReloadFont();
-
-			item->GetTextFont()->TruncateString( servern, item->Width() );
-
-			item->SetText( servern );
+			item->SetFittedText(NETFunc::s_servername);
 
 			m_controls[ CONTROL_CURRENTSERVERSTATICTEXT ]->Show();
 			m_controls[ CONTROL_CURRENTSERVERTEXTFIELD ]->Show();

@@ -58,85 +58,85 @@
 #
 # Single-Player Game Launch Screen
 #
-str_ldl_Editor				"Открыть редактор"
+str_ldl_Editor				"РћС‚РєСЂС‹С‚СЊ СЂРµРґР°РєС‚РѕСЂ"
 
 #
 # Cheat Toolbar
 #
-str_ldl_Tile_Pad			"Местность"
-str_ldl_Civ				"Держава"
-str_ldl_Edit_City			"Изменить город"
-str_ldl_Unit_City			"Отряд/город"
+str_ldl_Tile_Pad			"РњРµСЃС‚РЅРѕСЃС‚СЊ"
+str_ldl_Civ				"Р”РµСЂР¶Р°РІР°"
+str_ldl_Edit_City			"РР·РјРµРЅРёС‚СЊ РіРѕСЂРѕРґ"
+str_ldl_Unit_City			"РћС‚СЂСЏРґ/РіРѕСЂРѕРґ"
 
-str_ldl_Toolbar_Title			"Call to Power — читы"
-str_ldl_World_Settings			"Мир"
-str_ldl_Player_Settings			"Игрок"
-str_ldl_Player_Static_Text		"Игрок:"
+str_ldl_Toolbar_Title			"Call to Power вЂ” С‡РёС‚С‹"
+str_ldl_World_Settings			"РњРёСЂ"
+str_ldl_Player_Settings			"РРіСЂРѕРє"
+str_ldl_Player_Static_Text		"РРіСЂРѕРє:"
 str_ldl_Player_Name_Text		"PNT"
-str_ldl_Year_Static_Text		"Текущий год:"
+str_ldl_Year_Static_Text		"РўРµРєСѓС‰РёР№ РіРѕРґ:"
 str_ldl_Year_Text			"YT"
-str_ldl_Num_Players_Static_Text		"Игроков:"
+str_ldl_Num_Players_Static_Text		"РРіСЂРѕРєРѕРІ:"
 str_ldl_Num_Players_Text		"NPT"
-str_ldl_Map_Size_Static_Text		"Размер:"
+str_ldl_Map_Size_Static_Text		"Р Р°Р·РјРµСЂ:"
 str_ldl_Map_Size_Text			"MST"
-str_ldl_Difficulty_Static_Text		"Сложность:"
+str_ldl_Difficulty_Static_Text		"РЎР»РѕР¶РЅРѕСЃС‚СЊ:"
 str_ldl_Difficulty_Text			"DT"
-str_ldl_Save_As_SP			"Сохранить для одиночной игры"
-str_ldl_Save_As_MP			"Сохранить для сетевой игры"
+str_ldl_Save_As_SP			"РЎРѕС…СЂР°РЅРёС‚СЊ РґР»СЏ РѕРґРёРЅРѕС‡РЅРѕР№ РёРіСЂС‹"
+str_ldl_Save_As_MP			"РЎРѕС…СЂР°РЅРёС‚СЊ РґР»СЏ СЃРµС‚РµРІРѕР№ РёРіСЂС‹"
 
 # SAM041599 added ResetLOS button to cheat mode screen
-str_ldl_Reset_LOS			"Сбросить обзор"
+str_ldl_Reset_LOS			"РЎР±СЂРѕСЃРёС‚СЊ РѕР±Р·РѕСЂ"
 
 #
 # for Tile Pad
 #
-str_ldl_Forest				"Лес"
-str_ldl_Plains				"Равнины"
-str_ldl_Tundra				"Тундра"
-str_ldl_Glacier				"Ледник"
-str_ldl_Grassland			"Луга"
-str_ldl_Desert				"Пустыня"
-str_ldl_Swamp				"Болото"
-str_ldl_Jungle				"Джунгли"
-str_ldl_Mountain			"Горы"
-str_ldl_Hills				"Холмы"
-str_ldl_ShallowWater			"Мелководье"
-str_ldl_DeepWater			"Глубоководье"
-str_ldl_Volcano				"Подводный вулкан"
-str_ldl_Space				"Космос"
-str_ldl_Beach				"Пляж"
-str_ldl_Shelf				"Материковый шельф"
-str_ldl_Trench				"Жёлоб"
-str_ldl_Rift				"Глубоководный разлом"
-str_ldl_Dead				"Разрушенная земля"
-str_ldl_BrownHill			"Песчаные дюны"
-str_ldl_BrownMountain			"Пустынные горы"
-str_ldl_WhiteHill			"Полярные холмы"
-str_ldl_WhiteMountain			"Полярные горы"
-str_ldl_Goody				"Руины"
-str_ldl_River				"Река"
+str_ldl_Forest				"Р›РµСЃ"
+str_ldl_Plains				"Р Р°РІРЅРёРЅС‹"
+str_ldl_Tundra				"РўСѓРЅРґСЂР°"
+str_ldl_Glacier				"Р›РµРґРЅРёРє"
+str_ldl_Grassland			"Р›СѓРіР°"
+str_ldl_Desert				"РџСѓСЃС‚С‹РЅСЏ"
+str_ldl_Swamp				"Р‘РѕР»РѕС‚Рѕ"
+str_ldl_Jungle				"Р”Р¶СѓРЅРіР»Рё"
+str_ldl_Mountain			"Р“РѕСЂС‹"
+str_ldl_Hills				"РҐРѕР»РјС‹"
+str_ldl_ShallowWater			"РњРµР»РєРѕРІРѕРґСЊРµ"
+str_ldl_DeepWater			"Р“Р»СѓР±РѕРєРѕРІРѕРґСЊРµ"
+str_ldl_Volcano				"РџРѕРґРІРѕРґРЅС‹Р№ РІСѓР»РєР°РЅ"
+str_ldl_Space				"РљРѕСЃРјРѕСЃ"
+str_ldl_Beach				"РџР»СЏР¶"
+str_ldl_Shelf				"РњР°С‚РµСЂРёРєРѕРІС‹Р№ С€РµР»СЊС„"
+str_ldl_Trench				"Р–С‘Р»РѕР±"
+str_ldl_Rift				"Р“Р»СѓР±РѕРєРѕРІРѕРґРЅС‹Р№ СЂР°Р·Р»РѕРј"
+str_ldl_Dead				"Р Р°Р·СЂСѓС€РµРЅРЅР°СЏ Р·РµРјР»СЏ"
+str_ldl_BrownHill			"РџРµСЃС‡Р°РЅС‹Рµ РґСЋРЅС‹"
+str_ldl_BrownMountain			"РџСѓСЃС‚С‹РЅРЅС‹Рµ РіРѕСЂС‹"
+str_ldl_WhiteHill			"РџРѕР»СЏСЂРЅС‹Рµ С…РѕР»РјС‹"
+str_ldl_WhiteMountain			"РџРѕР»СЏСЂРЅС‹Рµ РіРѕСЂС‹"
+str_ldl_Goody				"Р СѓРёРЅС‹"
+str_ldl_River				"Р РµРєР°"
 
 #
 # for City Pad
 #
-str_ldl_City_Pad_Message		"Пока окно открыто, на вкладке «Производство» можно СРОЧНО КУПИТЬ постройки и чудеса для выбранного города."
+str_ldl_City_Pad_Message		"РџРѕРєР° РѕРєРЅРѕ РѕС‚РєСЂС‹С‚Рѕ, РЅР° РІРєР»Р°РґРєРµ В«РџСЂРѕРёР·РІРѕРґСЃС‚РІРѕВ» РјРѕР¶РЅРѕ РЎР РћР§РќРћ РљРЈРџРРўР¬ РїРѕСЃС‚СЂРѕР№РєРё Рё С‡СѓРґРµСЃР° РґР»СЏ РІС‹Р±СЂР°РЅРЅРѕРіРѕ РіРѕСЂРѕРґР°."
 
 #
 # for Pollution Pad
 #
-str_ldl_Global_Pollution		"Загрязнение планеты"
-str_ldl_Ozone_Damage			"Разрушение озонового слоя"
-str_ldl_Flooding			"Наводнение"
-str_ldl_never				"Н/Д"
+str_ldl_Global_Pollution		"Р—Р°РіСЂСЏР·РЅРµРЅРёРµ РїР»Р°РЅРµС‚С‹"
+str_ldl_Ozone_Damage			"Р Р°Р·СЂСѓС€РµРЅРёРµ РѕР·РѕРЅРѕРІРѕРіРѕ СЃР»РѕСЏ"
+str_ldl_Flooding			"РќР°РІРѕРґРЅРµРЅРёРµ"
+str_ldl_never				"Рќ/Р”"
 str_ldl_O				"O"
 str_ldl_F				"F"
 
 #
 # for Unit Pad
 #
-str_ldl_Kill				"Уничтожить"
+str_ldl_Kill				"РЈРЅРёС‡С‚РѕР¶РёС‚СЊ"
 
 #
 # for Tile Improvements Pad
 #
-str_ldl_Tile_Imp_Pad_Message		"Пока окно открыто, на панели управления можно бесплатно улучшать клетки и менять рельеф. Правила размещения сохраняются."
+str_ldl_Tile_Imp_Pad_Message		"РџРѕРєР° РѕРєРЅРѕ РѕС‚РєСЂС‹С‚Рѕ, РЅР° РїР°РЅРµР»Рё СѓРїСЂР°РІР»РµРЅРёСЏ РјРѕР¶РЅРѕ Р±РµСЃРїР»Р°С‚РЅРѕ СѓР»СѓС‡С€Р°С‚СЊ РєР»РµС‚РєРё Рё РјРµРЅСЏС‚СЊ СЂРµР»СЊРµС„. РџСЂР°РІРёР»Р° СЂР°Р·РјРµС‰РµРЅРёСЏ СЃРѕС…СЂР°РЅСЏСЋС‚СЃСЏ."

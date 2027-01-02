@@ -65,8 +65,8 @@ str_ldl_Editor				"Lancia editor"
 #
 str_ldl_Tile_Pad			"Terreno"
 str_ldl_Civ				"Imp"
-str_ldl_Edit_City			"Modifica citt‡"
-str_ldl_Unit_City			"Unit‡/Citt‡"
+str_ldl_Edit_City			"Modifica citt√†"
+str_ldl_Unit_City			"Unit√†/Citt√†"
 
 str_ldl_Toolbar_Title			"Mod. Trucchi Call to Power"
 str_ldl_World_Settings			"Impost. mondo"
@@ -79,7 +79,7 @@ str_ldl_Num_Players_Static_Text		"Num. giocatori:"
 str_ldl_Num_Players_Text		"TNG"
 str_ldl_Map_Size_Static_Text		"Dim. mappa:"
 str_ldl_Map_Size_Text			"TDM"
-str_ldl_Difficulty_Static_Text		"Difficolt‡:"
+str_ldl_Difficulty_Static_Text		"Difficolt√†:"
 str_ldl_Difficulty_Text			"TD"
 str_ldl_Save_As_SP			"Salva come part. GS"
 str_ldl_Save_As_MP			"Salva come part. MG"
@@ -119,7 +119,7 @@ str_ldl_River				"Fiume"
 #
 # for City Pad
 #
-str_ldl_City_Pad_Message		"Quando viene visualizzata la schermata della citt‡, puoi effettuare l'acquisto rapido di miglioramenti e meraviglie per la citt‡ selezionata tramite la scheda Produzione sul pannello di controllo."
+str_ldl_City_Pad_Message		"Quando viene visualizzata la schermata della citt√†, puoi effettuare l'acquisto rapido di miglioramenti e meraviglie per la citt√† selezionata tramite la scheda Produzione sul pannello di controllo."
 
 #
 # for Pollution Pad

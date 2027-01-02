@@ -40,6 +40,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Utf8.h"
 
 #include "pixelutils.h"
 #include "UnitSpriteGroup.h"
@@ -277,6 +278,15 @@ sint32 g_keypress_stop_player;
 
 BOOL	commandMode = FALSE;
 
+// Text commits and key commands must see the same window. Removing only
+// the tooltip keeps modal dialogs ahead of any field underneath them.
+void ui_DismissKeypressTip()
+{
+	aui_Window *top = g_c3ui ? g_c3ui->TopWindow() : NULL;
+	if (top && top->Type() == AUI_WINDOW_TYPE_TIP)
+		g_c3ui->RemoveWindow(top->Id());
+}
+
 // G: the units on the army's tile join it (a network client asks the host).
 static void keypress_GroupArmy(Army & a)
 {
@@ -325,7 +335,7 @@ static bool EditingText()
 	    || dynamic_cast<aui_TextField *>(aui_Control::GetKeyboardFocus());
 }
 
-static bool HandleCitySearch(uint32 key, bool textInput)
+static bool HandleCitySearch(uint32 key, const char *textInput)
 {
 	if (!g_c3ui || g_isKMScreen || g_modalMessage || g_utilityTextMessage || EditingText()
 	    || !NationalManagementDialog::IsShown())
@@ -337,14 +347,28 @@ static bool HandleCitySearch(uint32 key, bool textInput)
 	return NationalManagementDialog::HandleSearchKey(g_c3ui->TopWindow(), key, textInput);
 }
 
-void ui_HandleTextKey(uint32 ch, uint32 scan, bool shift, LPARAM flags)
+void ui_HandleTextKey(const char *text, uint32 scan, bool shift, LPARAM flags)
 {
-	// Search needs the typed character before shortcut translation.
-	if (HandleCitySearch(ch, true))
+#ifdef _PLAYTEST
+	// A text event can contain several Unicode characters. Keep it intact
+	// before shortcut translation reduces the event to a single key.
+	if (commandMode && !g_isKMScreen)
+	{
+		commandMode = g_commandLine.AddText(text);
+		return;
+	}
+#endif
+	// Search needs committed text before shortcut translation. DirectX
+	// also sends control keys such as Escape through WM_CHAR.
+	if (static_cast<unsigned char>(*text) >= ' ' && HandleCitySearch(0, text))
 		return;
 
 	// A non-ASCII character cannot round-trip through the single-key file
 	// format. Use the same physical key for assignment and play.
+	const char *cursor = text;
+	const char *end = text + strlen(text);
+	uint32 ch = Utf8::Next(cursor, end);
+	if (cursor != end) return;
 	if (ch >= 128 && !EditingText())
 		ch = Shortcut::SingleKey(scan, shift);
 	if (ch) ui_HandleKeypress(ch, flags);
@@ -416,17 +440,15 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			case 8 + 128: wParam = 8; break;
 		}
 
-		commandMode = g_commandLine.AddKey(static_cast<char>(wParam));
+		// Printable text arrives via ui_HandleTextKey. Ignore extended key codes.
+		if (wParam < 128) commandMode = g_commandLine.AddKey(static_cast<char>(wParam));
 		return TRUE;
 	}
 #endif
 
-	// If a tooltip is shown, close it to prevent keyboard events being sent to it.
-	if (g_c3ui && g_c3ui->TopWindow() && g_c3ui->TopWindow()->Type() == AUI_WINDOW_TYPE_TIP) {
-		g_ui->RemoveWindow(g_c3ui->TopWindow()->Id());
-	}
+	ui_DismissKeypressTip();
 
-	if (HandleCitySearch(static_cast<uint32>(wParam), false))
+	if (HandleCitySearch(static_cast<uint32>(wParam), nullptr))
 		return TRUE;
 
 	// Give the active editor first refusal, including keys bound to fullscreen.

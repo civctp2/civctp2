@@ -148,7 +148,7 @@ COLORSET_COLOR		 80  84 122		#	COLOR_PLAYER32    shelf --navy blue
 //player colors 32 to 38 are to prevent forest green trenches, etc...///////////
 //also, I'm not a colorologist, so the above are approximate  :p ///////////////
 ////////////////////////////////////////////////////////////////////////////////
-//Martin Gühmann: 32 color scheme for CTP2 source code edition. Oct/2005////////
+//Martin GÃ¼hmann: 32 color scheme for CTP2 source code edition. Oct/2005////////
 //Based on Nordicus 32 civ color scheme. The superflous player colors are///////
 //removed and the terrain colors from CTP2 are added.///////////////////////////
 ////////////////////////////////////////////////////////////////////////////////

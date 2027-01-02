@@ -100,7 +100,7 @@ function ProgramFile([string]$name) {
 # --- the scaling --------------------------------------------------------------
 function Get-ProfileScale {
     if (-not $program) { return $null }
-    $path = ProgramFile 'userprofile.txt'
+    $path = ProgramFile 'userprofile-utf8.txt'
     if ($path) {
         $line = Select-String -Path $path -Pattern '^DisplayScale=(-?\d+)' | Select-Object -First 1
         if ($line) { return [int]$line.Matches[0].Groups[1].Value }
@@ -143,7 +143,7 @@ if ($path) {
     $lines = @(Get-Content $path | Where-Object { $_.Trim() })
     if ($lines.Count -ge 4) { $gameLanguage = $lines[3].Trim() }
 }
-$path = ProgramFile 'userprofile.txt'
+$path = ProgramFile 'userprofile-utf8.txt'
 if ($path) {
     $line = Select-String -Path $path -Pattern '^LanguageDirectory=(\S+)' | Select-Object -First 1
     if ($line) { $gameLanguage = $line.Matches[0].Groups[1].Value }

@@ -2,6 +2,7 @@
 #define FILE_DIALOG_H__
 
 #include "aui_control.h"
+#include "SavePath.h"
 
 class ctp2_Window;
 class ctp2_ListBox;
@@ -25,7 +26,11 @@ class FileDialog {
   private:
 	ctp2_Window *m_window;
 	ctp2_ListBox *m_list;
-	MBCHAR m_dirPath[_MAX_PATH];
+	SavePath m_directory;
+	SavePath m_choice;
+	SavePath::Stamp m_seen;
+	void Choose();
+	static void Finish(bool confirmed, Cookie cookie);
 	FILE_DIALOG_MODE m_mode;
 	ctp2_TextField *m_field;
 
@@ -42,7 +47,7 @@ class FileDialog {
 	void AddFile(const MBCHAR *path, Cookie cookie);
 	void Fill();
 
-	const MBCHAR *GetSelectedFile();
+	const SavePath::Stamp &Selection() const { return m_seen; }
 
 	static void LoadCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 	static void SaveCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie);

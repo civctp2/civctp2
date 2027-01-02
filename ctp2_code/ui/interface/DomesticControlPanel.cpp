@@ -312,11 +312,7 @@ void DomesticControlPanel::UpdateScience()
 		return;
 	}
 
-	MBCHAR tempStr[100];
-	strncpy(tempStr,currentAdvanceRecord->GetNameText(),99);
-	tempStr[99]=0;
-	m_scienceLabel->GetTextFont()->TruncateString(tempStr, m_scienceLabel->Width());
-	m_scienceLabel->SetText(tempStr);
+	m_scienceLabel->SetFittedText(currentAdvanceRecord->GetNameText());
 
 	const MBCHAR *scienceIconName =
 		currentAdvanceRecord->GetIcon()->GetIcon();

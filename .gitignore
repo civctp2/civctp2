@@ -899,6 +899,8 @@ ctp2_program/
 usercritmsgs.txt
 userkeymap.txt
 userprofile.txt
+userprofile-utf8.txt
+hscore-utf8.txt
 
 # local build helpers (tools/win-build.ps1)
 _local/

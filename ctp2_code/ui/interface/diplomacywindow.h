@@ -16,6 +16,7 @@ class ctp2_Button;
 typedef sint32 StringId;
 
 #include "diplomattypes.h"
+#include <string>
 
 #include "ctp2_Menu.h"
 
@@ -96,8 +97,8 @@ class DiplomacyWindow {
 
 	void Update();
 	void UpdateProposalList(ctp2_ListBox *propList, bool toPlayer);
-	static void GetProposalDetails(const ProposalData &prop, sint32 sender, sint32 receiver, MBCHAR *finalText, MBCHAR *exchangeText, bool isCounter, const Response *);
-	void GetProposalSummary(const ProposalData &prop, sint32 sender, sint32 receiver, MBCHAR *finalText, bool isCounter, const Response *);
+	static void GetProposalDetails(const ProposalData &prop, sint32 sender, sint32 receiver, std::string &finalText, std::string &exchangeText, bool isCounter, const Response *);
+	void GetProposalSummary(const ProposalData &prop, sint32 sender, sint32 receiver, std::string &finalText, bool isCounter, const Response *);
 	void UpdateProposalsReceived();
 	void UpdateProposalsMade();
 	void UpdateProposalDetails();

@@ -30,6 +30,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "DisplayText.h"
 #include "km_screen.h"
 
 #include "c3window.h"
@@ -734,7 +735,7 @@ sint32 KeyListItem::Compare(c3_ListItem *item2, uint32 column)
 			c3_Static * i1 = (c3_Static *)this->GetChildByIndex(column);
 			c3_Static * i2 = (c3_Static *)item2->GetChildByIndex(column);
 
-			return strcmp(i1->GetText(), i2->GetText());
+			return DisplayText::Compare(i1->GetText(), i2->GetText());
 		}
 	}
 

@@ -193,7 +193,7 @@ Odkrycie Sztucznej Inteligencji mozna porownac do miecza obosiecznego. Umozliwia
 [ADVANCE_AI_SURVEILLANCE_HISTORICAL]
 Odkrycia w technologii video, systemach komputerowych i sztucznej inteligencji - oto profil poznego XX i wczesnego XXI wieku. Systemy prywatnej ochrony w domach, biznesie i instytucjach wcale nie byly czesto spotykane. Jednakze, w odpowiedzi na nagly wzrost ilosci zbrodni i rosnacej przestepczosci, wiele miast zainstalowalo systemy ochrony w miejscach publicznych. Te nowe systemy wykorzystywaly niesamowicie wysoko zaawansowana SI do monitorowania sytuacji i informowania o wszelkich nieprawidlowosciach. Najwazniejsze bylo to, ze prawo wykorzystywalo odkryte niedawno systemy SI jako trzon swoich dzialan. Przestepczosc spadla, dzieki temu, ze maszyny wiedzialy jak wygladaja przestepstwa i donosily o nich.
 
-Niektorzy prawnicy zaczeli spekulowac na temat potencjalnego uzycia SI w miejscach prywatnych. Wskazywali na ich sukcesy na  ulicach jako dowod na zaslugi systemu i naciskali tworcow prawa, aby uzywac w prywatnych mieszkaniach systemow SI, zeby i tam czuc sie bezpiecznie. Cos co mialo byc pozytywna odpowiedzia na problem przestepczosci publicznej stalo sie koszmarnym pogwalceniem prywatnosci, poniewaz rzad mial teraz moc monitorowania ludzi w ich wlasnych domach. Ci sami ludzie, ktorzy zadali inteligentnych systemow na ulicach teraz znalezli kamery we wlasnych domach. Przestepczosc ciagle spadala, a ludzie nie mieli juz miejsca gdzie mogliby ukryc swoje brudne interesy. Jednakøe, brutalne naruszenie prywatnosci, ktora byla kiedys gwarantowana przez wiele cywilizowanych nacji, uczynilo spolecznosc rozgoryczona i obudzilo w niej poczucie krzywdy.
+Niektorzy prawnicy zaczeli spekulowac na temat potencjalnego uzycia SI w miejscach prywatnych. Wskazywali na ich sukcesy na  ulicach jako dowod na zaslugi systemu i naciskali tworcow prawa, aby uzywac w prywatnych mieszkaniach systemow SI, zeby i tam czuc sie bezpiecznie. Cos co mialo byc pozytywna odpowiedzia na problem przestepczosci publicznej stalo sie koszmarnym pogwalceniem prywatnosci, poniewaz rzad mial teraz moc monitorowania ludzi w ich wlasnych domach. Ci sami ludzie, ktorzy zadali inteligentnych systemow na ulicach teraz znalezli kamery we wlasnych domach. Przestepczosc ciagle spadala, a ludzie nie mieli juz miejsca gdzie mogliby ukryc swoje brudne interesy. Jednak≈ºe, brutalne naruszenie prywatnosci, ktora byla kiedys gwarantowana przez wiele cywilizowanych nacji, uczynilo spolecznosc rozgoryczona i obudzilo w niej poczucie krzywdy.
 [END]
 
 [ADVANCE_ALCHEMY_PREREQ]
@@ -353,7 +353,7 @@ Taktyka Kawaleryjska laczy szybkosc i zasieg jednostek konnych ze straszliwa moc
 [END]
 
 [ADVANCE_CAVALRY_TACTICS_HISTORICAL]
-Po wprowadzeniu siodla, rycerze panowali nad Europejskimi polami walki dopoki nie wprowadzono prochu strzelniczego. Uzbrojona w pistolety z kolistym spustem, kawaleria laczyla szybkosc koni ze smiercionosna szybkoscia kul pistoletu. Szeregi konnych zolniezy, kilku ludzi ramie w ramie, mogli strzelac ca≥ymi szeregami, a gdy zabraklo im amunicji cofali sie na tyly formacji, aby umozliwic nastepnej grupie atak, a sami przeladowywali bron.  Lance, piki, miecze i metalowe zbroje szybko staly sie bezuzyteczne wobec broni strzeleckiej a w obrebie stu lat kawaleryjski rod wyparl calkowicie rod rycerski.
+Po wprowadzeniu siodla, rycerze panowali nad Europejskimi polami walki dopoki nie wprowadzono prochu strzelniczego. Uzbrojona w pistolety z kolistym spustem, kawaleria laczyla szybkosc koni ze smiercionosna szybkoscia kul pistoletu. Szeregi konnych zolniezy, kilku ludzi ramie w ramie, mogli strzelac ca≈Çymi szeregami, a gdy zabraklo im amunicji cofali sie na tyly formacji, aby umozliwic nastepnej grupie atak, a sami przeladowywali bron.  Lance, piki, miecze i metalowe zbroje szybko staly sie bezuzyteczne wobec broni strzeleckiej a w obrebie stu lat kawaleryjski rod wyparl calkowicie rod rycerski.
 [END]
 
 [ADVANCE_CHAOS_THEORY_PREREQ]
@@ -374,7 +374,7 @@ Dziedzinie nauki, do ktorej nalezy Teoria Chaosu jest najblizej do matematyki, j
 [ADVANCE_CHAOS_THEORY_HISTORICAL]
 Dynamiczna natura wszechswiata bardzo pomogla badaniom naukowym poswieconym analizowaniu zmian. Do poznego XX wieku, naukowcy wierzyli, ze losowe zewnetrzne wplywy byly zrodlem nieprzewidywalnego zachowywania sie systemow. Jesli mogliby wyeliminowac losowe wplywy, mogliby, teoretycznie, przewidziec zachowanie systemow. Wiedzieli o tym, ze nawet bez wystapienia zewnetrznych wplywow, systemy moga byc nieprzewidywalne. Te systemy zostaly nazwane chaotycznymi. Co wiecej, systemy chaotyczne wydawaly sie dla przypadkowego obserwatora zupelnie losowymi, nielegularnymi zachowaniami, gdy w rzeczywistosci sa dajacymi sie obliczyc matematycznie okreslonymi prawami.
 
-Teoria Chaosu usiluje wyjasnic zlozona dynamike chaotycznych systemow, ktore sa inne w roznych wstepnych warunkach jak predkosc i pozycja. Eksperyment z dwoma chaotycznymi systemami z identyczna dynamika ale innymi warunkami wstepnymi szybko udowodnil ten fakt. Francuski matematyk Henri PoincarÈ opracowal do konca teorie chaosu: "Moze sie zdarzyc, ze male roznice w warunkach wstepnych, w finalowych stworza bardzo wielki fenomen. Maly blad w pierwszym stworzy ogromny blad w drugim. 'Przewidywalnosc jest juz mozliwa....' Chaos stal sie nieodlacznym elementem w systemach tak rozmaitych jak obwody elektroniczne, lasery, przyrzady do pomiaru pracy serca, plynach, reakcjach chemicznych i rozmnazaniu zwierzat. Niektorzy  teoretysci chaosu przewidywali, ze zlozone systemy ekonomiczne moga byc chaotyczne.  
+Teoria Chaosu usiluje wyjasnic zlozona dynamike chaotycznych systemow, ktore sa inne w roznych wstepnych warunkach jak predkosc i pozycja. Eksperyment z dwoma chaotycznymi systemami z identyczna dynamika ale innymi warunkami wstepnymi szybko udowodnil ten fakt. Francuski matematyk Henri Poincar√© opracowal do konca teorie chaosu: "Moze sie zdarzyc, ze male roznice w warunkach wstepnych, w finalowych stworza bardzo wielki fenomen. Maly blad w pierwszym stworzy ogromny blad w drugim. 'Przewidywalnosc jest juz mozliwa....' Chaos stal sie nieodlacznym elementem w systemach tak rozmaitych jak obwody elektroniczne, lasery, przyrzady do pomiaru pracy serca, plynach, reakcjach chemicznych i rozmnazaniu zwierzat. Niektorzy  teoretysci chaosu przewidywali, ze zlozone systemy ekonomiczne moga byc chaotyczne.  
 
 Gdy dziedzina chaosu nagle ewoluowala z teorii do postaci nauki, uczeni mogli okielznac jego moc do stworzenia rzeczy zaplanowanych juz wczesniej - przekroczenia limitow narzuconych przez fizyke kosmosu. Ze zdolnoscia do ksztaltowania  chaotycznych systemow, naukowcy mogli przewidziec cos co wydawalo sie nieprzewidzianym i stworzyc dzieki temu rzeczy dotychczas istniejace tylko w marzeniach, lacznie z systemami antygrawitacyjnymi, przewidywaniem pogody dla calego swiata bez mozliwosci pomylenia sie i fizyki plazmowej.
 [END]
@@ -502,7 +502,7 @@ Wynalezienie Ochrony Przyrody jest pierwszym krokiem w kierunku powstrzymywania 
 [END]
 
 [ADVANCE_CONSERVATION_HISTORICAL]
-Rozmaite rewolucje przemyslowe na calym swiecie dramatycznie zwiekszyly szkodliwosc oddzialywania spolecznosci ludzkiej na srodowisko. Wynalezienie silnika spalinowego i wzrost zuzyciu ropy naftowej i podobnych paliw przyniosl strate calemu swiatu, bez dwoch zdan. W 1970r, Zachodnie nacje rozpoczely rozbudowe swoich miast w zabojczym tempie. Czasy stosunkowo niespokojnej aktywnosci przemyslowej dawaly siÍ odczuc w postaci odpadkow, smogu i rzek zatrutych chemikaliami. Spoleczny ruch do walki z wzrastajacym przyplywem zanieczyszczen zaczal przybierac na sile. Ruch ochrony przyrody odniosl sukces w naciskaniu na ustawy, aby regulowaly przemysl i handel i wprowadzily nowe pomysly kontrolowania odpadkow w postaci powszechnej ochrony srodowiska. W 1980r, wiele miast i zarzadow tychze uznalo spoleczny recycling za zywotne rozwiazanie owego aspektu. Spoleczny lament po zniszczeniu fragmentu powloki ozonowej naszej planety naklonil do wydania zakazu uzycia freonu w wielu uprzemyslowionych nacjach. Mimo tych zmian, silnie przestrzeganym przepisom, rzadowa korupcja i brak miedzynarodowych standardow umozliwil przemyslowi kontynuacje swojego trujacego bytu. Walka o srodowisko rozgorzala na dobre w XXI wieku, z obfitymi sumami pieniedzy obie strony usiluja wywierac wplyw na spoleczna dyskusje na temat najlepszych rozwiazan problemu zanieczyszczen.
+Rozmaite rewolucje przemyslowe na calym swiecie dramatycznie zwiekszyly szkodliwosc oddzialywania spolecznosci ludzkiej na srodowisko. Wynalezienie silnika spalinowego i wzrost zuzyciu ropy naftowej i podobnych paliw przyniosl strate calemu swiatu, bez dwoch zdan. W 1970r, Zachodnie nacje rozpoczely rozbudowe swoich miast w zabojczym tempie. Czasy stosunkowo niespokojnej aktywnosci przemyslowej dawaly siƒô odczuc w postaci odpadkow, smogu i rzek zatrutych chemikaliami. Spoleczny ruch do walki z wzrastajacym przyplywem zanieczyszczen zaczal przybierac na sile. Ruch ochrony przyrody odniosl sukces w naciskaniu na ustawy, aby regulowaly przemysl i handel i wprowadzily nowe pomysly kontrolowania odpadkow w postaci powszechnej ochrony srodowiska. W 1980r, wiele miast i zarzadow tychze uznalo spoleczny recycling za zywotne rozwiazanie owego aspektu. Spoleczny lament po zniszczeniu fragmentu powloki ozonowej naszej planety naklonil do wydania zakazu uzycia freonu w wielu uprzemyslowionych nacjach. Mimo tych zmian, silnie przestrzeganym przepisom, rzadowa korupcja i brak miedzynarodowych standardow umozliwil przemyslowi kontynuacje swojego trujacego bytu. Walka o srodowisko rozgorzala na dobre w XXI wieku, z obfitymi sumami pieniedzy obie strony usiluja wywierac wplyw na spoleczna dyskusje na temat najlepszych rozwiazan problemu zanieczyszczen.
 [END]
 
 [ADVANCE_CORPORATE_REPUBLIC_PREREQ]
@@ -1230,7 +1230,7 @@ The Internal Combustion engine is one of the most versatile machines of the <L:D
 [END]
 
 [ADVANCE_INTERNAL_COMBUSTION_HISTORICAL]
-The internal combustion engine emerged in the 19th century as a substitute for steam power.  Cannon provided inspiration, and early efforts involved igniting gunpowder in a cylinder to power a piston.  Finding a suitable fuel was the greatest problem, as was finding a way to ignite it in a closed space to produce an action that could be easily and quickly repeated.  The addition of gas solved only the first problem, until …tienne Lenoir built the first successful gas engine in Paris in 1859.  It used gas and air ignited by electric sparks to power a single piston.  In 1878, German Inventor Nikolaus Otto refined the internal combustion engine by introducing the four-stroke cycle of induction-compression-ignition-exhaust that has been known by his name ever since.  Small industrial operations opted for the gas engine as a source of power, as it was a cheaper and less maintenance-intensive than boiler rooms.
+The internal combustion engine emerged in the 19th century as a substitute for steam power.  Cannon provided inspiration, and early efforts involved igniting gunpowder in a cylinder to power a piston.  Finding a suitable fuel was the greatest problem, as was finding a way to ignite it in a closed space to produce an action that could be easily and quickly repeated.  The addition of gas solved only the first problem, until √âtienne Lenoir built the first successful gas engine in Paris in 1859.  It used gas and air ignited by electric sparks to power a single piston.  In 1878, German Inventor Nikolaus Otto refined the internal combustion engine by introducing the four-stroke cycle of induction-compression-ignition-exhaust that has been known by his name ever since.  Small industrial operations opted for the gas engine as a source of power, as it was a cheaper and less maintenance-intensive than boiler rooms.
 
 The internal combustion engine was an ideal power source for vehicles as well.  Small ships, like the troop ship, no longer had to rely on steam power, and used gas engines quite frequently.
 [END]
@@ -1285,13 +1285,13 @@ Wymaga:
 [ADVANCE_JURISPRUDENCE_STATISTICS]
 Daje:
 <L:DATABASE_BUILDINGS,IMPROVE_COURTHOUSE>Courthouse<e>
-<L:DATABASE_WONDERS,WONDER_CHICHEN_ITZA>ChichÈn Itz·<e>
+<L:DATABASE_WONDERS,WONDER_CHICHEN_ITZA>Chich√©n Itz√°<e>
 [END]
 
 [ADVANCE_JURISPRUDENCE_GAMEPLAY]
 The development and standardization of legal procedures brings order to a society.  Rules ranging from the ownership and exploitation of property to the proper conduct between fellow humans are a major step towards a civilized populace.  
 
-A <L:DATABASE_BUILDINGS,IMPROVE_COURTHOUSE>Courthouse<e> in a city reduces crime by providing a forum in which laws can be defined and enforced.  The <L:DATABASE_WONDERS,WONDER_CHICHEN_ITZA>ChichÈn Itz·<e> Wonder is a powerful deterrent against crime.
+A <L:DATABASE_BUILDINGS,IMPROVE_COURTHOUSE>Courthouse<e> in a city reduces crime by providing a forum in which laws can be defined and enforced.  The <L:DATABASE_WONDERS,WONDER_CHICHEN_ITZA>Chich√©n Itz√°<e> Wonder is a powerful deterrent against crime.
 [END]
 
 [ADVANCE_JURISPRUDENCE_HISTORICAL]
@@ -1448,7 +1448,7 @@ The development of modern Medicine enables <L:DATABASE_CONCEPTS,CONCEPT_CITY>Cit
 [END]
 
 [ADVANCE_MEDICINE_HISTORICAL]
-New methods of microscopy enabled doctors to know almost the entire structure of the human body by the beginning of the 19th century.  Doctors, particularly in Germany, began to make considerably headway into the understanding of physiological processes. Under the guidance of Johannes M¸ller, a professor at Bonn and the University of Berlin, Germany established physiology as a distinct science.  He detailed his discoveries in his famous textbook, Handbuch der Physiologie des Menschen ("Manual of Human Physiology"), published in the 1830s.
+New methods of microscopy enabled doctors to know almost the entire structure of the human body by the beginning of the 19th century.  Doctors, particularly in Germany, began to make considerably headway into the understanding of physiological processes. Under the guidance of Johannes M√ºller, a professor at Bonn and the University of Berlin, Germany established physiology as a distinct science.  He detailed his discoveries in his famous textbook, Handbuch der Physiologie des Menschen ("Manual of Human Physiology"), published in the 1830s.
 
 Medicine developed further throughout the 1800s, as science and technology augmented medicine's efforts to uncover the mysteries of the human body and its various systems.  Breakthroughs in pharmacology ushered in a new era of modern medicine in the early 1900s.
 [END]
@@ -1735,7 +1735,7 @@ Ocean Faring also gives the <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Tile 
 [ADVANCE_OCEAN_FARING_HISTORICAL]
 For centuries after the introduction of clinker-built, single-mast, square-rigged longship, European shipbuilding deviated little from this solid, seaworthy design.  Ship design underwent a major change in about 1200 AD with the introduction of the stern rudder.  Along with the deep-draft hull, the bowsprit and, eventually, additional masts, this change transformed longships into true sailing vessels, capable of beating into the wind as well as sailing with it.
 
-Until the 15th century, European ships most likely remained single-mast, although a two-mast ship carrying lateen sails could be found in the Mediterranean.  Later clinker-built ships, most notable Henry V of England's Gr‚ce Dieu, reflected the longship construction, but had a keel to beam ration of 2.5:1 and a second mast.  The rest of the 15th century saw a dramatic increase in the size, length and weight of ships.   The carrack was the culmination of these changes:  they weighed from 700 to 1000 tons, carried three masts and an abundance of sails, employed a carvel-built hull and carried cannon and guns below decks.  The carrack was also an ideal transport and cargo vessel.  Its high sides made it easily defensible, it had considerable larger cargo holds than previous ships, and its three masts of sails gave it the force it needed to carry heavy loads on intercontinental voyages.  The expansion of cargo capacity in the late 15th and early 16th centuries was a direct response to the explosion of trade within Europe and across the world.  International trading conglomerates could now rely on larger, more sea-worthy ships to withstand the treacherous high seas and deliver their cargo.
+Until the 15th century, European ships most likely remained single-mast, although a two-mast ship carrying lateen sails could be found in the Mediterranean.  Later clinker-built ships, most notable Henry V of England's Gr√¢ce Dieu, reflected the longship construction, but had a keel to beam ration of 2.5:1 and a second mast.  The rest of the 15th century saw a dramatic increase in the size, length and weight of ships.   The carrack was the culmination of these changes:  they weighed from 700 to 1000 tons, carried three masts and an abundance of sails, employed a carvel-built hull and carried cannon and guns below decks.  The carrack was also an ideal transport and cargo vessel.  Its high sides made it easily defensible, it had considerable larger cargo holds than previous ships, and its three masts of sails gave it the force it needed to carry heavy loads on intercontinental voyages.  The expansion of cargo capacity in the late 15th and early 16th centuries was a direct response to the explosion of trade within Europe and across the world.  International trading conglomerates could now rely on larger, more sea-worthy ships to withstand the treacherous high seas and deliver their cargo.
 [END]
 
 [ADVANCE_OIL_REFINING_PREREQ]
@@ -3350,23 +3350,23 @@ Pearls have been treasured by most Civilizations since the dawn of time. The Shu
 
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_PREREQ]
-Miejsce wystÍpowania:
+Miejsce wystƒôpowania:
 
 <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>Szelf kontynentalny<e>
-<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>£awice wodorostÛw<e>
+<L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>≈Åawice wodorost√≥w<e>
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_STATISTICS]
-+10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>ØywnoúÊ<e>
++10 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>≈ªywno≈õƒá<e>
 +5 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Handel<e>
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_GAMEPLAY]
-Na <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>szelfie kontynentalnym<e> i wúrÛd <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>≥awic wodorostÛw<e> meduzy tworzπ duøe skupiska tam, gdzie jest duøo planktonu. W Azji Wschodniej solone i suszone meduzy sπ przysmakiem.
+Na <L:DATABASE_TERRAIN,TERRAIN_WATER_SHELF>szelfie kontynentalnym<e> i w≈õr√≥d <L:DATABASE_TERRAIN,TERRAIN_WATER_KELP>≈Çawic wodorost√≥w<e> meduzy tworzƒÖ du≈ºe skupiska tam, gdzie jest du≈ºo planktonu. W Azji Wschodniej solone i suszone meduzy sƒÖ przysmakiem.
 [END]
 
 [TERRAIN_WATER_SHELF_GOOD_ONE_HISTORICAL]
-Meduzy øyjπ w morzach od ponad 500 milionÛw lat. Ich cia≥a sk≥adajπ siÍ niemal wy≥πcznie z wody. Nie majπ serca, mÛzgu ani koúci. Chwytajπ zdobycz za pomocπ komÛrek parzyde≥kowych na czu≥kach. W Chinach meduzy jada siÍ od ponad 1700 lat. RÛwnieø w Japonii i Korei podaje siÍ je w postaci sa≥atki z cienkich, chrupiπcych paskÛw. Wielkie skupiska meduz mogπ zatykaÊ sieci rybackie i ujÍcia wody ch≥odzπcej w elektrowniach.
+Meduzy ≈ºyjƒÖ w morzach od ponad 500 milion√≥w lat. Ich cia≈Ça sk≈ÇadajƒÖ siƒô niemal wy≈ÇƒÖcznie z wody. Nie majƒÖ serca, m√≥zgu ani ko≈õci. ChwytajƒÖ zdobycz za pomocƒÖ kom√≥rek parzyde≈Çkowych na czu≈Çkach. W Chinach meduzy jada siƒô od ponad 1700 lat. R√≥wnie≈º w Japonii i Korei podaje siƒô je w postaci sa≈Çatki z cienkich, chrupiƒÖcych pask√≥w. Wielkie skupiska meduz mogƒÖ zatykaƒá sieci rybackie i ujƒôcia wody ch≈ÇodzƒÖcej w elektrowniach.
 [END]
 
 [TERRAIN_ARCTIC_MOUNTAIN_GOOD_ONE_PREREQ]
@@ -3714,22 +3714,22 @@ Olives grow on <L:DATABASE_TERRAIN,TERRAIN_HILL>Hill<e>.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_PREREQ]
-Miejsce wystÍpowania:
+Miejsce wystƒôpowania:
 
 <L:DATABASE_TERRAIN,TERRAIN_FOREST>Las<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_STATISTICS]
-+15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>ØywnoúÊ<e>
++15 <L:DATABASE_CONCEPTS,CONCEPT_FOOD>≈ªywno≈õƒá<e>
 +10 <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Handel<e>
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_GAMEPLAY]
-W <L:DATABASE_TERRAIN,TERRAIN_FOREST>lasach<e> rosnπ rÛøne gatunki grzybÛw. Grzyby jadalne sprzedaje siÍ úwieøe, marynowane lub suszone. Rzadkie gatunki osiπgajπ wysokie ceny.
+W <L:DATABASE_TERRAIN,TERRAIN_FOREST>lasach<e> rosnƒÖ r√≥≈ºne gatunki grzyb√≥w. Grzyby jadalne sprzedaje siƒô ≈õwie≈ºe, marynowane lub suszone. Rzadkie gatunki osiƒÖgajƒÖ wysokie ceny.
 [END]
 
 [TERRAIN_FOREST_GOOD_THREE_HISTORICAL]
-Grzyby zbierane w lesie to najczÍúciej owocniki. W glebie lub drewnie rozrasta siÍ grzybnia, czyli sieÊ cienkich nitek zwanych strzÍpkami. Wiele owocnikÛw sk≥ada siÍ z trzonu i kapelusza. Na blaszkach lub w rurkach pod kapeluszem powstajπ drobne zarodniki, dziÍki ktÛrym grzyby siÍ rozprzestrzeniajπ. U purchawek zarodniki dojrzewajπ wewnπtrz owocnika.
+Grzyby zbierane w lesie to najczƒô≈õciej owocniki. W glebie lub drewnie rozrasta siƒô grzybnia, czyli sieƒá cienkich nitek zwanych strzƒôpkami. Wiele owocnik√≥w sk≈Çada siƒô z trzonu i kapelusza. Na blaszkach lub w rurkach pod kapeluszem powstajƒÖ drobne zarodniki, dziƒôki kt√≥rym grzyby siƒô rozprzestrzeniajƒÖ. U purchawek zarodniki dojrzewajƒÖ wewnƒÖtrz owocnika.
 [END]
 
 [TERRAIN_JUNGLE_GOOD_THREE_PREREQ]
@@ -4081,7 +4081,7 @@ Silver (Ag) is a metallic element, one of the first metals used by humans. Pure 
 [END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_THREE_HISTORICAL]
-¥[END]
+¬¥[END]
 
 [TERRAIN_BROWN_MOUNTAIN_GOOD_FOUR_PREREQ]
 [END]
@@ -5815,9 +5815,9 @@ Dochod: 5
 
 Surowce:
 <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Meduzy<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Oúmiornice<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>O≈õmiornice<e>
 <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>Kraby<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>ØÛ≥wie<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>≈ª√≥≈Çwie<e>
 [END]
 
 [TERRAIN_WATER_SHELF_STATISTICS]
@@ -5828,7 +5828,7 @@ Obrona: +0%
 [TERRAIN_WATER_SHELF_GAMEPLAY]
 Continental Shelves are the dramatic slope between <L:DATABASE_TERRAIN,TERRAIN_WATER_SHALLOW>Shallow Water<e> and <L:DATABASE_TERRAIN,TERRAIN_WATER_DEEP>Deep Water<e> tiles.  They are rich in <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTION>Production<e>, and provide a small amount of <L:DATABASE_CONCEPTS,CONCEPT_FOOD>Food<e> and <L:DATABASE_CONCEPTS,CONCEPT_COMMERCE>Commerce<e>.  One can build <L:DATABASE_CONCEPTS,CONCEPT_SEA_COLONIES>Underwater Cities<e> on them, as well as any ocean-based <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Tile Improvements<e>.
 
-WystÍpujπ tu nastÍpujπce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>meduzy<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>oúmiornice<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>kraby<e> i <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>øÛ≥wie<e>.
+WystƒôpujƒÖ tu nastƒôpujƒÖce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>meduzy<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>o≈õmiornice<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_THREE>kraby<e> i <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>≈º√≥≈Çwie<e>.
 [END]
 
 [TERRAIN_WATER_SHELF_HISTORICAL]
@@ -5943,7 +5943,7 @@ Dochod: 10
 
 Surowce:
 <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>Drewno<e>
-<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Niedüwiedzie<e>
+<L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>Nied≈∫wiedzie<e>
 <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>Grzyby<e>
 <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>Bobry<e>
 [END]
@@ -5958,7 +5958,7 @@ Forests provide a substantial bonus to the <L:DATABASE_CONCEPTS,CONCEPT_PRODUCTI
 
 After the discovery of the <L:DATABASE_ADVANCES,ADVANCE_AGRICULTURAL_REVOLUTION>Agricultural Revolution<e> Advance, players can <L:DATABASE_CONCEPTS,CONCEPT_TERRAFORM>Terraform<e> Forest tiles.
 
-W lasach wystÍpujπ nastÍpujπce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>drewno<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>niedüwiedzie<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>grzyby<e> i <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>bobry<e>.
+W lasach wystƒôpujƒÖ nastƒôpujƒÖce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_ONE>drewno<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_TWO>nied≈∫wiedzie<e>, <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_THREE>grzyby<e> i <L:DATABASE_RESOURCE,TERRAIN_FOREST_GOOD_FOUR>bobry<e>.
 [END]
 
 [TERRAIN_FOREST_HISTORICAL]
@@ -6410,8 +6410,8 @@ Dochod: 5
 Surowce:
 <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>Homary<e>
 <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>Meduzy<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>Oúmiornice<e>
-<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>ØÛ≥wie<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>O≈õmiornice<e>
+<L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>≈ª√≥≈Çwie<e>
 [END]
 
 [TERRAIN_WATER_KELP_STATISTICS]
@@ -6424,7 +6424,7 @@ Obrona: +0%
 
 One can build any ocean-based <L:DATABASE_CONCEPTS,CONCEPT_TILE_IMPROVEMENTS>Tile Improvements<e> on Kelp Beds, except for <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_UNDERSEA_MINES>Undersea Mines<e> and <L:DATABASE_TILE_IMPROVEMENTS,TILEIMP_PORT>Ports<e>.
 
-WystÍpujπ tu nastÍpujπce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>homary<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>meduzy<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>oúmiornice<e> i <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>øÛ≥wie<e>.
+WystƒôpujƒÖ tu nastƒôpujƒÖce <L:DATABASE_CONCEPTS,CONCEPT_GOODS>surowce<e>: <L:DATABASE_RESOURCE,TERRAIN_WATER_SHALLOW_GOOD_FOUR>homary<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_ONE>meduzy<e>, <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_TWO>o≈õmiornice<e> i <L:DATABASE_RESOURCE,TERRAIN_WATER_SHELF_GOOD_FOUR>≈º√≥≈Çwie<e>.
 [END]
 
 [TERRAIN_WATER_KELP_HISTORICAL]
@@ -8301,7 +8301,7 @@ The Knight is one of the most powerful early land units in the game.  It can tra
 [END]
 
 [UNIT_KNIGHT_HISTORICAL]
-As samurai were the warrior class of feudal Japan, so were knights during the European Middle Ages.  Some knights were vassals holding lands in fief from the lords in whose armies they served.  Entering knighthood was a formalized process.  At around age 7, a young boy destined for a career of war would serve his father as a page.  At age 12, he would join the household of his father's lord for more advanced training in military tactics and the ways of the world.  He was considered a valet until he accompanied his patron on a campaign as Ècuyer (French, "shieldbearer," root of the modern word esquire) or armiger (French, "weapons bearer").  When his family could afford the cost of knightly equipment and he was considered proficient, he was dubbed a knight.  The dubbing ceremony could be elaborate executed on a royal feast day or a simple touching of the flat blade of a sword on each shoulder in the field of battle.
+As samurai were the warrior class of feudal Japan, so were knights during the European Middle Ages.  Some knights were vassals holding lands in fief from the lords in whose armies they served.  Entering knighthood was a formalized process.  At around age 7, a young boy destined for a career of war would serve his father as a page.  At age 12, he would join the household of his father's lord for more advanced training in military tactics and the ways of the world.  He was considered a valet until he accompanied his patron on a campaign as √©cuyer (French, "shieldbearer," root of the modern word esquire) or armiger (French, "weapons bearer").  When his family could afford the cost of knightly equipment and he was considered proficient, he was dubbed a knight.  The dubbing ceremony could be elaborate executed on a royal feast day or a simple touching of the flat blade of a sword on each shoulder in the field of battle.
 
 In much the same was as Japanese samurai adhered to a code of conduct known as Bushido ("the way of the warrior"), knights formulated a code of loyalty, personal integrity and Christian faith that was known as chivalry (from the French word "chevalier," meaning knight).  Knights strived to a Christian ideal of courtesy, deep respect for the Church, loyalty to their superiors and preservation of personal honor.  The Crusades, beginning in the 11th century, were the ultimate expression of the knight's devotion to the Christian Church.  These massive military expeditions, operating under the auspices of the church, spawned the first official orders of knights: Knights dubbed at Christ's tomb became known as knights of the Holy Sepulchre, the Hospitallers of St. John of Jerusalem (Knights of Malta), the Order of the Temple of Solomon (Templars) and the Order of St. Lazarus, which was charged with the special duty of defending leper hospitals.  These orders were international, expressly religious institutions in purpose and form.  Members took vows of celibacy and the organizations themselves operated under hierarchical structures that mimicked the church itself.
 
@@ -9087,7 +9087,7 @@ Throughout history, leaders of nations have always required vast amounts of info
 
 The Chinese military theorist Sun Tzu espoused the importance of intelligence in his book The Art of War (circa 500 BC).  In it, he gave detailed instructions for espionage systems, including double agents and defectors.  Until the rise of nationalism in the 18th century, and the growth of standing armies and diplomatic establishments, intelligence-gathering operations were indiscriminately designed by rules and military leaders.  
 
-Joseph FouchÈ, duc d'Otrante, minister of police during the French Revolution and the reign of Napoleon Bonaparte, established one of the first political espionage systems.  FouchÈ retained a network of police agents and professional spies to root out conspiracies by the Jacobins and Bourbon Royalists to seize power.  In the early 19th century, the Austrian statesman Prince von Metternich also employed an organization of political and military spies.  The most notorious intelligence organizations of the 19th century was the dreaded Okhrana (Department for Defense of Public Security and Order) of the Russian tsars, created in 1825 to search for internal opposition to the current regime.
+Joseph Fouch√©, duc d'Otrante, minister of police during the French Revolution and the reign of Napoleon Bonaparte, established one of the first political espionage systems.  Fouch√© retained a network of police agents and professional spies to root out conspiracies by the Jacobins and Bourbon Royalists to seize power.  In the early 19th century, the Austrian statesman Prince von Metternich also employed an organization of political and military spies.  The most notorious intelligence organizations of the 19th century was the dreaded Okhrana (Department for Defense of Public Security and Order) of the Russian tsars, created in 1825 to search for internal opposition to the current regime.
 
 Much of World War I was fought on the basis of poor intelligence, due to the fact that many nations entered the war lacking sufficient espionage resources.  This, along with advances in communications and aviation technology, led to major expansion in intelligence agencies.  The Fascist governments of Europe and the military dictatorship in Japan, with their expansionist foreign policies, established counterespionage agencies, most notably the Gestapo in Nazi Germany.  This led democratic nations to establish counterintelligence operations as well.
 [END]
@@ -10427,17 +10427,17 @@ Daje:
 [END]
 
 [WONDER_CHICHEN_ITZA_GAMEPLAY]
-The ChichÈn Itz· is an altar in which human sacrifices are offered to the gods in exchange for divine favor.  Since criminals and other undesirables are often the first to be sacrificed, the mere presence of ChichÈn Itz· in an empire serves as a deterrent, reducing <L:DATABASE_CONCEPTS,CONCEPT_CRIME>Crime<e> across the empire.
+The Chich√©n Itz√° is an altar in which human sacrifices are offered to the gods in exchange for divine favor.  Since criminals and other undesirables are often the first to be sacrificed, the mere presence of Chich√©n Itz√° in an empire serves as a deterrent, reducing <L:DATABASE_CONCEPTS,CONCEPT_CRIME>Crime<e> across the empire.
 [END]
 
 [WONDER_CHICHEN_ITZA_HISTORICAL]
-ChichÈn was a city founded around the 6th century AD, most likely by Maya peoples native to the Yucat·n Peninsula in Mexico.  It consisted of many structures, including the Akabtzib (House of the Dark Writing), the Chichanchob (Red House), the Iglesia (Church), the Casa de las Monjas (Nunnery), and the observatory El Caracol (The Snail).  The Maya abandoned ChichÈn in 670, but archaeological evidence suggests that, at sometime between the 10th and 12th centuries AD, after the collapse of the Maya cities of the southern lowlands, the Itz·, a tribe of Maya speakers influenced by the Toltec of Central Mexico, resettled ChichÈn.
+Chich√©n was a city founded around the 6th century AD, most likely by Maya peoples native to the Yucat√°n Peninsula in Mexico.  It consisted of many structures, including the Akabtzib (House of the Dark Writing), the Chichanchob (Red House), the Iglesia (Church), the Casa de las Monjas (Nunnery), and the observatory El Caracol (The Snail).  The Maya abandoned Chich√©n in 670, but archaeological evidence suggests that, at sometime between the 10th and 12th centuries AD, after the collapse of the Maya cities of the southern lowlands, the Itz√°, a tribe of Maya speakers influenced by the Toltec of Central Mexico, resettled Chich√©n.
 
-The Itz· constructed a few buildings in addition to those that first existed in ChichÈn, most notably El Castillo (The Great Pyramid).  A magnificent structure, it rose 80 feet above the Main Plaza of the city.  Each of its four sides had 91 stairs and faced a cardinal direction.  When added to the step at the top of the pyramid, the steps totaled 365 - the number of days in a solar year.  It was topped with a carving of a plumed serpent symbolic of QuetzalcÛatl (known to the Maya as Kukulc·n), one of the major deities of ancient Meso-American culture.  During the equinoxes in the spring and summer, the setting sun cast a shadow giving the appearance of a snake undulating down the stairways.  
+The Itz√° constructed a few buildings in addition to those that first existed in Chich√©n, most notably El Castillo (The Great Pyramid).  A magnificent structure, it rose 80 feet above the Main Plaza of the city.  Each of its four sides had 91 stairs and faced a cardinal direction.  When added to the step at the top of the pyramid, the steps totaled 365 - the number of days in a solar year.  It was topped with a carving of a plumed serpent symbolic of Quetzalc√≥atl (known to the Maya as Kukulc√°n), one of the major deities of ancient Meso-American culture.  During the equinoxes in the spring and summer, the setting sun cast a shadow giving the appearance of a snake undulating down the stairways.  
 
-In the 19th century, long after the eradication of Maya culture at the hands of Spanish conquerors, ChichÈn Itz· became a major archaeological site.  Excavations revealed much, including an earlier structure within El Castillo that contained a red jaguar throne studded with jade.
+In the 19th century, long after the eradication of Maya culture at the hands of Spanish conquerors, Chich√©n Itz√° became a major archaeological site.  Excavations revealed much, including an earlier structure within El Castillo that contained a red jaguar throne studded with jade.
 
-Legends told of the Cult of the Cenote and their practice of human sacrifice to the rain god.  They threw victims into the city's major cenote (a natural well at the northernmost part of the pyramid), along with gold and jade ornaments and other valuables.  In 1904, Edward Herbert Thompson, an American who purchased the ChichÈn Itz· site, dredged the cenote.  The skeletons and objects of sacrifice confirmed what was considered only a legend.
+Legends told of the Cult of the Cenote and their practice of human sacrifice to the rain god.  They threw victims into the city's major cenote (a natural well at the northernmost part of the pyramid), along with gold and jade ornaments and other valuables.  In 1904, Edward Herbert Thompson, an American who purchased the Chich√©n Itz√° site, dredged the cenote.  The skeletons and objects of sacrifice confirmed what was considered only a legend.
 [END]
 
 [WONDER_DATA_HAVEN_PREREQ]
@@ -10782,7 +10782,7 @@ Gutenberg's printing press made possible the mass production of literature and r
 [END]
 
 [WONDER_GUTTENBERGS_BIBLE_HISTORICAL]
-The Gutenberg Bible, also known as the Mazarin Bible and the 42-line Bible, was the first volume known to have been printed with movable metal type.  A Latin edition of the Bible, it was printed some time between 1450 and 1456 in Mainz, Germany.  Although German bibliographers claim that it was printed by Gutenberg, the edition may have been finished and perfected by Peter Schˆffer, Gutenberg's assistant, and Johann Fust, a wealthy financier who acquired Gutenberg's share of the business in a lawsuit.  Regardless of its exact origins, the Gutenberg Bible was one of the first religious texts mass-produced by machine.  Although many copies were thought to have been printed, less than 50 copies survived until the 20th century.
+The Gutenberg Bible, also known as the Mazarin Bible and the 42-line Bible, was the first volume known to have been printed with movable metal type.  A Latin edition of the Bible, it was printed some time between 1450 and 1456 in Mainz, Germany.  Although German bibliographers claim that it was printed by Gutenberg, the edition may have been finished and perfected by Peter Sch√∂ffer, Gutenberg's assistant, and Johann Fust, a wealthy financier who acquired Gutenberg's share of the business in a lawsuit.  Regardless of its exact origins, the Gutenberg Bible was one of the first religious texts mass-produced by machine.  Although many copies were thought to have been printed, less than 50 copies survived until the 20th century.
 [END]
 
 [WONDER_HAGIA_SOPHIA_PREREQ]

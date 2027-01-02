@@ -54,6 +54,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "diplomacyarchive.h"
 #include "Diplomat.h"
 
 #include <algorithm>            // std::min
@@ -547,7 +548,7 @@ void Diplomat::Load(CivArchive & archive)
 	archive >> count;
 	for (i = 0; i < count; i++)
 	{
-		archive.Load((uint8 *)&ai_state, sizeof(AiState));
+		DiplomacyArchive::Load(archive, ai_state);
 		m_bestStrategicStates.push_back(ai_state);
 	}
 
@@ -557,7 +558,7 @@ void Diplomat::Load(CivArchive & archive)
 	archive >> count;
 	for (i = 0; i < count; i++)
 	{
-		archive.Load((uint8 *)&threat, sizeof(Threat));
+		DiplomacyArchive::Load(archive, threat);
 		m_threats.push_back(threat);
 	}
 
@@ -574,7 +575,7 @@ void Diplomat::Load(CivArchive & archive)
 		if (foreigner < count)
 		{
 			m_foreigners[foreigner].Load(archive);
-			archive.Load((uint8 *)&ai_state, sizeof(AiState));
+			DiplomacyArchive::Load(archive, ai_state);
 		}
 		else
 		{
@@ -628,7 +629,7 @@ void Diplomat::Save(CivArchive & archive) const
 	AiStateList::const_iterator ai_state_iter = m_bestStrategicStates.begin();
 	while (ai_state_iter != m_bestStrategicStates.end())
 	{
-		archive.Store((uint8 *) &(*ai_state_iter), sizeof(AiState));
+		DiplomacyArchive::Store(archive, *ai_state_iter);
 		ai_state_iter++;
 	}
 
@@ -636,7 +637,7 @@ void Diplomat::Save(CivArchive & archive) const
 	ThreatList::const_iterator threat_iter = m_threats.begin();
 	while (threat_iter != m_threats.end())
 	{
-		archive.Store((uint8 *) &(*threat_iter), sizeof(Threat));
+		DiplomacyArchive::Store(archive, *threat_iter);
 		threat_iter++;
 	}
 
@@ -649,7 +650,7 @@ void Diplomat::Save(CivArchive & archive) const
 			? &GetDiplomat(foreigner).GetMyLastResponse(m_playerId) : NULL;
 		m_foreigners[foreigner].Save(archive, otherResponse);
 
-		archive.Store((uint8 *) &(m_diplomaticStates[foreigner]), sizeof(AiState));
+		DiplomacyArchive::Store(archive, m_diplomaticStates[foreigner]);
 	}
 	archive << m_diplomcyVictoryCompleteTurn;
 	archive << m_nuclearAttackTarget;

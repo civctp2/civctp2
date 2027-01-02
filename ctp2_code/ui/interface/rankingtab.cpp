@@ -461,12 +461,10 @@ void RankingTab::UpdatePlayerList(bool resetSelection)
 			return;
 		}
 
-		MBCHAR name[256];
-		civ->GetSingularCivName(name);
 		AUI_ERRCODE err;
 		sint32 const color = g_colorSet->ComputePlayerColor(player->GetOwner());
 		hiddenLines[line] = m_visibleCivs.count(civ->m_id) == 0;
-		m_infoPlayerList->AddItem(new RankingPlayerItem(&err, name, color,
+		m_infoPlayerList->AddItem(new RankingPlayerItem(&err, civ->GetSingularCivName(), color,
 			hasHistory ? line : -1, civ->m_id, hiddenLines[line]));
 	};
 

@@ -284,6 +284,11 @@ public:
 
 	virtual void SendKeyboardAction();
 	virtual bool HandleKey(uint32 wParam);
+#ifdef __AUI_USE_SDL__
+	// Committed text can contain several scalars and is distinct from a shortcut.
+	virtual bool HandleText(const char *) { return false; }
+	virtual void PreviewText(const char *, int, int) {}
+#endif
 
 
 	void SetStatusText(const MBCHAR *text);

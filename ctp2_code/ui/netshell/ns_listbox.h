@@ -37,7 +37,6 @@
 #include "aui_ranger.h"
 #include "aui_uniqueid.h"
 #include "aui_ldl.h"
-#include "aui_bitmapfont.h"
 #include "ns_item.h"
 #include "ns_header.h"
 #include "ns_headerswitch.h"
@@ -412,22 +411,8 @@ AUI_ERRCODE ns_ListBox<T,NetShellT>::StoreAppropriateData(
 		{
 		case ns_Accessor<T>::STRING:
 			{
-				AUI_ERRCODE	const	r =
-					item->SetText(* reinterpret_cast<MBCHAR const * *>(dataPtr));
-
-				MBCHAR name[256 + 1];
-				strncpy(name, item->GetText(), 256);
-
-				if (!item->GetTextFont())
-				{
-					item->TextReloadFont();
-				}
-
-				item->GetTextFont()->TruncateString(name, item->Width());
-				item->SetText(name);
 				item->SetTextBold(netShellObject->IsMine());
-
-				return r;
+				return item->SetFittedText(*reinterpret_cast<MBCHAR const **>(dataPtr));
 			}
 
 		case ns_Accessor<T>::INT:

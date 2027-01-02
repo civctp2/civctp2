@@ -1,0 +1,12 @@
+utf8proc v2.12.0 by Jan Behrens, Public Software Group and the
+JuliaStrings contributors. See LICENSE.md for full notices and terms
+including those for the Unicode data. Ship the notices with binaries.
+
+Source https://github.com/JuliaStrings/utf8proc
+Commit 79cdd5ab40c79afa559f689ffc13b76812dee1ac
+
+These four files are unmodified git blobs from this release.
+To update, extract utf8proc.c, utf8proc.h, utf8proc_data.c and LICENSE.md
+together from one reviewed tag. Build only utf8proc.c as C with
+UTF8PROC_STATIC. The file includes its own generated Unicode data.
+Run tests/unicode_text_test.cpp on each target after updating.

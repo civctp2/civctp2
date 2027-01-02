@@ -1,4 +1,5 @@
 #include "c3.h"
+#include "ArchiveText.h"
 #include "SlicRecord.h"
 #include "SlicEngine.h"
 #include "MessagePool.h"
@@ -52,52 +53,21 @@ SlicRecord::~SlicRecord()
 
 void SlicRecord::Serialize(CivArchive &archive)
 {
-	sint32 l;
-	if(archive.IsStoring()) {
+	if (archive.IsStoring())
+	{
 		archive << m_owner;
-		if(m_title) {
-			l = static_cast<sint32>(strlen(m_title) + 1);
-			archive << l;
-			archive.Store((uint8*)m_title, l * sizeof(MBCHAR));
-		} else {
-			l = -1;
-			archive << l;
-		}
-
-		if(m_text) {
-			l = static_cast<sint32>(strlen(m_text) + 1);
-			archive << l;
-			archive.Store((uint8*)m_text, l * sizeof(MBCHAR));
-		} else {
-			l = -1;
-			archive << l;
-		}
-
-		l = static_cast<sint32>(strlen(m_segment->GetName()) + 1);
-		archive << l;
-		archive.Store((uint8*)m_segment->GetName(), l);
-	} else {
+		ArchiveText::Store(archive, m_title, k_MAX_TEXT_LEN, "tutorial title", ArchiveText::NegativeIfAbsent);
+		ArchiveText::Store(archive, m_text, k_MAX_TEXT_LEN, "tutorial text", ArchiveText::NegativeIfAbsent);
+		ArchiveText::Store(archive, m_segment->GetName(), k_MAX_SLIC_STRING, "tutorial script");
+	}
+	else
+	{
 		archive >> m_owner;
-		archive >> l;
-		if(l < 0) {
-			m_title = NULL;
-		} else {
-			m_title = new MBCHAR[l];
-			archive.Load((uint8*)m_title, l * sizeof(MBCHAR));
-		}
-
-		archive >> l;
-		if(l < 0) {
-			m_text = NULL;
-		} else {
-			m_text = new MBCHAR[l];
-			archive.Load((uint8*)m_text, l * sizeof(MBCHAR));
-		}
-
-		archive >> l;
-		char segmentName[k_MAX_SLIC_STRING];
-		archive.Load((uint8*)segmentName, l);
-		m_segment = g_slicEngine->GetSegment(segmentName);
+		m_title = ArchiveText::Load(archive, k_MAX_TEXT_LEN, "tutorial title", ArchiveText::NegativeIfAbsent);
+		m_text = ArchiveText::Load(archive, k_MAX_TEXT_LEN, "tutorial text", ArchiveText::NegativeIfAbsent);
+		char *segment = ArchiveText::Load(archive, k_MAX_SLIC_STRING, "tutorial script");
+		m_segment = g_slicEngine->GetSegment(segment);
+		delete [] segment;
 	}
 }
 

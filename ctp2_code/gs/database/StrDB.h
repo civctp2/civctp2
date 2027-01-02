@@ -70,6 +70,8 @@
 // Class declarations
 //----------------------------------------------------------------------------
 
+class CivArchive;
+
 class StringDB final
 {
 public:
@@ -102,6 +104,9 @@ public:
 		MBCHAR **				new_text
 	) const;
 
+	const char *ReferenceKey(StringId index) const;
+	bool ResolveReference(const char *data, size_t length, StringId &index) const;
+	void SerializeReference(CivArchive &archive, StringId &index) const;
 	void Export(MBCHAR * file);
 
 private:
@@ -134,8 +139,8 @@ private:
 		MBCHAR **				new_text
 	) const;
 
-	bool					ParseAStringEntry            (Token *strToken);
-	bool					ParseAStringEntryNoDuplicates(Token *strToken);
+	enum class Entries { KeepAll, MissingOnly };
+	bool ReadTable(Token &table, Entries entries);
 };
 
 extern	StringDB *	g_theStringDB;

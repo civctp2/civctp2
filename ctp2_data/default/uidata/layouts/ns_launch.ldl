@@ -387,6 +387,8 @@ allinonewindow:nswindow {
 
 
 	okbutton:nsnextbutton {
+		int	widthpix	160
+		string	imageblttype	"stretch"
 
 		string	text	"str_ldl_Launch"
 	}
@@ -448,11 +450,11 @@ allinonewindow:nswindow {
 
 	lockswitch:nstoggleswitch {
 
-		int	xpix	48
+		int	xpix	40
 
 		int	ypix	430
 
-		int	widthpix	89
+		int	widthpix	105
 
 		int	heightpix	21
 		string	imageblttype	"stretch"
@@ -465,11 +467,11 @@ allinonewindow:nswindow {
 
 	publicprivateteamswitch:nstoggleswitch {
 
-		int	xpix	48
+		int	xpix	40
 
 		int	ypix	455
 
-		int	widthpix	89
+		int	widthpix	105
 
 		int	heightpix	21
 		string	imageblttype	"stretch"

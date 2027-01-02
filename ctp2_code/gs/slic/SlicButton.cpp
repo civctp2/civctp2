@@ -30,8 +30,10 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "ArchiveText.h"
 #include "SlicButton.h"
 #include "SlicObject.h"
+#include "slicif.h"
 #include "StrDB.h"
 #include "civarchive.h"
 #include "SlicSegment.h"
@@ -103,32 +105,20 @@ SlicButton::~SlicButton()
 
 void SlicButton::Serialize(CivArchive &archive)
 {
-	sint32 l;
-
+	g_theStringDB->SerializeReference(archive, m_name);
 	if(archive.IsStoring()) {
-		archive << m_name;
 		archive << m_codeOffset;
 		archive << m_isCloseEvent;
 
-		if(m_segment) {
-			l = static_cast<sint32>(strlen(m_segment->GetName()) + 1);
-			archive << l;
-			archive.Store((uint8*)m_segment->GetName(), l);
-		} else {
-			l = static_cast<sint32>(strlen(m_segmentName) + 1);
-			archive << l;
-			archive.Store((uint8*)m_segmentName, l);
-		}
+		ArchiveText::Store(archive, m_segment ? m_segment->GetName() : m_segmentName,
+		                   k_MAX_SLIC_STRING, "button script");
 		m_context->Serialize(archive);
 	} else {
-		archive >> m_name;
 		archive >> m_codeOffset;
 		archive >> m_isCloseEvent;
 
-		archive >> l;
 		m_segment = NULL;
-		m_segmentName = new char[l];
-		archive.Load((uint8*)m_segmentName, l);
+		m_segmentName = ArchiveText::Load(archive, k_MAX_SLIC_STRING, "button script");
 		m_context = new SlicObject(archive);
 		m_context->AddRef();
 	}

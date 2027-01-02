@@ -361,10 +361,9 @@ static void TileInfoCivName(sint32 player, MBCHAR *buf, size_t bufSize)
 {
 	if (player >= 0 && player < k_MAX_PLAYERS &&
 	    g_player[player] && g_player[player]->m_civilisation) {
-		g_player[player]->m_civilisation->GetSingularCivName(buf);
+		Utf8::Copy(buf, bufSize, g_player[player]->GetSingularCivName());
 	} else if (s_stringTable) {
-		strncpy(buf, s_stringTable->GetString(STR_NONE), bufSize - 1);
-		buf[bufSize - 1] = '\0';
+		Utf8::Copy(buf, bufSize, s_stringTable->GetString(STR_NONE));
 	} else {
 		buf[0] = '\0';
 	}

@@ -20,12 +20,12 @@
 # Modifications from the original Activision code:
 #
 # - Removed diplomatic photo strings as they have been already moved back
-#   to civ_str.txt. - 7th April 2005 Martin G¸hmann 
+#   to civ_str.txt. - 7th April 2005 Martin G√ºhmann 
 # - Moved BUILD_LIST_SEQUENCE_DEFAULT to gl_str.txt.
-#   - 7th April 2005 Martin G¸hmann
-# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin G¸hmann
-# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin G¸hmann)
-# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin G¸hmann)
+#   - 7th April 2005 Martin G√ºhmann
+# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin G√ºhmann
+# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin G√ºhmann)
+# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin G√ºhmann)
 #
 #----------------------------------------------------------------------------
 
@@ -35,14 +35,14 @@
 
 # More Stuff for LDL_STR
 # Multiplayer Disclaimer String
-str_ldl_MultiplayerDisclaimer	"Activision recomienda un m·ximo de 4 jugadores para partidas en modo multijugador de Call To Power."
+str_ldl_MultiplayerDisclaimer	"Activision recomienda un m√°ximo de 4 jugadores para partidas en modo multijugador de Call To Power."
 
 ## Stuff for LDL_STR.txt
-str_ldl_AutoCenter_On	"Autocentrar - SÌ"
+str_ldl_AutoCenter_On	"Autocentrar - S√≠"
 str_ldl_AutoCenter_Off	"Autocentrar - No"
 
-str_ldl_ShowPoliticalBorders_On		"Mostrar fronteras polÌticas"
-str_ldl_ShowPoliticalBorders_Off	"Ocultar fronteras polÌticas "
+str_ldl_ShowPoliticalBorders_On		"Mostrar fronteras pol√≠ticas"
+str_ldl_ShowPoliticalBorders_Off	"Ocultar fronteras pol√≠ticas "
 
 str_ldl_ShowTradeRoutes_On			"Mostrar rutas comerciales"
 str_ldl_ShowTradeRoutes_Off			"Ocultar rutas comerciales "
@@ -62,17 +62,17 @@ str_ldl_DipWizardClose "Cerrar"
 str_ldl_DipWizardCheckIntelligence "Comprobar intelig."
 
 # Empire Manager
-str_ldl_People_ "PoblaciÛn:"
+str_ldl_People_ "Poblaci√≥n:"
 str_ldl_Cities_ "Ciudades:"
 
 # Info screen score tab list headers.  I don't know how to label these.  This is just so there's something
 # here for someone who does.
-str_ldl_SCORE_VALUE "C·lculos:"
-str_ldl_SCORE_TOTAL "PuntuaciÛn:"
+str_ldl_SCORE_VALUE "C√°lculos:"
+str_ldl_SCORE_TOTAL "Puntuaci√≥n:"
 
 # List headers on wonder tab of info screen
 str_ldl_InfoScreenWonder "Maravilla"
-str_ldl_InfoScreenYear "AÒo"
+str_ldl_InfoScreenYear "A√±o"
 str_ldl_InfoScreenCity "Ciudad"
 str_ldl_InfoScreenPlayer "Jugador"
 str_ldl_INFO_WONDER_TAB "Maravillas"
@@ -88,8 +88,8 @@ str_ldl_CityWinStatisticsTab "Estado"
 # Added
 #str_code_CityWinTotalHappinessFormat "Total: %d"
 
-str_code_QueryRebuildCapitol "øEst·s seguro de que quieres reconstruir tu capitolio?"
-str_code_QuerySwitchProduction "øCambiar el tipo de producciÛn? (La ciudad perder· el %d%% de la producciÛn acumulada)"
+str_code_QueryRebuildCapitol "¬øEst√°s seguro de que quieres reconstruir tu capitolio?"
+str_code_QuerySwitchProduction "¬øCambiar el tipo de producci√≥n? (La ciudad perder√° el %d%% de la producci√≥n acumulada)"
 
 # Trade manager strings
 str_ldl_TradeManagerCities "Most. ciud.:"
@@ -126,14 +126,14 @@ AD_YEAR_FORMAT "%d d. C."
 str_ldl_AdvancedOptions "OPCIONES AVANZADAS"
 
 #updated from ldl_str
-str_ldl_INFORMATION_DIALOG_TITLE 			"E S T A D Õ S T I C A S"
+str_ldl_INFORMATION_DIALOG_TITLE 			"E S T A D √ç S T I C A S"
 
 str_COMPUTER_TURNS		"Turnos del ordenador..."
 
 #revised from ldl_str.txt
 str_code_TotalPollutionFormat "%d"
 str_ldl_CityWinHappiness "Felicidad:"
-str_ldl_CityWinPollution "ContaminaciÛn:"
+str_ldl_CityWinPollution "Contaminaci√≥n:"
 
 #revised from above to eliminate phrase 'Total: '
 str_code_CityWinTotalHappinessFormat "%d"
@@ -141,8 +141,8 @@ str_code_CityWinTotalHappinessFormat "%d"
 str_ldl_Starving "Hambruna"
 
 str_ldl_reloadSlic "Recargar Slic"
-str_ReloadSlic_OK "°Cargado de Slic completada!"
-str_ReloadSlic_Fail "°Cargado de Slic fallida! °Comprueba errores de sintaxis!"
+str_ReloadSlic_OK "¬°Cargado de Slic completada!"
+str_ReloadSlic_Fail "¬°Cargado de Slic fallida! ¬°Comprueba errores de sintaxis!"
 str_ldl_scen_notes "NOTAS:"
 
 #Unit Manager Advisor Window Title -- this is completely new
@@ -156,8 +156,8 @@ str_ldl_TradeAdvisor	"ASESOR DE COMERCIO"
 str_ldl_CityAdvisor	"ASESOR DE CIUDAD"
 str_ldl_DeclareEmbargo "Embargo"
 str_ldl_IW_CONFIRM_EMBARGO "Declarar embargo a {player[0].country_name}?"
-str_Goods_Generated "°MercancÌas generadas con Èxito!"
-str_Goods_All_Gone "°MercancÌas eliminadas con Èxito!"
+str_Goods_Generated "¬°Mercanc√≠as generadas con √©xito!"
+str_Goods_All_Gone "¬°Mercanc√≠as eliminadas con √©xito!"
 str_ldl_RemoveGoods "Elim. merc."
 str_ldl_GenerateGoods "Generar merc."
 
@@ -166,10 +166,10 @@ str_ldl_GenerateGoods "Generar merc."
 ## Strings above sent to be localized 9/29/00
 ##############################################
 
-str_ldl_AddStuff "A — A D I R   C O S A S "
-str_ldl_SelectCity "°Selecciona una ciudad!"
-str_ldl_AddPW "AÒadir obras p˙blicas:"
-str_ldl_AddGold "AÒadir oro:"
+str_ldl_AddStuff "A √ë A D I R   C O S A S "
+str_ldl_SelectCity "¬°Selecciona una ciudad!"
+str_ldl_AddPW "A√±adir obras p√∫blicas:"
+str_ldl_AddGold "A√±adir oro:"
 
 # in Build Queue Editor Laod Screen
 str_ldl_LoadQueueColon "Cargar cola:"
@@ -216,32 +216,32 @@ str_ldl_LanguageHotKey "Ctrl+j"
 str_ldl_GraphicsHotKey "Control+f"
 str_ldl_GameplayHotKey "Control+p"
 str_ldl_CityEspionageHotKey "Control+e"
-str_ldl_FindMeButton "°Encontrar!"
+str_ldl_FindMeButton "¬°Encontrar!"
 str_ldl_FindX "X"
 str_ldl_FindY "Y"
 str_ldl_FindPosLabel "Encon. pos.:"
-str_ldl_CityManager "AdministraciÛn ciudad"
+str_ldl_CityManager "Administraci√≥n ciudad"
 
 # Shows up over main map in upper left corner to say whose turn it is right now (has a colon appended by code, followed by leader name).
-str_tbl_ldl_Open_City_Management "AdmÛn. ciudad"
+str_tbl_ldl_Open_City_Management "Adm√≥n. ciudad"
 str_tbl_ldl_Open_Build_Queue "Cola de construc. de ciudad"
 str_tbl_ldl_Open_Trade_Summary "Resumen de comercio"
-str_tbl_ldl_Open_Dip_Wizard "Nueva proposiciÛn"
+str_tbl_ldl_Open_Dip_Wizard "Nueva proposici√≥n"
 str_tbl_ldl_Gaia "Gaia"
 str_tbl_ldl_Open_Wonders "Maravillas" 
 str_tbl_ldl_Open_Ranking "Ranking"
-str_tbl_ldl_Msg_Tab "PestaÒa Mensajes"
+str_tbl_ldl_Msg_Tab "Pesta√±a Mensajes"
 str_tbl_ldl_TileImp_Tab "Mejoras de terreno"
 str_tbl_ldl_Open_Scenario_Editor "Editor de escenario"
 str_tbl_ldl_Sound_Options "Opciones de sonido"
-str_tbl_ldl_Graphics_Options "Opciones de gr·ficos"
+str_tbl_ldl_Graphics_Options "Opciones de gr√°ficos"
 str_tbl_ldl_Gameplay_Options "Opciones de juego"
 str_tbl_ldl_Restart_Game "Reiniciar partida"
 str_tbl_ldl_New_Game "Nueva partida "
 str_tbl_ldl_Toggle_Radar "Most./Ocul. radar"
 str_tbl_ldl_Toggle_Ctl_Panel "Most./Ocul. Panel de control"
 str_tbl_ldl_Toggle_All "Most./Ocul. todo"
-str_tbl_ldl_Open_Army_Mgmt "Abrir AdmÛn. del ejÈrcito"
+str_tbl_ldl_Open_Army_Mgmt "Abrir Adm√≥n. del ej√©rcito"
 str_ldl_UNIT_CONTROLS "CONTROLES DE UNIDAD"
 str_ldl_GreatLibrary "Gran Biblioteca" 
 str_control_key "Control"
@@ -252,83 +252,83 @@ str_ldl_EnableAllMessages "Activar todos los mensajes"
 #################################
 #status text for scenario editor#
 #################################
-str_SE_MapSize "El cambio del tamaÒo del mapa carga un nuevo mapa"
-str_SE_YearSpinner "N˙mero de turnos: consulta la Pantalla de aÒos para el aÒo correspondiente"
-str_SE_YearDisplay "Pantalla de aÒos"
+str_SE_MapSize "El cambio del tama√±o del mapa carga un nuevo mapa"
+str_SE_YearSpinner "N√∫mero de turnos: consulta la Pantalla de a√±os para el a√±o correspondiente"
+str_SE_YearDisplay "Pantalla de a√±os"
 str_SE_Difficulty "Selecciona la dificultad del juego"
-str_SE_Barbarians "Selecciona la amenaza b·rbara"
-str_SE_SaveMap "Guardar S”LO mapa"
-str_SE_LoadMap "Cargar S”LO mapa"
+str_SE_Barbarians "Selecciona la amenaza b√°rbara"
+str_SE_SaveMap "Guardar S√ìLO mapa"
+str_SE_LoadMap "Cargar S√ìLO mapa"
 str_SE_SaveScenario "Guardar escenario como una partida guardada"
 str_SE_LoadScenario "Cargar escenario"
-str_SE_WorldTab "PestaÒa Mundo: todas las opciones globales"
-str_SE_UnitTab "PestaÒa Unidades: coloca las unidades para cualquier jugador"
-str_SE_CityTab "PestaÒa Ciudad: crea/modifica ciudades para cualquier jugador"
-str_SE_Civ_Button "PestaÒa Imperio: modifica la configuraciÛn de cada jugador"
-str_SE_Hut "AÒadir/quitar ruinas"
-str_SE_River "AÒadir/quitar rÌos"
-str_SE_Good1 "AÒadir/quitar mercancÌa 1"
-str_SE_Good2 "AÒadir/quitar mercancÌa 2"
-str_SE_Good3 "*AÒadir/quitar mercancÌa 3: debes definir esto en terrain.txt"
-str_SE_Good4 "*AÒadir/quitar mercancÌa 4: debes definir esto en terrain.txt"
-str_SE_Pollution "ContaminaciÛn SÌ/No"
+str_SE_WorldTab "Pesta√±a Mundo: todas las opciones globales"
+str_SE_UnitTab "Pesta√±a Unidades: coloca las unidades para cualquier jugador"
+str_SE_CityTab "Pesta√±a Ciudad: crea/modifica ciudades para cualquier jugador"
+str_SE_Civ_Button "Pesta√±a Imperio: modifica la configuraci√≥n de cada jugador"
+str_SE_Hut "A√±adir/quitar ruinas"
+str_SE_River "A√±adir/quitar r√≠os"
+str_SE_Good1 "A√±adir/quitar mercanc√≠a 1"
+str_SE_Good2 "A√±adir/quitar mercanc√≠a 2"
+str_SE_Good3 "*A√±adir/quitar mercanc√≠a 3: debes definir esto en terrain.txt"
+str_SE_Good4 "*A√±adir/quitar mercanc√≠a 4: debes definir esto en terrain.txt"
+str_SE_Pollution "Contaminaci√≥n S√≠/No"
 str_SE_Land "Mostrar unidades terrestres"
 str_SE_Sea "Mostrar unidades navaless"
-str_SE_Air "Mostrar unidades aÈreas"
+str_SE_Air "Mostrar unidades a√©reas"
 str_SE_Special "Mostrar unidades no convencionales/especiales"
-str_SE_PopSpinner "Fijar la poblaciÛn de la ciudad seleccionada"
-str_SE_AddBuildings "AÒadir construcciones a la ciudad seleccionada"
-str_SE_AddWonders "AÒadir maravillas a la ciudad seleccionada"
+str_SE_PopSpinner "Fijar la poblaci√≥n de la ciudad seleccionada"
+str_SE_AddBuildings "A√±adir construcciones a la ciudad seleccionada"
+str_SE_AddWonders "A√±adir maravillas a la ciudad seleccionada"
 str_SE_PlayerSelect "Seleccionar un jugador"
-str_SE_FullMode "Fijar localizaciones de inicio por jugador para todas las naciones con elecciÛn de naciÛn"
-str_SE_NoCiv "Fijar localizaciones de inicio por jugador sin elecciÛn de naciÛn."
-str_SE_WithCiv "Fijar localizaciones de inicio por naciÛn, con elecciÛn de jugador"
-str_SE_JustCiv "Fijar localizaciones de inicio por naciÛn, sin elecciÛn de jugador"
-str_SE_AddPW "AÒadir obras p˙blicas: introduce un n˙mero y pulsa Intro"
-str_SE_AddGold "AÒadir oro: introduce un n˙mero y pulsa Intro"
+str_SE_FullMode "Fijar localizaciones de inicio por jugador para todas las naciones con elecci√≥n de naci√≥n"
+str_SE_NoCiv "Fijar localizaciones de inicio por jugador sin elecci√≥n de naci√≥n."
+str_SE_WithCiv "Fijar localizaciones de inicio por naci√≥n, con elecci√≥n de jugador"
+str_SE_JustCiv "Fijar localizaciones de inicio por naci√≥n, sin elecci√≥n de jugador"
+str_SE_AddPW "A√±adir obras p√∫blicas: introduce un n√∫mero y pulsa Intro"
+str_SE_AddGold "A√±adir oro: introduce un n√∫mero y pulsa Intro"
 str_SE_Erase "Eliminar una unidad o ciudad"
 str_SE_ClearWorld "Despejar todas las casillas terrestres del mundo"
 str_SE_ReloadSlic "Recargar archivos SLIC"
-str_SE_Fog "Niebla de guerra SÌ/No"
-str_SE_Copy "Modo Copiar SÌ: haz clic y arrastra para seleccionar una zona"
-str_SE_Paste "Modo Pegar SÕ: cursor situado en la parte superior izquierda de la selecciÛn"
+str_SE_Fog "Niebla de guerra S√≠/No"
+str_SE_Copy "Modo Copiar S√≠: haz clic y arrastra para seleccionar una zona"
+str_SE_Paste "Modo Pegar S√ç: cursor situado en la parte superior izquierda de la selecci√≥n"
 str_SE_SaveClip "Guardar la zona seleccionada en el portapapeles"
-str_SE_SmallBrush "AÒadir una casilla"
-str_SE_MedBrush "AÒadir una casilla de 2x2"
-str_SE_LargeBrush "AÒadir una casilla de 8x8"
-str_SE_LoadClip "Cargar selecciÛn del portapapeles"
+str_SE_SmallBrush "A√±adir una casilla"
+str_SE_MedBrush "A√±adir una casilla de 2x2"
+str_SE_LargeBrush "A√±adir una casilla de 8x8"
+str_SE_LoadClip "Cargar selecci√≥n del portapapeles"
 str_SE_Explore "Fijar todo el mundo explorado"
 str_SE_Unexplore "Fijar todo el mundo inexplorado"
-str_SE_XWrap "Ajuste de X SÌ/No"
-str_SE_YWrap "Ajuste de Y SÌ/No"
-str_SE_Pos "PosiciÛn actual del cursor"
-str_SE_LegalOnly "Colocar sÛlo las unidades en las que el jugador tiene activar adelantos"
-str_SE_ShowLabels "Etiquetas SÌ/No"
-str_SE_AddAdvances "AÒadir/Quitar adelantos del jugador"
-str_SE_Nation "Seleccionar naciÛn del jugador"
-str_SE_LeaderName "Mostrar/Modificar el nombre del lÌder"
+str_SE_XWrap "Ajuste de X S√≠/No"
+str_SE_YWrap "Ajuste de Y S√≠/No"
+str_SE_Pos "Posici√≥n actual del cursor"
+str_SE_LegalOnly "Colocar s√≥lo las unidades en las que el jugador tiene activar adelantos"
+str_SE_ShowLabels "Etiquetas S√≠/No"
+str_SE_AddAdvances "A√±adir/Quitar adelantos del jugador"
+str_SE_Nation "Seleccionar naci√≥n del jugador"
+str_SE_LeaderName "Mostrar/Modificar el nombre del l√≠der"
 str_SE_CityName " Mostrar/Modificar el nombre de la ciudad seleccionada"
 str_SE_FindPosX "Introducir coordenada X"
 str_SE_FindPosY "Introducir coordenada Y"
 str_SE_FindMe "Haz clic para centrar en las coordenadas X e Y"
-str_SE_RemoveGoods "Eliminar todas las mercancÌas del mapa"
-str_SE_GenerateGoods "AÒadir las mercancÌas al mapa"
+str_SE_RemoveGoods "Eliminar todas las mercanc√≠as del mapa"
+str_SE_GenerateGoods "A√±adir las mercanc√≠as al mapa"
 str_SE_DebugAI "Show AI Army Goals"
 
 # Filename prefix for quicksaves.
-QUICKSAVE_NAME "GUARDADO R¡PIDO"
+QUICKSAVE_NAME "GUARDADO R√ÅPIDO"
 
 # Scenario editor <CHANGEME>
-str_ldl_Confirm_Restart		"Esto reiniciar· la partida. øEst·s seguro?"
+str_ldl_Confirm_Restart		"Esto reiniciar√° la partida. ¬øEst√°s seguro?"
 
 # for the keymap screen
 str_tbl_ldl_Advanced_Options "Opciones avanzadas"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
-str_code_CantInitiateDiplomacyNow "SÛlo puedes enviar una nueva proposiciÛn cuando sea tu turno o cuando estÈs esperando la respuesta de una proposiciÛn anterior."
+str_code_CantInitiateDiplomacyNow "S√≥lo puedes enviar una nueva proposici√≥n cuando sea tu turno o cuando est√©s esperando la respuesta de una proposici√≥n anterior."
 
 # Status text for minimize button on radar map
-STATUSBAR_MINIMAP_MINIMIZE "Haz clic aquÌ para minimizar la pantalla"
+STATUSBAR_MINIMAP_MINIMIZE "Haz clic aqu√≠ para minimizar la pantalla"
 str_player_choice "Elegir jugador"
 
 # Entry on right click menu for the cargo view
@@ -338,28 +338,28 @@ CONTEXT_VIEW_CARGO " Ver carga"
 str_ldl_Settlers "Colonos"
 
 # When units will be disbanded due to a government change, ask first:
-str_code_GovernmentChangeDisbandsUnits "Si formas este gobierno algunas de tus unidades quedar·n disueltas, øest·s seguro de que quieres formarlo?"
+str_code_GovernmentChangeDisbandsUnits "Si formas este gobierno algunas de tus unidades quedar√°n disueltas, ¬øest√°s seguro de que quieres formarlo?"
 
 # For the science picker
 ADVANCE_GIVES_GOVS "Gobiernos:"
 
 # New Status text strings
-STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"Esto te permite fijar las ciudades mostradas por mercancÌa."
-STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"Esto te permite ordenar la lista seg˙n las naciones que las reciben."
-STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"Esto te permite borrar todos los objetos de la cola de construcciÛn."
-STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"Esto te permite declarar la guerra a una naciÛn extranjera."
-STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"Haz clic aquÌ para comprobar la inteligencia de esta naciÛn."
-STATUSBAR_ARMYMAN_ADD_BUTTON					"Haz clic aquÌ para aÒadir todas las unidades a este ejÈrcito."
-STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"Haz clic aquÌ para aÒadir todas las unidades a este ejÈrcito."
-STATUSBAR_ARMYMAN_REMOVE_BUTTON				"Haz clic aquÌ para eliminar las unidades seleccionadas de este ejÈrcito."
-STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"Haz clic aquÌ para eliminar las unidades seleccionadas de este ejÈrcito."
-STATUSBAR_ARMYMAN_CLOSE_BUTTON					"Haz clic aquÌ para cerrar AdministraciÛn del ejÈrcito."
-STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Haz clic aquÌ para crear un nuevo ejÈrcito."
+STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"Esto te permite fijar las ciudades mostradas por mercanc√≠a."
+STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"Esto te permite ordenar la lista seg√∫n las naciones que las reciben."
+STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"Esto te permite borrar todos los objetos de la cola de construcci√≥n."
+STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"Esto te permite declarar la guerra a una naci√≥n extranjera."
+STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"Haz clic aqu√≠ para comprobar la inteligencia de esta naci√≥n."
+STATUSBAR_ARMYMAN_ADD_BUTTON					"Haz clic aqu√≠ para a√±adir todas las unidades a este ej√©rcito."
+STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"Haz clic aqu√≠ para a√±adir todas las unidades a este ej√©rcito."
+STATUSBAR_ARMYMAN_REMOVE_BUTTON				"Haz clic aqu√≠ para eliminar las unidades seleccionadas de este ej√©rcito."
+STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"Haz clic aqu√≠ para eliminar las unidades seleccionadas de este ej√©rcito."
+STATUSBAR_ARMYMAN_CLOSE_BUTTON					"Haz clic aqu√≠ para cerrar Administraci√≥n del ej√©rcito."
+STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Haz clic aqu√≠ para crear un nuevo ej√©rcito."
 
 # For the context menu, lets you get the tile info window for squares with cities/units.
-CONTEXT_TILE_INFO "InformaciÛn del mapa"
+CONTEXT_TILE_INFO "Informaci√≥n del mapa"
 
-str_ldl_EditQueueReallyDelete "øEliminar de forma permanente la cola %s?"
+str_ldl_EditQueueReallyDelete "¬øEliminar de forma permanente la cola %s?"
 
 
-TRADE_ROUTE_NO_PATH "No se ha encontrado una ruta comercial entre estas ciudades. Explora un camino que las conecte e intÈntalo de nuevo."
+TRADE_ROUTE_NO_PATH "No se ha encontrado una ruta comercial entre estas ciudades. Explora un camino que las conecte e int√©ntalo de nuevo."

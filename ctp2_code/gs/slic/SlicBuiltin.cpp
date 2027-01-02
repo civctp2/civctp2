@@ -54,6 +54,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Utf8.h"
 #include "SlicBuiltin.h"
 
 #include "AdvanceRecord.h"
@@ -104,7 +105,7 @@ class GlobalSymbol_YearString : public SlicStructMemberData {
 	DEF_MAKECOPY(GlobalSymbol_YearString);
 
 	BOOL GetText(MBCHAR *text, sint32 maxLen) const {
-		strncpy(text, TurnYearStatus::GetCurrentYear(), maxLen);
+		Utf8::Copy(text, maxLen, TurnYearStatus::GetCurrentYear());
 		return TRUE;
 	}
 };
@@ -280,7 +281,7 @@ class UnitSymbol_Name : public SlicStructMemberData {
 		BOOL res = m_parent->GetDataSymbol()->GetUnit(u);
 		Assert(res);
 		if(u.IsValid()) {
-			strncpy(text, u.GetName(), maxLen);
+			Utf8::Copy(text, maxLen, u.GetName());
 			return TRUE;
 		}
 		return FALSE;
@@ -357,7 +358,7 @@ class CitySymbol_Name : public SlicStructMemberData {
 		BOOL res = m_parent->GetDataSymbol()->GetCity(city);
 		Assert(res);
 		if(city.IsValid()) {
-			strncpy(text, city.GetName(), maxLen);
+			Utf8::Copy(text, maxLen, city.GetName());
 			return TRUE;
 		}
 		return FALSE;
@@ -445,11 +446,11 @@ class CitySymbol_Building : public SlicStructMemberData {
 		{
 			if(city.CD()->GetBuildQueue()->GetHead())
 			{
-				strncpy(text, CityControlPanel::GetBuildName(city.CD()->GetBuildQueue()->GetHead()), maxLen);
+				Utf8::Copy(text, maxLen, CityControlPanel::GetBuildName(city.CD()->GetBuildQueue()->GetHead()));
 			}
 			else
 			{
-				strncpy(text, g_theStringDB->GetNameStr("str_ldl_Building_Nothing_Label"),maxLen);
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("str_ldl_Building_Nothing_Label"));
 			}
 			return TRUE;
 		}
@@ -680,7 +681,7 @@ class PlayerSymbol_Capital : public SlicStructMemberData {
             text[0] = 0;
             if (capitol.IsValid())
             {
-			    strncpy(text, capitol->GetCityData()->GetName(), maxLen);
+			    Utf8::Copy(text, maxLen, capitol->GetCityData()->GetName());
             }
 		}
 		return res;
@@ -717,7 +718,7 @@ class PlayerSymbol_LargestCity : public SlicStructMemberData {
             text[0] = 0;
             if (largestCity.IsValid())
             {
-			    strncpy(text, largestCity->GetCityData()->GetName(), maxLen);
+			    Utf8::Copy(text, maxLen, largestCity->GetCityData()->GetName());
 			}
 		}
 		return res;
@@ -768,7 +769,7 @@ class PlayerSymbol_Researching : public SlicStructMemberData {
 		Assert(res);
 		if (pl>=0 && pl<k_MAX_PLAYERS && g_player[pl]!=NULL)
 		{
-			strncpy(text, g_theAdvanceDB->Get(g_player[pl]->m_advances->GetResearching())->GetNameText(), maxLen);
+			Utf8::Copy(text, maxLen, g_theAdvanceDB->Get(g_player[pl]->m_advances->GetResearching())->GetNameText());
 			return TRUE;
 		}
 		return FALSE;
@@ -807,13 +808,13 @@ class PlayerSymbol_MilitaryState : public SlicStructMemberData {
 			switch(g_player[pl]->GetReadinessLevel())
 			{
 				case READINESS_LEVEL_PEACE:
-					strncpy(text, g_theStringDB->GetNameStr("str_ldl_READINESS_LEVEL_PEACE"), maxLen);
+					Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("str_ldl_READINESS_LEVEL_PEACE"));
 					break;
 				case READINESS_LEVEL_ALERT:
-					strncpy(text, g_theStringDB->GetNameStr("str_ldl_READINESS_LEVEL_ALERT"), maxLen);
+					Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("str_ldl_READINESS_LEVEL_ALERT"));
 					break;
 				case READINESS_LEVEL_WAR:
-					strncpy(text, g_theStringDB->GetNameStr("str_ldl_READINESS_LEVEL_WAR"), maxLen);
+					Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("str_ldl_READINESS_LEVEL_WAR"));
 					break;
 				default:
 					Assert(false);
@@ -871,9 +872,9 @@ class PlayerSymbol_LeaderPersonality : public SlicStructMemberData {
 		{
 			StringId description = Diplomat::GetDiplomat(pl).GetPersonality()->GetDescription();
 			if (description != -1)
-				strncpy(text, g_theStringDB->GetNameStr(description) , maxLen);
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr(description) );
 			else
-				strncpy(text, Diplomat::GetDiplomat(pl).GetPersonalityName().c_str(), maxLen);
+				Utf8::Copy(text, maxLen, Diplomat::GetDiplomat(pl).GetPersonalityName().c_str());
 			return TRUE;
 		}
 		return FALSE;
@@ -903,7 +904,7 @@ class PlayerSymbol_GovtType : public SlicStructMemberData {
 		if(pl>=0 && pl<k_MAX_PLAYERS && g_player[pl]!=NULL)
 		{
 
-			strncpy(text, g_theGovernmentDB->Get(g_player[pl]->m_government_type)->GetNameText(), maxLen);
+			Utf8::Copy(text, maxLen, g_theGovernmentDB->Get(g_player[pl]->m_government_type)->GetNameText());
 			return TRUE;
 		}
 		return FALSE;
@@ -944,7 +945,7 @@ class PlayerSymbol_CivNamePlural : public SlicStructMemberData {
 		if(res) {
 			Assert(pl >= 0 && pl < k_MAX_PLAYERS && g_player[pl]);
 			if(pl >= 0 && pl < k_MAX_PLAYERS && g_player[pl]) {
-				g_player[pl]->m_civilisation->GetPluralCivName(text);
+				Utf8::Copy(text, maxLen, g_player[pl]->m_civilisation->GetPluralCivName());
 				return TRUE;
 			} else {
 				return FALSE;
@@ -975,7 +976,7 @@ class PlayerSymbol_CivNameSingular : public SlicStructMemberData {
 		BOOL res = m_parent->GetDataSymbol()->GetPlayer(pl);
 		Assert(res);
 		if(res && g_player[pl]) {
-			g_player[pl]->m_civilisation->GetSingularCivName(text);
+			Utf8::Copy(text, maxLen, g_player[pl]->m_civilisation->GetSingularCivName());
 			return TRUE;
 		}
 		return FALSE;
@@ -998,7 +999,7 @@ class PlayerSymbol_LeaderName : public SlicStructMemberData {
 		BOOL res = m_parent->GetDataSymbol()->GetPlayer(pl);
 		Assert(res);
 		if(res) {
-			strcpy(text, g_player[pl]->GetLeaderName());
+			Utf8::Copy(text, maxLen, g_player[pl]->GetLeaderName());
 			return TRUE;
 		}
 		return FALSE;
@@ -1033,7 +1034,7 @@ class PlayerSymbol_CountryName : public SlicStructMemberData {
 		BOOL res = m_parent->GetDataSymbol()->GetPlayer(pl);
 		Assert(res);
 		if(res) {
-			g_player[pl]->m_civilisation->GetCountryName(text);
+			Utf8::Copy(text, maxLen, g_player[pl]->m_civilisation->GetCountryName());
 			return TRUE;
 		}
 		return FALSE;
@@ -1057,9 +1058,9 @@ class PlayerSymbol_He : public SlicStructMemberData {
 		Assert(res);
 		if(res) {
 			if(g_player[pl]->m_civilisation->GetGender() == GENDER_MALE) {
-				strcpy(text, g_theStringDB->GetNameStr("PRONOUN_HE_MALE"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PRONOUN_HE_MALE"));
 			} else {
-				strcpy(text, g_theStringDB->GetNameStr("PROUNOUN_HE_FEMALE"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PROUNOUN_HE_FEMALE"));
 			}
 			return TRUE;
 		}
@@ -1075,9 +1076,9 @@ class PlayerSymbol_Him : public SlicStructMemberData {
 		Assert(res);
 		if(res) {
 			if(g_player[pl]->m_civilisation->GetGender() == GENDER_MALE) {
-				strcpy(text, g_theStringDB->GetNameStr("PRONOUN_HIM_MALE"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PRONOUN_HIM_MALE"));
 			} else {
-				strcpy(text, g_theStringDB->GetNameStr("PROUNOUN_HIM_FEMALE"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PROUNOUN_HIM_FEMALE"));
 			}
 			return TRUE;
 		}
@@ -1093,9 +1094,9 @@ class PlayerSymbol_His : public SlicStructMemberData {
 		Assert(res);
 		if(res) {
 			if(g_player[pl]->m_civilisation->GetGender() == GENDER_MALE) {
-				strcpy(text, g_theStringDB->GetNameStr("PRONOUN_HIS_MALE"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PRONOUN_HIS_MALE"));
 			} else {
-				strcpy(text, g_theStringDB->GetNameStr("PROUNOUN_HIS_FEMALE"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PROUNOUN_HIS_FEMALE"));
 			}
 			return TRUE;
 		}
@@ -1111,9 +1112,9 @@ class PlayerSymbol_HeCap : public SlicStructMemberData {
 		Assert(res);
 		if(res) {
 			if(g_player[pl]->m_civilisation->GetGender() == GENDER_MALE) {
-				strcpy(text, g_theStringDB->GetNameStr("PRONOUN_HE_MALE_CAP"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PRONOUN_HE_MALE_CAP"));
 			} else {
-				strcpy(text, g_theStringDB->GetNameStr("PROUNOUN_HE_FEMALE_CAP"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PROUNOUN_HE_FEMALE_CAP"));
 			}
 			return TRUE;
 		}
@@ -1129,9 +1130,9 @@ class PlayerSymbol_HimCap : public SlicStructMemberData {
 		Assert(res);
 		if(res) {
 			if(g_player[pl]->m_civilisation->GetGender() == GENDER_MALE) {
-				strcpy(text, g_theStringDB->GetNameStr("PRONOUN_HIM_MALE_CAP"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PRONOUN_HIM_MALE_CAP"));
 			} else {
-				strcpy(text, g_theStringDB->GetNameStr("PROUNOUN_HIM_FEMALE_CAP"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PROUNOUN_HIM_FEMALE_CAP"));
 			}
 			return TRUE;
 		}
@@ -1147,9 +1148,9 @@ class PlayerSymbol_HisCap : public SlicStructMemberData {
 		Assert(res);
 		if(res) {
 			if(g_player[pl]->m_civilisation->GetGender() == GENDER_MALE) {
-				strcpy(text, g_theStringDB->GetNameStr("PRONOUN_HIS_MALE_CAP"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PRONOUN_HIS_MALE_CAP"));
 			} else {
-				strcpy(text, g_theStringDB->GetNameStr("PROUNOUN_HIS_FEMALE_CAP"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("PROUNOUN_HIS_FEMALE_CAP"));
 			}
 			return TRUE;
 		}
@@ -1165,9 +1166,9 @@ class PlayerSymbol_Sir : public SlicStructMemberData {
 		Assert(res);
 		if(res) {
 			if(g_player[pl]->m_civilisation->GetGender() == GENDER_MALE) {
-				strcpy(text, g_theStringDB->GetNameStr("LEADER_ADDRESS_MALE"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("LEADER_ADDRESS_MALE"));
 			} else {
-				strcpy(text, g_theStringDB->GetNameStr("LEADER_ADDRESS_FEMALE"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("LEADER_ADDRESS_FEMALE"));
 			}
 			return TRUE;
 		}
@@ -1183,9 +1184,9 @@ class PlayerSymbol_SirCap : public SlicStructMemberData {
 		Assert(res);
 		if(res) {
 			if(g_player[pl]->m_civilisation->GetGender() == GENDER_MALE) {
-				strcpy(text, g_theStringDB->GetNameStr("LEADER_ADDRESS_MALE_CAP"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("LEADER_ADDRESS_MALE_CAP"));
 			} else {
-				strcpy(text, g_theStringDB->GetNameStr("LEADER_ADDRESS_FEMALE_CAP"));
+				Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr("LEADER_ADDRESS_FEMALE_CAP"));
 			}
 			return TRUE;
 		}
@@ -1401,7 +1402,7 @@ class AdvanceSymbol_Name : public SlicStructMemberData {
 	BOOL GetText(MBCHAR *text, sint32 maxLen) const {
 		sint32 adv;
 		if(m_parent->GetDataSymbol()->GetIntValue(adv)) {
-			strncpy(text, g_theAdvanceDB->Get(adv)->GetNameText(), maxLen);
+			Utf8::Copy(text, maxLen, g_theAdvanceDB->Get(adv)->GetNameText());
 			return TRUE;
 		} else {
 			return FALSE;
@@ -1496,7 +1497,7 @@ class BuildingSymbol_Name : public SlicStructMemberData {
 			type = 0;
 		}
 
-		strncpy(text, g_theStringDB->GetNameStr(g_theBuildingDB->Get(type)->GetName()), maxLen);
+		Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr(g_theBuildingDB->Get(type)->GetName()));
 		return TRUE;
 	}
 
@@ -1540,7 +1541,7 @@ class WonderSymbol_Name : public SlicStructMemberData {
 			type = 0;
 		}
 
-		strncpy(text, g_theStringDB->GetNameStr(g_theWonderDB->Get(type)->GetName()), maxLen);
+		Utf8::Copy(text, maxLen, g_theStringDB->GetNameStr(g_theWonderDB->Get(type)->GetName()));
 		return TRUE;
 	}
 
@@ -1583,7 +1584,7 @@ class UnitRecordSymbol_Name : public SlicStructMemberData {
 		if(!res)
 			type = 0;
 
-		strncpy(text, g_theUnitDB->Get(type)->GetNameText(), maxLen);
+		Utf8::Copy(text, maxLen, g_theUnitDB->Get(type)->GetNameText());
 		return TRUE;
 	}
 	StringId GetStringId() const {
@@ -1713,7 +1714,7 @@ class GoodSymbol_Name : public SlicStructMemberData {
 		if(!res)
 			type = 0;
 
-		strncpy(text, g_theResourceDB->Get(type)->GetNameText(), maxLen);
+		Utf8::Copy(text, maxLen, g_theResourceDB->Get(type)->GetNameText());
 		return TRUE;
 	}
 

@@ -27,31 +27,31 @@
 <font0> CALL TO POWER II: APOLYTON EDITION
 <font1>
 <font1>
-<font1> Проект состоялся благодаря щедрой поддержке
+<font1> РџСЂРѕРµРєС‚ СЃРѕСЃС‚РѕСЏР»СЃСЏ Р±Р»Р°РіРѕРґР°СЂСЏ С‰РµРґСЂРѕР№ РїРѕРґРґРµСЂР¶РєРµ
 <font2> ACTIVISION, INC
 <font1>
-<font1> и самоотверженному труду
+<font1> Рё СЃР°РјРѕРѕС‚РІРµСЂР¶РµРЅРЅРѕРјСѓ С‚СЂСѓРґСѓ
 <font2> JOE "MR. OGRE" RUMSEY
 <font1>
 <font1>
 <font1>
-<font2> Благодарим APOLYTON CIVILIZATION SITE
+<font2> Р‘Р»Р°РіРѕРґР°СЂРёРј APOLYTON CIVILIZATION SITE
 <font1> http://apolyton.net
-<font2> и владельцев сайта MARKOS GIANNOPOULOS и DANIEL QUICK
+<font2> Рё РІР»Р°РґРµР»СЊС†РµРІ СЃР°Р№С‚Р° MARKOS GIANNOPOULOS Рё DANIEL QUICK
 <font1>
-<font1> за площадку для обсуждения и разработки
-<font1> и за многолетнюю поддержку серии Call to Power
+<font1> Р·Р° РїР»РѕС‰Р°РґРєСѓ РґР»СЏ РѕР±СЃСѓР¶РґРµРЅРёСЏ Рё СЂР°Р·СЂР°Р±РѕС‚РєРё
+<font1> Рё Р·Р° РјРЅРѕРіРѕР»РµС‚РЅСЋСЋ РїРѕРґРґРµСЂР¶РєСѓ СЃРµСЂРёРё Call to Power
 ;
 <page>
 <font1> 
 <font1> 
-<font0> ОРГАНИЗАЦИЯ И РУКОВОДСТВО
+<font0> РћР Р“РђРќРР—РђР¦РРЇ Р Р РЈРљРћР’РћР”РЎРўР’Рћ
 <font1>   Asmodean   J Bytheway 
 <font1>       kaan   Keygen     
 <font1>    Locutus   MarkG      
 <font1>      Martin Guehmann     
 <font3> 
-<font0> ПРОГРАММИРОВАНИЕ
+<font0> РџР РћР“Р РђРњРњРР РћР’РђРќРР•
 <font1>       ahenobarb   Andrii Kmit
 <font1>            atsb   ctplinuxfan
 <font1>             "E"   Fromafar   
@@ -65,7 +65,7 @@
 <page>
 <font1> 
 <font1> 
-<font0> ГРАФИКА
+<font0> Р“Р РђР¤РРљРђ
 <font1> Gemini (Darryl)
 <font1> Harlan Thompson
 <font1> Kull
@@ -76,7 +76,7 @@
 <font1> PinkFriend
 <font1> The Big Mc
 <font3> 
-<font0> ПРОЧИЕ РАБОТЫ
+<font0> РџР РћР§РР• Р РђР‘РћРўР«
 <font1>      Admiral PJ   Dale           
 <font1>         DDowell   drulius        
 <font1>           Flinx   Gilgamensch    
@@ -89,20 +89,20 @@
 <page>
 <font1> 
 <font1> 
-<font0> ЛОКАЛИЗАЦИЯ
+<font0> Р›РћРљРђР›РР—РђР¦РРЇ
 <font1>         4thmoon   Gilgamensch    
 <font1>      J Bytheway   Martin Guehmann 
 <font1>        Tamerlin   sandro         
 <font1>               Solver             
 <font3>
-<font0> РУКОВОДСТВО, ФОРУМ И САЙТ
+<font0> Р РЈРљРћР’РћР”РЎРўР’Рћ, Р¤РћР РЈРњ Р РЎРђР™Рў
 <font1>   child of Thor   Gilgamensch    
 <font1>      HuangShang   J Bytheway     
 <font1>          Keygen   Locutus        
 <font1>     LynxAbraxas   MrBaggins      
 <font1>          Mariusz DEVoytas        
 <font3> 
-<font0> ПРИГЛАШЁННЫЕ КОНСУЛЬТАНТЫ
+<font0> РџР РР“Р›РђРЁРЃРќРќР«Р• РљРћРќРЎРЈР›Р¬РўРђРќРўР«
 <font1> Winnie "St. Swithin" Lee
 <font1> David "Pyaray" Ray
 <font1> Joe "Mr. Ogre" Rumsey
@@ -110,7 +110,7 @@
 <page>
 <font1> 
 <font1> 
-<font0> СБОРКА
+<font0> РЎР‘РћР РљРђ
 <font1> Admiral PJ   Atahualpa
 <font1> berXpert   Dale
 <font1> DDowell   ErichG
@@ -121,7 +121,7 @@
 <font1> RalphTrickey   Raster
 <font1> Solver   vovan
 <font3> 
-<font0> ПЕРЕНОС НА LINUX
+<font0> РџР•Р Р•РќРћРЎ РќРђ LINUX
 <font1> bfennema    J Bytheway
 <font1> btb
 <font1> ctplinuxfan
@@ -135,13 +135,13 @@
 <page>
 <font1>
 <font1>
-<font0> ТЕСТИРОВАНИЕ СЕТЕВОЙ ИГРЫ
+<font0> РўР•РЎРўРР РћР’РђРќРР• РЎР•РўР•Р’РћР™ РР“Р Р«
 <font1> drulius
 <font1> epeterson
 <font1> EPW
 <font1> Maquiladora
 <font3>
-<font0> ТЕСТИРОВАНИЕ ИГРЫ
+<font0> РўР•РЎРўРР РћР’РђРќРР• РР“Р Р«
 <font1> 4thmoon   Admiral PJ   Aias   DDowell
 <font1> ahenobarb   beechworth   BureauBert   ctplinuxfan
 <font1> Dale   drulius   E   epeterson
@@ -154,9 +154,9 @@
 <font1> NelsonAndBronte   Peter Triggs   SMIFFGIG   Solver
 <font1> Tamerlin   The Big Mc   tyrantpimp   visu
 <font1>
-<font1> Особая благодарность всем, кто писал на GitHub или 
-<font1> на форуме CtP2 Source Code Project сайта Apolyton, 
-<font1> делился впечатлениями или помогал нам иным способом
+<font1> РћСЃРѕР±Р°СЏ Р±Р»Р°РіРѕРґР°СЂРЅРѕСЃС‚СЊ РІСЃРµРј, РєС‚Рѕ РїРёСЃР°Р» РЅР° GitHub РёР»Рё 
+<font1> РЅР° С„РѕСЂСѓРјРµ CtP2 Source Code Project СЃР°Р№С‚Р° Apolyton, 
+<font1> РґРµР»РёР»СЃСЏ РІРїРµС‡Р°С‚Р»РµРЅРёСЏРјРё РёР»Рё РїРѕРјРѕРіР°Р» РЅР°Рј РёРЅС‹Рј СЃРїРѕСЃРѕР±РѕРј
 ;
 <page>
 <font1>
@@ -170,67 +170,67 @@
 <font1>
 <font1>
 <font1>
-<font0> CALL TO POWER II. ОРИГИНАЛЬНАЯ ВЕРСИЯ
+<font0> CALL TO POWER II. РћР РР“РРќРђР›Р¬РќРђРЇ Р’Р•Р РЎРРЇ
 <font1>
 <font1>
-<font2>	ПАМЯТИ ЛИ БРИСКЕНА
+<font2>	РџРђРњРЇРўР Р›Р Р‘Р РРЎРљР•РќРђ
 ;
 <page>
 <font1>		
 <font1>
-<font0>	РАЗРАБОТЧИКИ
-<font1>	PARKER A. DAVIS,	Старший продюсер
-<font1>	CHRISTIAN ASTILLERO,	Линейный продюсер
-<font1>	JONATHAN MOSES,	Сопродюсер
+<font0>	Р РђР—Р РђР‘РћРўР§РРљР
+<font1>	PARKER A. DAVIS,	РЎС‚Р°СЂС€РёР№ РїСЂРѕРґСЋСЃРµСЂ
+<font1>	CHRISTIAN ASTILLERO,	Р›РёРЅРµР№РЅС‹Р№ РїСЂРѕРґСЋСЃРµСЂ
+<font1>	JONATHAN MOSES,	РЎРѕРїСЂРѕРґСЋСЃРµСЂ
 <font3>
-<font0>	ПРОГРАММИРОВАНИЕ
-<font1>	JOE RUMSEY,	Ведущий программист
-<font1>	RICHARD MYERS,	Старший программист
-<font1>	DAVID RAY,	Старший программист
-<font1>	STEVE MARIOTTI,	Техническое руководство
+<font0>	РџР РћР“Р РђРњРњРР РћР’РђРќРР•
+<font1>	JOE RUMSEY,	Р’РµРґСѓС‰РёР№ РїСЂРѕРіСЂР°РјРјРёСЃС‚
+<font1>	RICHARD MYERS,	РЎС‚Р°СЂС€РёР№ РїСЂРѕРіСЂР°РјРјРёСЃС‚
+<font1>	DAVID RAY,	РЎС‚Р°СЂС€РёР№ РїСЂРѕРіСЂР°РјРјРёСЃС‚
+<font1>	STEVE MARIOTTI,	РўРµС…РЅРёС‡РµСЃРєРѕРµ СЂСѓРєРѕРІРѕРґСЃС‚РІРѕ
 <font3>	
-<font0>	ГРАФИКА
-<font1>	DAVID DALZELL,	Художественный руководитель
-<font1>	FRANZ BOEHM,	Аниматор	
-<font1>	ARLENE SOMERS,	Художник компьютерной графики
-<font1>	JAMES MAYEDA,	Эскизы и компьютерная графика
-<font1>	JODY MCMURRIAN,	Художник компьютерной графики
-<font1>	STANLEY WOO,	Аниматор
+<font0>	Р“Р РђР¤РРљРђ
+<font1>	DAVID DALZELL,	РҐСѓРґРѕР¶РµСЃС‚РІРµРЅРЅС‹Р№ СЂСѓРєРѕРІРѕРґРёС‚РµР»СЊ
+<font1>	FRANZ BOEHM,	РђРЅРёРјР°С‚РѕСЂ	
+<font1>	ARLENE SOMERS,	РҐСѓРґРѕР¶РЅРёРє РєРѕРјРїСЊСЋС‚РµСЂРЅРѕР№ РіСЂР°С„РёРєРё
+<font1>	JAMES MAYEDA,	Р­СЃРєРёР·С‹ Рё РєРѕРјРїСЊСЋС‚РµСЂРЅР°СЏ РіСЂР°С„РёРєР°
+<font1>	JODY MCMURRIAN,	РҐСѓРґРѕР¶РЅРёРє РєРѕРјРїСЊСЋС‚РµСЂРЅРѕР№ РіСЂР°С„РёРєРё
+<font1>	STANLEY WOO,	РђРЅРёРјР°С‚РѕСЂ
 <font3>
-<font0>	ИГРОВОЙ ДИЗАЙН
-<font1>	DAVID WHITE,	Ведущий дизайнер
-<font1>	WINNIE LEE,		Дизайнер
-<font1>	DAN HAGERTY,	Дизайнер
-<font1>	TONY EVANS,	Дизайнер
+<font0>	РР“Р РћР’РћР™ Р”РР—РђР™Рќ
+<font1>	DAVID WHITE,	Р’РµРґСѓС‰РёР№ РґРёР·Р°Р№РЅРµСЂ
+<font1>	WINNIE LEE,		Р”РёР·Р°Р№РЅРµСЂ
+<font1>	DAN HAGERTY,	Р”РёР·Р°Р№РЅРµСЂ
+<font1>	TONY EVANS,	Р”РёР·Р°Р№РЅРµСЂ
 ;
 <page>	
 <font1>
 <font1>				
-<font0>	КООРДИНАТОР ПРОИЗВОДСТВА
+<font0>	РљРћРћР Р”РРќРђРўРћР  РџР РћРР—Р’РћР”РЎРўР’Рђ
 <font1>	ERIC LEE
 <font3>	
-<font0>	ТЕСТИРОВАНИЕ В ХОДЕ РАЗРАБОТКИ
+<font0>	РўР•РЎРўРР РћР’РђРќРР• Р’ РҐРћР”Р• Р РђР—Р РђР‘РћРўРљР
 <font1>	BRIAN DIGGS
 <font1>	CHAD BORDWELL
 <font1>	ERIC GROSSMAN
 <font1>	GLENN IGE
 <font1>	AARON GRAY
 <font3>			
-<font0>	ДОПОЛНИТЕЛЬНОЕ ПРОГРАММИРОВАНИЕ		
-<font1>	BRIAN HAWKINS, CLANCY IMISLUND И GEOFFREY PLITT					
+<font0>	Р”РћРџРћР›РќРРўР•Р›Р¬РќРћР• РџР РћР“Р РђРњРњРР РћР’РђРќРР•		
+<font1>	BRIAN HAWKINS, CLANCY IMISLUND Р GEOFFREY PLITT					
 <font2>	MAD DOC SOFTWARE		
 <font1>	DR. IAN LANE DAVIS, TIM FARRAR, JAMES FLEMING, MATTHEW NORDHAUS,
 <font1>	KEVIN WASSERMAN, TARA TEICH, STEVE NADEAU
 <font3>
-<font0>	ДОПОЛНИТЕЛЬНАЯ ГРАФИКА
+<font0>	Р”РћРџРћР›РќРРўР•Р›Р¬РќРђРЇ Р“Р РђР¤РРљРђ
 <font1>	CHRISTIAN BRADLEY
 <font1>	KEN FAIMAN
 <font1>	CHRISTOPHER O'NEIL (Mad Doc Software)
 <font3>			
-<font0>	ХУДОЖЕСТВЕННОЕ РУКОВОДСТВО НА РАННЕМ ЭТАПЕ
-<font1>	PHILIP SALAS И RICK GLENN
+<font0>	РҐРЈР”РћР–Р•РЎРўР’Р•РќРќРћР• Р РЈРљРћР’РћР”РЎРўР’Рћ РќРђ Р РђРќРќР•Рњ Р­РўРђРџР•
+<font1>	PHILIP SALAS Р RICK GLENN
 <font3>			
-<font1>	ИЗОБРАЖЕНИЕ МНОЖЕСТВА МАНДЕЛЬБРОТА ПРЕДОСТАВИЛ ED CLUNE
+<font1>	РР—РћР‘Р РђР–Р•РќРР• РњРќРћР–Р•РЎРўР’Рђ РњРђРќР”Р•Р›Р¬Р‘Р РћРўРђ РџР Р•Р”РћРЎРўРђР’РР› ED CLUNE
 ;
 <page>	
 <font1>	
@@ -238,35 +238,35 @@
 <font1>
 <font1>
 <font1>				
-<font0>	УЧАСТИЕ В РАЗРАБОТКЕ СЦЕНАРИЕВ
+<font0>	РЈР§РђРЎРўРР• Р’ Р РђР—Р РђР‘РћРўРљР• РЎР¦Р•РќРђР РР•Р’
 <font1>	HARLAN THOMPSON	
 <font1>	
-<font0>	ВИДЕОРОЛИКИ
-<font1>	CECILIA BARAJAS, Режиссура видеороликов
+<font0>	Р’РР”Р•РћР РћР›РРљР
+<font1>	CECILIA BARAJAS, Р РµР¶РёСЃСЃСѓСЂР° РІРёРґРµРѕСЂРѕР»РёРєРѕРІ
 <font1>			
 <font0>	CREAT STUDIO, LLC
-<font2>	САНКТ-ПЕТЕРБУРГ, САН-ФРАНЦИСКО
-<font1>	DANIEL PROUSLINE,	Исполнительный продюсер
-<font1>	VLADIMIR ALEXANDROV,	Руководитель проекта, режиссёр
+<font2>	РЎРђРќРљРў-РџР•РўР•Р Р‘РЈР Р“, РЎРђРќ-Р¤Р РђРќР¦РРЎРљРћ
+<font1>	DANIEL PROUSLINE,	РСЃРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РїСЂРѕРґСЋСЃРµСЂ
+<font1>	VLADIMIR ALEXANDROV,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РїСЂРѕРµРєС‚Р°, СЂРµР¶РёСЃСЃС‘СЂ
 <font1>		
-<font0>	ВСТУПИТЕЛЬНЫЙ РОЛИК
-<font1>	ANDREY KRAVCHUK, 	Сорежиссёр
-<font1>	VITALIY ANIKIN,	Художественное оформление
-<font1>	DMITRI HOLODOV,	Освещение
-<font1>	OLGA CHEREMISOVA,	Постобработка
+<font0>	Р’РЎРўРЈРџРРўР•Р›Р¬РќР«Р™ Р РћР›РРљ
+<font1>	ANDREY KRAVCHUK, 	РЎРѕСЂРµР¶РёСЃСЃС‘СЂ
+<font1>	VITALIY ANIKIN,	РҐСѓРґРѕР¶РµСЃС‚РІРµРЅРЅРѕРµ РѕС„РѕСЂРјР»РµРЅРёРµ
+<font1>	DMITRI HOLODOV,	РћСЃРІРµС‰РµРЅРёРµ
+<font1>	OLGA CHEREMISOVA,	РџРѕСЃС‚РѕР±СЂР°Р±РѕС‚РєР°
 ;
 <page>	
 <font1>
 <font1>		
-<font0>	РОЛИКИ О ЧУДЕСАХ СВЕТА И ФИНАЛЬНЫЕ РОЛИКИ
-<font1>	MALIK HOTOSHAEV, Второй исполнительный продюсер
-<font1>	SERGEI TITARENKO,	Помощник продюсера
+<font0>	Р РћР›РРљР Рћ Р§РЈР”Р•РЎРђРҐ РЎР’Р•РўРђ Р Р¤РРќРђР›Р¬РќР«Р• Р РћР›РРљР
+<font1>	MALIK HOTOSHAEV, Р’С‚РѕСЂРѕР№ РёСЃРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РїСЂРѕРґСЋСЃРµСЂ
+<font1>	SERGEI TITARENKO,	РџРѕРјРѕС‰РЅРёРє РїСЂРѕРґСЋСЃРµСЂР°
 <font1>				
-<font0>	МОДЕЛИРОВАНИЕ
+<font0>	РњРћР”Р•Р›РР РћР’РђРќРР•
 <font1>	DMITRIY ASTAHOV		FEDAIL GILMUTDINOV
 <font1>	BLAGOI BORISOV		PAVEL ROSTOVCEV
 <font1>
-<font0>	АНИМАЦИЯ
+<font0>	РђРќРРњРђР¦РРЇ
 <font1>	SRGEI BOGINSKY		ANNA KSENZ
 <font1>	ALEXANDER MIALA		IRINA NIKIFOROVA
 <font1>	DMITRIY USHANOV		DENIS DAVIDOV
@@ -274,69 +274,69 @@
 <font1>	PAVEL GOLUBEV		PETR ANIKIN
 <font1>	ANNA ZIBROVA
 <font1>
-<font1>	ANDREI KALYUKIN,	Художественное оформление и анимация	
-<font1>	YURIY TCHERNISH,	Моделирование, освещение и анимация
-<font1>	ANTON LOMAKIN,	Анимация и звуковые эффекты	
+<font1>	ANDREI KALYUKIN,	РҐСѓРґРѕР¶РµСЃС‚РІРµРЅРЅРѕРµ РѕС„РѕСЂРјР»РµРЅРёРµ Рё Р°РЅРёРјР°С†РёСЏ	
+<font1>	YURIY TCHERNISH,	РњРѕРґРµР»РёСЂРѕРІР°РЅРёРµ, РѕСЃРІРµС‰РµРЅРёРµ Рё Р°РЅРёРјР°С†РёСЏ
+<font1>	ANTON LOMAKIN,	РђРЅРёРјР°С†РёСЏ Рё Р·РІСѓРєРѕРІС‹Рµ СЌС„С„РµРєС‚С‹	
 <font1>		
-<font0>	ЦИФРОВОЙ МОНТАЖ И ПОСТОБРАБОТКА
+<font0>	Р¦РР¤Р РћР’РћР™ РњРћРќРўРђР– Р РџРћРЎРўРћР‘Р РђР‘РћРўРљРђ
 <font1>	CHRIS HEPBURN PRODUCTIONS
 ;
 <page>	
 <font1>	
 <font1>	
-<font0>	ЗВУКОВЫЕ ЭФФЕКТЫ И ОЗВУЧИВАНИЕ
+<font0>	Р—Р’РЈРљРћР’Р«Р• Р­Р¤Р¤Р•РљРўР« Р РћР—Р’РЈР§РР’РђРќРР•
 <font2>	BIG FAT KITTY PRODUCTIONS, HOLLYWOOD, CA
-<font1>	BILL BLACK,	Монтаж звука и режиссура озвучивания
+<font1>	BILL BLACK,	РњРѕРЅС‚Р°Р¶ Р·РІСѓРєР° Рё СЂРµР¶РёСЃСЃСѓСЂР° РѕР·РІСѓС‡РёРІР°РЅРёСЏ
 <font1>			
-<font0>	ОЗВУЧИВАНИЕ ОТРЯДОВ И ВИДЕОРОЛИКОВ
+<font0>	РћР—Р’РЈР§РР’РђРќРР• РћРўР РЇР”РћР’ Р Р’РР”Р•РћР РћР›РРљРћР’
 <font1>	CHRISTINE DUNFORD, DARAN NORRIS, DWIGHT SCHULTZ, GUY SINER
-<font1>	MARI WEISS, WAYNE GRACE И WILLIAM SCHILLING
+<font1>	MARI WEISS, WAYNE GRACE Р WILLIAM SCHILLING
 <font1>		
-<font0>	КОМПОЗИТОР
+<font0>	РљРћРњРџРћР—РРўРћР 
 <font1>	CAREY CHICO
 <font1>
-<font2>	КОМПОЗИЦИЯ 1 — A FORTIORI (ЛАТЫНЬ)
+<font2>	РљРћРњРџРћР—РР¦РРЇ 1 вЂ” A FORTIORI (Р›РђРўР«РќР¬)
 <font5>
-<font2>	КОМПОЗИЦИЯ 2 — PACARI TAMPU (ИНКИ)
+<font2>	РљРћРњРџРћР—РР¦РРЇ 2 вЂ” PACARI TAMPU (РРќРљР)
 <font5>	
-<font2>	КОМПОЗИЦИЯ 3 — AMAETHON (ВАЛЛИЙСКИЙ)
+<font2>	РљРћРњРџРћР—РР¦РРЇ 3 вЂ” AMAETHON (Р’РђР›Р›РР™РЎРљРР™)
 <font5>	
-<font2>	КОМПОЗИЦИЯ 4 — A'TUGEWINU (ИНДЕЙЦЫ СЕВЕРНОЙ АМЕРИКИ)
+<font2>	РљРћРњРџРћР—РР¦РРЇ 4 вЂ” A'TUGEWINU (РРќР”Р•Р™Р¦Р« РЎР•Р’Р•Р РќРћР™ РђРњР•Р РРљР)
 <font5>	
-<font2>	КОМПОЗИЦИЯ 5 — SUMMUM BONUM (ЛАТЫНЬ)
+<font2>	РљРћРњРџРћР—РР¦РРЇ 5 вЂ” SUMMUM BONUM (Р›РђРўР«РќР¬)
 <font5>	
-<font2>	КОМПОЗИЦИЯ 6 — CASUS BELLI (ЛАТЫНЬ)
+<font2>	РљРћРњРџРћР—РР¦РРЇ 6 вЂ” CASUS BELLI (Р›РђРўР«РќР¬)
 <font5>	
-<font2>	КОМПОЗИЦИЯ 7 — ANKH DJET (ЕГИПЕТСКИЙ)
+<font2>	РљРћРњРџРћР—РР¦РРЇ 7 вЂ” ANKH DJET (Р•Р“РРџР•РўРЎРљРР™)
 <font5>	
-<font2>	КОМПОЗИЦИЯ 8 — SHAOLIN SAN (КИТАЙСКИЙ)
+<font2>	РљРћРњРџРћР—РР¦РРЇ 8 вЂ” SHAOLIN SAN (РљРРўРђР™РЎРљРР™)
 ;
 <page>	
 <font1>	
 <font1>		
-<font0>	ДОПОЛНИТЕЛЬНЫЕ КОМПОЗИЦИИ 
-<font2>	КОМПОЗИЦИЯ 9 — QUIET OUTBACK
-<font1>	МУЗЫКА — MICHAEL HARRITON 
-<font1>	ДИДЖЕРИДУ И ГУДЕЛКА — RANDY GRAVES
+<font0>	Р”РћРџРћР›РќРРўР•Р›Р¬РќР«Р• РљРћРњРџРћР—РР¦РР 
+<font2>	РљРћРњРџРћР—РР¦РРЇ 9 вЂ” QUIET OUTBACK
+<font1>	РњРЈР—Р«РљРђ вЂ” MICHAEL HARRITON 
+<font1>	Р”РР”Р–Р•Р РР”РЈ Р Р“РЈР”Р•Р›РљРђ вЂ” RANDY GRAVES
 <font5>			
-<font2>	КОМПОЗИЦИЯ 10 — KALI DANCE
-<font1> МУЗЫКА — MICHAEL HARRITON
-<font1> ВОКАЛ — BHALOBASHA
+<font2>	РљРћРњРџРћР—РР¦РРЇ 10 вЂ” KALI DANCE
+<font1> РњРЈР—Р«РљРђ вЂ” MICHAEL HARRITON
+<font1> Р’РћРљРђР› вЂ” BHALOBASHA
 <font1>
-<font2>	ДОПОЛНИТЕЛЬНЫЕ ЗВУКОВЫЕ ОБРАЗЦЫ — BIG FISH AUDIO	
+<font2>	Р”РћРџРћР›РќРРўР•Р›Р¬РќР«Р• Р—Р’РЈРљРћР’Р«Р• РћР‘Р РђР—Р¦Р« вЂ” BIG FISH AUDIO	
 <font1>
-<font0>	АРХИВНЫЕ МАТЕРИАЛЫ
+<font0>	РђР РҐРР’РќР«Р• РњРђРўР•Р РРђР›Р«
 <font1>		
-<font1>	Фрагмент римской статуи — Corbis/Mimmo Jodice (c) 2000
+<font1>	Р¤СЂР°РіРјРµРЅС‚ СЂРёРјСЃРєРѕР№ СЃС‚Р°С‚СѓРё вЂ” Corbis/Mimmo Jodice (c) 2000
 <font4>	
-<font1>	Выступление Нельсона Манделы — Paul Velasco, Gallo Images/Corbis (c) 2000
+<font1>	Р’С‹СЃС‚СѓРїР»РµРЅРёРµ РќРµР»СЊСЃРѕРЅР° РњР°РЅРґРµР»С‹ вЂ” Paul Velasco, Gallo Images/Corbis (c) 2000
 <font4>	
-<font1>	Портрет Авраама Линкольна — Corbis-Bettmann (c) 2000
+<font1>	РџРѕСЂС‚СЂРµС‚ РђРІСЂР°Р°РјР° Р›РёРЅРєРѕР»СЊРЅР° вЂ” Corbis-Bettmann (c) 2000
 <font4>	
-<font1>	Джон Берримор и Кэрол Ломбард
-<font1>	в фильме «Двадцатый век» — Corbis-Bettmann (c) 2000
+<font1>	Р”Р¶РѕРЅ Р‘РµСЂСЂРёРјРѕСЂ Рё РљСЌСЂРѕР» Р›РѕРјР±Р°СЂРґ
+<font1>	РІ С„РёР»СЊРјРµ В«Р”РІР°РґС†Р°С‚С‹Р№ РІРµРєВ» вЂ” Corbis-Bettmann (c) 2000
 <font4>
-<font1> Микроскоп — Viewpoint Digital (c) 2000
+<font1> РњРёРєСЂРѕСЃРєРѕРї вЂ” Viewpoint Digital (c) 2000
 ;
 <page>	
 <font1>	
@@ -347,16 +347,16 @@
 <font1>
 <font1>							
 <font0>	ACTIVISION STUDIOS
-<font1>	DOUG PEARSON,	Продюсер
-<font1>	MARK LAMIA,	Исполнительный продюсер
-<font1>	STEVE CRANE,	Вице-президент по работе со студиями Северной Америки
-<font1>	LARRY GOLDBERG,	Исполнительный вице-президент по работе со всеми студиями
+<font1>	DOUG PEARSON,	РџСЂРѕРґСЋСЃРµСЂ
+<font1>	MARK LAMIA,	РСЃРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РїСЂРѕРґСЋСЃРµСЂ
+<font1>	STEVE CRANE,	Р’РёС†Рµ-РїСЂРµР·РёРґРµРЅС‚ РїРѕ СЂР°Р±РѕС‚Рµ СЃРѕ СЃС‚СѓРґРёСЏРјРё РЎРµРІРµСЂРЅРѕР№ РђРјРµСЂРёРєРё
+<font1>	LARRY GOLDBERG,	РСЃРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РІРёС†Рµ-РїСЂРµР·РёРґРµРЅС‚ РїРѕ СЂР°Р±РѕС‚Рµ СЃРѕ РІСЃРµРјРё СЃС‚СѓРґРёСЏРјРё
 <font1>
-<font0>	РАЗРАБОТКА УСТАНОВЩИКА
-<font1>	ALEX ROHRA и DREW PETTERSON
+<font0>	Р РђР—Р РђР‘РћРўРљРђ РЈРЎРўРђРќРћР’Р©РРљРђ
+<font1>	ALEX ROHRA Рё DREW PETTERSON
 <font1>					
-<font0>	ЛОКАЛИЗАЦИЯ
-<font1>	STEPHANIE O'MALLEY,	Менеджер по локализации
+<font0>	Р›РћРљРђР›РР—РђР¦РРЇ
+<font1>	STEPHANIE O'MALLEY,	РњРµРЅРµРґР¶РµСЂ РїРѕ Р»РѕРєР°Р»РёР·Р°С†РёРё
 ;
 <page>	
 <font1>
@@ -365,49 +365,49 @@
 <font1>
 <font1>
 <font1>
-<font0>	МЕЖДУНАРОДНЫЙ ОТДЕЛ
-<font1>	NATHALIE DOVE,	Руководитель локализации
-<font1>	TAMSIN LUCAS,	Руководитель локализации	
-<font1>	PETER NIELSEN,	Руководитель локализации	
-<font1>	MARK NUTT,	Помощник по локализации
-<font1>	SIMON DAWES,	Помощник по локализации
-<font1>	EMILY KNIGHT,	Руководитель производства
-<font1>	JACKIE WHALE,	Руководитель творческого отдела
+<font0>	РњР•Р–Р”РЈРќРђР РћР”РќР«Р™ РћРўР”Р•Р›
+<font1>	NATHALIE DOVE,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ Р»РѕРєР°Р»РёР·Р°С†РёРё
+<font1>	TAMSIN LUCAS,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ Р»РѕРєР°Р»РёР·Р°С†РёРё	
+<font1>	PETER NIELSEN,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ Р»РѕРєР°Р»РёР·Р°С†РёРё	
+<font1>	MARK NUTT,	РџРѕРјРѕС‰РЅРёРє РїРѕ Р»РѕРєР°Р»РёР·Р°С†РёРё
+<font1>	SIMON DAWES,	РџРѕРјРѕС‰РЅРёРє РїРѕ Р»РѕРєР°Р»РёР·Р°С†РёРё
+<font1>	EMILY KNIGHT,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РїСЂРѕРёР·РІРѕРґСЃС‚РІР°
+<font1>	JACKIE WHALE,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ С‚РІРѕСЂС‡РµСЃРєРѕРіРѕ РѕС‚РґРµР»Р°
 <font1>			
-<font0>	НЕМЕЦКАЯ	ЛОКАЛИЗАЦИЯ
-<font1>	NATASCHA CONRAD,	Директор по локализации
-<font1>	BETTINA BUTCHER,	Координатор локализации
-<font1>	KLAUS MUELLER,	Координатор локализации
+<font0>	РќР•РњР•Р¦РљРђРЇ	Р›РћРљРђР›РР—РђР¦РРЇ
+<font1>	NATASCHA CONRAD,	Р”РёСЂРµРєС‚РѕСЂ РїРѕ Р»РѕРєР°Р»РёР·Р°С†РёРё
+<font1>	BETTINA BUTCHER,	РљРѕРѕСЂРґРёРЅР°С‚РѕСЂ Р»РѕРєР°Р»РёР·Р°С†РёРё
+<font1>	KLAUS MUELLER,	РљРѕРѕСЂРґРёРЅР°С‚РѕСЂ Р»РѕРєР°Р»РёР·Р°С†РёРё
 <font1>
-<font0>	ЛОКАЛИЗАЦИЯ
+<font0>	Р›РћРљРђР›РР—РђР¦РРЇ
 <font1)	MB OFFICE SERVICE
 <font1>	EFFECTIVE MEDIA GMBH
 ;
 <page>	
 <font1>
 <font1>						
-<font0>	МЕЖДУНАРОДНЫЕ ВЕРСИИ
-<font1>	EXEQUO (Франция)
-<font1>	DL MULTIMEDIA (Испания)
-<font1>	PROJECT SYNTHESIS (Италия)
+<font0>	РњР•Р–Р”РЈРќРђР РћР”РќР«Р• Р’Р•Р РЎРР
+<font1>	EXEQUO (Р¤СЂР°РЅС†РёСЏ)
+<font1>	DL MULTIMEDIA (РСЃРїР°РЅРёСЏ)
+<font1>	PROJECT SYNTHESIS (РС‚Р°Р»РёСЏ)
 <font1>				
-<font0>	УПРАВЛЕНИЕ БРЕНДОМ
-<font1>	JOHN HEINECKE,	Менеджер по развитию бренда на мировом рынке
-<font1>	MATTI KUOREHJARVI,	Старший бренд-менеджер, Великобритания и остальная Европа
-<font1>	MANTEJ BRAR,	Младший бренд-менеджер, Великобритания и остальная Европа
-<font1>	GUILLAUME LAIRAN,	Бренд-менеджер, Франция
-<font1>	CHRISTIAN STREIL,	Бренд-менеджер, Германия
-<font1>	LEIGH GLOVER,	Бренд-менеджер, Азиатско-Тихоокеанский регион
-<font1>	DUSTY WELCH,	Директор по развитию бренда на мировом рынке
-<font1>	KATHY VRABECK,	Исполнительный вице-президент по развитию брендов в мире
+<font0>	РЈРџР РђР’Р›Р•РќРР• Р‘Р Р•РќР”РћРњ
+<font1>	JOHN HEINECKE,	РњРµРЅРµРґР¶РµСЂ РїРѕ СЂР°Р·РІРёС‚РёСЋ Р±СЂРµРЅРґР° РЅР° РјРёСЂРѕРІРѕРј СЂС‹РЅРєРµ
+<font1>	MATTI KUOREHJARVI,	РЎС‚Р°СЂС€РёР№ Р±СЂРµРЅРґ-РјРµРЅРµРґР¶РµСЂ, Р’РµР»РёРєРѕР±СЂРёС‚Р°РЅРёСЏ Рё РѕСЃС‚Р°Р»СЊРЅР°СЏ Р•РІСЂРѕРїР°
+<font1>	MANTEJ BRAR,	РњР»Р°РґС€РёР№ Р±СЂРµРЅРґ-РјРµРЅРµРґР¶РµСЂ, Р’РµР»РёРєРѕР±СЂРёС‚Р°РЅРёСЏ Рё РѕСЃС‚Р°Р»СЊРЅР°СЏ Р•РІСЂРѕРїР°
+<font1>	GUILLAUME LAIRAN,	Р‘СЂРµРЅРґ-РјРµРЅРµРґР¶РµСЂ, Р¤СЂР°РЅС†РёСЏ
+<font1>	CHRISTIAN STREIL,	Р‘СЂРµРЅРґ-РјРµРЅРµРґР¶РµСЂ, Р“РµСЂРјР°РЅРёСЏ
+<font1>	LEIGH GLOVER,	Р‘СЂРµРЅРґ-РјРµРЅРµРґР¶РµСЂ, РђР·РёР°С‚СЃРєРѕ-РўРёС…РѕРѕРєРµР°РЅСЃРєРёР№ СЂРµРіРёРѕРЅ
+<font1>	DUSTY WELCH,	Р”РёСЂРµРєС‚РѕСЂ РїРѕ СЂР°Р·РІРёС‚РёСЋ Р±СЂРµРЅРґР° РЅР° РјРёСЂРѕРІРѕРј СЂС‹РЅРєРµ
+<font1>	KATHY VRABECK,	РСЃРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РІРёС†Рµ-РїСЂРµР·РёРґРµРЅС‚ РїРѕ СЂР°Р·РІРёС‚РёСЋ Р±СЂРµРЅРґРѕРІ РІ РјРёСЂРµ
 <font1>			
-<font0>	СВЯЗИ С ОБЩЕСТВЕННОСТЬЮ
-<font1>	MICHAEL JAMES LARSON,	Старший пресс-секретарь, США
-<font1>	GUY CUNIS,	Менеджер по связям с общественностью, Великобритания
-<font1>	SARAH RICCHIUTI,	Менеджер по связям с общественностью, Европа
-<font1>	DIANE DE DOMECY,	Менеджер по связям с общественностью, Франция
-<font1>	MARKUS WILDING,	Менеджер по связям с общественностью, Германия	
-<font1>	AMY PYM,	Связи с общественностью, Азиатско-Тихоокеанский регион
+<font0>	РЎР’РЇР—Р РЎ РћР‘Р©Р•РЎРўР’Р•РќРќРћРЎРўР¬Р®
+<font1>	MICHAEL JAMES LARSON,	РЎС‚Р°СЂС€РёР№ РїСЂРµСЃСЃ-СЃРµРєСЂРµС‚Р°СЂСЊ, РЎРЁРђ
+<font1>	GUY CUNIS,	РњРµРЅРµРґР¶РµСЂ РїРѕ СЃРІСЏР·СЏРј СЃ РѕР±С‰РµСЃС‚РІРµРЅРЅРѕСЃС‚СЊСЋ, Р’РµР»РёРєРѕР±СЂРёС‚Р°РЅРёСЏ
+<font1>	SARAH RICCHIUTI,	РњРµРЅРµРґР¶РµСЂ РїРѕ СЃРІСЏР·СЏРј СЃ РѕР±С‰РµСЃС‚РІРµРЅРЅРѕСЃС‚СЊСЋ, Р•РІСЂРѕРїР°
+<font1>	DIANE DE DOMECY,	РњРµРЅРµРґР¶РµСЂ РїРѕ СЃРІСЏР·СЏРј СЃ РѕР±С‰РµСЃС‚РІРµРЅРЅРѕСЃС‚СЊСЋ, Р¤СЂР°РЅС†РёСЏ
+<font1>	MARKUS WILDING,	РњРµРЅРµРґР¶РµСЂ РїРѕ СЃРІСЏР·СЏРј СЃ РѕР±С‰РµСЃС‚РІРµРЅРЅРѕСЃС‚СЊСЋ, Р“РµСЂРјР°РЅРёСЏ	
+<font1>	AMY PYM,	РЎРІСЏР·Рё СЃ РѕР±С‰РµСЃС‚РІРµРЅРЅРѕСЃС‚СЊСЋ, РђР·РёР°С‚СЃРєРѕ-РўРёС…РѕРѕРєРµР°РЅСЃРєРёР№ СЂРµРіРёРѕРЅ
 ;
 <page>	
 <font1>
@@ -415,23 +415,23 @@
 <font1>
 <font1>
 <font1>				
-<font0>	МЕЖДУНАРОДНЫЕ ПРОДАЖИ И МАРКЕТИНГ
-<font1>	BERNARD SIZEY,	Директор по маркетингу, Франция
-<font1>	GAUTIER ORMANCEY,	Помощник по маркетингу, Франция
-<font1>	ANTOINE SEUX,	Менеджер по продажам, Франция
-<font1>	ACHIM KASPERS,	Менеджер по маркетингу, Германия
+<font0>	РњР•Р–Р”РЈРќРђР РћР”РќР«Р• РџР РћР”РђР–Р Р РњРђР РљР•РўРРќР“
+<font1>	BERNARD SIZEY,	Р”РёСЂРµРєС‚РѕСЂ РїРѕ РјР°СЂРєРµС‚РёРЅРіСѓ, Р¤СЂР°РЅС†РёСЏ
+<font1>	GAUTIER ORMANCEY,	РџРѕРјРѕС‰РЅРёРє РїРѕ РјР°СЂРєРµС‚РёРЅРіСѓ, Р¤СЂР°РЅС†РёСЏ
+<font1>	ANTOINE SEUX,	РњРµРЅРµРґР¶РµСЂ РїРѕ РїСЂРѕРґР°Р¶Р°Рј, Р¤СЂР°РЅС†РёСЏ
+<font1>	ACHIM KASPERS,	РњРµРЅРµРґР¶РµСЂ РїРѕ РјР°СЂРєРµС‚РёРЅРіСѓ, Р“РµСЂРјР°РЅРёСЏ
 <font1>			
 <font0>	IGNITED MINDS	
-<font1>	MIKE RIVERA,	Руководитель отдела документации
-<font1>	RON GOULD,	Творческий директор
-<font1>	VERONICA MILITO,	Заместитель творческого директора
-<font1>	BELINDA VAN SICKLE,	Автор текстов
-<font1>	LORI ELLISON,	Автор текстов
-<font1>	ERIK JENSEN,	Старший дизайнер
-<font1>	RON GRAENING,	Руководитель производства
-<font1>	CINDY WHITLOCK,	Старший художник
-<font1>	CHRISTINE PAVLINA,	Координатор работ
-<font1>	TERESA LANDGRAFF,	Менеджер по ресурсам
+<font1>	MIKE RIVERA,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РѕС‚РґРµР»Р° РґРѕРєСѓРјРµРЅС‚Р°С†РёРё
+<font1>	RON GOULD,	РўРІРѕСЂС‡РµСЃРєРёР№ РґРёСЂРµРєС‚РѕСЂ
+<font1>	VERONICA MILITO,	Р—Р°РјРµСЃС‚РёС‚РµР»СЊ С‚РІРѕСЂС‡РµСЃРєРѕРіРѕ РґРёСЂРµРєС‚РѕСЂР°
+<font1>	BELINDA VAN SICKLE,	РђРІС‚РѕСЂ С‚РµРєСЃС‚РѕРІ
+<font1>	LORI ELLISON,	РђРІС‚РѕСЂ С‚РµРєСЃС‚РѕРІ
+<font1>	ERIK JENSEN,	РЎС‚Р°СЂС€РёР№ РґРёР·Р°Р№РЅРµСЂ
+<font1>	RON GRAENING,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РїСЂРѕРёР·РІРѕРґСЃС‚РІР°
+<font1>	CINDY WHITLOCK,	РЎС‚Р°СЂС€РёР№ С…СѓРґРѕР¶РЅРёРє
+<font1>	CHRISTINE PAVLINA,	РљРѕРѕСЂРґРёРЅР°С‚РѕСЂ СЂР°Р±РѕС‚
+<font1>	TERESA LANDGRAFF,	РњРµРЅРµРґР¶РµСЂ РїРѕ СЂРµСЃСѓСЂСЃР°Рј
 ;
 <page>	
 <font1>
@@ -442,15 +442,15 @@
 <font1>	
 <font1>
 <font1>				
-<font0>	ТВОРЧЕСКИЙ ОТДЕЛ
-<font1>	DENISE WALSH,	Вице-президент по творческим вопросам
-<font1>	JILL BARRY,	Руководитель творческого отдела
+<font0>	РўР’РћР Р§Р•РЎРљРР™ РћРўР”Р•Р›
+<font1>	DENISE WALSH,	Р’РёС†Рµ-РїСЂРµР·РёРґРµРЅС‚ РїРѕ С‚РІРѕСЂС‡РµСЃРєРёРј РІРѕРїСЂРѕСЃР°Рј
+<font1>	JILL BARRY,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ С‚РІРѕСЂС‡РµСЃРєРѕРіРѕ РѕС‚РґРµР»Р°
 <font1>				
-<font0>	ЮРИДИЧЕСКИЙ ОТДЕЛ
-<font1>	THAINE LYMAN,	Директор по разработке продуктов
-<font1>	GEORGE ROSE,	Старший вице-президент и главный юрисконсульт
-<font1>	MICHAEL WALKER, Старший менеджер по деловым и правовым вопросам
-<font1>	MICHAEL LARSON,	Помощник юриста
+<font0>	Р®Р РР”РР§Р•РЎРљРР™ РћРўР”Р•Р›
+<font1>	THAINE LYMAN,	Р”РёСЂРµРєС‚РѕСЂ РїРѕ СЂР°Р·СЂР°Р±РѕС‚РєРµ РїСЂРѕРґСѓРєС‚РѕРІ
+<font1>	GEORGE ROSE,	РЎС‚Р°СЂС€РёР№ РІРёС†Рµ-РїСЂРµР·РёРґРµРЅС‚ Рё РіР»Р°РІРЅС‹Р№ СЋСЂРёСЃРєРѕРЅСЃСѓР»СЊС‚
+<font1>	MICHAEL WALKER, РЎС‚Р°СЂС€РёР№ РјРµРЅРµРґР¶РµСЂ РїРѕ РґРµР»РѕРІС‹Рј Рё РїСЂР°РІРѕРІС‹Рј РІРѕРїСЂРѕСЃР°Рј
+<font1>	MICHAEL LARSON,	РџРѕРјРѕС‰РЅРёРє СЋСЂРёСЃС‚Р°
 <font1>	ELLIOT BROWN
 <font1>	IRELL & MANELLA	
 ;
@@ -459,28 +459,28 @@
 <font1>	
 <font1>	
 <font1>				
-<font0>	КОНТРОЛЬ КАЧЕСТВА ACTIVISION
-<font1>	SION RODRIGUEZ Y GIBSON,	Руководитель проекта 
-<font1>	MATT POWERS,	Менеджер по играм для ПК 
-<font1>	NADINE THEUZILLOT,	Старший руководитель проекта
-<font1>	JOHN SHERWOOD,	И. о. старшего руководителя
-<font1>	ADAM HARTSFIELD,	Руководитель ночной смены 
-<font1>	ERIC ZIMMERMAN,	Руководитель проекта локализации
-<font1>	ERIC ZALA,	Старший менеджер по поддержке студии
-<font1>	JIM SUMMERS,	Вице-президент по контролю качества
+<font0>	РљРћРќРўР РћР›Р¬ РљРђР§Р•РЎРўР’Рђ ACTIVISION
+<font1>	SION RODRIGUEZ Y GIBSON,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РїСЂРѕРµРєС‚Р° 
+<font1>	MATT POWERS,	РњРµРЅРµРґР¶РµСЂ РїРѕ РёРіСЂР°Рј РґР»СЏ РџРљ 
+<font1>	NADINE THEUZILLOT,	РЎС‚Р°СЂС€РёР№ СЂСѓРєРѕРІРѕРґРёС‚РµР»СЊ РїСЂРѕРµРєС‚Р°
+<font1>	JOHN SHERWOOD,	Р. Рѕ. СЃС‚Р°СЂС€РµРіРѕ СЂСѓРєРѕРІРѕРґРёС‚РµР»СЏ
+<font1>	ADAM HARTSFIELD,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РЅРѕС‡РЅРѕР№ СЃРјРµРЅС‹ 
+<font1>	ERIC ZIMMERMAN,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РїСЂРѕРµРєС‚Р° Р»РѕРєР°Р»РёР·Р°С†РёРё
+<font1>	ERIC ZALA,	РЎС‚Р°СЂС€РёР№ РјРµРЅРµРґР¶РµСЂ РїРѕ РїРѕРґРґРµСЂР¶РєРµ СЃС‚СѓРґРёРё
+<font1>	JIM SUMMERS,	Р’РёС†Рµ-РїСЂРµР·РёРґРµРЅС‚ РїРѕ РєРѕРЅС‚СЂРѕР»СЋ РєР°С‡РµСЃС‚РІР°
 <font1>		
-<font0>	РУКОВОДИТЕЛИ ГРУПП
-<font1>	JON VIRTES,	Одиночная игра
-<font1>	ALEX PLACHOWSKI,	Сетевая игра
-<font1>	HENRY VILLANUEVA,	Сценарии
-<font1>	DOUG ROTHMAN,	Администратор базы данных
-<font1>	ERIN MARTEL,	Координатор ночной смены
-<font1>	FRANK SO,	Координатор локализаций
+<font0>	Р РЈРљРћР’РћР”РРўР•Р›Р Р“Р РЈРџРџ
+<font1>	JON VIRTES,	РћРґРёРЅРѕС‡РЅР°СЏ РёРіСЂР°
+<font1>	ALEX PLACHOWSKI,	РЎРµС‚РµРІР°СЏ РёРіСЂР°
+<font1>	HENRY VILLANUEVA,	РЎС†РµРЅР°СЂРёРё
+<font1>	DOUG ROTHMAN,	РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ Р±Р°Р·С‹ РґР°РЅРЅС‹С…
+<font1>	ERIN MARTEL,	РљРѕРѕСЂРґРёРЅР°С‚РѕСЂ РЅРѕС‡РЅРѕР№ СЃРјРµРЅС‹
+<font1>	FRANK SO,	РљРѕРѕСЂРґРёРЅР°С‚РѕСЂ Р»РѕРєР°Р»РёР·Р°С†РёР№
 ;
 <page>	
 <font1>
 <font1>					
-<font0>	ТЕСТИРОВЩИКИ
+<font0>	РўР•РЎРўРР РћР’Р©РРљР
 <font1>	CARLOS ESTIANDAN,	CARLOS MONROY
 <font1>	CHAD FARRARO,	CHARLES PRICE
 <font1>	CLAUDE CONKRITE,	DAN CARREKER
@@ -506,31 +506,31 @@
 <font1>
 <font1>
 <font1>							
-<font0>	РУКОВОДИТЕЛЬ ГРУППЫ ПРОВЕРКИ СОВМЕСТИМОСТИ
+<font0>	Р РЈРљРћР’РћР”РРўР•Р›Р¬ Р“Р РЈРџРџР« РџР РћР’Р•Р РљР РЎРћР’РњР•РЎРўРРњРћРЎРўР
 <font1>	NEIL BARIZO
 <font1>
-<font0>	ПРОВЕРКА СОВМЕСТИМОСТИ
+<font0>	РџР РћР’Р•Р РљРђ РЎРћР’РњР•РЎРўРРњРћРЎРўР
 <font1>	JASON KIM,	SEAN OSBORN
 <font1>	CINDY LE
 <font1>			
-<font0>	РУКОВОДИТЕЛЬ СЕТЕВОЙ ЛАБОРАТОРИИ
+<font0>	Р РЈРљРћР’РћР”РРўР•Р›Р¬ РЎР•РўР•Р’РћР™ Р›РђР‘РћР РђРўРћР РР
 <font1>	CHRIS KEIM
 <font1>						
-<font0>	РУКОВОДИТЕЛИ ГРУППЫ ВЫПУСКА ВЕРСИЙ
+<font0>	Р РЈРљРћР’РћР”РРўР•Р›Р Р“Р РЈРџРџР« Р’Р«РџРЈРЎРљРђ Р’Р•Р РЎРР™
 <font1>	TIM VANLAW
 <font1>	JUAN VALDEZ
 <font1>			
-<font0>	СЛУЖБА ПОДДЕРЖКИ
-<font1>	BOB MCPHERSON,	Менеджер службы поддержки
-<font1>	GARY BOLDUC,	Руководитель группы поддержки
-<font1>	ROB LIM,	Руководитель группы поддержки
-<font1>	MIKE HILL,	Руководитель группы поддержки
+<font0>	РЎР›РЈР–Р‘Рђ РџРћР”Р”Р•Р Р–РљР
+<font1>	BOB MCPHERSON,	РњРµРЅРµРґР¶РµСЂ СЃР»СѓР¶Р±С‹ РїРѕРґРґРµСЂР¶РєРё
+<font1>	GARY BOLDUC,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РіСЂСѓРїРїС‹ РїРѕРґРґРµСЂР¶РєРё
+<font1>	ROB LIM,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РіСЂСѓРїРїС‹ РїРѕРґРґРµСЂР¶РєРё
+<font1>	MIKE HILL,	Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РіСЂСѓРїРїС‹ РїРѕРґРґРµСЂР¶РєРё
 ;
 <page>	
 <font1>	
 <font1>	
 <font1>	
-<font0>	КООРДИНАТОР ВНЕШНЕГО ТЕСТИРОВАНИЯ
+<font0>	РљРћРћР Р”РРќРђРўРћР  Р’РќР•РЁРќР•Р“Рћ РўР•РЎРўРР РћР’РђРќРРЇ
 <font1>	LINDA LOZANO
 <font1>	
 <font0>	VISIONEERS
@@ -557,7 +557,7 @@
 <font1>
 <font1>
 <font1>		
-<font2>	VISIONEERS (продолжение)
+<font2>	VISIONEERS (РїСЂРѕРґРѕР»Р¶РµРЅРёРµ)
 <font1>	MATTHEW MONACO, ADRIAN MOSCHER, HEATHER MOSES
 <font1>	CHRISTIAN NASH, KARIM NOURI, DAN OLIVER
 <font1>	SIERRA OLSON, JORDAN OLSON, DARREL PANTALONE
@@ -582,7 +582,7 @@
 <font1>
 <font1>
 <font1>		
-<font0>	ГРУППА ТЕСТИРОВАНИЯ CTP2 A-TEAM
+<font0>	Р“Р РЈРџРџРђ РўР•РЎРўРР РћР’РђРќРРЇ CTP2 A-TEAM
 <font1>
 <font1>	DON BLEVENS, MARK CUMMINGS
 <font1> TOM DAVIES, THOMAS HEMPSTOCK
@@ -593,11 +593,11 @@
 <font1>
 <font0>	ABSOLUTE QUALITY, INC.
 <font1>
-<font1> CURTIS SHENTON, Менеджер по работе с клиентами
-<font1> ERIC "DA CAP'M" KONZAL, Руководитель проекта
-<font1> BRIAN CHAPIN, Заместитель руководителя проекта
+<font1> CURTIS SHENTON, РњРµРЅРµРґР¶РµСЂ РїРѕ СЂР°Р±РѕС‚Рµ СЃ РєР»РёРµРЅС‚Р°РјРё
+<font1> ERIC "DA CAP'M" KONZAL, Р СѓРєРѕРІРѕРґРёС‚РµР»СЊ РїСЂРѕРµРєС‚Р°
+<font1> BRIAN CHAPIN, Р—Р°РјРµСЃС‚РёС‚РµР»СЊ СЂСѓРєРѕРІРѕРґРёС‚РµР»СЏ РїСЂРѕРµРєС‚Р°
 <font1> 
-<font2> ТЕСТИРОВЩИКИ
+<font2> РўР•РЎРўРР РћР’Р©РРљР
 <font1> BEN HARMEL, CLINT MCCAUL	
 <font1> DEBBY "TIGGER" S. DILLON, ED PIPER 
 <font1> GREG PEELER, JASON "DCM" DAVIS
@@ -607,8 +607,8 @@
 <page>
 <font5>
 <font1>	
-<font0>	ОСОБАЯ БЛАГОДАРНОСТЬ	
-<font1>	РАЗРАБОТЧИКИ ПЕРВОЙ CALL TO POWER
+<font0>	РћРЎРћР‘РђРЇ Р‘Р›РђР“РћР”РђР РќРћРЎРўР¬	
+<font1>	Р РђР—Р РђР‘РћРўР§РРљР РџР•Р Р’РћР™ CALL TO POWER
 <font1>	ALAN GERSHENFELD		BRIAN SIMKIN
 <font1>	CAROLYN PEDAGO		CLARENCE WASHINGTON
 <font1>	DION BRAIN		ED CLUNE
@@ -646,18 +646,18 @@
 <font1>
 <font1>
 <font1>
-<font1>	Отдельное спасибо администрации и пользователям сайта APOLYTON
-<font1>	за постоянную поддержку, отзывы и предложения.
+<font1>	РћС‚РґРµР»СЊРЅРѕРµ СЃРїР°СЃРёР±Рѕ Р°РґРјРёРЅРёСЃС‚СЂР°С†РёРё Рё РїРѕР»СЊР·РѕРІР°С‚РµР»СЏРј СЃР°Р№С‚Р° APOLYTON
+<font1>	Р·Р° РїРѕСЃС‚РѕСЏРЅРЅСѓСЋ РїРѕРґРґРµСЂР¶РєСѓ, РѕС‚Р·С‹РІС‹ Рё РїСЂРµРґР»РѕР¶РµРЅРёСЏ.
 <font1>
 <font1>
 <font1>
 <font1>	
-<font1>	ИСПОЛЬЗУЕТСЯ MILES SOUND SYSTEM.  
+<font1>	РРЎРџРћР›Р¬Р—РЈР•РўРЎРЇ MILES SOUND SYSTEM.  
 <font1>	COPYRIGHT (C) 1991-2000 BY RAD GAME TOOLS, INC.
 <font1>
-<font1> Используется библиотека FreeType
+<font1> РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ Р±РёР±Р»РёРѕС‚РµРєР° FreeType
 <font1> Copyright 1996-1999 by David Turner, Robert Wilhelm, and Werner Lemberg
 <font1>
-<font1> Используется библиотека сжатия данных zlib
+<font1> РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ Р±РёР±Р»РёРѕС‚РµРєР° СЃР¶Р°С‚РёСЏ РґР°РЅРЅС‹С… zlib
 <font1> Copyright (C) 1995-2005 Jean-loup Gailly and Mark Adler
 <end>		

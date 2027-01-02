@@ -44,7 +44,6 @@ class GameMapInfo;
 class SaveInfo;
 class SaveMapInfo;
 
-size_t const	SAVE_LEADER_NAME_SIZE	= 6;
 
 enum GAMEFILE_ERR
 {
@@ -91,7 +90,8 @@ public:
 	MBCHAR					gameName[_MAX_PATH];
 	MBCHAR					fileName[_MAX_PATH];
 	SavePath				pathName;
-	MBCHAR					fileId[9]; // Preview only, never serialized
+	SavePath::Stamp         stamp;
+	MBCHAR                  fileId[9] = {}; // Metadata only, never serialized.
 	MBCHAR					leaderName[k_MAX_NAME_LEN];
 	MBCHAR					civName[k_MAX_NAME_LEN];
 	MBCHAR					note[_MAX_PATH];
@@ -175,20 +175,20 @@ class GameFile
 public:
 	GameFile();
 
-	uint32 Save(const SavePath &filepath, SaveInfo *info);
-	uint32 Restore(const SavePath &filepath);
+	uint32 Save(const SavePath &filepath, SaveInfo *info, const SavePath *previous = NULL);
+	static bool CanSaveAt(const SavePath &path);
 
-	static bool LoadExtendedGameInfo(FILE *saveFile, SaveInfo *info);
-	static bool LoadBasicGameInfo(FILE *saveFile, SaveInfo *info);
-	static void SaveExtendedGameInfo(FILE *saveFile, SaveInfo *info);
+	// Read and validate a single snapshot before replacing the current game.
+	static bool PrepareRestore(SaveInfo &info, CivArchive &archive, sint32 &version);
+	static bool RestoreGame(SaveInfo &info, CivArchive &archive, sint32 version);
+
+	static bool SaveExtendedGameInfo(FILE *saveFile, SaveInfo *info);
 
 	static void SetProfileFromExtendedInfo(SaveInfo *info);
 	static void GetExtendedInfoFromProfile(SaveInfo *info);
 
 	static void LoadSlaveOrigins(CivArchive &archive);
-	static void RestoreGame(const SavePath &filename);
 	static void SaveGame(const SavePath &filename, SaveInfo *info);
-	static void RestoreScenarioGame(const SavePath &name);
 
 	static bool ValidateGameFile(SaveInfo *info);
 	static bool FetchExtendedSaveInfo(const SavePath &path, SaveInfo *info);
@@ -205,6 +205,7 @@ public:
 	MBCHAR					gameMapName[_MAX_PATH];
 	MBCHAR					fileName[_MAX_PATH];
 	SavePath				pathName;
+	SavePath::Stamp         stamp;
 	MBCHAR					note[_MAX_PATH];
 	sint32					radarMapWidth;
 	sint32					radarMapHeight;

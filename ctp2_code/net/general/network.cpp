@@ -39,6 +39,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "NetText.h"
 #include "c3debug.h"
 #include "Cell.h"
 
@@ -297,19 +298,11 @@ Network::Network() :
 	m_enactedDiplomaticRequests = new DynamicArray<DiplomaticRequest>;
 
 #ifdef WIN32
-	char exepath[_MAX_PATH];
-	if(GetModuleFileName(NULL, exepath, _MAX_PATH) != 0) {
-		char *lastbackslash = strrchr(exepath, FILE_SEPC);
-		if(lastbackslash) {
-			*lastbackslash = 0;
-			SetCurrentDirectory(exepath);
-		}
-	}
-
-	FILE *guidFile = fopen("nguid.ctp", "rb");
+	const bool haveGameDirectory = main_SetGameDirectory();
+	FILE *guidFile = haveGameDirectory ? fopen("nguid.ctp", "rb") : NULL;
 	if(!guidFile) {
 		CoCreateGuid(&m_guid);
-		guidFile = fopen("nguid.ctp", "wb");
+		if (haveGameDirectory) guidFile = fopen("nguid.ctp", "wb");
 		Assert(guidFile);
 		if(guidFile) {
 			fwrite(&m_guid, sizeof(m_guid), 1, guidFile);
@@ -1002,6 +995,7 @@ Network::GetHandler(uint8* buf,
 		case k_PACKET_REMOVE_ARMY_ID:   handler = new NetRemoveArmy; break;
 		case k_PACKET_CRC_ID:           handler = new NetCRC; break;
 		case k_PACKET_ARMY_ID:          handler = new NetArmy; break;
+		case k_PACKET_ARMY_NAME_ID:     handler = new NetArmyName; break;
 		case k_PACKET_WONDER_TRACKER_ID: handler= new NetWonderTracker; break;
 		case k_PACKET_ACHIEVEMENT_TRACKER_ID: handler= new NetAchievementTracker; break;
 		case k_PACKET_VISION_ID:        handler = new NetVision; break;
@@ -1487,6 +1481,9 @@ void Network::SetReady(uint16 id)
 			Army army = g_player[p]->m_all_armies->Access(n);
 			chunkPackets.AddTail(
 						new NetArmy(g_theArmyPool->AccessArmy(army)));
+			// Restore private labels only to the player taking this seat.
+			if (p == index)
+				chunkPackets.AddTail(new NetArmyName(army));
 
 			chunkPackets.AddTail(new NetInfo(NET_INFO_CODE_ADD_ARMY,
 												  p,
@@ -1708,6 +1705,12 @@ Network::Enqueue(UnitData* unit, CityData* city, BOOL isInitial)
 		QueuePacketToAll(new NetCityBuildQueue(city));
 		Unblock(city->GetOwner());
 	}
+}
+
+void Network::SendArmyName(const Army &army)
+{
+	if (IsClient() && army.IsValid() && IsLocalPlayer(army.GetOwner()))
+		QueuePacket(m_hostId, new NetArmyName(army));
 }
 
 void Network::SendCityName(CityData *city)
@@ -2449,18 +2452,21 @@ Network::ProcessNewPlayer(uint16 id)
 void Network::AddChatText(MBCHAR *str, uint8 from, BOOL priv)
 {
 	if (!str || from >= k_MAX_PLAYERS) return;
-	const MBCHAR *sender = from == 0 ? g_theStringDB->GetNameStr("NETWORK_SENDER_SYSTEM") :
+	const MBCHAR *name = from == 0 ? g_theStringDB->GetNameStr("NETWORK_SENDER_SYSTEM") :
 		(g_player[from] && g_player[from]->m_civilisation && g_theCivilisationPool &&
 		 g_theCivilisationPool->IsValid(*g_player[from]->m_civilisation) ?
 		 g_player[from]->m_civilisation->GetLeaderName() : ".");
-	const ChatText &line = m_chatList->AddLine(from, sender ? sender : ".", str, priv != FALSE);
+	const ChatText &line = m_chatList->AddLine(from, name ? name : ".", str, priv != FALSE);
 	if (g_chatBox)
-		g_chatBox->AddLine(from, line.m_text.c_str(), line.m_prefix.c_str());
+		g_chatBox->AddLine(from, line.m_displayText);
 }
 
 void Network::SendChatText(MBCHAR *str, size_t len)
 {
-	if (!str || len > static_cast<size_t>(g_theProfileDB->GetChatMaxLength()) || strlen(str) != len) return;
+	if (!str || !len || len > static_cast<size_t>(g_theProfileDB->GetChatMaxLength()) ||
+	    strlen(str) != len || !Utf8::Valid(str, len))
+		return;
+
 	if(str[0] == '/') {
 		if(stricmp(str, "/rules") == 0) {
 			char buf[1024];
@@ -2485,7 +2491,7 @@ void Network::SendChatText(MBCHAR *str, size_t len)
 			}
 
 			if(TeamsEnabled()) {
-				sprintf(buf, "Teammates: ");
+				std::string teammates = "Teammates: ";
 				sint32 i;
 				for(i = 1; i < k_MAX_PLAYERS; i++) {
 					if(i == m_playerIndex)
@@ -2495,45 +2501,27 @@ void Network::SendChatText(MBCHAR *str, size_t len)
 					if(g_player[i]->m_networkGroup == g_player[m_playerIndex]->m_networkGroup) {
 						char civname[1024];
 						g_player[i]->m_civilisation->GetSingularCivName(civname);
-						sprintf(buf + strlen(buf), "%s(%s)  ",
-								g_player[i]->m_civilisation->GetLeaderName(),
-								civname);
+						teammates += g_player[i]->m_civilisation->GetLeaderName();
+						teammates += "(";
+						teammates += civname;
+						teammates += ")  ";
 					}
 				}
-				g_chatBox->AddLine(m_playerIndex, buf);
+				g_chatBox->AddLine(m_playerIndex, teammates.c_str());
 			}
 		} else if(strnicmp(str, "/msg", 4) == 0) {
-			char destination[256];
 			sint32 dest = -1;
-			sint32 d = 0;
 			char *c = &str[4];
-			while(*c && isspace(*c))
-				c++;
+			while (NetText::IsSpace(*c)) ++c;
 
-			if(*c) {
-				while(!isspace(*c) && *c) {
-					destination[d] = *c;
-					c++; d++;
-				}
-				destination[d] = 0;
-				if(*c) {
-					if(!isdigit(destination[0])) {
-						sint32 p;
-						for(p = 0; p < k_MAX_PLAYERS; p++) {
-							if(!g_player[p])
-								continue;
-
-							char name[256];
-							const char *ln;
-							char *n;
-
-							for(n = &name[0], ln = g_player[p]->m_civilisation->GetLeaderName();
-							*ln && !isspace(*ln); ln++, n++)
-								*n = *ln;
-							*n = 0;
-
-							if(g_player[p] &&
-								stricmp(destination, name) == 0) {
+			if (*c) {
+				const char *destination = c;
+				while (*c && !NetText::IsSpace(*c)) ++c;
+				if (*c) {
+					if (*destination < '0' || *destination > '9') {
+						for (sint32 p = 0; p < k_MAX_PLAYERS; ++p) {
+							if (g_player[p] && NetText::MatchesName(destination, c - destination,
+							        g_player[p]->m_civilisation->GetLeaderName())) {
 								dest = p;
 								break;
 							}
@@ -3688,7 +3676,7 @@ void Network::SetReadyToStart(BOOL ready)
 	}
 }
 
-void Network::SendJoinedMessage(MBCHAR *name, sint32 player)
+void Network::SendJoinedMessage(const MBCHAR *name, sint32 player)
 {
 	if(g_slicEngine && player != m_playerIndex && name) {
 		SlicObject *so = new SlicObject("351NetworkPlayerJoined");
@@ -3743,7 +3731,7 @@ void Network::SendLeftMessage(const MBCHAR *name, sint32 player)
 	}
 }
 
-void Network::SendNewHostMessage(MBCHAR *name, sint32 player)
+void Network::SendNewHostMessage(const MBCHAR *name, sint32 player)
 {
 	if(g_slicEngine) {
 		SlicObject *so;
@@ -4133,13 +4121,7 @@ void Network::SetRobotName(sint32 player)
 		return;
 
 	Civilisation *civ = g_player[player]->m_civilisation;
-	StringId strId;
-	if(civ->GetGender() == GENDER_MALE) {
-		strId = g_theCivilisationDB->Get(civ->GetCivilisation())->GetLeaderNameMale();
-	} else {
-		strId = g_theCivilisationDB->Get(civ->GetCivilisation())->GetLeaderNameFemale();
-	}
-	civ->AccessData()->SetLeaderName(g_theStringDB->GetNameStr(strId));
+	civ->AccessData()->ResetStrings();
 
 	QueuePacketToAll(new NetSetLeaderName(player));
 	if(g_networkPlayersScreen) {

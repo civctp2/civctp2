@@ -5,6 +5,7 @@
 #define __NET_ARMY_H__
 
 #include "net_packet.h"
+#include <string>
 
 class ArmyList;
 class ArmyData;
@@ -58,6 +59,22 @@ public:
 	void Unpacketize(uint16 id, uint8 *buf, uint16 size);
 private:
 	ArmyData *m_data;
+};
+
+// Label metadata carries no order, movement, unit list or visibility data.
+// Snapshot the text when queued, independently of the army's lifetime.
+class NetArmyName : public Packetizer
+{
+public:
+	NetArmyName() = default;
+	explicit NetArmyName(const Army &army);
+	void Packetize(uint8 *buf, uint16 &size) override;
+	void Unpacketize(uint16 id, uint8 *buf, uint16 size) override;
+
+private:
+	uint32 m_armyId = 0;
+	sint32 m_label = 0;
+	std::string m_text;
 };
 
 class NetGroupRequest:public Packetizer

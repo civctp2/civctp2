@@ -53,6 +53,7 @@ class	CivilisationData;
 // Project imports
 //----------------------------------------------------------------------------
 
+#include "Utf8.h"
 #include "c3types.h"            // MBCHAR, sint..., uint...
 #include "civarchive.h"         // CivArchive
 #include "GameObj_types.h"
@@ -66,7 +67,6 @@ class	CivilisationData;
 // Class declarations
 //----------------------------------------------------------------------------
 
-#define k_MAX_NAME_LEN           512 // Why isn't dbtypes.h included
 #define k_CAPITAL_UNDEFINED       -1 // From CivilisationRec.h
 #define k_CITY_NAME_UNDEFINED     -1 // From CivilisationRec.h
 
@@ -85,20 +85,9 @@ public:
 
 	sint32          m_cityStyle;
 
-	MBCHAR          m_leader_name[k_MAX_NAME_LEN],
-		            m_personality_description[k_MAX_NAME_LEN],
-		            m_civilisation_name[k_MAX_NAME_LEN],
-		            m_country_name[k_MAX_NAME_LEN],
-		            m_singular_name[k_MAX_NAME_LEN];
-
-
-
-
-
-
-
-
-
+	// Empty means the current record's leader. All other civilisation
+	// labels are translations of m_civ, never copies from another machine.
+	MBCHAR          m_leader_name[k_MAX_NAME_LEN];
 
 	friend class NetCivilization;
 
@@ -116,7 +105,7 @@ public:
 	sint32 GetAnyCityName(void) const;
 	sint32 GetCapitalName(void) const;
 
-	void GetCityName(const sint32 name, MBCHAR *s) const;
+	StringId GetCityName(const sint32 name, MBCHAR *s) const;
 	void UseCityName(const sint32 name);
 	void ReleaseCityName(const sint32 name);
 	sint32 GetUseCount(const sint32 name) const;
@@ -124,15 +113,10 @@ public:
 	MBCHAR const * GetLeaderName(void) const;
 	void SetLeaderName(const MBCHAR *s);
 
-	void SetPersonalityDescription(const MBCHAR* s);
-	MBCHAR* GetPersonalityDescription(void);
-
-	void GetPluralCivName(MBCHAR *s);
-	void SetPluralCivName(const MBCHAR *s);
-	void GetCountryName(MBCHAR *s);
-	void SetCountryName(const MBCHAR *s);
-	void GetSingularCivName(MBCHAR *s);
-	void SetSingularCivName(const MBCHAR *s);
+	const MBCHAR *GetPluralCivName() const;
+	const MBCHAR *GetCountryName() const;
+	const MBCHAR *GetSingularCivName() const;
+	const MBCHAR *LeaderOverride() const { return m_leader_name; }
 
 	sint32 GetCityStyle(void) const;
 	void SetCityStyle( sint32 cityStyle ) { m_cityStyle = cityStyle; }

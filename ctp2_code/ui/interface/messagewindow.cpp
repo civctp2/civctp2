@@ -288,19 +288,13 @@ AUI_ERRCODE MessageWindow::CreateTurnText( const MBCHAR *ldlBlock )
 
 	AddControl( m_turnText );
 
-	MBCHAR	copyBlock[ k_AUI_LDL_MAXBLOCK + 1 ];
-
-	if(m_message.AccessData()->GetTitle())
-	{
+	const MBCHAR *caption = m_message.AccessData()->GetTitle();
+	if (caption)
 		m_turnText->SetTextFontSize(16);
-		strcpy(copyBlock, m_message.AccessData()->GetTitle());
-	}
 	else
-	{
-		sprintf( copyBlock, "%s", TurnYearStatus::GetPastYearString(m_message.AccessData()->GetTimeStamp()));
-	}
+		caption = TurnYearStatus::GetPastYearString(m_message.AccessData()->GetTimeStamp());
 
-	errcode = ((aui_TextBase *)m_turnText)->SetText( copyBlock );
+	errcode = ((aui_TextBase *)m_turnText)->SetText(caption);
 	Assert( errcode == AUI_ERRCODE_OK );
 	if ( errcode != AUI_ERRCODE_OK ) return errcode;
 

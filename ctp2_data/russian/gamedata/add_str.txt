@@ -35,155 +35,155 @@
 
 # More Stuff for LDL_STR
 # Multiplayer Disclaimer String
-str_ldl_MultiplayerDisclaimer	"Activision рекомендует играть в Call to Power по сети максимум вчетвером."
+str_ldl_MultiplayerDisclaimer	"Activision СЂРµРєРѕРјРµРЅРґСѓРµС‚ РёРіСЂР°С‚СЊ РІ Call to Power РїРѕ СЃРµС‚Рё РјР°РєСЃРёРјСѓРј РІС‡РµС‚РІРµСЂРѕРј."
 
 ## Stuff for LDL_STR.txt
-str_ldl_AutoCenter_On	"Автоцентрирование вкл."
-str_ldl_AutoCenter_Off	"Автоцентрирование выкл."
+str_ldl_AutoCenter_On	"РђРІС‚РѕС†РµРЅС‚СЂРёСЂРѕРІР°РЅРёРµ РІРєР»."
+str_ldl_AutoCenter_Off	"РђРІС‚РѕС†РµРЅС‚СЂРёСЂРѕРІР°РЅРёРµ РІС‹РєР»."
 
-str_ldl_ShowPoliticalBorders_On		"Показать границы"
-str_ldl_ShowPoliticalBorders_Off	"Скрыть границы"
+str_ldl_ShowPoliticalBorders_On		"РџРѕРєР°Р·Р°С‚СЊ РіСЂР°РЅРёС†С‹"
+str_ldl_ShowPoliticalBorders_Off	"РЎРєСЂС‹С‚СЊ РіСЂР°РЅРёС†С‹"
 
-str_ldl_ShowTradeRoutes_On			"Показать торговые пути"
-str_ldl_ShowTradeRoutes_Off			"Скрыть торговые пути"
+str_ldl_ShowTradeRoutes_On			"РџРѕРєР°Р·Р°С‚СЊ С‚РѕСЂРіРѕРІС‹Рµ РїСѓС‚Рё"
+str_ldl_ShowTradeRoutes_Off			"РЎРєСЂС‹С‚СЊ С‚РѕСЂРіРѕРІС‹Рµ РїСѓС‚Рё"
 
 # Got lost somehow, City manager button.
-str_ldl_DisbandUnit                 "Распустить"
+str_ldl_DisbandUnit                 "Р Р°СЃРїСѓСЃС‚РёС‚СЊ"
 
 # City advisor
 # str_ldl_CityAdvisor "City Advisor"
 
 # City Window
-str_ldl_CityWindowUpkeep "Содержание"
+str_ldl_CityWindowUpkeep "РЎРѕРґРµСЂР¶Р°РЅРёРµ"
 
 # Dip wizard strings
 # Gets displayed on the "Accept" button depending on context
-str_ldl_DipWizardClose "Закрыть" 
-str_ldl_DipWizardCheckIntelligence "Сводка разведки"
+str_ldl_DipWizardClose "Р—Р°РєСЂС‹С‚СЊ" 
+str_ldl_DipWizardCheckIntelligence "РЎРІРѕРґРєР° СЂР°Р·РІРµРґРєРё"
 
 # Empire Manager
-str_ldl_People_ "Население:"
-str_ldl_Cities_ "Города:"
+str_ldl_People_ "РќР°СЃРµР»РµРЅРёРµ:"
+str_ldl_Cities_ "Р“РѕСЂРѕРґР°:"
 
 # Info screen score tab list headers.  I don't know how to label these.  This is just so there's something
 # here for someone who does.
-str_ldl_SCORE_VALUE "Расчёт:"
-str_ldl_SCORE_TOTAL "Счёт:"
+str_ldl_SCORE_VALUE "Р Р°СЃС‡С‘С‚:"
+str_ldl_SCORE_TOTAL "РЎС‡С‘С‚:"
 
 # List headers on wonder tab of info screen
-str_ldl_InfoScreenWonder "Чудо света"
-str_ldl_InfoScreenYear "Год"
-str_ldl_InfoScreenCity "Город"
-str_ldl_InfoScreenPlayer "Игрок"
-str_ldl_INFO_WONDER_TAB "Чудеса света"
+str_ldl_InfoScreenWonder "Р§СѓРґРѕ СЃРІРµС‚Р°"
+str_ldl_InfoScreenYear "Р“РѕРґ"
+str_ldl_InfoScreenCity "Р“РѕСЂРѕРґ"
+str_ldl_InfoScreenPlayer "РРіСЂРѕРє"
+str_ldl_INFO_WONDER_TAB "Р§СѓРґРµСЃР° СЃРІРµС‚Р°"
 
 
-str_ldl_DipDetails_EmbassyReq			"Нужно посольство"
-str_ldl_RADAR_MAP_FILTER	"С фильтром"
+str_ldl_DipDetails_EmbassyReq			"РќСѓР¶РЅРѕ РїРѕСЃРѕР»СЊСЃС‚РІРѕ"
+str_ldl_RADAR_MAP_FILTER	"РЎ С„РёР»СЊС‚СЂРѕРј"
 
 # Replaces string in ldl_str.txt, changed to Status from Modifiers
-str_ldl_CityWinStatisticsTab "Статус"
+str_ldl_CityWinStatisticsTab "РЎС‚Р°С‚СѓСЃ"
 
 #revised below
 # Added
 #str_code_CityWinTotalHappinessFormat "Total: %d"
 
-str_code_QueryRebuildCapitol "Построить Капитолий в этом городе и перенести сюда столицу?"
-str_code_QuerySwitchProduction "Сменить вид производства? Город потеряет %d%% накопленной продукции."
+str_code_QueryRebuildCapitol "РџРѕСЃС‚СЂРѕРёС‚СЊ РљР°РїРёС‚РѕР»РёР№ РІ СЌС‚РѕРј РіРѕСЂРѕРґРµ Рё РїРµСЂРµРЅРµСЃС‚Рё СЃСЋРґР° СЃС‚РѕР»РёС†Сѓ?"
+str_code_QuerySwitchProduction "РЎРјРµРЅРёС‚СЊ РІРёРґ РїСЂРѕРёР·РІРѕРґСЃС‚РІР°? Р“РѕСЂРѕРґ РїРѕС‚РµСЂСЏРµС‚ %d%% РЅР°РєРѕРїР»РµРЅРЅРѕР№ РїСЂРѕРґСѓРєС†РёРё."
 
 # Trade manager strings
-str_ldl_TradeManagerCities "Города:"
-str_ldl_TradeManagerOwnCities "Свои"
-str_ldl_TradeManagerFriendlyCities "Друзья"
-str_ldl_TradeManagerAllCities "Все"
-str_ldl_TradeManagerCitiesPerGood "На товар:"
+str_ldl_TradeManagerCities "Р“РѕСЂРѕРґР°:"
+str_ldl_TradeManagerOwnCities "РЎРІРѕРё"
+str_ldl_TradeManagerFriendlyCities "Р”СЂСѓР·СЊСЏ"
+str_ldl_TradeManagerAllCities "Р’СЃРµ"
+str_ldl_TradeManagerCitiesPerGood "РќР° С‚РѕРІР°СЂ:"
 
 # Added strings for the science screen.
-str_ldl_ResearchGoal		"* Цель:"
+str_ldl_ResearchGoal		"* Р¦РµР»СЊ:"
 
 # TURN in all caps for control panel close button lable
-str_ldl_endbuttonTURN	"ХОД"
+str_ldl_endbuttonTURN	"РҐРћР”"
 
 # String for not showing dialogs again.
-str_ldl_DontShowAgain		"Больше не показывать это сообщение."
+str_ldl_DontShowAgain		"Р‘РѕР»СЊС€Рµ РЅРµ РїРѕРєР°Р·С‹РІР°С‚СЊ СЌС‚Рѕ СЃРѕРѕР±С‰РµРЅРёРµ."
 
 # In science picker, when the advance gives you tile improvements:
-ADVANCE_GIVES_TILE_IMPROVEMENTS "Улучшения местности:"
+ADVANCE_GIVES_TILE_IMPROVEMENTS "РЈР»СѓС‡С€РµРЅРёСЏ РјРµСЃС‚РЅРѕСЃС‚Рё:"
 
-str_ldl_RADAR_MAP_TRADE "Торговля"
-str_ldl_RADAR_MAP_TERRAIN "Местность"
+str_ldl_RADAR_MAP_TRADE "РўРѕСЂРіРѕРІР»СЏ"
+str_ldl_RADAR_MAP_TERRAIN "РњРµСЃС‚РЅРѕСЃС‚СЊ"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
 ## Strings above sent to be localized 9/18/00
 ##############################################
 
-BC_YEAR_FORMAT "%d г. до н. э."
-AD_YEAR_FORMAT "%d г. н. э."
+BC_YEAR_FORMAT "%d Рі. РґРѕ РЅ. СЌ."
+AD_YEAR_FORMAT "%d Рі. РЅ. СЌ."
 
 
 # Advanced Options Title
-str_ldl_AdvancedOptions "ДОПОЛНИТЕЛЬНЫЕ НАСТРОЙКИ"
+str_ldl_AdvancedOptions "Р”РћРџРћР›РќРРўР•Р›Р¬РќР«Р• РќРђРЎРўР РћР™РљР"
 
 #updated from ldl_str
-str_ldl_INFORMATION_DIALOG_TITLE 			"С Т А Т И С Т И К А"
+str_ldl_INFORMATION_DIALOG_TITLE 			"РЎ Рў Рђ Рў Р РЎ Рў Р Рљ Рђ"
 
-str_COMPUTER_TURNS		"Ход компьютера..."
+str_COMPUTER_TURNS		"РҐРѕРґ РєРѕРјРїСЊСЋС‚РµСЂР°..."
 
 #revised from ldl_str.txt
 str_code_TotalPollutionFormat "%d"
-str_ldl_CityWinHappiness "Счастье:"
-str_ldl_CityWinPollution "Загрязнение:"
+str_ldl_CityWinHappiness "РЎС‡Р°СЃС‚СЊРµ:"
+str_ldl_CityWinPollution "Р—Р°РіСЂСЏР·РЅРµРЅРёРµ:"
 
 #revised from above to eliminate phrase 'Total: '
 str_code_CityWinTotalHappinessFormat "%d"
 
-str_ldl_Starving "Голод"
+str_ldl_Starving "Р“РѕР»РѕРґ"
 
-str_ldl_reloadSlic "Перезагрузить SLIC"
-str_ReloadSlic_OK "SLIC перезагружен!"
-str_ReloadSlic_Fail "Не удалось перезагрузить SLIC. Проверьте синтаксис."
-str_ldl_scen_notes "ЗАМЕТКИ:"
+str_ldl_reloadSlic "РџРµСЂРµР·Р°РіСЂСѓР·РёС‚СЊ SLIC"
+str_ReloadSlic_OK "SLIC РїРµСЂРµР·Р°РіСЂСѓР¶РµРЅ!"
+str_ReloadSlic_Fail "РќРµ СѓРґР°Р»РѕСЃСЊ РїРµСЂРµР·Р°РіСЂСѓР·РёС‚СЊ SLIC. РџСЂРѕРІРµСЂСЊС‚Рµ СЃРёРЅС‚Р°РєСЃРёСЃ."
+str_ldl_scen_notes "Р—РђРњР•РўРљР:"
 
 #Unit Manager Advisor Window Title -- this is completely new
-str_ldl_MilitaryAdvisor "ВОЕННЫЙ СОВЕТНИК"
+str_ldl_MilitaryAdvisor "Р’РћР•РќРќР«Р™ РЎРћР’Р•РўРќРРљ"
 
 #Trade Manager Advisor Window Title -- this is completely new
-str_ldl_TradeAdvisor	"ТОРГОВЫЙ СОВЕТНИК"
+str_ldl_TradeAdvisor	"РўРћР Р“РћР’Р«Р™ РЎРћР’Р•РўРќРРљ"
 
 #City Manager Advisor Window Title -- this is a revision from title to ALL CAPS
 # the original can be found in add_str, above.
-str_ldl_CityAdvisor	"СОВЕТНИК ГОРОДА"
-str_ldl_DeclareEmbargo "Эмбарго"
-str_ldl_IW_CONFIRM_EMBARGO "Ввести эмбарго против страны {player[0].country_name}?"
-str_Goods_Generated "Товары созданы!"
-str_Goods_All_Gone "Товары удалены!"
-str_ldl_RemoveGoods "Убрать товары"
-str_ldl_GenerateGoods "Создать товары"
+str_ldl_CityAdvisor	"РЎРћР’Р•РўРќРРљ Р“РћР РћР”Рђ"
+str_ldl_DeclareEmbargo "Р­РјР±Р°СЂРіРѕ"
+str_ldl_IW_CONFIRM_EMBARGO "Р’РІРµСЃС‚Рё СЌРјР±Р°СЂРіРѕ РїСЂРѕС‚РёРІ СЃС‚СЂР°РЅС‹ {player[0].country_name}?"
+str_Goods_Generated "РўРѕРІР°СЂС‹ СЃРѕР·РґР°РЅС‹!"
+str_Goods_All_Gone "РўРѕРІР°СЂС‹ СѓРґР°Р»РµРЅС‹!"
+str_ldl_RemoveGoods "РЈР±СЂР°С‚СЊ С‚РѕРІР°СЂС‹"
+str_ldl_GenerateGoods "РЎРѕР·РґР°С‚СЊ С‚РѕРІР°СЂС‹"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
 ## Strings above sent to be localized 9/26/00
 ##############################################
 
-str_ldl_AddStuff "Д О Б А В И Т Ь"
-str_ldl_SelectCity "Выберите город!"
-str_ldl_AddPW "Добавить ОР:"
-str_ldl_AddGold "Добавить золото:"
+str_ldl_AddStuff "Р” Рћ Р‘ Рђ Р’ Р Рў Р¬"
+str_ldl_SelectCity "Р’С‹Р±РµСЂРёС‚Рµ РіРѕСЂРѕРґ!"
+str_ldl_AddPW "Р”РѕР±Р°РІРёС‚СЊ РћР :"
+str_ldl_AddGold "Р”РѕР±Р°РІРёС‚СЊ Р·РѕР»РѕС‚Рѕ:"
 
 # in Build Queue Editor Laod Screen
-str_ldl_LoadQueueColon "Загрузить очередь:"
+str_ldl_LoadQueueColon "Р—Р°РіСЂСѓР·РёС‚СЊ РѕС‡РµСЂРµРґСЊ:"
 
 #Main title for Intelligence Dialog box
-str_ldl_IntelligenceTitle "Р А З В Е Д К А"
+str_ldl_IntelligenceTitle "Р  Рђ Р— Р’ Р• Р” Рљ Рђ"
 
 ##############################################
 ## PLEASE ENTER NEW STUFF BELOW THIS LINE
 ## Strings above sent to be localized 10/01/00
 ##############################################
-str_ldl_PosField "Поз.:"
+str_ldl_PosField "РџРѕР·.:"
 
-str_ldl_CityEspionage "Шпионаж в городе"
+str_ldl_CityEspionage "РЁРїРёРѕРЅР°Р¶ РІ РіРѕСЂРѕРґРµ"
 str_ldl_NatlManagerHotKey "F1"
 str_ldl_EmpireManagerHotKey "F2"
 str_ldl_ScienceHotKey "F3"
@@ -216,150 +216,150 @@ str_ldl_LanguageHotKey "Ctrl+j"
 str_ldl_GraphicsHotKey "ctl+f"
 str_ldl_GameplayHotKey "ctl+p"
 str_ldl_CityEspionageHotKey "ctl+e"
-str_ldl_FindMeButton "Найти!"
+str_ldl_FindMeButton "РќР°Р№С‚Рё!"
 str_ldl_FindX "X"
 str_ldl_FindY "Y"
-str_ldl_FindPosLabel "Точка:"
-str_ldl_CityManager "Окно города"
+str_ldl_FindPosLabel "РўРѕС‡РєР°:"
+str_ldl_CityManager "РћРєРЅРѕ РіРѕСЂРѕРґР°"
 
 # Shows up over main map in upper left corner to say whose turn it is right now (has a colon appended by code, followed by leader name).
-str_tbl_ldl_Open_City_Management "Управление городом"
-str_tbl_ldl_Open_Build_Queue "Очередь строительства"
-str_tbl_ldl_Open_Trade_Summary "Сводка по торговле"
-str_tbl_ldl_Open_Dip_Wizard "Новое предложение"
-str_tbl_ldl_Gaia "Гея"
-str_tbl_ldl_Open_Wonders "Чудеса света"
-str_tbl_ldl_Open_Ranking "Место"
-str_tbl_ldl_Msg_Tab "Вкладка сообщений"
-str_tbl_ldl_TileImp_Tab "Улучшения местности"
-str_tbl_ldl_Open_Scenario_Editor "Редактор сценариев"
-str_tbl_ldl_Sound_Options "Настройки звука"
-str_tbl_ldl_Graphics_Options "Настройки графики"
-str_tbl_ldl_Gameplay_Options "Настройки игры"
-str_tbl_ldl_Restart_Game "Начать заново"
-str_tbl_ldl_New_Game "Новая игра"
-str_tbl_ldl_Toggle_Radar "Показать или скрыть радар"
-str_tbl_ldl_Toggle_Ctl_Panel "Показать или скрыть панель управления"
-str_tbl_ldl_Toggle_All "Показать или скрыть всё"
-str_tbl_ldl_Open_Army_Mgmt "Открыть управление армией"
-str_ldl_UNIT_CONTROLS "УПРАВЛЕНИЕ ОТРЯДОМ"
-str_ldl_GreatLibrary "Великая библиотека"
+str_tbl_ldl_Open_City_Management "РЈРїСЂР°РІР»РµРЅРёРµ РіРѕСЂРѕРґРѕРј"
+str_tbl_ldl_Open_Build_Queue "РћС‡РµСЂРµРґСЊ СЃС‚СЂРѕРёС‚РµР»СЊСЃС‚РІР°"
+str_tbl_ldl_Open_Trade_Summary "РЎРІРѕРґРєР° РїРѕ С‚РѕСЂРіРѕРІР»Рµ"
+str_tbl_ldl_Open_Dip_Wizard "РќРѕРІРѕРµ РїСЂРµРґР»РѕР¶РµРЅРёРµ"
+str_tbl_ldl_Gaia "Р“РµСЏ"
+str_tbl_ldl_Open_Wonders "Р§СѓРґРµСЃР° СЃРІРµС‚Р°"
+str_tbl_ldl_Open_Ranking "РњРµСЃС‚Рѕ"
+str_tbl_ldl_Msg_Tab "Р’РєР»Р°РґРєР° СЃРѕРѕР±С‰РµРЅРёР№"
+str_tbl_ldl_TileImp_Tab "РЈР»СѓС‡С€РµРЅРёСЏ РјРµСЃС‚РЅРѕСЃС‚Рё"
+str_tbl_ldl_Open_Scenario_Editor "Р РµРґР°РєС‚РѕСЂ СЃС†РµРЅР°СЂРёРµРІ"
+str_tbl_ldl_Sound_Options "РќР°СЃС‚СЂРѕР№РєРё Р·РІСѓРєР°"
+str_tbl_ldl_Graphics_Options "РќР°СЃС‚СЂРѕР№РєРё РіСЂР°С„РёРєРё"
+str_tbl_ldl_Gameplay_Options "РќР°СЃС‚СЂРѕР№РєРё РёРіСЂС‹"
+str_tbl_ldl_Restart_Game "РќР°С‡Р°С‚СЊ Р·Р°РЅРѕРІРѕ"
+str_tbl_ldl_New_Game "РќРѕРІР°СЏ РёРіСЂР°"
+str_tbl_ldl_Toggle_Radar "РџРѕРєР°Р·Р°С‚СЊ РёР»Рё СЃРєСЂС‹С‚СЊ СЂР°РґР°СЂ"
+str_tbl_ldl_Toggle_Ctl_Panel "РџРѕРєР°Р·Р°С‚СЊ РёР»Рё СЃРєСЂС‹С‚СЊ РїР°РЅРµР»СЊ СѓРїСЂР°РІР»РµРЅРёСЏ"
+str_tbl_ldl_Toggle_All "РџРѕРєР°Р·Р°С‚СЊ РёР»Рё СЃРєСЂС‹С‚СЊ РІСЃС‘"
+str_tbl_ldl_Open_Army_Mgmt "РћС‚РєСЂС‹С‚СЊ СѓРїСЂР°РІР»РµРЅРёРµ Р°СЂРјРёРµР№"
+str_ldl_UNIT_CONTROLS "РЈРџР РђР’Р›Р•РќРР• РћРўР РЇР”РћРњ"
+str_ldl_GreatLibrary "Р’РµР»РёРєР°СЏ Р±РёР±Р»РёРѕС‚РµРєР°"
 str_control_key "ctrl"
 
-str_ldl_EnableAllMessages "Включить все сообщения"
+str_ldl_EnableAllMessages "Р’РєР»СЋС‡РёС‚СЊ РІСЃРµ СЃРѕРѕР±С‰РµРЅРёСЏ"
 
 
 #################################
 #status text for scenario editor#
 #################################
-str_SE_MapSize "При изменении размера карты загрузится новая карта"
-str_SE_YearSpinner "Номер хода. Год этого хода указан в поле «Год»"
-str_SE_YearDisplay "Год"
-str_SE_Difficulty "Выбрать сложность игры"
-str_SE_Barbarians "Выбрать, насколько опасны варвары"
-str_SE_SaveMap "Сохранить ТОЛЬКО карту"
-str_SE_LoadMap "Загрузить ТОЛЬКО карту"
-str_SE_SaveScenario "Записать сценарий в формате сохранённой игры"
-str_SE_LoadScenario "Загрузить сценарий"
-str_SE_WorldTab "Вкладка «Мир» — общие настройки"
-str_SE_UnitTab "Вкладка «Отряд» — расстановка отрядов любого игрока"
-str_SE_CityTab "Вкладка «Город» — создание и изменение городов любого игрока"
-str_SE_Civ_Button "Вкладка «Держава» — настройки каждого игрока"
-str_SE_Hut "Разместить или убрать руины"
-str_SE_River "Добавить или убрать реки"
-str_SE_Good1 "Добавить или убрать товар 1"
-str_SE_Good2 "Добавить или убрать товар 2"
-str_SE_Good3 "*Добавить или убрать товар 3. Сначала опишите его в terrain.txt"
-str_SE_Good4 "*Добавить или убрать товар 4. Сначала опишите его в terrain.txt"
-str_SE_Pollution "Включить или отключить загрязнение"
-str_SE_Land "Показать сухопутные войска"
-str_SE_Sea "Показать флот"
-str_SE_Air "Показать авиацию"
-str_SE_Special "Показать нетрадиционные и особые отряды"
-str_SE_PopSpinner "Задать население выбранного города"
-str_SE_AddBuildings "Добавить здания в выбранный город"
-str_SE_AddWonders "Добавить чудеса света в выбранный город"
-str_SE_PlayerSelect "Выбрать игрока"
-str_SE_FullMode "Задать стартовые позиции всем игрокам и выбрать для каждого народ"
-str_SE_NoCiv "Задать игрокам стартовые позиции без привязки к народу"
-str_SE_WithCiv "Задать народам стартовые позиции и выбрать для каждого игрока"
-str_SE_JustCiv "Задать народам стартовые позиции без привязки к игрокам"
-str_SE_AddPW "Добавить очки общественных работ. Введите число и нажмите Enter"
-str_SE_AddGold "Добавить золото. Введите число и нажмите Enter"
-str_SE_Erase "Удалить любой отряд или город"
-str_SE_ClearWorld "Удалить с карты всю сушу"
-str_SE_ReloadSlic "Перезагрузить файлы SLIC"
-str_SE_Fog "Включить или отключить туман войны "
-str_SE_Copy "Выделить область для копирования. Удерживайте кнопку мыши и ведите курсор"
-str_SE_Paste "Вставить область. Курсор отмечает её левый верхний угол"
-str_SE_SaveClip "Скопировать выделенную область в буфер обмена"
-str_SE_SmallBrush "Кисть в одну клетку"
-str_SE_MedBrush "Кисть 2x2 клетки"
-str_SE_LargeBrush "Кисть 8x8 клеток"
-str_SE_LoadClip "Загрузить выделенную область из буфера обмена"
-str_SE_Explore "Пометить весь мир как исследованный"
-str_SE_Unexplore "Пометить весь мир как неисследованный"
-str_SE_XWrap "Соединить или разъединить западный и восточный края карты"
-str_SE_YWrap "Соединить или разъединить северный и южный края карты"
-str_SE_Pos "Текущее положение курсора"
-str_SE_LegalOnly "Размещать только те отряды, для которых у игрока есть нужные технологии"
-str_SE_ShowLabels "Показать или скрыть подписи"
-str_SE_AddAdvances "Дать игроку технологии или отнять их"
-str_SE_Nation "Выбрать народ игрока"
-str_SE_LeaderName "Показать или изменить имя лидера"
-str_SE_CityName "Показать или изменить название выбранного города"
-str_SE_FindPosX "Введите координату X"
-str_SE_FindPosY "Введите координату Y"
-str_SE_FindMe "Перейти к точке с координатами X и Y"
-str_SE_RemoveGoods "Удалить все товары с карты"
-str_SE_GenerateGoods "Добавить товары на карту"
-str_SE_DebugAI "Показать цели армий ИИ"
+str_SE_MapSize "РџСЂРё РёР·РјРµРЅРµРЅРёРё СЂР°Р·РјРµСЂР° РєР°СЂС‚С‹ Р·Р°РіСЂСѓР·РёС‚СЃСЏ РЅРѕРІР°СЏ РєР°СЂС‚Р°"
+str_SE_YearSpinner "РќРѕРјРµСЂ С…РѕРґР°. Р“РѕРґ СЌС‚РѕРіРѕ С…РѕРґР° СѓРєР°Р·Р°РЅ РІ РїРѕР»Рµ В«Р“РѕРґВ»"
+str_SE_YearDisplay "Р“РѕРґ"
+str_SE_Difficulty "Р’С‹Р±СЂР°С‚СЊ СЃР»РѕР¶РЅРѕСЃС‚СЊ РёРіСЂС‹"
+str_SE_Barbarians "Р’С‹Р±СЂР°С‚СЊ, РЅР°СЃРєРѕР»СЊРєРѕ РѕРїР°СЃРЅС‹ РІР°СЂРІР°СЂС‹"
+str_SE_SaveMap "РЎРѕС…СЂР°РЅРёС‚СЊ РўРћР›Р¬РљРћ РєР°СЂС‚Сѓ"
+str_SE_LoadMap "Р—Р°РіСЂСѓР·РёС‚СЊ РўРћР›Р¬РљРћ РєР°СЂС‚Сѓ"
+str_SE_SaveScenario "Р—Р°РїРёСЃР°С‚СЊ СЃС†РµРЅР°СЂРёР№ РІ С„РѕСЂРјР°С‚Рµ СЃРѕС…СЂР°РЅС‘РЅРЅРѕР№ РёРіСЂС‹"
+str_SE_LoadScenario "Р—Р°РіСЂСѓР·РёС‚СЊ СЃС†РµРЅР°СЂРёР№"
+str_SE_WorldTab "Р’РєР»Р°РґРєР° В«РњРёСЂВ» вЂ” РѕР±С‰РёРµ РЅР°СЃС‚СЂРѕР№РєРё"
+str_SE_UnitTab "Р’РєР»Р°РґРєР° В«РћС‚СЂСЏРґВ» вЂ” СЂР°СЃСЃС‚Р°РЅРѕРІРєР° РѕС‚СЂСЏРґРѕРІ Р»СЋР±РѕРіРѕ РёРіСЂРѕРєР°"
+str_SE_CityTab "Р’РєР»Р°РґРєР° В«Р“РѕСЂРѕРґВ» вЂ” СЃРѕР·РґР°РЅРёРµ Рё РёР·РјРµРЅРµРЅРёРµ РіРѕСЂРѕРґРѕРІ Р»СЋР±РѕРіРѕ РёРіСЂРѕРєР°"
+str_SE_Civ_Button "Р’РєР»Р°РґРєР° В«Р”РµСЂР¶Р°РІР°В» вЂ” РЅР°СЃС‚СЂРѕР№РєРё РєР°Р¶РґРѕРіРѕ РёРіСЂРѕРєР°"
+str_SE_Hut "Р Р°Р·РјРµСЃС‚РёС‚СЊ РёР»Рё СѓР±СЂР°С‚СЊ СЂСѓРёРЅС‹"
+str_SE_River "Р”РѕР±Р°РІРёС‚СЊ РёР»Рё СѓР±СЂР°С‚СЊ СЂРµРєРё"
+str_SE_Good1 "Р”РѕР±Р°РІРёС‚СЊ РёР»Рё СѓР±СЂР°С‚СЊ С‚РѕРІР°СЂ 1"
+str_SE_Good2 "Р”РѕР±Р°РІРёС‚СЊ РёР»Рё СѓР±СЂР°С‚СЊ С‚РѕРІР°СЂ 2"
+str_SE_Good3 "*Р”РѕР±Р°РІРёС‚СЊ РёР»Рё СѓР±СЂР°С‚СЊ С‚РѕРІР°СЂ 3. РЎРЅР°С‡Р°Р»Р° РѕРїРёС€РёС‚Рµ РµРіРѕ РІ terrain.txt"
+str_SE_Good4 "*Р”РѕР±Р°РІРёС‚СЊ РёР»Рё СѓР±СЂР°С‚СЊ С‚РѕРІР°СЂ 4. РЎРЅР°С‡Р°Р»Р° РѕРїРёС€РёС‚Рµ РµРіРѕ РІ terrain.txt"
+str_SE_Pollution "Р’РєР»СЋС‡РёС‚СЊ РёР»Рё РѕС‚РєР»СЋС‡РёС‚СЊ Р·Р°РіСЂСЏР·РЅРµРЅРёРµ"
+str_SE_Land "РџРѕРєР°Р·Р°С‚СЊ СЃСѓС…РѕРїСѓС‚РЅС‹Рµ РІРѕР№СЃРєР°"
+str_SE_Sea "РџРѕРєР°Р·Р°С‚СЊ С„Р»РѕС‚"
+str_SE_Air "РџРѕРєР°Р·Р°С‚СЊ Р°РІРёР°С†РёСЋ"
+str_SE_Special "РџРѕРєР°Р·Р°С‚СЊ РЅРµС‚СЂР°РґРёС†РёРѕРЅРЅС‹Рµ Рё РѕСЃРѕР±С‹Рµ РѕС‚СЂСЏРґС‹"
+str_SE_PopSpinner "Р—Р°РґР°С‚СЊ РЅР°СЃРµР»РµРЅРёРµ РІС‹Р±СЂР°РЅРЅРѕРіРѕ РіРѕСЂРѕРґР°"
+str_SE_AddBuildings "Р”РѕР±Р°РІРёС‚СЊ Р·РґР°РЅРёСЏ РІ РІС‹Р±СЂР°РЅРЅС‹Р№ РіРѕСЂРѕРґ"
+str_SE_AddWonders "Р”РѕР±Р°РІРёС‚СЊ С‡СѓРґРµСЃР° СЃРІРµС‚Р° РІ РІС‹Р±СЂР°РЅРЅС‹Р№ РіРѕСЂРѕРґ"
+str_SE_PlayerSelect "Р’С‹Р±СЂР°С‚СЊ РёРіСЂРѕРєР°"
+str_SE_FullMode "Р—Р°РґР°С‚СЊ СЃС‚Р°СЂС‚РѕРІС‹Рµ РїРѕР·РёС†РёРё РІСЃРµРј РёРіСЂРѕРєР°Рј Рё РІС‹Р±СЂР°С‚СЊ РґР»СЏ РєР°Р¶РґРѕРіРѕ РЅР°СЂРѕРґ"
+str_SE_NoCiv "Р—Р°РґР°С‚СЊ РёРіСЂРѕРєР°Рј СЃС‚Р°СЂС‚РѕРІС‹Рµ РїРѕР·РёС†РёРё Р±РµР· РїСЂРёРІСЏР·РєРё Рє РЅР°СЂРѕРґСѓ"
+str_SE_WithCiv "Р—Р°РґР°С‚СЊ РЅР°СЂРѕРґР°Рј СЃС‚Р°СЂС‚РѕРІС‹Рµ РїРѕР·РёС†РёРё Рё РІС‹Р±СЂР°С‚СЊ РґР»СЏ РєР°Р¶РґРѕРіРѕ РёРіСЂРѕРєР°"
+str_SE_JustCiv "Р—Р°РґР°С‚СЊ РЅР°СЂРѕРґР°Рј СЃС‚Р°СЂС‚РѕРІС‹Рµ РїРѕР·РёС†РёРё Р±РµР· РїСЂРёРІСЏР·РєРё Рє РёРіСЂРѕРєР°Рј"
+str_SE_AddPW "Р”РѕР±Р°РІРёС‚СЊ РѕС‡РєРё РѕР±С‰РµСЃС‚РІРµРЅРЅС‹С… СЂР°Р±РѕС‚. Р’РІРµРґРёС‚Рµ С‡РёСЃР»Рѕ Рё РЅР°Р¶РјРёС‚Рµ Enter"
+str_SE_AddGold "Р”РѕР±Р°РІРёС‚СЊ Р·РѕР»РѕС‚Рѕ. Р’РІРµРґРёС‚Рµ С‡РёСЃР»Рѕ Рё РЅР°Р¶РјРёС‚Рµ Enter"
+str_SE_Erase "РЈРґР°Р»РёС‚СЊ Р»СЋР±РѕР№ РѕС‚СЂСЏРґ РёР»Рё РіРѕСЂРѕРґ"
+str_SE_ClearWorld "РЈРґР°Р»РёС‚СЊ СЃ РєР°СЂС‚С‹ РІСЃСЋ СЃСѓС€Сѓ"
+str_SE_ReloadSlic "РџРµСЂРµР·Р°РіСЂСѓР·РёС‚СЊ С„Р°Р№Р»С‹ SLIC"
+str_SE_Fog "Р’РєР»СЋС‡РёС‚СЊ РёР»Рё РѕС‚РєР»СЋС‡РёС‚СЊ С‚СѓРјР°РЅ РІРѕР№РЅС‹ "
+str_SE_Copy "Р’С‹РґРµР»РёС‚СЊ РѕР±Р»Р°СЃС‚СЊ РґР»СЏ РєРѕРїРёСЂРѕРІР°РЅРёСЏ. РЈРґРµСЂР¶РёРІР°Р№С‚Рµ РєРЅРѕРїРєСѓ РјС‹С€Рё Рё РІРµРґРёС‚Рµ РєСѓСЂСЃРѕСЂ"
+str_SE_Paste "Р’СЃС‚Р°РІРёС‚СЊ РѕР±Р»Р°СЃС‚СЊ. РљСѓСЂСЃРѕСЂ РѕС‚РјРµС‡Р°РµС‚ РµС‘ Р»РµРІС‹Р№ РІРµСЂС…РЅРёР№ СѓРіРѕР»"
+str_SE_SaveClip "РЎРєРѕРїРёСЂРѕРІР°С‚СЊ РІС‹РґРµР»РµРЅРЅСѓСЋ РѕР±Р»Р°СЃС‚СЊ РІ Р±СѓС„РµСЂ РѕР±РјРµРЅР°"
+str_SE_SmallBrush "РљРёСЃС‚СЊ РІ РѕРґРЅСѓ РєР»РµС‚РєСѓ"
+str_SE_MedBrush "РљРёСЃС‚СЊ 2x2 РєР»РµС‚РєРё"
+str_SE_LargeBrush "РљРёСЃС‚СЊ 8x8 РєР»РµС‚РѕРє"
+str_SE_LoadClip "Р—Р°РіСЂСѓР·РёС‚СЊ РІС‹РґРµР»РµРЅРЅСѓСЋ РѕР±Р»Р°СЃС‚СЊ РёР· Р±СѓС„РµСЂР° РѕР±РјРµРЅР°"
+str_SE_Explore "РџРѕРјРµС‚РёС‚СЊ РІРµСЃСЊ РјРёСЂ РєР°Рє РёСЃСЃР»РµРґРѕРІР°РЅРЅС‹Р№"
+str_SE_Unexplore "РџРѕРјРµС‚РёС‚СЊ РІРµСЃСЊ РјРёСЂ РєР°Рє РЅРµРёСЃСЃР»РµРґРѕРІР°РЅРЅС‹Р№"
+str_SE_XWrap "РЎРѕРµРґРёРЅРёС‚СЊ РёР»Рё СЂР°Р·СЉРµРґРёРЅРёС‚СЊ Р·Р°РїР°РґРЅС‹Р№ Рё РІРѕСЃС‚РѕС‡РЅС‹Р№ РєСЂР°СЏ РєР°СЂС‚С‹"
+str_SE_YWrap "РЎРѕРµРґРёРЅРёС‚СЊ РёР»Рё СЂР°Р·СЉРµРґРёРЅРёС‚СЊ СЃРµРІРµСЂРЅС‹Р№ Рё СЋР¶РЅС‹Р№ РєСЂР°СЏ РєР°СЂС‚С‹"
+str_SE_Pos "РўРµРєСѓС‰РµРµ РїРѕР»РѕР¶РµРЅРёРµ РєСѓСЂСЃРѕСЂР°"
+str_SE_LegalOnly "Р Р°Р·РјРµС‰Р°С‚СЊ С‚РѕР»СЊРєРѕ С‚Рµ РѕС‚СЂСЏРґС‹, РґР»СЏ РєРѕС‚РѕСЂС‹С… Сѓ РёРіСЂРѕРєР° РµСЃС‚СЊ РЅСѓР¶РЅС‹Рµ С‚РµС…РЅРѕР»РѕРіРёРё"
+str_SE_ShowLabels "РџРѕРєР°Р·Р°С‚СЊ РёР»Рё СЃРєСЂС‹С‚СЊ РїРѕРґРїРёСЃРё"
+str_SE_AddAdvances "Р”Р°С‚СЊ РёРіСЂРѕРєСѓ С‚РµС…РЅРѕР»РѕРіРёРё РёР»Рё РѕС‚РЅСЏС‚СЊ РёС…"
+str_SE_Nation "Р’С‹Р±СЂР°С‚СЊ РЅР°СЂРѕРґ РёРіСЂРѕРєР°"
+str_SE_LeaderName "РџРѕРєР°Р·Р°С‚СЊ РёР»Рё РёР·РјРµРЅРёС‚СЊ РёРјСЏ Р»РёРґРµСЂР°"
+str_SE_CityName "РџРѕРєР°Р·Р°С‚СЊ РёР»Рё РёР·РјРµРЅРёС‚СЊ РЅР°Р·РІР°РЅРёРµ РІС‹Р±СЂР°РЅРЅРѕРіРѕ РіРѕСЂРѕРґР°"
+str_SE_FindPosX "Р’РІРµРґРёС‚Рµ РєРѕРѕСЂРґРёРЅР°С‚Сѓ X"
+str_SE_FindPosY "Р’РІРµРґРёС‚Рµ РєРѕРѕСЂРґРёРЅР°С‚Сѓ Y"
+str_SE_FindMe "РџРµСЂРµР№С‚Рё Рє С‚РѕС‡РєРµ СЃ РєРѕРѕСЂРґРёРЅР°С‚Р°РјРё X Рё Y"
+str_SE_RemoveGoods "РЈРґР°Р»РёС‚СЊ РІСЃРµ С‚РѕРІР°СЂС‹ СЃ РєР°СЂС‚С‹"
+str_SE_GenerateGoods "Р”РѕР±Р°РІРёС‚СЊ С‚РѕРІР°СЂС‹ РЅР° РєР°СЂС‚Сѓ"
+str_SE_DebugAI "РџРѕРєР°Р·Р°С‚СЊ С†РµР»Рё Р°СЂРјРёР№ РР"
 
 # Filename prefix for quicksaves.
 QUICKSAVE_NAME "QUICKSAVE"
 
 # Scenario editor <CHANGEME>
-str_ldl_Confirm_Restart		"Игра начнётся заново. Продолжить?"
+str_ldl_Confirm_Restart		"РРіСЂР° РЅР°С‡РЅС‘С‚СЃСЏ Р·Р°РЅРѕРІРѕ. РџСЂРѕРґРѕР»Р¶РёС‚СЊ?"
 
 # for the keymap screen
-str_tbl_ldl_Advanced_Options "Дополнительные настройки"
+str_tbl_ldl_Advanced_Options "Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Рµ РЅР°СЃС‚СЂРѕР№РєРё"
 
 # Added for network games, there are more restrictions on when you can initiate diplomacy
-str_code_CantInitiateDiplomacyNow "Новое предложение можно отправить только в свой ход. Сначала дождитесь ответа на предыдущее."
+str_code_CantInitiateDiplomacyNow "РќРѕРІРѕРµ РїСЂРµРґР»РѕР¶РµРЅРёРµ РјРѕР¶РЅРѕ РѕС‚РїСЂР°РІРёС‚СЊ С‚РѕР»СЊРєРѕ РІ СЃРІРѕР№ С…РѕРґ. РЎРЅР°С‡Р°Р»Р° РґРѕР¶РґРёС‚РµСЃСЊ РѕС‚РІРµС‚Р° РЅР° РїСЂРµРґС‹РґСѓС‰РµРµ."
 
 # Status text for minimize button on radar map
-STATUSBAR_MINIMAP_MINIMIZE "Свернуть или развернуть это окно"
-str_player_choice "Выбор игрока"
+STATUSBAR_MINIMAP_MINIMIZE "РЎРІРµСЂРЅСѓС‚СЊ РёР»Рё СЂР°Р·РІРµСЂРЅСѓС‚СЊ СЌС‚Рѕ РѕРєРЅРѕ"
+str_player_choice "Р’С‹Р±РѕСЂ РёРіСЂРѕРєР°"
 
 # Entry on right click menu for the cargo view
-CONTEXT_VIEW_CARGO "  Посмотреть груз"
+CONTEXT_VIEW_CARGO "  РџРѕСЃРјРѕС‚СЂРµС‚СЊ РіСЂСѓР·"
 
 # For netshell list header
-str_ldl_Settlers "Поселенцы"
+str_ldl_Settlers "РџРѕСЃРµР»РµРЅС†С‹"
 
 # When units will be disbanded due to a government change, ask first:
-str_code_GovernmentChangeDisbandsUnits "При переходе к этой форме правления часть ваших отрядов будет распущена. Продолжить?"
+str_code_GovernmentChangeDisbandsUnits "РџСЂРё РїРµСЂРµС…РѕРґРµ Рє СЌС‚РѕР№ С„РѕСЂРјРµ РїСЂР°РІР»РµРЅРёСЏ С‡Р°СЃС‚СЊ РІР°С€РёС… РѕС‚СЂСЏРґРѕРІ Р±СѓРґРµС‚ СЂР°СЃРїСѓС‰РµРЅР°. РџСЂРѕРґРѕР»Р¶РёС‚СЊ?"
 
 # For the science picker
-ADVANCE_GIVES_GOVS "Формы правления:"
+ADVANCE_GIVES_GOVS "Р¤РѕСЂРјС‹ РїСЂР°РІР»РµРЅРёСЏ:"
 
 # New Status text strings
-STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"Выбрать, сколько городов показывать для каждого товара."
-STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"Сортировать список по державам-получателям."
-STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"Очистить очередь строительства."
-STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"Объявить войну другой державе."
-STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"Изучить сведения разведки об этой державе."
-STATUSBAR_ARMYMAN_ADD_BUTTON					"Добавить выбранные отряды в эту армию."
-STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"Добавить все отряды в эту армию."
-STATUSBAR_ARMYMAN_REMOVE_BUTTON					"Вывести выбранные отряды из этой армии."
-STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"Вывести все отряды из этой армии."
-STATUSBAR_ARMYMAN_CLOSE_BUTTON					"Закрыть окно управления армией."
-STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"Создать новую армию."
+STATUSBAR_TRADEMAN_OPEN_CITIES_SLIDER			"Р’С‹Р±СЂР°С‚СЊ, СЃРєРѕР»СЊРєРѕ РіРѕСЂРѕРґРѕРІ РїРѕРєР°Р·С‹РІР°С‚СЊ РґР»СЏ РєР°Р¶РґРѕРіРѕ С‚РѕРІР°СЂР°."
+STATUSBAR_TRADEMAN_OPEN_SORTBY_NATION_BUTTON	"РЎРѕСЂС‚РёСЂРѕРІР°С‚СЊ СЃРїРёСЃРѕРє РїРѕ РґРµСЂР¶Р°РІР°Рј-РїРѕР»СѓС‡Р°С‚РµР»СЏРј."
+STATUSBAR_CITYMAN_MAIN_CLEAR_BUTTON				"РћС‡РёСЃС‚РёС‚СЊ РѕС‡РµСЂРµРґСЊ СЃС‚СЂРѕРёС‚РµР»СЊСЃС‚РІР°."
+STATUSBAR_DIPMAN_TABLE_DECLAREWAR_BUTTON		"РћР±СЉСЏРІРёС‚СЊ РІРѕР№РЅСѓ РґСЂСѓРіРѕР№ РґРµСЂР¶Р°РІРµ."
+STATUSBAR_DIPMAN_CREATE_INTELLIGENCE_BUTTON		"РР·СѓС‡РёС‚СЊ СЃРІРµРґРµРЅРёСЏ СЂР°Р·РІРµРґРєРё РѕР± СЌС‚РѕР№ РґРµСЂР¶Р°РІРµ."
+STATUSBAR_ARMYMAN_ADD_BUTTON					"Р”РѕР±Р°РІРёС‚СЊ РІС‹Р±СЂР°РЅРЅС‹Рµ РѕС‚СЂСЏРґС‹ РІ СЌС‚Сѓ Р°СЂРјРёСЋ."
+STATUSBAR_ARMYMAN_ADD_ALL_BUTTON				"Р”РѕР±Р°РІРёС‚СЊ РІСЃРµ РѕС‚СЂСЏРґС‹ РІ СЌС‚Сѓ Р°СЂРјРёСЋ."
+STATUSBAR_ARMYMAN_REMOVE_BUTTON					"Р’С‹РІРµСЃС‚Рё РІС‹Р±СЂР°РЅРЅС‹Рµ РѕС‚СЂСЏРґС‹ РёР· СЌС‚РѕР№ Р°СЂРјРёРё."
+STATUSBAR_ARMYMAN_REMOVE_ALL_BUTTON				"Р’С‹РІРµСЃС‚Рё РІСЃРµ РѕС‚СЂСЏРґС‹ РёР· СЌС‚РѕР№ Р°СЂРјРёРё."
+STATUSBAR_ARMYMAN_CLOSE_BUTTON					"Р—Р°РєСЂС‹С‚СЊ РѕРєРЅРѕ СѓРїСЂР°РІР»РµРЅРёСЏ Р°СЂРјРёРµР№."
+STATUSBAR_ARMYMAN_NEW_ARMY_BUTTON				"РЎРѕР·РґР°С‚СЊ РЅРѕРІСѓСЋ Р°СЂРјРёСЋ."
 
 # For the context menu, lets you get the tile info window for squares with cities/units.
-CONTEXT_TILE_INFO "Сведения о карте"
+CONTEXT_TILE_INFO "РЎРІРµРґРµРЅРёСЏ Рѕ РєР°СЂС‚Рµ"
 
-str_ldl_EditQueueReallyDelete "Удалить очередь «%s» без возможности восстановления?"
+str_ldl_EditQueueReallyDelete "РЈРґР°Р»РёС‚СЊ РѕС‡РµСЂРµРґСЊ В«%sВ» Р±РµР· РІРѕР·РјРѕР¶РЅРѕСЃС‚Рё РІРѕСЃСЃС‚Р°РЅРѕРІР»РµРЅРёСЏ?"
 
 
-TRADE_ROUTE_NO_PATH "Между этими городами не удалось проложить торговый путь. Разведайте местность и попробуйте снова."
+TRADE_ROUTE_NO_PATH "РњРµР¶РґСѓ СЌС‚РёРјРё РіРѕСЂРѕРґР°РјРё РЅРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕР»РѕР¶РёС‚СЊ С‚РѕСЂРіРѕРІС‹Р№ РїСѓС‚СЊ. Р Р°Р·РІРµРґР°Р№С‚Рµ РјРµСЃС‚РЅРѕСЃС‚СЊ Рё РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР°."

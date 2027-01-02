@@ -65,6 +65,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "SavePath.h"
 #include "profileDB.h"
 #include "net_const.h"
 
@@ -86,6 +87,9 @@ extern Diplomacy_Log *      g_theDiplomacyLog;
 
 namespace
 {
+const char                  kProfileFile[]              = "userprofile-utf8.txt";
+// Anet2 UDP default: 0x52A1 + commapi_NET_PORTOFFSET (3) + 1.
+sint32 const                DEFAULT_NETWORK_PORT        = 21157;
 sint32 const                DEFAULT_LOG_SIZE_KB         = 64;
 sint32 const                AUDIO_VOLUME_DEFAULT        = 8;
 sint32 const                PLAYER_COUNT_DEFAULT        = 3;
@@ -97,7 +101,6 @@ sint32 const                USE_UNKNOWN                 = 0;
 
 sint32 ProfileDB::s_networkPortOverride = 0;
 
-// Anet2 UDP default: 0x52A1 + commapi_NET_PORTOFFSET (3) + 1.
 void ProfileDB::SetLastLanAddress(const MBCHAR *address)
 {
 	if (strlen(address) >= sizeof(m_lastLanAddress) || !strcmp(address, m_lastLanAddress))
@@ -111,7 +114,7 @@ sint32 ProfileDB::GetNetworkPort() const
 {
 	if (s_networkPortOverride > 0 && s_networkPortOverride <= 65535)
 		return s_networkPortOverride;
-	return m_networkPort > 0 && m_networkPort <= 65535 ? m_networkPort : 21157;
+	return m_networkPort > 0 && m_networkPort <= 65535 ? m_networkPort : DEFAULT_NETWORK_PORT;
 }
 
 ProfileDB::ProfileDB()
@@ -309,7 +312,7 @@ ProfileDB::ProfileDB()
     m_playIntroMovie                    (TRUE),
     m_displayScale                      (-1),
     // Add above this line new profile options
-	m_networkPort                      (21157),
+	m_networkPort                      (DEFAULT_NETWORK_PORT),
     m_vars                              (new PointerList<ProfileVar>),
     m_loadedFromTutorial                (FALSE),
     m_dontSave                          (FALSE)
@@ -327,6 +330,7 @@ ProfileDB::ProfileDB()
 	m_ruleSets[0]           = 0;
 	m_gameWatchDirectory[0] = 0;
 	m_LanguageDirectory[0]  = 0;
+	strcpy(m_fontCharset, "auto");
 
 	for (size_t map_pass = 0; map_pass < k_NUM_MAP_PASSES; ++map_pass)
 	{
@@ -372,11 +376,12 @@ ProfileDB::ProfileDB()
 
 	Var("CivIndex"                   , PV_NUM   , (sint32 *)&m_civIndex         , NULL, false);
 
-	Var("GameName"                   , PV_STRING, NULL, (char *)m_gameName            , false);
-	Var("LeaderName"                 , PV_STRING, NULL, (char*)m_leaderName           , false);
-	Var("LanguageDirectory"          , PV_STRING, NULL, (char*)m_LanguageDirectory    , false);
-	Var("CivName"                    , PV_STRING, NULL, (char*)m_civName              , false);
-	Var("SaveNote"                   , PV_STRING, NULL, (char*)m_saveNote             , false);
+	StringVar("GameName", m_gameName);
+	StringVar("LeaderName", m_leaderName);
+	StringVar("LanguageDirectory", m_LanguageDirectory);
+	StringVar("FontCharset", m_fontCharset);
+	StringVar("CivName", m_civName);
+	StringVar("SaveNote", m_saveNote);
 	Var("Gender"                     , PV_NUM   , (sint32 *)&m_gender           , NULL, false);
 
 	Var("NoHumansOnHost"             , PV_BOOL  , &m_noHumansOnHost             , NULL, false);
@@ -410,7 +415,7 @@ ProfileDB::ProfileDB()
 	Var("ZoomedCombatAlways"         , PV_BOOL  , &m_zoomedCombatAlways         , NULL, false);
 	Var("AttackEveryone"             , PV_BOOL  , &m_attackEveryone             , NULL, false);
 	Var("NonRandomCivs"              , PV_BOOL  , &m_nonRandomCivs              , NULL, false);
-	Var("GameWatchDirectory"         , PV_STRING, NULL, (char*)m_gameWatchDirectory   , false);
+	StringVar("GameWatchDirectory", m_gameWatchDirectory);
 	Var("AutoEndMultiple"            , PV_BOOL  , &m_autoEndMultiple            , NULL);
 
 	Var("WetDry"                     , PV_NUM   , &m_wetdry                     , NULL, false);
@@ -448,10 +453,10 @@ ProfileDB::ProfileDB()
 	Var("CityBuiltMessage"           , PV_BOOL  , &m_cityBuiltMessage           , NULL, false);
 	Var("UseAttackMessages"          , PV_BOOL  , &m_useAttackMessages          , NULL, false);
 
-	Var("MapPlugin0"                 , PV_STRING, NULL, (char *)m_map_plugin_name[0]  , false);
-	Var("MapPlugin1"                 , PV_STRING, NULL, (char *)m_map_plugin_name[1]  , false);
-	Var("MapPlugin2"                 , PV_STRING, NULL, (char *)m_map_plugin_name[2]  , false);
-	Var("MapPlugin3"                 , PV_STRING, NULL, (char *)m_map_plugin_name[3]  , false);
+	StringVar("MapPlugin0", m_map_plugin_name[0]);
+	StringVar("MapPlugin1", m_map_plugin_name[1]);
+	StringVar("MapPlugin2", m_map_plugin_name[2]);
+	StringVar("MapPlugin3", m_map_plugin_name[3]);
 
 	Var("OldRegisterClick"           , PV_BOOL  , &m_useOldRegisterClick        , NULL, false);
 	Var("CTP2Mode"                   , PV_BOOL  , &m_useCTP2Mode                , NULL, false);
@@ -492,7 +497,7 @@ ProfileDB::ProfileDB()
 	Var("RightClickClose"            , PV_BOOL  , &m_rightClickClose            , NULL);
 	Var("EnableLogs"                 , PV_BOOL  , &m_enableLogs                 , NULL, false);
 	Var("LogSizeKB"                  , PV_NUM   , &m_logSizeKB                  , NULL, false);
-	Var("LogFormat"                  , PV_STRING, NULL, m_logFormat                   , false);
+	StringVar("LogFormat", m_logFormat);
 	Var("DisplayUnits"               , PV_BOOL  , &m_displayUnits               , NULL, false);
 	Var("DisplayCities"              , PV_BOOL  , &m_displayCities              , NULL, false);
 	Var("DisplayBorders"             , PV_BOOL  , &m_displayBorders             , NULL, false);
@@ -507,12 +512,12 @@ ProfileDB::ProfileDB()
 	Var("ColorSet"                   , PV_NUM   , &m_colorSet                   , NULL, false);
 	Var("ShowOrderUnion"             , PV_BOOL  , &m_showOrderUnion             , NULL);
 	Var("RecentAtTop"                , PV_BOOL  , &m_recentAtTop                , NULL);
-	Var("RuleSets"                   , PV_STRING, NULL, m_ruleSets                    , false);
+	StringVar("RuleSets", m_ruleSets);
 	Var("CityClick"                  , PV_BOOL  , &m_cityClick                  , NULL, false);
 	Var("EndTurnWithEmptyBuildQueues", PV_BOOL  , &m_endTurnWithEmptyBuildQueues, NULL, false);
 	Var("RunInBackground"            , PV_BOOL  , &m_runInBackground            , NULL);
 	Var("NetPort"                    , PV_NUM   , &m_networkPort                , NULL, false);
-	Var("LastLanAddress"             , PV_STRING, NULL, m_lastLanAddress             , false);
+	StringVar("LastLanAddress", m_lastLanAddress);
 	Var("AutoExpireTreatyBase"       , PV_NUM   , &m_autoExpireTreatyTurn       , NULL, false);   //
 	Var("CityCaptureOptions"         , PV_BOOL  , &m_cityCaptureOptions         , NULL, false);   //
 	/// @todo Move this to the scenario editor
@@ -566,8 +571,10 @@ void ProfileDB::DefaultSettings(void)
 	StringId    leaderNameId = g_theCivilisationDB->Get(m_civIndex)->GetLeaderNameMale();
 	StringId    civNameId = g_theCivilisationDB->Get(m_civIndex)->GetPluralCivName();
 
-	strcpy(m_leaderName, g_theStringDB->GetNameStr(leaderNameId));
-	strcpy(m_civName, g_theStringDB->GetNameStr(civNameId));
+	// A translated civilisation name is derived from CivIndex. A saved
+	// player name is literal, even if it matches an old translation.
+	if (!m_leaderName[0]) SetLeaderName(g_theStringDB->GetNameStr(leaderNameId));
+	SetCivName(g_theStringDB->GetNameStr(civNameId));
 }
 
 ProfileDB::~ProfileDB()
@@ -594,7 +601,7 @@ BOOL ProfileDB::Init(BOOL forTutorial)
 	}
 	else
 	{
-		profileTxtFile = g_civPaths->FindFile(C3DIR_APPBASE, "userprofile.txt",
+		profileTxtFile = g_civPaths->FindFile(C3DIR_APPBASE, kProfileFile,
 		                                      profileName);
 		if (!profileTxtFile || !c3files_PathIsValid(profileTxtFile))
 		{
@@ -605,7 +612,7 @@ BOOL ProfileDB::Init(BOOL forTutorial)
 
 	if (profileTxtFile)
 	{
-		FILE * pro_file = c3files_fopen(C3DIR_DIRECT, profileTxtFile, "r");
+		FILE * pro_file = c3files_fopen(C3DIR_DIRECT, profileTxtFile, "rb");
 
 		if (pro_file)
 		{
@@ -615,9 +622,9 @@ BOOL ProfileDB::Init(BOOL forTutorial)
 			fclose(pro_file);
 
 			if (res)
-			{
 				Save();
-			}
+			else
+				m_dontSave = TRUE; // Also suppress the destructor write on parse failure.
 
 			if (forTutorial)
 			{
@@ -639,47 +646,37 @@ BOOL ProfileDB::Init(BOOL forTutorial)
 
 BOOL ProfileDB::Parse(FILE *file)
 {
-	char line[k_MAX_NAME_LEN];
+	size_t badLine;
+	if (const char *error = Utf8::CheckResource(file, badLine))
+	{
+		c3errors_ErrorDialog("Profile", "Line %u: %s", unsigned(badLine), error);
+		return FALSE;
+	}
+
+	char line[8192];
 	bool hasListSort = false;
 	sint32 linenum = 0;
-	while(!feof(file)) {
-		if(fgets(line, k_MAX_NAME_LEN, file) == NULL)
-			return TRUE;
-		linenum++;
-		size_t len = strlen(line);
-
-		while(len > 0 && isspace(line[len - 1])) {
-			line[len - 1] = 0;
-			len--;
-		}
-
-		char *  name  = line;
-		while(isspace(*name) && *name != 0) {
-			name++;
-		}
-		if(*name == 0 || *name == '#') {
-			continue;
-		}
-		if(!isalpha(*name)) {
-			c3errors_ErrorDialog("Profile", "Line %d: name must start with a letter", linenum);
+	while (fgets(line, sizeof(line), file))
+	{
+		++linenum;
+		const size_t length = strlen(line);
+		if (length == sizeof(line) - 1 && line[length - 1] != '\n')
+		{
+			c3errors_ErrorDialog("Profile", "Line %u is too long", unsigned(linenum));
 			return FALSE;
 		}
+		line[strcspn(line, "\r\n")] = 0;
 
-		char *  value = name + 1;
-		while(*value != '=' && *value != 0) {
-			if(isspace(*value))
-				*value = 0;
-			value++;
-		}
-		if(*value != '=') {
-			c3errors_ErrorDialog("Profile", "Line %d: no = found", linenum);
+		char *name = line + strspn(line, " \t");
+		if (!*name || *name == '#') continue;
+		char *value = strchr(name, '=');
+		if (!value || value == name)
+		{
+			c3errors_ErrorDialog("Profile", "Line %u: expected name=value", unsigned(linenum));
 			return FALSE;
 		}
-		*value = 0;
-		value++;
-		while(isspace(*value) && *value != 0) {
-			value++;
-		}
+		*value++ = 0;
+		name[strcspn(name, " \t")] = 0;
 
 		if (stricmp(name, "ListSort") == 0)
 		{
@@ -704,6 +701,11 @@ BOOL ProfileDB::Parse(FILE *file)
 			ProfileVar *var = walk.GetObj();
 			if(stricmp(var->m_name, name) == 0) {
 				found = true;
+				if (var->m_type != PV_STRING)
+				{
+					value += strspn(value, " \t");
+					value[strcspn(value, " \t")] = 0;
+				}
 				switch(var->m_type) {
 					case PV_BOOL:
 						if(*value == 0) {
@@ -747,8 +749,9 @@ BOOL ProfileDB::Parse(FILE *file)
 							strcpy(m_logFormat, stricmp(value, "CSV") == 0 ? "CSV" : "TXT");
 							break;
 						}
-						if(strlen(value) > k_MAX_NAME_LEN - 1) {
-							c3errors_ErrorDialog("Profile", "Line %d: string too long");
+						if (strlen(value) >= var->m_capacity) {
+							c3errors_ErrorDialog("Profile", "Line %d: %s exceeds %u UTF-8 bytes",
+							                     linenum, var->m_name, unsigned(var->m_capacity - 1));
 							return FALSE;
 						}
 						strcpy(var->m_stringValue, value);
@@ -765,7 +768,7 @@ BOOL ProfileDB::Parse(FILE *file)
 			SetValueByName(name, atoi(value));
 	}
 
-	return TRUE;
+	return !ferror(file);
 }
 
 void ProfileDB::SetTutorialAdvice( BOOL val )
@@ -984,7 +987,11 @@ void ProfileDB::Save()
 		return;
 	}
 
-	FILE *file = c3files_fopen(C3DIR_APPBASE, "userprofile.txt", "w");
+	MBCHAR path[_MAX_PATH];
+	if (!g_civPaths->FindFile(C3DIR_APPBASE, kProfileFile, path)) return;
+	const SavePath destination(path);
+	SavePath temporary;
+	FILE *file = destination.OpenTemporary(temporary);
 	if(file) {
 		PointerList<ProfileVar>::Walker walk(m_vars);
 		while(walk.IsValid()) {
@@ -1015,8 +1022,12 @@ void ProfileDB::Save()
 			separator = ",";
 		}
 		fputc('\n', file);
-		fclose(file);
+		const bool written = !ferror(file);
+		const bool closed = (fclose(file) == 0);
+		if (written && closed && temporary.Replace(destination)) return;
+		temporary.Remove();
 	}
+	c3errors_ErrorDialog("Profile", "Could not write %s", kProfileFile);
 }
 
 sint32 ProfileDB::GetValueByName(const char * name) const

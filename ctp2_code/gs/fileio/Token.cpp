@@ -24,9 +24,6 @@
 // __TILETOOL__
 // - Probably supposed to generate the tool for creating the *.til files.
 //
-// _JAPANESE
-// - Use SJIS token parsing when set.
-//
 //----------------------------------------------------------------------------
 //
 // Modifications from the original Activision code:
@@ -48,6 +45,8 @@
 
 #include "c3.h"
 #include "Token.h"
+#include "TextResource.h"
+#include <algorithm>
 
 #include "c3errors.h"
 #include "c3files.h"
@@ -60,15 +59,10 @@
 #include "BuildingRecord.h"
 #endif
 
-#if defined(_JAPANESE)
-#include "japanese.h"
-#endif
-
 extern sint32 g_abort_parse;
 
 sint32      g_parse_line;
 sint32      g_saved_parse_line;
-bool        g_load_defaults;
 
 TokenData   g_allTokens [] =
 {
@@ -199,10 +193,12 @@ Token::Token
 	 char const *   fn,
 	 C3DIR	        dir,
 	 sint32         a_ImportCount,
-	 TokenData *    it
+	 TokenData *    it,
+	 Lookup         lookup,
+	 StringTables * tables
 )
 :
-    m_fin               (c3files_fopen(dir, fn, "r")),
+    m_fin               (c3files_fopen(dir, fn, "r", lookup != Lookup::BaseOnly)),
     m_len               (0),
     m_index             (0),
     m_val_string_len    (0),
@@ -215,7 +211,8 @@ Token::Token
     m_importFile		(NULL),
     m_savedLineNumber   (0),
     m_savedFin          (NULL),
-	m_checkScenario     (true)
+	m_lookup            (lookup),
+	m_tables            (tables)
 {
 	Assert(ValidateAllTokens());
 
@@ -223,7 +220,7 @@ Token::Token
 
 	if (m_fin)
 	{
-		g_parse_line		= 0;
+		g_parse_line		= 1;
 		g_saved_parse_line	= 0;
 		Next();
 	}
@@ -234,46 +231,9 @@ Token::Token
 	}
 }
 
-/// @todo Remove when no longer referenced
-/// This is the same as above: only the parameter order differs.
-Token::Token
-(
-	 const char *   fn,
-	 sint32         n,
-	 TokenData *    it,
-	 C3DIR	        dir
-)
-:	m_fin		        (c3files_fopen(dir, fn, "r")),
-    m_len               (0),
-    m_index             (0),
-    m_val_string_len    (0),
-    m_current_type      (TOKEN_UNKNOWN),
-    m_val_number        (0),
-    m_cur               (' '),
-    m_num_it            (n),
-    m_imported_tokens   (it),
-    m_dir               (dir),
-    m_importFile		(NULL),
-    m_savedLineNumber   (0),
-    m_savedFin          (NULL),
-	m_checkScenario     (true)
-{
-	Assert(ValidateAllTokens());
-
-	strcpy(m_filename, fn);
-
-	if (m_fin)
-	{
-		g_parse_line		= 0;
-		g_saved_parse_line	= 0;
-		Next();
-	}
-	else
-	{
-		c3errors_ErrorDialog("Token.cpp", "Could not open %s", m_filename);
-		g_abort_parse		= TRUE;
-	}
-}
+Token::Token(const char *fn, sint32 n, TokenData *it, C3DIR dir)
+: Token(fn, dir, n, it)
+{}
 
 Token::~Token()
 {
@@ -296,10 +256,10 @@ bool Token::IsNumber(char const * str)
 	if (*str == '-' || *str == '+')
 		str++;
 
-	if (!isdigit(*str++))
+	if (!isdigit(static_cast<unsigned char>(*str++)))
 		return false;
 
-	while (isdigit(*str))
+	while (isdigit(static_cast<unsigned char>(*str)))
 		str++;
 
 	if (0 == *str)
@@ -308,10 +268,10 @@ bool Token::IsNumber(char const * str)
 	if (*str++ != '.')
 		return false;
 
-	if (!isdigit(*str++))
+	if (!isdigit(static_cast<unsigned char>(*str++)))
 		return false;
 
-	while (isdigit(*str))
+	while (isdigit(static_cast<unsigned char>(*str)))
 		str++;
 
 	return (0 == *str);
@@ -368,25 +328,57 @@ bool Token::HandleImport(void)
 		return false;
 	}
 
+	if (m_val_string_len >= _MAX_PATH)
+	{
+		c3errors_FatalDialog(ErrStr(), "Resource path too long.");
+		return false;
+	}
 	MBCHAR		fileName[_MAX_PATH];
 	GetString(fileName);
 
+	// Only the missing-key pass may skip an import. Repetitions in a
+	// translation create numbered variants, and overrides can share a name.
+	if (m_tables)
+	{
+		const bool primary = m_lookup != Lookup::BaseOnly;
+		char path[_MAX_PATH];
+		std::string fallback;
+		if (!g_civPaths->FindFile(m_dir, fileName, path, false, true, primary, true,
+		                          primary ? &fallback : nullptr))
+		{
+			g_abort_parse = TRUE;
+			return false;
+		}
+		auto &files = m_tables->primary;
+		if (!primary && std::find(files.begin(), files.end(), path) != files.end())
+			return false;
+
+		m_importFile = c3files_OpenText(path);
+		if (primary && m_importFile)
+		{
+			files.emplace_back(path);
+			if (!fallback.empty()) m_tables->defaults.push_back(fallback);
+		}
+	}
+	else
+	{
+		m_importFile = c3files_fopen(m_dir, fileName, "r", m_lookup != Lookup::BaseOnly);
+	}
+
+	if (!m_importFile)
+	{
+		c3errors_ErrorDialog("Token.cpp", "Could not open import file '%s'", fileName);
+		g_abort_parse = TRUE;
+		return false;
+	}
+
 	g_saved_parse_line = g_parse_line;
-	g_parse_line = 0;
+	g_parse_line = 1;
 
 	strcpy(m_savedFilename, m_filename);
 	strcpy(m_filename, fileName);
 
 	m_savedFin = m_fin;
-	m_importFile = c3files_fopen(m_dir, fileName, "r", m_checkScenario);
-
-	if (!m_importFile)
-    {
-		c3errors_ErrorDialog ("Token.cpp", "Could not open import file '%s'", fileName);
-		g_abort_parse = TRUE;
-        return false;
-	}
-
     m_fin = m_importFile;
 	return true;
 }
@@ -410,14 +402,14 @@ sint32 Token::Next()
 
 		for ( ; IsWhitespace(m_cur) ; m_cur = getc(m_fin))
 		{
-			if ((m_cur == 13) || (m_cur == 10)) {
+			if (m_cur == 10) {
 				g_parse_line++;
 			}
 		}
 
 		if (m_cur == '#') {
 			for ( ; (m_cur != EOF) && (m_cur != 10); m_cur = getc(m_fin)) {
-				if ((m_cur == 13) || (m_cur == 10)) {
+				if (m_cur == 10) {
 					g_parse_line++;
 				}
 			}
@@ -444,91 +436,64 @@ sint32 Token::Next()
 	} else if (m_cur == '}') {
 		m_current_type = TOKEN_CLOSE_BRACE;
 		m_cur = ' ';
-	} else if (m_cur == '\"') { // HACK - FIX ME - check if this can deal with international
-		// charater set.
+	} else if (m_cur == '"') {
 		m_current_type = TOKEN_QUOTED_STRING;
-		m_cur = getc(m_fin);
 		m_val_string_len = 0;
-		while (m_cur != '\"' && m_val_string_len < k_MAX_TEXT_LEN) {
-			if (m_cur == EOF){
-				m_current_type = TOKEN_MISSING_QUOTE;
-				m_val_string[m_val_string_len] = 0;
-				return m_current_type;
-			} else if ((m_cur == 10) || (m_cur == 13)){
-				m_val_string[m_val_string_len] = ' ';
-				m_val_string_len++;
+		// UTF-8 continuation bytes cannot be mistaken for ASCII delimiters.
+		while ((m_cur = getc(m_fin)) != '"')
+		{
+			if (m_cur == '\\')
+			{
 				m_cur = getc(m_fin);
-				g_parse_line++;
-
-			} else if((m_cur == '\\')) {
-				m_cur = getc(m_fin);
-				switch(m_cur) {
-				case EOF:
-					m_current_type = TOKEN_MISSING_QUOTE;
-					m_val_string[m_val_string_len] = 0;
-					return m_current_type;
-				case 'n':
-					m_val_string[m_val_string_len] = 10;
-					break;
-				case 'r':
-					m_val_string[m_val_string_len] = 13;
-					break;
-				case 't':
-					m_val_string[m_val_string_len] = 8;
-					break;
-				default:
-					m_val_string[m_val_string_len] = static_cast<char>(m_cur);
-					break;
+				switch (m_cur)
+				{
+				case 'n': m_cur = 10; break;
+				case 'r': m_cur = 13; break;
+				case 't': m_cur = 8; break; // historical game escape
 				}
-				m_val_string_len++;
-				m_cur = getc(m_fin);
-			} else {
-				if (k_MAX_TEXT_LEN <= m_val_string_len) {
-					m_current_type = TOKEN_MISSING_QUOTE;
-					m_val_string[m_val_string_len] = 0;
-					return m_current_type;
-				}
-
-				m_val_string[m_val_string_len] = static_cast<char>(m_cur);
-				m_val_string_len++;
-#if defined(_JAPANESE)
-				 // japanese sjis-code
-				if ( IS_SJIS_1ST(m_cur) ) {
-					m_cur =  getc(m_fin);
-					if ( IS_SJIS_2ND(m_cur) ) {
-						m_val_string[m_val_string_len] = m_cur;
-						m_val_string_len++;
-						m_cur =  getc(m_fin);
-					}
-				} else {
-					m_cur =  getc(m_fin);
-				}
-#else
-				m_cur =  getc(m_fin);
-#endif
 			}
+			else if (m_cur == '\r' || m_cur == '\n')
+			{
+				if (m_cur == '\r')
+				{
+					const int next = getc(m_fin);
+					if (next != '\n' && next != EOF) ungetc(next, m_fin);
+				}
+				++g_parse_line;
+				m_cur = ' ';
+			}
+			if (m_cur == EOF)
+			{
+				m_val_string[m_val_string_len] = 0;
+				return m_current_type = TOKEN_MISSING_QUOTE;
+			}
+			if (m_val_string_len >= k_MAX_TEXT_LEN - 1)
+			{
+				c3errors_FatalDialog(ErrStr(), "Quoted text exceeds %d UTF-8 bytes.", k_MAX_TEXT_LEN - 1);
+				return m_current_type = TOKEN_EOF;
+			}
+			m_val_string[m_val_string_len++] = static_cast<char>(m_cur);
 		}
 		m_val_string[m_val_string_len] = 0;
 		m_cur = ' ';
-	} else  {
-		m_buf[0] = static_cast<char>(m_cur);
+	} else {
 		m_index = 0;
-		do {
+		do
+		{
+			if (m_index >= k_MAX_TOKEN_LEN - 1)
+			{
+				c3errors_FatalDialog(ErrStr(), "Resource identifier too long.");
+				return m_current_type = TOKEN_EOF;
+			}
+			m_buf[m_index++] = static_cast<char>(m_cur);
 			m_cur = getc(m_fin);
-			if (EOF == m_cur)
-			{
-				break;
-			}
-			else
-			{
-				m_index++;
-				m_buf[m_index] = static_cast<char>(m_cur);
-			}
-		} while ((m_buf[m_index] == '_') || (m_buf[m_index] == '.') || isalnum(m_buf[m_index]));
+		}
+		while (m_cur == '_' || m_cur == '.' ||
+		       (m_cur >= '0' && m_cur <= '9') ||
+		       (m_cur >= 'A' && m_cur <= 'Z') ||
+		       (m_cur >= 'a' && m_cur <= 'z'));
 
-		m_cur = m_buf[m_index];
-		m_buf[m_index] = 0 ;
-
+		m_buf[m_index] = 0;
 		if (IsNumber(m_buf))
 			NextNumber() ;
 		else
@@ -538,7 +503,7 @@ sint32 Token::Next()
 
 	if (GetType() == TOKEN_IMPORT)
     {
-		if (m_importFile)
+		if (m_importFile || m_lookup == Lookup::FallbackImport)
         {
 			c3errors_FatalDialog("Token", "Nested import is not supported, nested import ignored.\n");
 		}
@@ -550,38 +515,39 @@ sint32 Token::Next()
 		return Next();
 	}
 
-	if(GetType() == TOKEN_DO_NOT_IMPORT_DEFAULTS
-	|| GetType() == TOKEN_SCENARIO_DO_NOT_IMPORT_DEFAULTS
-	){
-//#warning "TODO" // Not c++ standart, so VS does not have this
-#if 1//0
-		
-		if(g_civPaths->GetCurScenarioPath()     == NULL        // Load only defaults if this isn't a scenario
-		&& g_civPaths->GetCurScenarioPackPath() == NULL
-		|| GetType() == TOKEN_SCENARIO_DO_NOT_IMPORT_DEFAULTS  // But not if you have this token
-		){
-			g_load_defaults = false;
-		}
-
+	if (GetType() == TOKEN_DO_NOT_IMPORT_DEFAULTS ||
+	    GetType() == TOKEN_SCENARIO_DO_NOT_IMPORT_DEFAULTS)
+	{
+		const bool scenario = g_civPaths->GetCurScenarioPath() || g_civPaths->GetCurScenarioPackPath();
+		if (!scenario || GetType() == TOKEN_SCENARIO_DO_NOT_IMPORT_DEFAULTS)
+			m_loadDefaults = false;
 		return Next();
 	}
-#endif
 	return GetType();
 }
 
-void Token::GetString(char * str)
+const char *Token::GetString()
 {
-    if ((m_current_type == TOKEN_STRING) || (m_current_type == TOKEN_QUOTED_STRING))
-    {
-        std::copy(m_val_string, m_val_string + m_val_string_len, str);
-        str[m_val_string_len] = 0;
-    }
-    else
-    {
-        c3errors_ErrorDialog (ErrStr(), "current type is not string");
-        g_abort_parse = TRUE;
-        str[0] = 0;
-    }
+	if (m_current_type == TOKEN_STRING || m_current_type == TOKEN_QUOTED_STRING)
+		return m_val_string;
+
+	c3errors_ErrorDialog(ErrStr(), "Current token is not a string");
+	g_abort_parse = TRUE;
+	return "";
+}
+
+void Token::CopyString(char *str, size_t capacity)
+{
+	const char *text = GetString();
+	const size_t bytes = strlen(text);
+	if (bytes >= capacity)
+	{
+		c3errors_ErrorDialog(ErrStr(), "Resource string exceeds %d bytes.", static_cast<int>(capacity - 1));
+		g_abort_parse = TRUE;
+		str[0] = 0;
+		return;
+	}
+	memcpy(str, text, bytes + 1);
 }
 
 void Token::GetFloat(double &n)

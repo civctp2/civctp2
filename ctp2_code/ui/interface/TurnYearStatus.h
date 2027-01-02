@@ -35,7 +35,6 @@
 #define ___BMH_TURN_YEAR_STATUS_HEADER
 
 class TurnYearStatus;
-struct sTurnLengthOverride;
 
 #include "c3types.h"    // MBCHAR, uint32
 #include "player.h"     // PLAYER_INDEX
@@ -83,16 +82,6 @@ private:
 	};
 
 	DisplayType m_displayType;
-
-	static sTurnLengthOverride *s_pTurnLengthOverride;
-	static uint32               s_turnLengthOverrideSize;
-	static bool                 s_useCustomYear;
-};
-
-struct sTurnLengthOverride
-{
-	uint32 turn;
-	MBCHAR text[32];
 };
 
 #endif // ___BMH_TURN_YEAR_STATUS_HEADER

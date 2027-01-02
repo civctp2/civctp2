@@ -85,12 +85,10 @@ enum C3SAVEDIR {
 
 #if defined(_WIN32)
 
-// WIN32_FIND_DATA is native type
 typedef MBCHAR      DriveIdType;
 
 #else
 
-typedef MBCHAR      WIN32_FIND_DATA;
 typedef sint32      DriveIdType;
 
 #endif  // _WIN32
@@ -99,50 +97,33 @@ typedef sint32      DriveIdType;
 // Project dependencies
 //----------------------------------------------------------------------------
 
+#include <string>
 #include "ctp2_inttypes.h"	// uint8, sint32
-
-template <class T> class PointerList;
 
 //----------------------------------------------------------------------------
 // Class declarations
 //----------------------------------------------------------------------------
 
 FILE*		c3files_fopen(C3DIR dirID, const MBCHAR *, const MBCHAR *, bool checkScenario = true);
-FILE*		c3files_freopen(const MBCHAR *, const MBCHAR *, FILE *);
 sint32		c3files_fclose(FILE *);
 
-sint32		c3files_fscanf(FILE *, const MBCHAR *, ...);
 size_t		c3files_fread(void *, size_t, size_t, FILE *);
-sint32		c3files_fgetc(FILE *);
 sint32		c3files_fgetpos(FILE *, fpos_t *);
 MBCHAR*		c3files_fgets(MBCHAR *, sint32, FILE *);
 
 size_t		c3files_fwrite(const void *, size_t, size_t, FILE *);
 sint32		c3files_fprintf(FILE *, const MBCHAR *, ...);
-sint32		c3files_fputc(sint32, FILE *);
-sint32		c3files_fputs(const MBCHAR *, FILE *);
 
 sint32		c3files_fsetpos(FILE *, const fpos_t *);
 sint32		c3files_fseek(FILE *, sint32, sint32);
 sint32		c3files_ftell(FILE *);
 sint32		c3files_feof(FILE *);
 
-sint32		c3files_ferror(FILE *);
-void		c3files_clearerr(FILE *);
-sint32		c3files_fflush(FILE *);
-
 sint32		c3files_getfilesize(C3DIR dir, const MBCHAR * filename);
 uint8 *     c3files_loadbinaryfile(C3DIR dir, const MBCHAR *filename, sint32 *size);
 
 bool		c3files_PathIsValid(const MBCHAR *path);
 bool		c3files_CreateDirectory(const MBCHAR *path);
-
-void		c3files_StripSpaces(MBCHAR *s);
-
-bool		c3files_getfilelist(C3SAVEDIR dirID, MBCHAR *ext, PointerList<MBCHAR> *plist);
-#if defined(WIN32)
-bool		c3files_getfilelist_ex(C3SAVEDIR dirID, MBCHAR *ext, PointerList<WIN32_FIND_DATA> *plist);
-#endif
 
 /** Returns the users CTP2 directory within his/her home.
  * On windows, NULL is returned. On linux, $HOME/.civctp2 will be returned.

@@ -13,13 +13,12 @@
 #include <string.h>
 #include <vector>
 
-#include "c3files.h"            // c3files_StripSpaces, c3files_CreateDirectory
+#include "SavePath.h"
 #include "citydata.h"
 #include "Civilisation.h"
 #include "CivPaths.h"           // g_civPaths
 #include "colorset.h"           // g_colorSet
 #include "Diffcly.h"            // diffutil_GetYearStringFromTurn
-#include "gamefile.h"           // SAVE_LEADER_NAME_SIZE
 #include "GameSettings.h"       // g_theGameSettings
 #include "network.h"            // g_network
 #include "player.h"             // g_player
@@ -157,27 +156,16 @@ namespace
 
 namespace
 {
-	// REPLAY-<leader> beside the autosaves (CivApp::AutoSave)
-	bool GetReplayPath(MBCHAR *fullpath, bool create)
+	// Replays belong to the same player folder as the automatic saves.
+	bool GetReplayPath(SavePath &fullpath, bool create)
 	{
 		if (!g_theProfileDB || !g_civPaths) return false;
-
-		MBCHAR leaderName[k_MAX_NAME_LEN];
-		strcpy(leaderName, g_theProfileDB->GetLeaderName());
-		leaderName[SAVE_LEADER_NAME_SIZE] = '\0';
-		c3files_StripSpaces(leaderName);
-
 		MBCHAR path[_MAX_PATH];
-		g_civPaths->GetSavePath(C3SAVEDIR_GAME, path);
-
-		sprintf(fullpath, "%s%s%s", path, FILE_SEP, leaderName);
-		if (create && !c3files_PathIsValid(fullpath) && !c3files_CreateDirectory(fullpath))
-			return false;
-
-		strcat(fullpath, FILE_SEP);
-		strcat(fullpath, "REPLAY-");
-		strcat(fullpath, leaderName);
-		return true;
+		if (!g_civPaths->GetSavePath(C3SAVEDIR_GAME, path)) return false;
+		const SavePath folder = SavePath(path).PlayerFolder(g_theProfileDB->GetLeaderName(), create);
+		if (folder.Empty()) return false;
+		fullpath = folder.Child(SavePath::SlotName(SavePath::Slot::Replay).c_str());
+		return !fullpath.Empty();
 	}
 }
 
@@ -213,15 +201,19 @@ void replay_RecordRound(sint32 round)
 		return;
 	}
 
-	MBCHAR fullpath[_MAX_PATH];
+	SavePath fullpath;
 	if (!GetReplayPath(fullpath, true))
 		return;
 
 	std::vector<uint8> out;
-	FILE *file = fopen(fullpath, "rb");
+	FILE *file = fullpath.Open();
 	if (file)
 	{
+		char magic[8];
+		const bool valid = fread(magic, 1, sizeof(magic), file) == sizeof(magic)
+		                && !memcmp(magic, "CTPREPL1", sizeof(magic));
 		fclose(file);
+		if (!valid) return;
 	}
 	else
 	{
@@ -241,7 +233,7 @@ void replay_RecordRound(sint32 round)
 	PutRound(out, round);
 	PutScores(out, round);
 
-	file = fopen(fullpath, "ab");
+	file = fullpath.OpenForAppending();
 	if (!file) return;
 	fwrite(&out[0], 1, out.size(), file);
 	fclose(file);
@@ -307,11 +299,11 @@ namespace
 
 bool replay_LoadCurrent(ReplayGame &result)
 {
-	MBCHAR fullpath[_MAX_PATH];
+	SavePath fullpath;
 	if (!GetReplayPath(fullpath, false))
 		return false;
 
-	FILE *file = fopen(fullpath, "rb");
+	FILE *file = fullpath.Open();
 	if (!file) return false;
 
 	std::vector<uint8> data;

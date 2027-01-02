@@ -644,7 +644,7 @@ DIP_DETAILS_TREATY_POLLUTION_PACT_EX_0 "W zamian proponujemy Tobie abys rozwazyl
 DIP_DETAILS_TREATY_POLLUTION_PACT_EX_1 "W zamian proponujemu pakt ekologiczny.  Utrzymanie zanieczyszczen na lub ponizej poziomu {value[0].value} jednostek przyniesie korzysc obu Naszym narodom."
 DIP_DETAILS_TREATY_POLLUTION_PACT_EX_2 "W zamian prosimy Cie abys zgodzil sie podpisac pakt ekologiczny.  Bedziemy czuc sie zobowiazani do utrzymania poziomu zanieczyszczen ponizej {value[0].value} jednostem.  Mamy nadzieje, ze Ty tez."
 DIP_DETAILS_TREATY_POLLUTION_PACT_EX_3 "W zamian nalegamy abys podpisal pakt ekologiczny z nami.  Oczekujemu, ze poziom zanieczyszczen nigdy nie przekroczy {value[0].value} jednostek."
-DIP_DETAILS_TREATY_POLLUTION_PACT_EX_4 "W zamian zadamy abys podpisal pakt ekologiczny z nami, utrzymuj poziom zanieczyszczen ponizej {value[0].value} jednostek w ca≥ym swoim panstewku."
+DIP_DETAILS_TREATY_POLLUTION_PACT_EX_4 "W zamian zadamy abys podpisal pakt ekologiczny z nami, utrzymuj poziom zanieczyszczen ponizej {value[0].value} jednostek w ca≈Çym swoim panstewku."
 
 DIP_DETAILS_TREATY_ALLIANCE_0 "Wielki przywodco, nasze narody daza do podobnych celow.  Proponujemy podpisanie sojuszu tak abysmy mogli wspolnie mogli rzadzic swiatem."
 DIP_DETAILS_TREATY_ALLIANCE_1 "Proponujemu zawarcie sojuszu dla uczczenia naszej wieloletniej narodowej przyjazni."

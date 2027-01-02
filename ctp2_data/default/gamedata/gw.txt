@@ -19,10 +19,10 @@
 # Modifications from the original Activision code:
 #
 # - Converted to the new database format. The old format can still be parsed.
-#   (July 15th 2006 Martin Gühmann)
-# - White hills can become normal hills. (29-Oct-2007 Martin Gühmann)
-# - White mountains can become normal mountains. (29-Oct-2007 Martin Gühmann)
-# - Desert cannot become plains. (29-Oct-2007 Martin Gühmann)
+#   (July 15th 2006 Martin GÃ¼hmann)
+# - White hills can become normal hills. (29-Oct-2007 Martin GÃ¼hmann)
+# - White mountains can become normal mountains. (29-Oct-2007 Martin GÃ¼hmann)
+# - Desert cannot become plains. (29-Oct-2007 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 

@@ -1,6 +1,7 @@
 #include "c3.h"
 #include "Globals.h"
 #include "net_army.h"
+#include "NetText.h"
 #include "network.h"
 #include "net_util.h"
 #include "player.h"
@@ -244,6 +245,49 @@ void NetArmy::Unpacketize(uint16 id, uint8 *buf, uint16 size)
 
 		CtpAi::AddAgentForArmy(army);
 	}
+}
+
+NetArmyName::NetArmyName(const Army &army)
+	: m_armyId(army.m_id),
+	  m_label(army.GetData()->NameLabel().Tag()),
+	  m_text(army.GetData()->NameLabel().Custom())
+{
+}
+
+void NetArmyName::Packetize(uint8 *buf, uint16 &size)
+{
+	size = 0;
+	PUSHID(k_PACKET_ARMY_NAME_ID);
+	PUSHLONG(m_armyId);
+	PUSHLONG(m_label);
+	if (!m_text.empty()) memcpy(buf + size, m_text.data(), m_text.size());
+	size += static_cast<uint16>(m_text.size());
+}
+
+void NetArmyName::Unpacketize(uint16 id, uint8 *buf, uint16 size)
+{
+	if (size < 10) return;
+	sint32 pos = 0;
+	uint16 type;
+	PULLID(type);
+	if (type != k_PACKET_ARMY_NAME_ID) return;
+	Army army;
+	PULLLONGTYPE(army, Army);
+	PULLLONG(m_label);
+	const size_t length = m_label > 0 ? static_cast<size_t>(m_label) : 0;
+	if (!NetText::ValidTail(buf, size, pos, length, ArmyLabel::Capacity) || !army.IsValid())
+		return;
+
+	if (g_network.IsHost())
+	{
+		// An owner may only supply literal text for their own army.
+		if (!length || g_network.IdToIndex(id) != army.GetOwner()) return;
+	}
+	else if (!g_network.IsClient() || !g_network.IsHostId(id) ||
+	         !g_network.IsLocalPlayer(army.GetOwner()))
+		return;
+
+	army->NameLabel().Assign(m_label, std::string(reinterpret_cast<const char *>(buf + pos), length));
 }
 
 NetGroupRequest::NetGroupRequest(const CellUnitList &units, const Army &army)

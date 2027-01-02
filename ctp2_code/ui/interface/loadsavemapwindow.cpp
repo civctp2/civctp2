@@ -29,6 +29,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "SavePath.h"
 
 #include "aui.h"
 #include "aui_ldl.h"
@@ -647,26 +648,12 @@ void LoadSaveMapWindow::SetSaveMapInfo(SaveMapInfo *info)
 
 void LoadSaveMapWindow::BuildDefaultSaveMapName(MBCHAR *gameMapName, MBCHAR *name)
 {
-	MBCHAR		saveMapName[_MAX_PATH];
-	MBCHAR		theGameMapName[_MAX_PATH];
-
-	if (gameMapName == NULL) {
-		strcpy(theGameMapName, g_theProfileDB->GetLeaderName());
-	} else {
-		strcpy(theGameMapName, gameMapName);
-	}
-
-	theGameMapName[6] = '\0';
-
-	if (gameMapName == NULL)
-		SetGameMapName(theGameMapName);
-
-	sprintf(saveMapName, "%s", theGameMapName);
-
-
-	strcpy(name, saveMapName);
-
-	SetSaveMapName(saveMapName);
+	const std::string folder = gameMapName ? gameMapName :
+	                           SavePath::SuggestedName(g_theProfileDB->GetLeaderName());
+	const char *suggestion = SavePath::ValidName(folder) ? folder.c_str() : "";
+	if (!gameMapName) SetGameMapName(suggestion);
+	strcpy(name, suggestion);
+	SetSaveMapName(suggestion);
 }
 
 void LoadSaveMapWindow::EnableFields( BOOL enable )

@@ -31,6 +31,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Utf8.h"
 #include "c3errors.h"
 
 #include "sliccmd.h"
@@ -422,7 +423,7 @@ void sliccmd_parse_done(struct sliccmdExpValue *v, int action)
 {
 	if(v->type == EXP_VAL_INT) {
 		sliccmd_int_result = v->value;
-		sprintf(sliccmd_output, "%d", v->value);
+		std::snprintf(sliccmd_output, sliccmd_output_len, "%d", v->value);
 		return;
 	}
 
@@ -431,7 +432,7 @@ void sliccmd_parse_done(struct sliccmdExpValue *v, int action)
 
 	Assert(sym);
 	if(!sym) {
-		strcpy(sliccmd_output, "<Err>");
+		Utf8::Copy(sliccmd_output, sliccmd_output_len, "<Err>");
 		return;
 	}
 
@@ -440,11 +441,10 @@ void sliccmd_parse_done(struct sliccmdExpValue *v, int action)
 		if(sliccmd_cat_string[0] != 0) {
 			StringId id = sym->GetStringId();
 			if(id >= 0) {
-				char buf[k_MAX_MSG_LEN];
-				sprintf(buf, "%s_%s", g_theStringDB->GetIdStr(id), sliccmd_cat_string);
+				const std::string key = std::string(g_theStringDB->GetIdStr(id)) + "_" + sliccmd_cat_string;
 				MBCHAR *rval;
-				if(g_theStringDB->GetText(buf, &rval)) {
-					strcpy(sliccmd_output, rval);
+				if(g_theStringDB->GetText(key.c_str(), &rval)) {
+					Utf8::Copy(sliccmd_output, sliccmd_output_len, rval);
 					expanded = true;
 				}
 			}

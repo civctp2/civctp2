@@ -127,7 +127,7 @@ program_file() {
 # --- the scaling --------------------------------------------------------------
 get_profile_scale() {
     local path line
-    path=$(program_file userprofile.txt) || return 1
+    path=$(program_file userprofile-utf8.txt) || return 1
     line=$(grep -m1 '^DisplayScale=' "$path" 2>/dev/null || true)
     [ -n "$line" ] || return 1
     echo "${line#DisplayScale=}"
@@ -173,7 +173,7 @@ if path=$(program_file civpaths.txt); then
     line=$(awk 'NF{c++; if (c==4) {print; exit}}' "$path")
     [ -n "$line" ] && game_language="$(echo "$line" | tr -d '[:space:]')"
 fi
-if path=$(program_file userprofile.txt); then
+if path=$(program_file userprofile-utf8.txt); then
     line=$(grep -m1 '^LanguageDirectory=' "$path" 2>/dev/null || true)
     [ -n "$line" ] && game_language="${line#LanguageDirectory=}"
 fi

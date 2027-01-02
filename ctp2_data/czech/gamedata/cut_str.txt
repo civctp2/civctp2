@@ -38,7 +38,7 @@
 # Modifications from the original Activision code:
 #
 # - Moved diplomacy message strings to info_str.txt and updated them
-#   to CTP2 format. - Mar. 25th 2005 Martin Gühmann 
+#   to CTP2 format. - Mar. 25th 2005 Martin GÃ¼hmann 
 # 
 #----------------------------------------------------------------------------
 
@@ -47,8 +47,8 @@
 ### should cut from the game with all speed. ###
 
 ### Obsolete Instant Action Messages gleaned from INFO_STR.TXT ##
-IA_BREAK_NO_TRADING "{player[0].sir_cap}, vytvorení této obchodní stezky bude znamenat rozbití smlouvy s [Player.2.civ]? Máte stále v úmyslu vytvorit tuto stezku?"
-IA_TOO_MANY_TRADE_ROUTES "Mìsto {city[0].name} dosáhlo limitu obchodních cest. Vyberte jiné mìsto."
+IA_BREAK_NO_TRADING "{player[0].sir_cap}, vytvorenÃ­ tÃ©to obchodnÃ­ stezky bude znamenat rozbitÃ­ smlouvy s [Player.2.civ]? MÃ¡te stÃ¡le v Ãºmyslu vytvorit tuto stezku?"
+IA_TOO_MANY_TRADE_ROUTES "MÄ›sto {city[0].name} dosÃ¡hlo limitu obchodnÃ­ch cest. Vyberte jinÃ© mÄ›sto."
 IA_LAND_IN_OCEAN    "Stellar Star Commander, our soldiers will not survive an ocean landing. Are you sure you wish to drown them?"
 IA_SEND_GOOD_TIP  "You can send a good that your people are working to another of your cities by double clicking on the good and selecting a destination.  This message will appear once."
 IA_BUY_GOOD_TIP  "You can offer to purchase a good being worked by another Civilization by double-clicking on the good and entering a purchase price.  This message will appear once."
@@ -62,7 +62,7 @@ IA_YOU_WILL_BREAK_ROUTE  "You have stopped collecting the [good.name] at {city[0
 ### Instant Action Messages that shouldn't be in the game anymore ###
 ### If a programmer can verify that the code does not call them, they can delete them ###
 IA_BREAK_NO_TRADING "{player[0].sir_cap}, creating this trade route will mean breaking our agreement with the [Player.2.civ]? Should we create the route anyway?"
-IA_TOO_MANY_TRADE_ROUTES "Mìsto {city[0].name} dosáhlo limitu obchodních cest. Vyberte jiné mìsto."
+IA_TOO_MANY_TRADE_ROUTES "MÄ›sto {city[0].name} dosÃ¡hlo limitu obchodnÃ­ch cest. Vyberte jinÃ© mÄ›sto."
 IA_LAND_IN_OCEAN    "Stellar Star Commander, our soldiers will not survive an ocean landing. Are you sure you wish to drown them?"
 IA_SEND_GOOD_TIP  "You can send a good that your people are working to another of your cities by double clicking on the good and selecting a destination.  This message will appear once."
 IA_BUY_GOOD_TIP  "You can offer to purchase a good being worked by another Civilization by double-clicking on the good and entering a purchase price.  This message will appear once."
@@ -225,8 +225,8 @@ GENE_SEQUENCER              "Gene Splicer"
 ET_COMMUNICATION_DEVICE     "ECD"
 
 #### THRONE STRINGS (TO BE CUT) ####
-THRONE_CASTLE_STONEAGE              "Hrad Doby Kamené"
-THRONE_ENTERTAINMENT_STONEAGE       "Konferenciér Doby kamené"
+THRONE_CASTLE_STONEAGE              "Hrad Doby KamenÃ©"
+THRONE_ENTERTAINMENT_STONEAGE       "KonferenciÃ©r Doby kamenÃ©"
 THRONE_FOUNTAIN_STONEAGE            "Stone Age Fountain"
 THRONE_STATUE_STONEAGE              "Stone Age Statue"
 THRONE_RELIGIOUS_STONEAGE           "Stone Age Religious"
@@ -266,17 +266,17 @@ THRONE_RELIGIOUS_DIAMOND            "Diamond Religious"
 
 ## Civ Tab Strings That Have Been Cut (and should be deleted at some point)
 ##STATUSBAR_CIV_GOTO_SCIENCE_BUTTON	"Click to consult the Science Advisor."
-##TOOLTIP_CIV_GOTO_SCIENCE_BUTTON		"Shlédnout Obrazovku Vedy"
+##TOOLTIP_CIV_GOTO_SCIENCE_BUTTON		"ShlÃ©dnout Obrazovku Vedy"
 
 # City Tab Strings That Have Been Cut
 ##STATUSBAR_CITY_HAPPINESS_DISPLAY	"The citizens of [CityNameVariable] begrudgingly tolerate your government."
 ##TOOLTIP_CITY_HAPPINESS_DISPLAY		"City-wide happiness"
 ##STATUSBAR_CITY_RIOT_BUTTON		"The citizens of City3 are extremely unhappy!!  Click here to open the City Management Screen."
-##TOOLTIP_CITY_RIOT_BUTTON		"Otevrít Manazer Mesta"
+##TOOLTIP_CITY_RIOT_BUTTON		"OtevrÃ­t Manazer Mesta"
 
 ## Helm Strings that are most likely cut
 ##STATUSBAR_SHORTCUTPAD_GOTO_RANKINGSCR_BUTTON	"Click to access the game ranking screen."
-##TOOLTIP_SHORTCUTPAD_GOTO_RANKINGSCR_BUTTON	"Obraz Poradí"
+##TOOLTIP_SHORTCUTPAD_GOTO_RANKINGSCR_BUTTON	"Obraz PoradÃ­"
 
 ## Minimap Strings that are most likely cut
 ##STATUSBAR_MINIMAP_ZOOM_TOGGLE_BUTTON		"Click to zoom in and out of the map."
@@ -308,10 +308,10 @@ STATUSBAR_CITYMAN_ADDQ_CLEAR_BUTTON			"Click here to delete all items from the b
 TOOLTIP_CITYMAN_ADDQ_CLEAR_BUTTON			"Clear Current Queue"
 STATUSBAR_CITYMAN_ADDQ_DELETE_BUTTON		"Click here to delete queue."
 TOOLTIP_CITYMAN_ADDQ_DELETE_BUTTON			"Delete Queue"
-STATUSBAR_CITYMAN_ADDQ_SAVE_BUTTON			"Klikni zde pro ulození fron."
+STATUSBAR_CITYMAN_ADDQ_SAVE_BUTTON			"Klikni zde pro ulozenÃ­ fron."
 TOOLTIP_CITYMAN_ADDQ_SAVE_BUTTON			"Ulozit Frontu"
-STATUSBAR_CITYMAN_ADDQ_CLOSE_BUTTON			"Klikni zde pro uzavrení Vytvárece Stavební Fronty."
-TOOLTIP_CITYMAN_ADDQ_CLOSE_BUTTON			"Zavrít"
+STATUSBAR_CITYMAN_ADDQ_CLOSE_BUTTON			"Klikni zde pro uzavrenÃ­ VytvÃ¡rece StavebnÃ­ Fronty."
+TOOLTIP_CITYMAN_ADDQ_CLOSE_BUTTON			"ZavrÃ­t"
 
 #### Cut from dip2_str.txt ####
 
@@ -400,7 +400,7 @@ ADVICE_REJECT_THREAT "Your advisors recommend you reject this threat."
 ##DIP_OFFER_MASS_TROOPS "Offer to mass troops..."
 ##DIP_REQUEST_MASS_TROOPS "Request they mass troops..."
 
-##DIP_DETAILS_OFFER_STAND_DOWN_0 "Rychle odvoláme nase vojsko z tvých státních hranic.  Nechceme vás provokovat."
+##DIP_DETAILS_OFFER_STAND_DOWN_0 "Rychle odvolÃ¡me nase vojsko z tvÃ½ch stÃ¡tnÃ­ch hranic.  Nechceme vÃ¡s provokovat."
 ##DIP_DETAILS_OFFER_STAND_DOWN_1 "We will remove our troops massed at your borders, in the interest of preserving peace."
 ##DIP_DETAILS_OFFER_STAND_DOWN_2 "We will stand down immediately.  We hope that we have not upset you."
 ##DIP_DETAILS_OFFER_STAND_DOWN_3 "We offer to stand down by withdrawing our troops from your nation's border."
@@ -447,44 +447,44 @@ ADVICE_REJECT_THREAT "Your advisors recommend you reject this threat."
 #CONCEPT_RUBIES					"Rubiny"
 #CONCEPT_OIL					"Ropa"
 #CONCEPT_BEAVER					"Bobr"
-#CONCEPT_TOBACCO				"Tabák"
-#CONCEPT_POPPIES				"Mák"
-#CONCEPT_COFFEE					"Káva"
+#CONCEPT_TOBACCO				"TabÃ¡k"
+#CONCEPT_POPPIES				"MÃ¡k"
+#CONCEPT_COFFEE					"KÃ¡va"
 #CONCEPT_COCOA					"Hrozny"
 #CONCEPT_SUGAR					"Cukr"
-#CONCEPT_JADE					"Zába"
+#CONCEPT_JADE					"ZÃ¡ba"
 #CONCEPT_ELEPHANT				"Slont"
-#CONCEPT_ALLIGATOR				"Aligátor"
+#CONCEPT_ALLIGATOR				"AligÃ¡tor"
 #CONCEPT_CARIBOU				"Karibu"
 #CONCEPT_CRABS					"Krab"
 #CONCEPT_PEARLS					"Perly"
 #CONCEPT_WHALES					"Velryba"
-#CONCEPT_GIANT_SQUID				"Obrovská Olihen"
-#CONCEPT_WORMHOLE				"Cerví Díra"
-#CONCEPT_ATTACK_ENEMY				"Napadnout Neprítele"
+#CONCEPT_GIANT_SQUID				"ObrovskÃ¡ Olihen"
+#CONCEPT_WORMHOLE				"CervÃ­ DÃ­ra"
+#CONCEPT_ATTACK_ENEMY				"Napadnout NeprÃ­tele"
 #CONCEPT_CAPTURE_CITY				"000"
-#CONCEPT_CEASE_FIRE				"Mírová Smlouva"
-#CONCEPT_CIV_POINTS				"Civilizacních Bodu"
+#CONCEPT_CEASE_FIRE				"MÃ­rovÃ¡ Smlouva"
+#CONCEPT_CIV_POINTS				"CivilizacnÃ­ch Bodu"
 #CONCEPT_C_FIELD				"Containment Field"
 #CONCEPT_DEMANDS				"Pozadavek"
 #CONCEPT_ECD					"ECD"
 #CONCEPT_ECO_PACT				"Eko Pakt"
-#CONCEPT_ENTERTAINER				"Konferenciér"
-#CONCEPT_EXCHANGES				"Výmena"
+#CONCEPT_ENTERTAINER				"KonferenciÃ©r"
+#CONCEPT_EXCHANGES				"VÃ½mena"
 #CONCEPT_E_TANK					"Embyro Tank"
 #CONCEPT_GIFTS					"Dary"
 #CONCEPT_G_SPLICER				"Gene Splicer"
 #CONCEPT_INCITE					"Incite"
 #CONCEPT_LARORER				"Laborer"
-#CONCEPT_LEAVE_MY_LANDS				"Zastavit Precházení Hranic"
-#CONCEPT_MAINTENANCE_COST			"Cena Údrzby"
-#CONCEPT_MERCHANT				"Obchodník"
-#CONCEPT_MONUMENT_SCREEN			"Zátisí Monumentu"
-#CONCEPT_NO_PIRACY				"Zastavit Piráctví"
-#CONCEPT_REDUCE_POLLUTION			"Redukce Znecistení"
+#CONCEPT_LEAVE_MY_LANDS				"Zastavit PrechÃ¡zenÃ­ Hranic"
+#CONCEPT_MAINTENANCE_COST			"Cena Ãšdrzby"
+#CONCEPT_MERCHANT				"ObchodnÃ­k"
+#CONCEPT_MONUMENT_SCREEN			"ZÃ¡tisÃ­ Monumentu"
+#CONCEPT_NO_PIRACY				"Zastavit PirÃ¡ctvÃ­"
+#CONCEPT_REDUCE_POLLUTION			"Redukce ZnecistenÃ­"
 #CONCEPT_RUSTLE					"r77"
 #CONCEPT_SCIENTIST				"Vedect"
 #CONCEPT_SPACE_COLONIES				"Space	Colony"
 #CONCEPT_STOP_TRADE				"Zastavit Obchod"
-#CONCEPT_TRADE_UNITS				"Ukrást Jednotky"
+#CONCEPT_TRADE_UNITS				"UkrÃ¡st Jednotky"
 #CONCEPT_X_LAB					"X-Lab"

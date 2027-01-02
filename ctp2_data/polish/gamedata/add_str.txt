@@ -20,12 +20,12 @@
 # Modifications from the original Activision code:
 #
 # - Removed diplomatic photo strings as they have been already moved back
-#   to civ_str.txt. - 7th April 2005 Martin Gühmann
+#   to civ_str.txt. - 7th April 2005 Martin GÃ¼hmann
 # - Moved BUILD_LIST_SEQUENCE_DEFAULT to gl_str.txt.
-#   - 7th April 2005 Martin Gühmann
-# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin Gühmann
-# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin Gühmann)
-# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin Gühmann)
+#   - 7th April 2005 Martin GÃ¼hmann
+# - Moved Great Libary title string to ldl_str.txt. - 9th April 2005 Martin GÃ¼hmann
+# - Moved Diplomacy Embargo Button strings to tips_str.txt (Aug 14th 2005 Martin GÃ¼hmann)
+# - Moved trust loss strings to info_str.txt. (Aug 31rd 2005 Martin GÃ¼hmann)
 #
 #----------------------------------------------------------------------------
 
@@ -89,7 +89,7 @@ str_ldl_CityWinStatisticsTab "Status"
 #str_code_CityWinTotalHappinessFormat "Total: %d"
 
 str_code_QueryRebuildCapitol "Are you sure you wish to rebuild your capitol?"
-str_code_QuerySwitchProduction "Zmieniæ typ produkcji? (Miasto straci %d%% zgromadzonej produkcji)"
+str_code_QuerySwitchProduction "ZmieniÄ‡ typ produkcji? (Miasto straci %d%% zgromadzonej produkcji)"
 
 # Trade manager strings
 str_ldl_TradeManagerCities "Pokaz miasta:"
@@ -362,4 +362,4 @@ CONTEXT_TILE_INFO "Info. o terenie"
 str_ldl_EditQueueReallyDelete "Permanently delete Queue %s?"
 
 
-TRADE_ROUTE_NO_PATH "Nie znaleziono szlaku handlowego miêdzy tymi miastami. Zbadaj ³¹cz¹c¹ je trasê i spróbuj ponownie."
+TRADE_ROUTE_NO_PATH "Nie znaleziono szlaku handlowego miÄ™dzy tymi miastami. Zbadaj Å‚Ä…czÄ…cÄ… je trasÄ™ i sprÃ³buj ponownie."

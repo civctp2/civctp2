@@ -57,7 +57,7 @@ public:
 	static void Close();
 	static void Cleanup();
 	static bool IsShown();
-	static bool HandleSearchKey(const aui_Window *window, uint32 key, bool textInput);
+	static bool HandleSearchKey(const aui_Window *window, uint32 key, const char *textInput);
 	static void UpdateCity(const Unit & city);
 	static void RefreshBuildQueues();
 
@@ -71,11 +71,7 @@ private:
 
 	void Hide();
 
-	void UpdateResourceList();
-
-	void UpdateStatusList();
-
-	void UpdateSpecialistList();
+	void UpdateCityLists(bool includeSpecialists);
 
 	void UpdateGovernor();
 
@@ -143,7 +139,6 @@ private:
 	static void SearchCallback(aui_Control *control, uint32 action, uint32 data, Cookie cookie);
 	ctp2_ListBox *VisibleCityList() const;
 	std::vector<uint32> SelectedCities() const;
-	bool MatchesSearch(const Unit &city) const;
 	void ToggleSearch();
 	void UpdateSearch();
 	void UpdateSearchTitle();

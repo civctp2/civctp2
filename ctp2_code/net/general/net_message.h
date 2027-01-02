@@ -33,6 +33,7 @@
 #ifndef __NET_MESSAGE_H__
 #define __NET_MESSAGE_H__
 
+#include <string>
 #include "net_packet.h"
 
 class NetMessage : public Packetizer
@@ -64,7 +65,7 @@ public:
 	void Unpacketize(uint16 id, uint8 *buf, uint16 size);
 private:
 	NET_MSG_TYPE m_msg;
-	const MBCHAR *m_name;
+	std::string m_name;
 	sint32 m_player;
 };
 

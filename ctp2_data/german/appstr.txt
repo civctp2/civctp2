@@ -6,13 +6,13 @@ Initialisiere
 CD-ROM
 Speicher
 Das Windows-Verzeichnis konnte nicht gefunden werden.
-DirectX kann nicht aktiviert werden. Bitte führen Sie eine erneute Installation von der Call-To-Power-II-CD durch.
-Es ist erforderlich, daß Ihre Grafikkarte den 16-Bit-Anzeigemodus bei einer Auflösung von 800 x 600 oder höher unterstützt.
+DirectX kann nicht aktiviert werden. Bitte fÃ¼hren Sie eine erneute Installation von der Call-To-Power-II-CD durch.
+Es ist erforderlich, daÃŸ Ihre Grafikkarte den 16-Bit-Anzeigemodus bei einer AuflÃ¶sung von 800 x 600 oder hÃ¶her unterstÃ¼tzt.
 Call to Power II kann ohne DirectX nicht gestartet werden.
-Eine wichtige Datei konnte nicht gefunden werden. Bitte führen Sie eine erneute Installation von der Call-To-Power-II-CD durch.
+Eine wichtige Datei konnte nicht gefunden werden. Bitte fÃ¼hren Sie eine erneute Installation von der Call-To-Power-II-CD durch.
 Bitte legen Sie die Call-To-Power-II-CD in Ihr CD-ROM-Laufwerk.
-Stellen Sie bitte sicher, daß sich die Call-To-Power-II-CD in Ihrem CD-ROM-Laufwerk befindet.
-Call To Power II erfordert DirectMedia. Bitte führen Sie eine erneute Installation von der Call-To-Power-II-CD durch.
-Es steht nur wenig Speicherkapazität für den Betrieb von Call To Power II zur Verfügung. Bitte schließen Sie alle anderen Programme, und beachten Sie die Hinweise zur Erweiterung der Speicherkapazität in der README-Datei.
-Es steht äußerst wenig Speicherkapazität für den Betrieb von Call To Power II zur Verfügung. Bitte schließen Sie alle anderen Programme, und beachten Sie die Hinweise zur Erweiterung der Speicherkapazität in der README-Datei.
-Es ist nicht genügend Speicherkapazität für den Betrieb von Call To Power II verfügbar. Bitte schließen Sie alle anderen Programme, und beachten Sie die Hinweise zur Erweiterung der Speicherkapazität in der README-Datei.
+Stellen Sie bitte sicher, daÃŸ sich die Call-To-Power-II-CD in Ihrem CD-ROM-Laufwerk befindet.
+Call To Power II erfordert DirectMedia. Bitte fÃ¼hren Sie eine erneute Installation von der Call-To-Power-II-CD durch.
+Es steht nur wenig SpeicherkapazitÃ¤t fÃ¼r den Betrieb von Call To Power II zur VerfÃ¼gung. Bitte schlieÃŸen Sie alle anderen Programme, und beachten Sie die Hinweise zur Erweiterung der SpeicherkapazitÃ¤t in der README-Datei.
+Es steht Ã¤uÃŸerst wenig SpeicherkapazitÃ¤t fÃ¼r den Betrieb von Call To Power II zur VerfÃ¼gung. Bitte schlieÃŸen Sie alle anderen Programme, und beachten Sie die Hinweise zur Erweiterung der SpeicherkapazitÃ¤t in der README-Datei.
+Es ist nicht genÃ¼gend SpeicherkapazitÃ¤t fÃ¼r den Betrieb von Call To Power II verfÃ¼gbar. Bitte schlieÃŸen Sie alle anderen Programme, und beachten Sie die Hinweise zur Erweiterung der SpeicherkapazitÃ¤t in der README-Datei.

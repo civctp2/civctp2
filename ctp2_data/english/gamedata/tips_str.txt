@@ -39,8 +39,8 @@
 #
 # - Added new tooltips for national management dialog. (L. Hirth Added 6/2004)
 # - Added new statusbartip for new optimize specialist button, in the 
-#   city manager. - April 7th 2005 Martin Gühmann
-# - Moved Diplomacy Embargo Button strings from add_str.txt (Aug 14th 2005 Martin Gühmann)
+#   city manager. - April 7th 2005 Martin GÃ¼hmann
+# - Moved Diplomacy Embargo Button strings from add_str.txt (Aug 14th 2005 Martin GÃ¼hmann)
 # - Added strings for political map - 6-Jul-2009 EPW
 # - Added strings for capitol button -5-Jan-10 EPW
 # - Added strings for relationship button -7-Jan-10 EPW

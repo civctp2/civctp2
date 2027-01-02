@@ -29,6 +29,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "DisplayText.h"
 #include "WonderTab.h"
 
 #include "aui_ldl.h"
@@ -74,6 +75,10 @@ WonderTab::WonderTab(ctp2_Window *parent) :
 
 
 	Assert( m_list);
+	// The icon precedes the four displayed columns. The year uses the turn number.
+	m_list->SetTextSortColumns({0, 2, 3}, [](ctp2_ListItem *row, sint32 column) -> DisplayText::Label {
+		return ctp2_ListBox::ColumnText(row->GetChildByIndex(0), column + 1);
+	});
 	m_list->RestoreSortPreference("SortWonders");
 
 
@@ -145,7 +150,7 @@ void WonderTab::AddWonderItem(const EventData &event)
 			Assert(st);
 			if(st) {
 				if(curCity.IsValid()) {
-					st->SetText(curCity.CD()->GetName());
+					st->SetFittedText(curCity.CD()->GetName());
 					st->SetTextColor(g_colorSet->GetColorRef(g_colorSet->ComputePlayerColor(curCity.GetOwner())));
 				} else {
 					st->SetText("---");
@@ -167,22 +172,7 @@ void WonderTab::AddWonderItem(const EventData &event)
 
 sint32 WonderTab::CompareWonderItems(ctp2_ListItem *item1, ctp2_ListItem *item2, sint32 column)
 {
-	ctp2_Static *box1 = (ctp2_Static *)item1->GetChildByIndex(0);
-	ctp2_Static *box2 = (ctp2_Static *)item2->GetChildByIndex(0);
-
-	column++;
-
-	ctp2_Static *st1 = (ctp2_Static *)box1->GetChildByIndex(column);
-	ctp2_Static *st2 = (ctp2_Static *)box2->GetChildByIndex(column);
-
-	if(column==2)
-	{
-		return item1->GetUserDataSint32() - item2->GetUserDataSint32();
-	}
-	else
-	{
-		return stricmp(st1->GetText(), st2->GetText());
-	}
+	return column == 1 ? item1->GetUserDataSint32() - item2->GetUserDataSint32() : 0;
 }
 
 void WonderTab::UpdateList()

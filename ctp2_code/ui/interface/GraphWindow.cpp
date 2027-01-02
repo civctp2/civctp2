@@ -454,8 +454,9 @@ void StatsGraph::RenderLegend(sint32 round)
 		MBCHAR const *raw = diffutil_GetYearStringFromTurn(g_theGameSettings->GetDifficulty(), round);
 		for (; raw && *raw; ++raw)
 		{
-			// The date strings carry formatting bytes; keep the printable part
-			if (*raw >= ' ' && *raw <= '~') date += *raw;
+			// Drop ASCII controls and preserve all bytes of UTF-8 labels.
+			const unsigned char byte = static_cast<unsigned char>(*raw);
+			if (byte >= ' ' && byte != 0x7f) date += *raw;
 		}
 		size_t const first = date.find_first_not_of(' ');
 		date = (first == std::string::npos) ? "" : date.substr(first);

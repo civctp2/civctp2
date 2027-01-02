@@ -36,6 +36,7 @@
 //----------------------------------------------------------------------------
 
 #include "c3.h"
+#include "Utf8.h"
 #include "dipwizard.h"
 
 #include "aui_bitmapfont.h"
@@ -1018,7 +1019,7 @@ void DipWizard::UpdateViewProposalStage()
 
 	SlicObject so;
 	const MBCHAR *theString = NULL;
-	MBCHAR text[k_MAX_NAME_LEN];
+	MBCHAR text[k_MAX_INTERP_LEN];
 	const MBCHAR *counterButtonText = NULL;
 	const MBCHAR *rejectButtonText = "str_ldl_DipWizReject";
 	const MBCHAR *acceptButtonText = "str_ldl_DipWizAccept";
@@ -1335,8 +1336,7 @@ void DipWizard::UpdateButtons()
 void DipWizard::UpdateDetails()
 {
 	ctp2_Static *st;
-	MBCHAR text[k_MAX_NAME_LEN];
-	MBCHAR text2[k_MAX_NAME_LEN];
+	MBCHAR text[k_MAX_INTERP_LEN];
 	bool viewingProposal = (GetStage() == DIP_WIZ_STAGE_VIEW_PROPOSAL) || (GetStage() == DIP_WIZ_STAGE_MAKE_THREAT);
 
 	st = (ctp2_Static *)aui_Ldl::GetObject(s_dipWizardBlock, "Details.Year");
@@ -1423,18 +1423,18 @@ void DipWizard::UpdateDetails()
 				receiver = m_viewRecipient;
 			}
 
-			text2[0] = 0;
+			std::string proposal, exchange;
 
-			DiplomacyWindow::GetProposalDetails(propData, sender, receiver, text, text2,
+			DiplomacyWindow::GetProposalDetails(propData, sender, receiver, proposal, exchange,
 												(viewingProposal && m_viewResponseType == RESPONSE_COUNTER), NULL);
-			st->SetText(text);
+			st->SetText(proposal.c_str());
 
 			st = (ctp2_Static *)aui_Ldl::GetObject(s_dipWizardBlock, "Details.Exchange");
 			if(st) {
 				if(((viewingProposal && m_viewExchange >= 0) ||
 				    (!viewingProposal && m_exchange >= 0)) &&
-				   text2[0] != 0) {
-					st->SetText(text2);
+				   !exchange.empty()) {
+					st->SetText(exchange.c_str());
 				} else {
 					st->SetText("");
 				}
@@ -1521,16 +1521,16 @@ void DipWizard::UpdateDetails()
 							if(AddThreatData(so, threatDBIndex, m_viewThreatArg)) {
 								stringutils_Interpret(g_theStringDB->GetNameStr(threatDetail), so, text);
 							} else {
-								strcpy(text, g_theStringDB->GetNameStr(threatDetail));
+								Utf8::Copy(text, sizeof(text), g_theStringDB->GetNameStr(threatDetail));
 							}
 						}
 						break;
 					}
 					case RESPONSE_ACCEPT:
-						strcpy(text, g_theStringDB->GetNameStr("str_dip_ResponseAccept"));
+						Utf8::Copy(text, sizeof(text), g_theStringDB->GetNameStr("str_dip_ResponseAccept"));
 						break;
 					case RESPONSE_REJECT:
-						strcpy(text, g_theStringDB->GetNameStr("str_dip_ResponseReject"));
+						Utf8::Copy(text, sizeof(text), g_theStringDB->GetNameStr("str_dip_ResponseReject"));
 						break;
 					default:
 
