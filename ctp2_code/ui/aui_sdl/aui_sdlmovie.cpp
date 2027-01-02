@@ -1759,8 +1759,6 @@ static int read_thread(void *arg)
 	}
 	is->ic = ic;
 
-	av_format_inject_global_side_data(ic);
-
 	if (ic->pb)
 		ic->pb->eof_reached = 0;
 

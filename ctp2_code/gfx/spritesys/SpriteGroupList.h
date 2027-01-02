@@ -59,6 +59,7 @@ enum	SPRITELISTERR
 // Project dependencies
 //----------------------------------------------------------------------------
 
+#include "ctp2_config.h"    // USE_FORMAT_67
 #include "Action.h"			// GAME_ACTION
 #include "c3types.h"		// uint8, uint32
 #include "SpriteGroup.h"	// GROUPTYPE, LOADTYPE, SpriteGroup
@@ -67,12 +68,12 @@ enum	SPRITELISTERR
 // Class declarations
 //----------------------------------------------------------------------------
 
+// Number of slots in each city, unit, effect and goods sprite cache.
 #if USE_FORMAT_67
-uint32 const    k_MAX_SPRITES   = 511;
+uint32 const    k_MAX_SPRITES   = 1024;
 #else
-uint8  const    k_MAX_SPRITES   = 255;
-// uint8 restriction: see UnitActor::Serialize. Going beyond 255 will require
-// a file format update.
+// The format 66 writer stores each actor index in a byte.
+uint32 const    k_MAX_SPRITES   = 255;
 #endif
 
 class SpriteGroupList

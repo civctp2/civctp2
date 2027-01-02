@@ -24,9 +24,7 @@ unchanged copy for playing mods, etc.
 
 If you want to use the 32 bit SDL version you have to do nothing. If you want to
 use the 64 bit Windows version update your shortcuts pointing to 
-.\ctp2_program\ctp\x64\ctp2.exe. If you insist on using the 32 bit DirectX version
-then update your shortcuts to .\ctp2_program\ctp\ctp2-dx.exe. Of course, you
-can start the executables from their folders directly.
+.\ctp2_program\ctp\x64\ctp2.exe.
 
 The used language version is now a user setting, it is determined automatically
 when you start this version for the first time according to your OS settings
@@ -45,8 +43,12 @@ graphics up cleanly; if you also want sharper source images instead of just a
 bigger blocky picture, you can upscale your own installation with the redux
 upscaling tool that comes with it, right in your CTP2 directory (next to
 .\ctp2_program\). On Windows, run ctp2-redux-hd-setup.bat from there for a
-step by step wizard; on Linux, run ./ctp2-redux-hochskalieren.sh from a
-terminal. Either one enlarges the game's interface images, terrain, sprites,
+step by step wizard; on Linux, run:
+"./ctp2-redux-hochskalieren.sh --install /path/to/your/ctp2 --scale N" from a
+terminal where N is 2, 3, or 4, the scale factor you want to use and
+/path/to/your/ctp2 is the folder that contains ctp2_data/ (your game install).
+
+Either one enlarges the game's interface images, terrain, sprites,
 and videos using Real-ESRGAN, without touching your original files - delete
 .\ctp2_data\redux_hires afterwards to undo it entirely. See the comment at the
 top of either script for all its options.
@@ -116,12 +118,13 @@ Note that the changes listed here are only those that affect players and modders
 For behind the scenes changes that are not supposed to change anything in the
 behavior of the game check out the Git history if you are really interested.
 
-2026-XX-XX
+2027-01-02 (4822 commits)
 Added:    A sharp, integer display scale (2x to 4x) in the graphics options.
-Added:    A redux upscaling tool that enlarges your own installation's
-          interface images, terrain, sprites, and videos with
-          Real-ESRGAN, for use with the new display scale. See the
-          Installation instructions above for how to run it.
+Added:    The upscaling option from the Redux version and its upscaling tool
+          that enlarges your own installation's interface images, terrain,
+          sprites, and videos with Real-ESRGAN, for use with the new display
+          scale. See the Installation instructions above for how to run it.
+
 Added:    32 and 64 bit Windows SDL builds
 
 ::Start SDL specific changes::
@@ -163,9 +166,635 @@ Fixed:    The text field in the MP lobby accepts input.
 Changed:  Move the fullscreen option in SDL builds from the command line to the
           the graphics options on the user interface.
 Fixed:    Center the background image in the MP start screen.
+Fixed:    A crash from a corrupt or zero-length sound file being freed
+          twice (an SDL 2.x bug).
+Fixed:    A crash or hang from the special silent placeholder sound
+          file NULL.WAV.
+Fixed:    Stretched icon overlays respect their transparent color again
+          instead of showing a magenta background.
+Fixed:    The numeric keypad moves units correctly whether NumLock is
+          on or off, matching the Windows version.
+Fixed:    Typing digits into a text field no longer drops them.
+Added:    For modders: a digit key answers a numbered SLIC dialog
+          choice, the same as clicking it.
+Added:    Great Library tech movies now play in the SDL build.
+Added:    Press Print Screen to save a screenshot.bmp next to the game
+          executable.
+Added:    Alt+Enter toggles fullscreen without closing the city window.
+Added:    Scaled-down fullscreen resolution choices that match your
+          monitor's aspect ratio.
+Fixed:    An idle game no longer keeps the CPU and GPU busy for no
+          reason: mouse-move events were never taken off the queue, so
+          the frame cap never held and the main loop ran flat out; on
+          top of that, every frame was redrawn and presented in full
+          even when nothing on screen had changed.
+Fixed:    A black screen in windowed mode with Direct3D 9: the game no
+          longer shrinks the SDL window to fit the desktop, which could
+          conflict with integer scaling. An oversized window may have
+          an inaccessible title bar until that is addressed separately.
 ::End SDL specific changes::
 
+::Start save format CTP0067 changes::
+
+Changed:  Save game format bumbed to CTP0067 to enable new features
+
+Changed:  Modders can now use the range of sprite IDs from 0 to 1023
+          instead of just 0 to 255.
+Added:    Support for maps with two linked planes (for mods
+          such as Master of Magic), allows to reintroduce the space
+          layer from CTP1. Old save games use only one plane.
+Added:    Each map plane has its own cell grid, tile-information
+          array, and vision grid, generated, tracked, and saved
+          independently.
+Added:    Plane crossings are represented in SLIC event arguments;
+          older saves read an event's plane as 0.
+Added:    A value-owned per-player state struct (mom_player_state),
+          modeled after Master of Magic's wizard stats (mana, skill,
+          power allocation, 5 book ranks, a retort mask, and a
+          256-spell bitset), with save serialization and SLIC
+          accessors; general enough for other mods to repurpose for
+          their own per-player resources and flags.
+Added:    When the player recenters the minimap the offset is now 
+          saved. Another button was added to reset the offset.
+
+::End save format CTP0067 changes::
+
+Fixed:    MP is working again
+
+::Start multiplayer changes::
+
+Fixed:    A terrain synchronization issue in MP. This made the game crash on
+          the client side, when the client was joining an MP game. This bug
+          was introduced in 2008 and effectively disabled MP in CTP2.
+Added:    Connect directly to another player by IP address (IPv4 or
+          IPv6) instead of going through the Anet lobby server. The
+          connection window has copy buttons for your own address,
+          remembers the last one you used, and skips the lobby screens.
+Fixed:    The Join/Host Game buttons on the direct-connection screen no
+          longer clip or leave blank space with longer translated
+          button text (e.g. German).
+Added:    A direct IP client can ask the host for its available games
+          even after the host has left the lobby.
+Fixed:    Two players behind different routers but sharing the same
+          local IP address and port are no longer confused with each
+          other; they are now distinguished by packet source and their
+          existing join ID.
+Fixed:    On Linux, a direct connection keeps the port you entered,
+          uses a real network interface address when the host name
+          resolves to loopback, and lets a second game instance use a
+          free port if the default one is already taken.
+Fixed:    Large map and game-state transfers are now split across
+          multiple records so that no single network packet exceeds
+          the 65,535-byte receive limit.
+Added:    Configure the LAN port via NetPort in userprofile.txt or a
+          command-line override.
+Added:    LAN join failures now give a specific, localized reason
+          (wrong password, room locked or full, game already started,
+          host not ready, etc.) instead of a generic "denied" message.
+Added:    A LAN room shows the host's address and port, and rejects a
+          player whose game version or ruleset does not match,
+          explaining why in a chat notice.
+Added:    Configurable chat message length limit (1024 bytes by
+          default, up to 4096) for LAN/MP games.
+Added:    A LAN host can save a separate Hotseat copy of the game on
+          their own turn, and a Hotseat game can save a network-
+          compatible copy.
+Added:    A player in a LAN game can now save the game too, not just
+          the host; saving, loading, and the scenario editor are
+          restricted based on whether game changes are currently
+          allowed.
+Added:    Send a multiplayer save by e-mail, or just open its folder,
+          from the in-game message.
+Added:    A compact multiplayer diagnostic log (logs/logfile.log or
+          .csv) and a Game/From ID shown on the options and load-game
+          screens, to help track down desyncs. Controlled by
+          EnableLogs, LogFormat, and LogSizeKB in userprofile.txt.
+Fixed:    Reloading a multiplayer game after a human took over an AI's
+          seat, or after the host changed, no longer adds a duplicate AI
+          or drops a remaining one from the lobby.
+Fixed:    Reloading a multiplayer game while a tile improvement was
+          still under construction no longer lets the client pay for it
+          twice.
+Fixed:    A crash while reading or writing a network definition file.
+Fixed:    In Hotseat games, the scenario editor could disrupt turn
+          handoff and who has control.
+Fixed:    The host could crash when a second player joined a network
+          room.
+Fixed:    A failed LAN connection attempt could be wrongly reported as
+          successful.
+Fixed:    Heap corruption when starting a network game, and another
+          when a client started a LAN game; both found with
+          AddressSanitizer.
+Fixed:    Several crashes from unaligned memory access in network
+          packets, most notable on ARM/ARM64 builds.
+Fixed:    The screen is blanked when returning to the lobby or restarting a game.
+Fixed:    Allow players only join an MP game if both host and client use the same
+          slic code.
+Fixed:    Deactivate user profile options in MP that can be considered as cheats.
+          These are.
+             - CitiesLeaveRuins
+             - EnergySupply&DemandRatio
+             - AICityDefenderBonus
+             - SectarianHappiness
+             - AIMilitiaUnit
+             - CityLeavesRuins
+Added:    The special rules screen to the MP rules screen.
+Fixed:    Some memory corruption on BeginTurn in MP. Unclear whether this has
+          an effect, but the debug version did not like that.
+Fixed.    Display the correct ping in the MP chat screen
+Fixed:    Replace the boot server list for MP games so that the game looks for
+          current servers. This may have to be fixed again when servers change.
+Fixed:    Crash in multiplayer civ selection screen when no civ is selected.
+
+::End multiplayer changes::
+
+Fixed:    Speed up the game. An automatic AI only test now needs one hour
+          instead of three for 800 turn. This accelerates development and
+          helps the one-more-turn feeling.
+
+::Start game speed up::
+
+Changed:  The AI scheduler now gives and executes each goal's orders
+          right away instead of collecting every goal's orders in one
+          pass before executing any of them; this fixes rendezvous
+          problems where a transport and its cargo, or a rally point's
+          units, were each navigating toward where the other used to
+          be, and makes turns noticeably faster with smoother rallying.
+          This way it does not do six passes of calculating the paths for
+          all units but just one saving a lot of time.
+Changed:  Sped up trade-route calculations for empires with many
+          cities.
+Changed:  An empire's center point (used to judge how close an enemy
+          unit is to home territory, and by the Gaia Controller for
+          Processing Tower placement) is now computed as a straight-
+          line average instead of by pathfinding to every city, for
+          the same result with far less computation.
+
+::End game speed up::
+
 ::Other fixes, changes, additions
+Added:    The special rules screen is now reachable from scenario editor to edit
+          the special rules for existing games.
+Added:    On maps with two linked planes, units, installations,
+          continents, choke points, and zone of control are all
+          tracked per plane, sharing one continent-number space, and
+          switching the view follows a selected army across planes.
+          No save-format change: this is rebuilt from each plane's own
+          data on load.
+Added:    Russian fan translation, covering the interface, Great
+          Library, diplomacy, and scenario text. The translation is
+          complete.
+Fixed:    Typing and displaying non-English text (accented letters, em
+          dashes, curly quotes) in text fields, chat, and save names no
+          longer gets corrupted, on both the SDL and DirectX builds.
+Fixed:    Missing and wrong characters (en/em dash, curly quotes,
+          ellipsis, and Czech/Polish letters) in the Advanced Options
+          help texts and elsewhere.
+Fixed:    Great Library searches now match uppercase and lowercase
+          letters in the selected language, including accented
+          characters.
+Fixed:    The game uses the exact file path when loading, overwriting,
+          or deleting a save, even when two names look identical.
+Fixed:    Pressing Escape closes the message archive menu if it is
+          open; press Escape again to open the game settings.
+Changed:  The DirectX build now selects a TrueType font automatically;
+          no extra configuration is needed.
+Added:    Hover explanations for the options in the New Game submenus
+          (Difficulty, Map Size, World Shape, Customize Map,
+          Empire/Tribe, and Rules), like the Advanced Options window
+          already had.
+Added:    Search for a city by name in the Empire, National, and City
+          Managers: press Tab and type.
+Added:    A queue-length column in the National Manager that you can
+          sort by.
+Added:    Page Up/Page Down switch cities in the City Manager and the
+          single-city Build Manager.
+Added:    Keyboard-only editing of the build queue: Tab, the arrow keys,
+          and Space add orders; arrows and Ctrl+arrows reorder them;
+          double-click removes one.
+Added:    Save a city's build queue as a template and load it into
+          another city.
+Added:    Ctrl+O jumps to the previous army and back.
+Added:    Ctrl+Enter ends the turn without auto-executing outstanding
+          army orders.
+Changed:  The exclamation mark key does not only open the scenario editor
+          in single player but also closes it when it is open.
+Changed:  Reopening the scenario editor returns to the last tab you had
+          open.
+Added:    Shift+L opens the load dialog in the folder you loaded the
+          current game from.
+Added:    Reassign Page Up, Page Down, Ctrl+O, and Ctrl+Enter (and, in
+          SDL, Alt+Enter) in the keyboard mapping screen.
+Changed:  Keyboard Mapping command labels now match their actions
+          (e.g. F1 is labeled Empire Manager, Ctrl+B City Build Queue).
+Fixed:    Neither Enter nor Ctrl+Enter ends the turn while the load or
+          save dialog is open.
+Added:    Advanced settings let you choose 1 to 8 steps between map
+          redraws when scrolling with the arrow keys.
+Fixed:    Keyboard shortcuts using Ctrl, Shift, and left Alt are now
+          remembered correctly across keyboard layouts.
+Added:    Hold the middle mouse button on the minimap to look around.
+Added:    Shift+wheel scrolls the map horizontally; with the WheelZoom
+          option enabled the plain wheel zooms and Ctrl+wheel scrolls
+          instead.
+Added:    Shift+wheel scrolls sideways through table columns, for
+          instance to browse civilizations with embassies in the
+          Science Manager.
+Added:    The side mouse buttons go back and forward through Great
+          Library article history.
+Added:    WheelScrollLines and MapWheelScrollSteps options in
+          userprofile.txt control how far the mouse wheel scrolls lists
+          and the map.
+Added:    Combat statistics (Attack, Defense, Ranged, Counter,
+          Firepower, Armor, hit chance, and more, with tooltips) for
+          both armies and their units in the battle view window, plus
+          an estimated loss if the attacker retreats.
+Fixed:    You can still pick the next research goal after getting the
+          one you were researching, even after clicking End Turn.
+Fixed:    The German Great Library entry for mushrooms described apples
+          instead, and the entry for jellyfish was blank; both are
+          restored.
+Fixed:    The Spanish Great Library entry for Assassinate Ruler listed
+          a tenth of its real cost.
+Fixed:    Several mistranslated in-game messages: tribute and
+          technology-sale reports naming the wrong party, and the
+          trade route limit warning.
+Fixed:    The Czech, Polish, and Japanese "Empty" build queue label
+          (shown under a city's name on the map) was left
+          untranslated; the Japanese case since the label was first
+          added, in 2009.
+Fixed:    The headers of eleven localization files now correctly
+          identify their language, for modders and translators.
+Changed:  Clarified that up to 12 units can fight per side in a
+          battle, not 12 in total.
+Changed:  Widened several shared layouts (the Great Library, Science
+          Manager, and tile and victory info screens) to fit full-
+          length Russian names and labels.
+Fixed:    Magnificent Samurai and Nuclear Detente now show the correct
+          barbarian envoy portrait.
+Fixed:    Italian nation names in messages now use their proper
+          Italian form instead of English.
+Fixed:    Shorter tool tip for the message archive so that it fits
+          in the status bar.
+Added:    A notification that explains why the game replaced invalid
+          characters in a save name.
+Fixed:    The AI's desire for war no longer depends on a single global
+          "best" enemy.
+Fixed:    Units with underwater vision are treated like other units
+          when the AI checks whether it is leaving its own territory.
+Added:    Shift+drag with the left mouse button selects several armies
+          at once; right-click moves the whole group, and unit orders
+          apply to every army in it.
+Added:    A minimap size setting (small/medium/large) and zoom buttons.
+Added:    Smooth animation for units moving between tiles.
+Added:    Army names show how many more of your armies share on the same
+          tile.
+Added:    The help tile window shows which city works a tile (shaded
+          on the resource map) and lists every trade route crossing
+          it, one row per route.
+Added:    The Science Manager shows how many advances are still needed
+          for your chosen research goal; the goal itself now shows on
+          its own row instead of in the list header.
+Fixed:    The Science Manager no longer crashes if its goal list has
+          not been given a font yet.
+Added:    The Empire Manager shows production received from
+          franchises.
+Changed:  New Combat is off by default (its veteran/elite/leader combat
+          bonuses are not fully tuned yet); you can still enable it
+          from the New Game rules screen.
+Fixed:    Potential heap corruption (which may lead to crashes) in Release
+          builds when encoding a completely empty terrain tile.
+Fixed:    Sprite files with corrupt or truncated data no longer crash
+          or silently corrupt unrelated memory; the game now stops
+          decoding that sprite row and carries on. This was a source
+          for crashes.
+Fixed:    A pathfinding bug that could freeze the game or corrupt
+          memory (source of crashes), and one that made AI searches
+          silently give up too early.
+Fixed:    Large maps no longer make AI pathfinding take forever or give
+          up too soon; the search limit now scales with map size.
+Fixed:    A crash when sorting the Great Library by age.
+Fixed:    A crash when a new civilization reuses a player slot left
+          behind by a dead one.
+Fixed:    A crash from a city's income going negative right after a
+          conversion.
+Fixed:    The AI's diplomats could get stuck endlessly swapping the
+          same embassy assignment without making progress.
+Fixed:    A rare crash in the AI's desire-for-war calculation after a
+          player slot was reused.
+Fixed:    Several other cases where the AI's cached war-desire value
+          could go stale (after a war starts or ends, right before
+          declaring war, and during opportunistic actions), each
+          causing a rare crash.
+Fixed:    A pathfinding search could undercount the true cost of
+          reopening a tile, making it loop far more than necessary
+          (wastes time).
+Fixed:    A rare crash from a unit being charged twice for the same
+          special order.
+Fixed:    A manual unit/army selection could be silently ignored if
+          another manual selection had already happened that turn.
+Added:    The previous turn's autosave is kept as a backup instead of
+          being overwritten right away.
+Fixed:    The AI no longer orders ships and other units that cannot
+          entrench to entrench anyway, wasting their turn.
+Changed:  The AI's own units now ignore Zone of Control on tiles they
+          cannot currently see, like a human player would; the real
+          rule still applies once a move is actually made.
+Fixed:    Numerous rare AI crashes (combat, diplomacy, trade,
+          refueling, unit garrisoning, and more), found by analyzing
+          debug logs.
+Fixed:    AI transports crossing to their own target continent by
+          water, or rallying troops, handled several edge cases
+          better and no longer lose their assigned units mid-rally.
+Added:    A dedicated Flankers unit-build-list category, so the AI
+          actually uses flanker-type units for that role instead of
+          lumping them in with Offense and Ranged. FlankerGarrisonCount
+          can be set per strategy for modders.
+Changed:  Balance: Warrior's Attack increased, Hoplite's cost reduced.
+Changed:  Balance: Fusion Tank's and Leviathan's shield costs and
+          upkeep reduced to match what they actually provide.
+Fixed:    The AI no longer double-counts a single unit toward two
+          different garrison quotas.
+Fixed:    The AI no longer groups units with incompatible movement
+          types, such as land and sea units, into the same army.
+Added:    The AI now places Airfields, Forts, and detector
+          installations (Listening Post, Radar Station, Sonar Buoy)
+          near its borders, each with its own strategy-tunable
+          priority for modders.
+Changed:  Each AI personality now researches technologies in an order
+          that favors its own preferred form of government, instead of
+          one shared research order for everyone.
+Fixed:    Ecotopian AI personalities no longer need Virtual Democracy
+          researched first for their personality traits to apply.
+Fixed:    A city's slaves now count toward its size bonus for resource
+          collection, like its free workers already did.
+Fixed:    The AI's rule to build pollution-reduction buildings in dirty
+          cities never actually triggered, in any game; now it works.
+Fixed:    A possible crash when global warming floods a tile that has
+          a land-only installation such as an Airfield or
+          Fortification.
+Added:    New build-list categories for modders: Overcrowded Cities 
+          (with a new MinOvercrowding database field), both localized
+          in all eight languages.
+Fixed:    A crash when executing an order whose path could not be
+          found.
+Fixed:    The AI's terraforming choice now scores the resulting
+          terrain correctly, instead of the terrain being converted
+          from.
+Fixed:    A crash in the AI's bombardment logic from a reference to an
+          army that no longer exists.
+Fixed:    Removing an army could corrupt the player's army list if the
+          army wasn't found.
+Changed:  A trade route is no longer cancelled for a barely-better
+          offer; a replacement must now be meaningfully better.
+Fixed:    The AI could not get transporters to reach or unload at
+          undersea cities connected by a tunnel; now it can.
+Fixed:    Only submarines and other amphibious transports can drop
+          land units directly onto a water-tile city; other
+          transporters can no longer do this.
+Fixed:    The Great Library's French, Italian, Spanish, Czech, and
+          Polish translations had a number of untranslated entries;
+          these are now filled in, and some Czech/Polish spelling and
+          a mismatched Polish resource name are corrected.
+Changed:  Trade route values now scale with the square of the distance
+          between the cities, making longer trade routes more
+          profitable per caravan.
+Fixed:    A trade route's price is now based on its actual trade value
+          again, instead of a different number (value per caravan).
+Added:    Updated sprites for the Ship of the Line and Galleon (new
+          broadside attack animation), and for the Stealth Fighter,
+          P-38 Fighter, Nuke, Interceptor, Stealth Bomber, and Spy
+          Plane (idle animations; the first and last two also get a
+          stealth-move animation), by Kull.
+Added:    A message to the victim when an agreement, such as a
+          no-piracy pact, is violated.
+Fixed:    A crash on quitting the game, caused by freeing the same
+          memory twice.
+Fixed:    The map no longer recenters unnecessarily during certain
+          diplomatic events.
+Fixed:    Redrawing the screen is faster; a slow algorithm for merging
+          dirty screen areas was fixed.
+Fixed:    A crash when checking whether a target is immune to a
+          special attack.
+Fixed:    The game no longer slows down more over very long games,
+          caused by an internal spatial index that was never cleaned
+          up.
+Fixed:    Units that used the Sue order or the Underground Railway
+          special action could get stuck, unable to act again.
+Added:    Modern map controls: WASD, dragging, and the mouse wheel to
+          pan and zoom; right-click to move, with a path preview while
+          dragging.
+Added:    Zoom in past the normal 1:1 level, up to 4x.
+Added:    An option to draw the map at the screen's own resolution
+          instead of scaling it up.
+Added:    An option (ShowMapEdge) to show the edge of a non-wrapping
+          map, with trimmed mountain peaks at the border, instead of
+          hiding it.
+Fixed:    Slow and uneven map scrolling.
+Fixed:    The mouse wheel failed to scroll the list under the pointer,
+          or scrolled content hidden behind the window instead.
+Fixed:    Text in hovered UI elements darkened and thickened the more
+          you hovered over it.
+Fixed:    Saved-game graph thumbnails had inconsistent heights.
+Fixed:    Autosave showed the previously selected save's graph instead
+          of its own.
+Fixed:    Clicking empty space in the load dialog reset your selection.
+Fixed:    The army list kept an old unit icon after an upgrade.
+Fixed:    Upgrading one selected unit affected its whole army instead.
+Fixed:    A revealed hidden unit could be drawn on the wrong tile.
+Fixed:    You could hear another player's units unloading through the
+          fog of war.
+Fixed:    The Legion unit's icon didn't match its sprite (a leftover
+          duplicate Swordsman icon/sprite entry).
+Fixed:    Ghost city walls or a force field could still be drawn for a
+          city that no longer exists.
+Fixed:    The music player could play the wrong OGG track instead of
+          the one requested.
+Fixed:    Space transports could show an empty fuel indicator and
+          crash while flying.
+Fixed:    An end-turn prompt could stay hidden behind a notification.
+Fixed:    Crash when loading a scenario save (the game's image packs
+          were unmapped too early).
+Fixed:    Many strings still shown in English in non-English versions
+          are now translated (menus, tutorial text, the scroll/zoom
+          options, and more) across French, German, Italian, Spanish,
+          Czech, Polish, Chinese, and Japanese.
+Fixed:    Assorted localization file problems (mismatched string keys,
+          missing header blocks, lines merged together, dead or
+          duplicate entries) in several languages.
+Fixed:    A duplicate "Joppa" in the German Phoenician city name pool.
+Fixed:    A spy killed by counter-espionage could still complete its
+          mission.
+Fixed:    Diplomatic trust changes could apply to already-dead former
+          players.
+Fixed:    Clicking an empty map tile with nothing on it no longer risks
+          a crash.
+Fixed:    A ship could fail to capture an undefended city it just
+          landed troops on.
+Fixed:    Units unloaded onto a goody hut now open it, same as a unit
+          that walks onto one.
+Fixed:    A debarked unit could stay stuck instead of continuing to its
+          delivery order.
+Fixed:    A unit unloaded next to a city on the same turn could be
+          stuck until the next turn, and retain a stale "just disabled"
+          movement flag.
+Fixed:    Several crashes and hangs in AI unit movement and rallying:
+          units endlessly re-issued no-op move orders, froze waiting
+          for move points or cargo space, or got permanently stuck
+          wanting a transporter that no longer existed.
+Fixed:    A newly-ordered army, such as one just given a siege attack
+          order, could still be ungrouped or disbanded as obsolete the
+          same turn, disrupting the siege.
+Fixed:    A delivered transport's cargo could endlessly shuttle back
+          and forth instead of settling (the long-standing transport
+          "ping-pong" bug).
+Fixed:    A goal could silently overflow its own unit counter and
+          never consider itself satisfied again, after absorbing more
+          than 255 units over time.
+Fixed:    A wormhole-related flag was accidentally shared with the
+          unrelated Space Launch mechanic.
+Fixed:    Grouping units into an army could corrupt the group if one of
+          the units being merged had itself just absorbed another.
+Fixed:    The AI's siege-strength assessment now accounts for city
+          walls and force fields instead of ignoring them.
+Fixed:    Several SIGSEGVs from the AI reading a unit or goal that had
+          already been removed.
+Changed:  A fully-loaded AI transport can depart the same turn it finishes
+          loading, and a rally point's armies can group and act the
+          same turn they arrive, instead of waiting a turn.
+Fixed:    AI difficulty cost adjustments now use a consistent ratio
+          per difficulty level.
+Fixed:    A city that never finishes its build queue no longer jumps
+          to the front of the line for rush-buying.
+Fixed:    Terrain combat bonuses for ships and space/orbital units
+          (mountain, sea, space) were computed with the wrong sign in
+          one more place.
+Fixed:    A battle could still run after the defending side had already
+          been wiped out.
+Fixed:    Out-of-bounds reads, uninitialized memory, and various other
+          memory-safety issues found with AddressSanitizer and
+          Valgrind, improving stability especially in long games.
+Added:    For modders: SettleImprovement now checks the improvement a
+          unit actually builds, and ExcludedByGovernmentType destroys
+          a building under any of the listed governments, not just one.
+Added:    For modders: a Professional unit's flag can now actually be
+          turned on or off (it was ignored before).
+Fixed:    A crash when a map plugin's own file name was
+          used after the plugin had already been unloaded.
+Added:    An AI diplomacy response now explains why it rejected your
+          proposal, including a reason for a gifted city that would put
+          you over the city limit.
+Added:    A diplomatic advisor panel, next to the existing trade and
+          military advisor panels.
+Fixed:    A proposal you have not yet answered is no longer discarded
+          at the start of the AI's next turn.
+Fixed:    A missing string left a diplomat's regard for violating a
+          research pact unexplained.
+Fixed:    Duplicate and misnamed Great Library goods pages cleaned up;
+          two Chinese pages no longer cut off early.
+Added:    An opt-in Continents map generator (deep ocean, mountain
+          ranges, rain shadows).
+Added:    Show each tile's food, shields, and gold yield on the map
+          (key Y), matching what its city actually takes from it.
+Added:    River and resource tile-improvement bonuses for modders
+          (RiverBonus*/GoodBonus*).
+Added:    Options to place the second starting position like the
+          others, or use fair (Civ V-style) start placement.
+Added:    Civilization flags shown next to names on the new-game
+          screen.
+Changed:  Units now glide smoothly between tiles instead of jumping.
+Changed:  Deep ocean is hidden until Oil Refining, uranium until
+          Physics, and oil until Oil Refining, as in the original Call
+          to Power; a VisibleAdvance flag lets modders hide any good
+          the same way.
+Added:    Female leader for Nubia, Italy, the
+          Bantu, the Slavs, and Crete.
+Fixed:    Several rare AI/engine bugs: a goal could gain the same agent
+          twice, a removed goal could leave a dangling iterator, a
+          declined transfer hint could leave a stale match, a captured
+          city's wonder could replay its one-time effect again, a
+          failed assassination could maroon the victim in anarchy
+          permanently, a goody-hut city could be founded too close to
+          another city's border, the Gaia Controller didn't prefer
+          border tiles for its Processing Tower, Barbarians were
+          downgraded to peacetime readiness, and a few crashes came
+          from stale unit references in garrison/transport lists or
+          from a tile released with no owner during global warming.
+Fixed:    Water Kelp/Reef tile improvements no longer count as
+          land-only installations.
+Fixed:    When a tile dies (e.g. by pollution, nuking), remove itself
+          improvements first before changing its type to Dead, otherwise
+          this would cause trouble as the tile improvements may have
+          no definition for the dead tile.
+Fixed:    Moving a unit before selecting one in the tutorial no longer
+          raises a script error.
+Changed:  Slavery-related AI goals (enslave settler, slave raid,
+          underground railway) can now also target civs the AI is
+          merely neutral toward, not only hostile ones.
+Fixed:    The AI no longer keeps a loaded transport committed to a
+          goal it cannot reach.
+Fixed:    A few rare AI pathfinding and diplomacy crashes (a one-
+          candidate settle-site scan, reordering empty transports, and
+          diplomacy percentage math dividing by zero).
+Fixed:    Loading a single-player save captured mid-AI-turn no longer
+          leaves the AI's turn stuck forever; control returns to the
+          human player as expected.
+Fixed:    Listening posts, airfields, radar installations, and similar
+          tile improvements now consistently follow the ownership of
+          the land under them; forts keep their own borders until
+          destroyed; pillaging a foreign installation on your own land
+          no longer warns about harming your own people.
+Added:    Right-click closes the active window by triggering its own
+          Close/Dismiss/Cancel button. Can be turned off with the
+          RightClickClose option.
+Changed:  With RightClickMove enabled, holding the right mouse button
+          for half a second opens the tile's context menu instead of
+          moving the selected army, so the army and city context menus
+          stay reachable.
+Added:    Right-click on the End Turn button selects the next army
+          that can still move, or the next city with an empty build
+          queue, instead of ending the turn.
+Added:    A native Auto-Explore order (key i, the Army Manager, or
+          right-click) that keeps exploring over multiple turns, avoids
+          deserts and foreign territory, prefers roads/rivers/hills and
+          goody huts, and stops as soon as it spots another
+          civilization's unit.
+Fixed:    Several Empire Manager diplomacy-table tooltips showed the
+          wrong text because columns shared the same string key.
+Added:    A description for the PlayIntroMovie advanced option, in all
+          languages.
+Added:    For modders: SLIC commands ModifyUnitStat,
+          ClearUnitStatModifiers, and HealUnit.
+Added:    For modders: SLIC scripts can target a clicked map tile
+          (BeginTargetMode, BeginTargetModeEx with filters,
+          CancelTargetMode, IsTargetModeActive), check city.valid, read
+          and set per-unit flags (UnitHasUserFlag, SetUnitUserFlag,
+          ClearUnitUserFlag), and drive new actions (TeleportUnit,
+          ChangeTerrain, CreateUnitFull, TransferCity).
+Added:    For modders: a data-driven requirement-effect evaluator and
+          SLIC builtins GetEffectValue, AddEffectRule, and
+          ClearEffectRules.
+Changed:  Diplomatic tone options are now selected and highlighted by
+          their text label.
+Changed:  Obsolete wonders are dimmed in the city window.
+Fixed:    Removing a build queue entry no longer scrolls the list away
+          from where you were looking.
+Fixed:    Switching National Manager tabs keeps the selected city
+          visible instead of scrolling it out of view.
+Added:    Click a civilization in the ranking graph's legend to show
+          or hide its line.
+Added:    Rush-buy prices you cannot afford are highlighted in red.
+Added:    The city status list can be sorted by rush-buy price.
+Fixed:    Changing the sort order keeps a selected city visible in the
+          list instead of losing it.
+Added:    The city count is highlighted in red when it goes over your
+          government's limit.
+Changed:  A ruin discovery message no longer blocks ending the turn.
+Added:    List sort order is remembered across game restarts.
+Added:    Cycle through units of the same type in the Unit Statistics
+          tab.
+Fixed:    A message's eye button now centers on a location the
+          recipient actually knows about.
 Fixed:    The game does not crash if somebody asks for a pollution reduction
           and his pollution is zero.
 Fixed:    The enslave settler tutorial message is sent to the victim as supposed.
@@ -177,7 +806,6 @@ Fixed:    The AI does not run over spies and other units that it could not see
           at the beginning of the turn if it does not want to start a war. Instead
           it will expel these units instead unless it has an alliance with the
           owner of the units or the units cannot be expelled.
-Fixed:    The screen is blanked when returning to the lobby or restarting a game.
 Added:    The AI only uses only units that can be fortified for city garrison.
           For that OnlyFortifiable was added to the goals database so that modders
           can control this.
@@ -237,8 +865,6 @@ Fixed.    When a new civ is added to the game it does not inherit from a previou
 Fixed:    The AI now considers units on ships for settling, special attacks such as
           slave raids, diplomacy, and attacking units and cities.
 Fixed:    A text string was shorted so that it fits into the city window (German version only).
-Fixed:    Allow players only join an MP game if both host and client use the same
-          slic code.
 Added:    The game looks for the music files in the ctp2_data\music\ folder first,
           if it cannot find them there is will look for them in ctp2_code\ctp\music\.
 Fixed:    Ecotopian civs ask angrily about reducing pollution and diplomatic civs ask
@@ -280,14 +906,6 @@ Added:    New slic function for testing the fix for the veteran and elite messag
               - void UnsetVeteran(unit)
               - void SetElite(unit)
               - void UnsetElite(unit)
-Fixed:    Deactivate user profile options in MP that can be considered as cheats.
-          These are.
-             - CitiesLeaveRuins
-             - EnergySupply&DemandRatio
-             - AICityDefenderBonus
-             - SectarianHappiness
-             - AIMilitiaUnit
-             - CityLeavesRuins
 Fixed:    Select only units for uprising and militia that can be on the
           target terrain.
 Fixed:    Make the happiness impact from bio infection show up immediately in
@@ -312,7 +930,6 @@ Fixed:    Special rules from the userprofile.txt, which can be set at a new game
              - NoCityLimit
 Fixed:    NoCityLimit has been fully implemented the user interface reflect it
           if it is on or off, and the AI also takes it into account for settling.
-Added:    The special rules screen to the MP rules screen and the scenario editor.
 Added:    Disable the Gaia Victory on the special rules screen.
 Fixed:    The special rule bloodlust, did nothing, now you have to conquer
           everybody else to win the disables all other victory types. If you have
@@ -332,22 +949,13 @@ Changed:  Move disclaimer.txt from the program directory to the data directory.
           So that it can be truly localized. This means different version in
           different languages can coexists in the same copy of CTP2.
 Added:    Left hand mouse option to the advance options.
-Fixed:    Some memory corruption on BeginTurn in MP. Unclear whether this has
-          an effect, but the debug version did not like that.
-Fixed:    A terrain synchronization issue in MP. This made the game crash on
-          the client side, when the client was joining an MP game. This bug
-          was introduced in 2008 and effectively disabled MP in CTP2.
 Added:    The run in background is now available on the user interface.
 Fixed:    The user profile option run in background allows to run the game in
           the background.
-Fixed.    Display the correct ping in the MP chat screen
-Fixed:    Replace the boot server list for MP games so that the game looks for
-          current servers. This may have to be fixed again when servers change.
-Fixed:    Crash in multiplayer civ selection screen when no civ is selected.
 Changed:  Accelerated start up time of the debug version, not really directly
           relevant for the player, but helps speeding up debugging.
 
-2025-01-20 (No revision number we switched to Git)
+2025-01-20 (2750 commits)
 Fixed:    The flames in the credit screen do not have a black background.
 Added:    The GitHub contributors to the ApolytonEdition to the credit screen.
 Fixed:    Do not show a border on main map if the tile borders to an

@@ -13,6 +13,11 @@
 #error "Unsupported build environment."
 #endif
 
+// All save writers must agree on the layout, including actor indices and map planes.
+#ifndef USE_FORMAT_67
+#define USE_FORMAT_67 1
+#endif
+
 /// \def UNREACHABLE_RETURN(a_Value)
 /// Mark a return statement as unreachable.
 /// Compiler workaround for MSVC7, which has no knowledge about functions
