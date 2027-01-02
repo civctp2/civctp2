@@ -678,6 +678,7 @@ void Happy::CalcHappiness(CityData &cd, bool projectedOnly,
 		CalcWonders(cd, p);
 
 	m_happiness += CalcFeats(p);
+	m_happiness += cd.GetSlicHappyMod();
 
 	CalcCrime(cd, p);
 

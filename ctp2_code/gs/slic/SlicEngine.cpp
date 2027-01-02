@@ -1052,6 +1052,10 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_SetPlayerRetortMask);
 	m_functionHash->Add(new Slic_HasPlayerSpell);
 	m_functionHash->Add(new Slic_SetPlayerSpell);
+	// City SLIC flat bonus setter builtins
+	m_functionHash->Add(new Slic_SetCityProdBonus);
+	m_functionHash->Add(new Slic_SetCityGoldBonus);
+	m_functionHash->Add(new Slic_SetCityHappyBonus);
 
 }
 
