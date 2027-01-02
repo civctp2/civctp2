@@ -3881,8 +3881,8 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 					maputils_MapXY2PixelXY(mapX, mapY, &x, &y);
 					y-= (sint32)(k_TILE_PIXEL_HEADROOM * m_scale) / 2;
 
-					// Move city names up if city production is on, so it doesn't cover top of city sprite.
-					if (drawOurCity && showCityProd && buildItemName) {
+					const bool showProduction = drawOurCity && showCityProd && buildItemName;
+					if (showProduction) {
 						y -= Px(18);
 					}
 
@@ -3894,10 +3894,35 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 						Pixel16 playerColor = GetPlayerColor(owner);
 						Pixel16 black       = GetColor(COLOR_BLACK);
 
-						POINT cityNamePos = { x, y };
+						// Both rows share a left edge and the same horizontal padding and borders.
+						const sint32 populationWidth = Px(pop < 10 ? 13 : 17);
+						sint32 width = populationWidth + m_font->GetStringWidth(name);
+						if (isCapitol) width += GetTileSet()->GetMapIconDimensions(MAPICON_CAPITOL).x;
+						if (hasSleepingUnits) width += GetTileSet()->GetMapIconDimensions(MAPICON_SLEEPINGUNITS).x;
+						if (owner == g_selected_item->GetVisiblePlayer())
+							width += Px(nextpop < 10 ? 13 : (nextpop < THRESHOLD_SLOW_GROWTH ? 18 : 16));
+						else
+							width += populationWidth;
+						if (isWatchful) width += GetTileSet()->GetMapIconDimensions(MAPICON_WATCHFUL).x - Px(1);
+
+						MBCHAR timeText[80];
+						sint32 timeOffset = 0, timeWidth = 0;
+						if (showProduction)
+						{
+							const bool timed = buildItemTime != 0 && buildItemTime < THRESHOLD_PROD_TIME;
+							if (timed) sprintf(timeText, "%i", buildItemTime);
+							else strcpy(timeText, TEXT_NONE);
+							timeOffset = Px(timed && buildItemTime < 10 ? 3 : 2);
+							const sint32 minWidth = Px(!timed ? 15 : (buildItemTime < 10 ? 12 : 17));
+							timeWidth = std::max(minWidth, m_font->GetStringWidth(timeText) + 2 * timeOffset - Px(1));
+							const MAPICON icon = pop > 9 ? MAPICON_PRODUCTIONNEWBIG : MAPICON_PRODUCTIONNEW;
+							const sint32 productionWidth = GetTileSet()->GetMapIconDimensions(icon).x + m_font->GetStringWidth(buildItemName) + timeWidth;
+							width = std::max(width, productionWidth);
+						}
+						POINT cityNamePos = { x + (GetZoomTilePixelWidth() - width) / 2 + populationWidth, y };
 						// only show empty queue: when production is not shown
 						COLORREF cityNameColorRef = GetCityNameColorRef(fog, isRioting,
-								drawQueueEmpty && !(drawOurCity && showCityProd && buildItemName));
+								drawQueueEmpty && !showProduction);
 						RECT outerCityNameRect = DrawCityName(*surf, name, cityNamePos, cityNameColorRef, alpha);
 
 						if (isCapitol)
@@ -3932,7 +3957,7 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 						}
 						InflateRect(&outerCityNameRect, Px(1), Px(1));
 
-						if (drawOurCity && showCityProd && buildItemName)
+						if (showProduction)
 						{
 							POINT productionPos = { outerCityNameRect.left, outerCityNameRect.bottom - Px(1) };
 							RECT outerBuildItemRect = DrawCityProductionIcon(*surf, pop, productionPos, playerColor,
@@ -3948,7 +3973,7 @@ void TiledMap::DrawCityNames(aui_Surface * surf, sint32 layer)
 									buildItemNameRect.bottom - buildItemNameRect.top, playerColor, alpha);
 							outerBuildItemRect.right = buildItemNameRect.right;
 
-							RECT buildItemTimeRect = DrawCityBuildItemTime(*surf, buildItemTime,
+							RECT buildItemTimeRect = DrawCityBuildItemTime(*surf, timeText, timeOffset, timeWidth,
 									outerBuildItemRect, playerColor, alpha);
 							outerBuildItemRect.right = buildItemTimeRect.right;
 
@@ -4171,19 +4196,9 @@ RECT TiledMap::DrawCityBuildItemName(aui_Surface & surf, const MBCHAR * const na
 	return buildNameItemRect;
 }
 
-RECT TiledMap::DrawCityBuildItemTime(aui_Surface & surf, sint32 buildItemTime, const RECT & rect, Pixel16 color,
-		uint8 alpha)
+RECT TiledMap::DrawCityBuildItemTime(aui_Surface & surf, const MBCHAR *buildItemNameString, sint32 offsetX,
+		sint32 width, const RECT & rect, Pixel16 color, uint8 alpha)
 {
-	MBCHAR buildItemNameString[80];
-	if (buildItemTime < THRESHOLD_PROD_TIME && buildItemTime != 0) {
-		sprintf(buildItemNameString, "%i", buildItemTime);
-	} else {
-		sprintf(buildItemNameString, "%s", TEXT_NONE);
-	}
-
-	sint32 offsetX = Px((buildItemTime == 0 || buildItemTime >= THRESHOLD_PROD_TIME) ? 2 : (buildItemTime < 10 ? 3 : 2));
-	const sint32 minWidth = Px((buildItemTime == 0 || buildItemTime >= THRESHOLD_PROD_TIME) ? 15 : (buildItemTime < 10 ? 12 : 17));
-	const sint32 width = std::max(minWidth, m_font->GetStringWidth(buildItemNameString) + 2 * offsetX - Px(1));
 	RECT builtItemTimeRect = { rect.right, rect.top + Px(1), rect.right + width, rect.bottom - Px(1) };
 	primitives_ClippedPaint16(surf, builtItemTimeRect.left, builtItemTimeRect.top,
 			builtItemTimeRect.right - builtItemTimeRect.left, builtItemTimeRect.bottom - builtItemTimeRect.top,

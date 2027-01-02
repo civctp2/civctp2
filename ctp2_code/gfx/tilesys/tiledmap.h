@@ -573,8 +573,8 @@ protected:
 				uint8 alpha);
 	RECT     DrawCityBuildItemName(aui_Surface  & surf, const MBCHAR * const name, const POINT & position,
 				COLORREF colorRef, uint8 alpha);
-	RECT     DrawCityBuildItemTime(aui_Surface & surf, sint32 nextPopulation, const RECT & rect, Pixel16 color,
-				uint8 alpha);
+	RECT     DrawCityBuildItemTime(aui_Surface & surf, const MBCHAR *buildItemNameString, sint32 offsetX,
+		sint32 width, const RECT & rect, Pixel16 color, uint8 alpha);
 	RECT     DrawCityIcons(aui_Surface & surf, sint32 owner, bool fog, const RECT & outerCityRect, bool isBioInfected,
 				bool isNanoInfected, bool isConverted, bool isFranchised, bool isInjoined, bool wasHappinessAttacked,
 				sint32 bioInfectedOnwer, sint32 nanoInfectedOwner, sint32 convertedOwner, sint32 convertedLoss,
