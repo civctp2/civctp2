@@ -24,9 +24,7 @@ unchanged copy for playing mods, etc.
 
 If you want to use the 32 bit SDL version you have to do nothing. If you want to
 use the 64 bit Windows version update your shortcuts pointing to 
-.\ctp2_program\ctp\x64\ctp2.exe. If you insist on using the 32 bit DirectX version
-then update your shortcuts to .\ctp2_program\ctp\ctp2-dx.exe. Of course, you
-can start the executables from their folders directly.
+.\ctp2_program\ctp\x64\ctp2.exe.
 
 The used language version is now a user setting, it is determined automatically
 when you start this version for the first time according to your OS settings
@@ -45,8 +43,12 @@ graphics up cleanly; if you also want sharper source images instead of just a
 bigger blocky picture, you can upscale your own installation with the redux
 upscaling tool that comes with it, right in your CTP2 directory (next to
 .\ctp2_program\). On Windows, run ctp2-redux-hd-setup.bat from there for a
-step by step wizard; on Linux, run ./ctp2-redux-hochskalieren.sh from a
-terminal. Either one enlarges the game's interface images, terrain, sprites,
+step by step wizard; on Linux, run:
+"./ctp2-redux-hochskalieren.sh --install /path/to/your/ctp2 --scale N" from a
+terminal where N is 2, 3, or 4, the scale factor you want to use and
+/path/to/your/ctp2 is the folder that contains ctp2_data/ (your game install).
+
+Either one enlarges the game's interface images, terrain, sprites,
 and videos using Real-ESRGAN, without touching your original files - delete
 .\ctp2_data\redux_hires afterwards to undo it entirely. See the comment at the
 top of either script for all its options.
@@ -116,12 +118,12 @@ Note that the changes listed here are only those that affect players and modders
 For behind the scenes changes that are not supposed to change anything in the
 behavior of the game check out the Git history if you are really interested.
 
-2027-01-XX
+2027-01-02 (4822 commits)
 Added:    A sharp, integer display scale (2x to 4x) in the graphics options.
-Added:    A redux upscaling tool that enlarges your own installation's
-          interface images, terrain, sprites, and videos with
-          Real-ESRGAN, for use with the new display scale. See the
-          Installation instructions above for how to run it.
+Added:    The upscaling option from the Redux version and its upscaling tool
+          that enlarges your own installation's interface images, terrain,
+          sprites, and videos with Real-ESRGAN, for use with the new display
+          scale. See the Installation instructions above for how to run it.
 
 Added:    32 and 64 bit Windows SDL builds
 
@@ -953,7 +955,7 @@ Fixed:    The user profile option run in background allows to run the game in
 Changed:  Accelerated start up time of the debug version, not really directly
           relevant for the player, but helps speeding up debugging.
 
-2025-01-20 (No revision number we switched to Git)
+2025-01-20 (2750 commits)
 Fixed:    The flames in the credit screen do not have a black background.
 Added:    The GitHub contributors to the ApolytonEdition to the credit screen.
 Fixed:    Do not show a border on main map if the tile borders to an
